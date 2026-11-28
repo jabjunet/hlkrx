@@ -13,6 +13,9 @@
   html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
     font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;
     -webkit-font-smoothing:antialiased}
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar{display:none}
+  body{overflow-x:clip}
   .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   .wrap{max-width:1600px;margin:0 auto;padding:14px 10px 22px;box-sizing:border-box}
   /* ===== header ===== */
@@ -50,7 +53,7 @@
   .irow:hover,.irow.hl{background:rgba(255,255,255,.035);transform:translateX(3px)}
   .iname{font-size:13.5px;font-weight:700}
   .isub{grid-column:1;font-size:11px;color:var(--mut)}
-  .ival{grid-row:1;font-size:15.5px;font-weight:800;text-align:right}
+  .ival{grid-column:2;grid-row:1;font-size:15.5px;font-weight:800;text-align:right}
   .ival small{display:block;font-size:10.5px;font-weight:700;margin-top:2px}
   .up{color:var(--coral)} .down{color:#38BDF8} .warn{color:var(--amber)} .ok{color:#4ADE80}
   /* ===== charts common ===== */
@@ -329,6 +332,19 @@
     el.addEventListener('mouseenter',function(){ targets.forEach(function(t){ t.classList.add('hl'); }); });
     el.addEventListener('mouseleave',function(){ targets.forEach(function(t){ t.classList.remove('hl'); }); });
   });
+})();
+</script>
+<script>
+/* 부모(홈)에게 실제 콘텐츠 높이를 계속 보고해 iframe 높이를 정확히 맞춤 */
+(function(){
+  function report(){
+    var h=Math.max(document.body?document.body.scrollHeight:0, document.documentElement?document.documentElement.scrollHeight:0);
+    if(h&&window.parent&&window.parent!==window) window.parent.postMessage({kpRadarHeight:h},'*');
+  }
+  window.addEventListener('load',report);
+  window.addEventListener('resize',report);
+  if(window.ResizeObserver&&document.body){ new ResizeObserver(report).observe(document.body); }
+  setTimeout(report,300); setTimeout(report,1200); setTimeout(report,3000);
 })();
 </script>
 </body>
