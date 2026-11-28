@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>거시경제지표 | 김프원</title>
+<style>
+  :root{
+    --bg:#0B0E14; --card:#131720; --panel:#151A26; --line:#1E2430;
+    --txt:#E6EAF2; --mut:#8A93A6; --cyan:#22D3EE; --blue:#3182F6;
+    --amber:#F59E0B; --purple:#8B5CF6; --red:#F04452; --coral:#FB7185; --gold:#FFD23F;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;
+    -webkit-font-smoothing:antialiased}
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar{display:none}
+  body{overflow-x:clip}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .wrap{max-width:1600px;margin:0 auto;padding:14px 10px 22px;box-sizing:border-box}
+  /* ===== header ===== */
+  .backlink{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--cyan);text-decoration:none;border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.08);padding:6px 12px;border-radius:99px;margin-bottom:12px;transition:background .18s}
+  .backlink:hover{background:rgba(34,211,238,.16)}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .head h1{font-size:19px;font-weight:800;margin:0;letter-spacing:-.02em}
+  .head h1 .en{font-size:11px;color:var(--mut);font-weight:600;letter-spacing:.14em;margin-left:9px}
+  .head-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sample{font-size:10.5px;font-weight:700;color:var(--amber);background:rgba(245,158,11,.1);
+    border:1px solid rgba(245,158,11,.4);padding:3px 9px;border-radius:99px}
+  .comp-pill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+    border-radius:99px;padding:6px 13px;font-size:12px;color:var(--mut)}
+  .comp-pill b{font-size:15px;color:var(--amber)}
+  .comp-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .clock{font-size:11.5px;color:var(--mut)}
+  .clock i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22C55E;box-shadow:0 0 8px #22C55E;margin-right:6px}
+  /* ===== section cards ===== */
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-bottom:14px}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .sec-title{display:flex;align-items:baseline;gap:9px}
+  .sec-no{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.08em}
+  .sec-title h2{font-size:16px;font-weight:800;margin:0;letter-spacing:-.01em}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;
+    padding:5px 12px;border-radius:99px;border:1px solid;white-space:nowrap}
+  .badge i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+  .b-amber{color:#FBBF24;background:linear-gradient(90deg,rgba(245,158,11,.14),rgba(139,92,246,.14));border-color:rgba(245,158,11,.45)}
+  .b-coral{color:#FB7185;background:linear-gradient(90deg,rgba(245,158,11,.14),rgba(240,68,82,.16));border-color:rgba(251,113,133,.5)}
+  .b-purple{color:#A78BFA;background:linear-gradient(90deg,rgba(139,92,246,.16),rgba(0,229,255,.1));border-color:rgba(139,92,246,.5)}
+  .b-blue{color:#7DD3FC;background:linear-gradient(90deg,rgba(0,229,255,.13),rgba(139,92,246,.13));border-color:rgba(0,229,255,.4)}
+  .sec-body{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+  /* ===== left indicator list ===== */
+  .ilist{display:flex;flex-direction:column}
+  .irow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 10px;border-radius:10px;
+    border-bottom:1px solid rgba(30,36,48,.75);cursor:default;transition:background .18s,transform .18s}
+  .irow:last-child{border-bottom:0}
+  .irow:hover,.irow.hl{background:rgba(255,255,255,.035);transform:translateX(3px)}
+  .iname{font-size:13.5px;font-weight:700}
+  .isub{grid-column:1;font-size:11px;color:var(--mut)}
+  .ival{grid-column:2;grid-row:1;font-size:15.5px;font-weight:800;text-align:right}
+  .ival small{display:block;font-size:10.5px;font-weight:700;margin-top:2px}
+  .up{color:var(--coral)} .down{color:#38BDF8} .warn{color:var(--amber)} .ok{color:#4ADE80}
+  /* ===== charts common ===== */
+  .chart{background:var(--panel);border:1px solid rgba(30,36,48,.9);border-radius:14px;padding:11px 11px 8px;position:relative}
+  .chart-cap{font-size:11px;color:var(--mut);margin-top:8px;line-height:1.5}
+  .breath{animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.8}50%{opacity:1}}
+  svg{display:block;width:100%;height:auto}
+  .pillar,.cdot{transition:opacity .25s,filter .25s}
+  svg .hl{opacity:1 !important;filter:drop-shadow(0 0 10px rgba(251,113,133,.85))}
+  /* ===== S1 bars ===== */
+  .bars{display:flex;gap:10px;align-items:flex-end;height:218px;padding:6px 2px 0}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;cursor:default}
+  .bar-val{font-size:12.5px;font-weight:800;margin-bottom:6px}
+  .bar-track{position:relative;width:100%;max-width:64px;flex:1;display:flex;align-items:flex-end}
+  .bar-track::after{content:'';position:absolute;left:6%;right:6%;bottom:-7px;height:9px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,.55),transparent 70%)}
+  .bar-fill{width:100%;border-radius:9px 9px 5px 5px;position:relative;
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.35),inset 0 -8px 14px rgba(0,0,0,.28),0 6px 14px rgba(0,0,0,.35);
+    transition:transform .22s,filter .22s}
+  .bar-col:hover .bar-fill,.bar-col.hl .bar-fill{transform:translateY(-3px);filter:brightness(1.18) drop-shadow(0 0 12px rgba(0,229,255,.35))}
+  .bar-name{font-size:10.5px;color:var(--mut);margin-top:13px;text-align:center;line-height:1.3}
+  .g-supply-c{background:linear-gradient(180deg,#38BDF8,#0EA5E9 45%,#3182F6)}
+  .g-supply-p{background:linear-gradient(180deg,#A78BFA,#8B5CF6 50%,#5B21B6)}
+  .g-press-o{background:linear-gradient(180deg,#FBBF24,#F59E0B 48%,#C2410C)}
+  .g-press-r{background:linear-gradient(180deg,#FB7185,#F04452 52%,#9F1239)}
+  /* ===== legend ===== */
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+  /* ===== tooltip ===== */
+  #tip{position:fixed;z-index:60;pointer-events:none;background:#0D1119;border:1px solid #2A3348;border-radius:11px;
+    padding:10px 12px;font-size:11.5px;line-height:1.55;color:var(--txt);max-width:250px;opacity:0;transition:opacity .15s;
+    box-shadow:0 12px 32px rgba(0,0,0,.55)}
+  #tip .tt{font-weight:800;font-size:12.5px;margin-bottom:2px}
+  #tip .tv{color:var(--cyan);font-weight:700}
+  #tip .td{color:var(--mut)}
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .grid4 .sec{margin-bottom:0;height:100%;box-sizing:border-box}
+  .grid4 .sec-body{gap:14px;grid-template-columns:.85fr 1.15fr}
+  @media (max-width:1100px){.grid4{grid-template-columns:1fr}}
+  @media (max-width:920px){
+    .sec-body{grid-template-columns:1fr}
+    .bars{height:170px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="radar.html">← 메뉴로 돌아가기</a>
+  <div class="head">
+    <h1>거시경제지표<span class="en">MACROECONOMIC INDICATORS</span></h1>
+    <div class="head-r">
+      <span class="comp-pill"><span class="dot"></span>종합 스트레스 <b class="num">64</b> · 경계 구간</span>
+      <span class="sample">샘플 데이터</span>
+      <span class="clock"><i></i>실시간 <span id="clock" class="num">--시 --분 --초</span></span>
+    </div>
+  </div>
+
+  <div class="grid4">
+  <!-- ① 유동성 -->
+  <section class="sec">
+    <div class="sec-head">
+      <div class="sec-title"><span class="sec-no">01</span><h2>유동성 시장</h2></div>
+      <span class="badge b-amber"><i></i>유동성 경색화 조짐 주의</span>
+    </div>
+    <div class="sec-body">
+      <div class="ilist">
+        <div class="irow" data-hl="liq-net" data-tip="연준 순유동성|$5.83조|WALCL − TGA − RRP 자체 계산|공급은 유지 중이나 증가세가 둔화되고 있어요."><span class="iname">연준 순유동성</span><span class="ival num">$5.83조</span><span class="isub">WALCL − TGA − RRP</span></div>
+        <div class="irow" data-hl="liq-walcl" data-tip="연준 총자산 (WALCL)|$6.73조|QT 진행 중|양적긴축으로 잔고가 천천히 줄고 있어요."><span class="iname">연준 총자산</span><span class="ival num">$6.73조</span><span class="isub">WALCL · QT 진행 중</span></div>
+        <div class="irow" data-hl="liq-m2" data-tip="미국 M2|$23.53조|광의 통화량|시중 통화량은 완만히 늘고 있어요."><span class="iname">미국 M2</span><span class="ival num">$23.53조</span><span class="isub">광의 통화량</span></div>
+        <div class="irow" data-hl="liq-dxy" data-tip="달러 인덱스|104.03|위험 구간 근접|달러 강세는 위험자산에 역풍이에요."><span class="iname">달러 인덱스</span><span class="ival num warn">104.03</span><span class="isub">위험자산 역풍</span></div>
+        <div class="irow" data-hl="liq-stable" data-tip="스테이블코인 시가총액|$285B|코인 시장 대기 자금|코인 시장의 대기 매수 여력을 보여줘요."><span class="iname">스테이블코인</span><span class="ival num">$285B</span><span class="isub">코인 시장 대기 자금</span></div>
+        <div class="irow" data-hl="liq-tga" data-tip="TGA 잔고|$0.90조|재무부 일반계정|TGA가 쌓이면 시중 유동성이 그만큼 흡수돼요."><span class="iname">TGA 잔고</span><span class="ival num warn">$0.90조</span><span class="isub">재무부 일반계정</span></div>
+      </div>
+      <div class="chart">
+        <div class="bars">
+          <div class="bar-col" data-hlid="liq-net" data-tip="연준 순유동성|지수 62|공급 축|유동성 공급 강도는 아직 중상 수준이에요."><div class="bar-val num" style="color:#38BDF8">62</div><div class="bar-track"><div class="bar-fill g-supply-c" style="height:62%"></div></div><div class="bar-name">순유동성</div></div>
+          <div class="bar-col" data-hlid="liq-walcl" data-tip="연준 총자산|지수 68|공급 축|잔고 규모 자체는 여전히 커요."><div class="bar-val num" style="color:#38BDF8">68</div><div class="bar-track"><div class="bar-fill g-supply-c" style="height:68%"></div></div><div class="bar-name">연준 총자산</div></div>
+          <div class="bar-col" data-hlid="liq-m2" data-tip="미국 M2|지수 55|공급 축|통화량 증가율은 완만한 편이에요."><div class="bar-val num" style="color:#A78BFA">55</div><div class="bar-track"><div class="bar-fill g-supply-p" style="height:55%"></div></div><div class="bar-name">M2</div></div>
+          <div class="bar-col" data-hlid="liq-dxy" data-tip="달러 인덱스|지수 74|압박 축 · 경계|달러 강세가 유동성 압박의 중심이에요."><div class="bar-val num" style="color:#FB7185">74</div><div class="bar-track"><div class="bar-fill g-press-r" style="height:74%"></div></div><div class="bar-name">달러 인덱스</div></div>
+          <div class="bar-col" data-hlid="liq-stable" data-tip="스테이블코인|지수 48|공급 축|대기 자금은 중간 수준이에요."><div class="bar-val num" style="color:#A78BFA">48</div><div class="bar-track"><div class="bar-fill g-supply-p" style="height:48%"></div></div><div class="bar-name">스테이블코인</div></div>
+          <div class="bar-col" data-hlid="liq-tga" data-tip="TGA 잔고|지수 66|압박 축|국채 발행이 늘면 TGA가 유동성을 더 흡수해요."><div class="bar-val num" style="color:#FBBF24">66</div><div class="bar-track"><div class="bar-fill g-press-o" style="height:66%"></div></div><div class="bar-name">TGA</div></div>
+        </div>
+        <div class="legend"><span><i style="background:linear-gradient(180deg,#38BDF8,#3182F6)"></i>유동성 공급</span><span><i style="background:linear-gradient(180deg,#A78BFA,#8B5CF6)"></i>통화 · 대기 자금</span><span><i style="background:linear-gradient(180deg,#FB7185,#F04452)"></i>유동성 압박</span></div>
+        <div class="chart-cap">각 지표의 상대적 강도 지수(0~100). 공급 지표는 높을수록 완화적, 압박 지표는 높을수록 경색 방향입니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 채권 · 레포 -->
+  <section class="sec">
+    <div class="sec-head">
+      <div class="sec-title"><span class="sec-no">02</span><h2>채권 및 레포 시장</h2></div>
+      <span class="badge b-coral"><i></i>금리 발작 주의 · 스티프닝 압력</span>
+    </div>
+    <div class="sec-body">
+      <div class="ilist">
+        <div class="irow" data-hl="s2-base" data-tip="미국 기준금리|3.88%|동결 · 인상 시사|연준은 물가 재가속에 인상을 열어두고 있어요."><span class="iname">미국 기준금리</span><span class="ival num">3.88%</span><span class="isub">동결 · 인상 시사</span></div>
+        <div class="irow" data-hl="s2-10y" data-tip="미국 10년물 금리|4.94%|전일 +7bp · 5% 경계|장기금리가 5%에 닿으면 밸류에이션 압박이 커져요."><span class="iname">미국 10년물 금리</span><span class="ival num warn">4.94%<small class="up">전일 +7bp</small></span><span class="isub">5% 선 경계</span></div>
+        <div class="irow" data-hl="s2-2y,s2-10y" data-tip="장단기 금리차|+0.23%p|스티프닝 진행|장기 금리가 단기보다 빠르게 오르는 중이에요."><span class="iname">장단기 금리차</span><span class="ival num">+0.23%p</span><span class="isub">스티프닝 진행</span></div>
+        <div class="irow" data-hl="s2-bei" data-tip="기대인플레이션 (BEI)|2.15%|목표 2% 상회|시장의 물가 기대가 목표보다 높게 고정돼 있어요."><span class="iname">기대인플레이션</span><span class="ival num">2.15%</span><span class="isub">목표 2% 상회</span></div>
+        <div class="irow" data-hl="s2-10y" data-tip="SOFR (레포 금리)|3.92%|IORB +2bp|담보 자금시장의 체온계예요. 급등하면 레포발작 신호입니다."><span class="iname">SOFR</span><span class="ival num">3.92%</span><span class="isub">IORB 대비 +2bp</span></div>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 340 200" role="img" aria-label="수익률 곡선">
+          <defs>
+            <linearGradient id="curFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#22D3EE" stop-opacity=".28"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="pilCool" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#3182F6"/>
+            </linearGradient>
+            <linearGradient id="pilHot" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#F04452"/>
+            </linearGradient>
+          </defs>
+          <line x1="16" y1="168" x2="326" y2="168" stroke="#232B3D"/>
+          <path class="breath" d="M36.0,142.0 C45.3,139.7 73.3,134.6 92.0,128.3 C110.7,122.0 129.3,109.3 148.0,104.1 C166.7,99.0 185.0,100.5 204.0,97.3 C223.0,94.1 244.7,91.7 262.0,84.9 C279.3,78.1 300.3,61.2 308.0,56.4 L308.0,168 L36.0,168 Z" fill="url(#curFill)"/>
+          <rect class="pillar" data-hlid="s2-base" x="27" y="142.0" width="18" height="26.0" rx="5" fill="url(#pilCool)" opacity="0.5"/><circle class="cdot" data-hlid="s2-base" cx="36" cy="142.0" r="4.5" fill="#22D3EE" style="filter:drop-shadow(0 0 6px #22D3EE)"/><text x="36" y="188" fill="#8A93A6" font-size="10.5" text-anchor="middle">3M</text><text x="36" y="130.0" fill="#C9D4E8" font-size="10.5" font-weight="700" text-anchor="middle">4.02</text><rect class="pillar" data-hlid="s2-1y" x="83" y="128.3" width="18" height="39.7" rx="5" fill="url(#pilCool)" opacity="0.5"/><circle class="cdot" data-hlid="s2-1y" cx="92" cy="128.3" r="4.5" fill="#22D3EE" style="filter:drop-shadow(0 0 6px #22D3EE)"/><text x="92" y="188" fill="#8A93A6" font-size="10.5" text-anchor="middle">1Y</text><text x="92" y="116.3" fill="#C9D4E8" font-size="10.5" font-weight="700" text-anchor="middle">4.24</text><rect class="pillar" data-hlid="s2-2y" x="139" y="104.1" width="18" height="63.9" rx="5" fill="url(#pilCool)" opacity="0.5"/><circle class="cdot" data-hlid="s2-2y" cx="148" cy="104.1" r="4.5" fill="#22D3EE" style="filter:drop-shadow(0 0 6px #22D3EE)"/><text x="148" y="188" fill="#8A93A6" font-size="10.5" text-anchor="middle">2Y</text><text x="148" y="92.1" fill="#C9D4E8" font-size="10.5" font-weight="700" text-anchor="middle">4.63</text><rect class="pillar" data-hlid="s2-5y" x="195" y="97.3" width="18" height="70.7" rx="5" fill="url(#pilCool)" opacity="0.5"/><circle class="cdot" data-hlid="s2-5y" cx="204" cy="97.3" r="4.5" fill="#22D3EE" style="filter:drop-shadow(0 0 6px #22D3EE)"/><text x="204" y="188" fill="#8A93A6" font-size="10.5" text-anchor="middle">5Y</text><text x="204" y="85.3" fill="#C9D4E8" font-size="10.5" font-weight="700" text-anchor="middle">4.74</text><rect class="pillar" data-hlid="s2-10y" x="253" y="84.9" width="18" height="83.1" rx="5" fill="url(#pilHot)" opacity="0.5"/><circle class="cdot" data-hlid="s2-10y" cx="262" cy="84.9" r="4.5" fill="#FB7185" style="filter:drop-shadow(0 0 6px #F04452)"/><text x="262" y="188" fill="#8A93A6" font-size="10.5" text-anchor="middle">10Y</text><text x="262" y="72.9" fill="#FB7185" font-size="10.5" font-weight="700" text-anchor="middle">4.94</text><rect class="pillar" data-hlid="s2-bei" x="299" y="56.4" width="18" height="111.6" rx="5" fill="url(#pilHot)" opacity="0.5"/><circle class="cdot" data-hlid="s2-bei" cx="308" cy="56.4" r="4.5" fill="#FB7185" style="filter:drop-shadow(0 0 6px #F04452)"/><text x="308" y="188" fill="#8A93A6" font-size="10.5" text-anchor="middle">30Y</text><text x="308" y="44.4" fill="#FB7185" font-size="10.5" font-weight="700" text-anchor="middle">5.40</text>
+          <path d="M36.0,142.0 C45.3,139.7 73.3,134.6 92.0,128.3 C110.7,122.0 129.3,109.3 148.0,104.1 C166.7,99.0 185.0,100.5 204.0,97.3 C223.0,94.1 244.7,91.7 262.0,84.9 C279.3,78.1 300.3,61.2 308.0,56.4" fill="none" stroke="#22D3EE" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 3px 7px rgba(0,229,255,.45))"/>
+        </svg>
+        <div class="chart-cap">수익률 곡선(만기별 금리). 10년물·30년물 기둥이 붉게 켜진 구간이 현재 위험 구간입니다. 좌측 지표를 올리면 해당 만기가 강조됩니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 신용 · 심리 -->
+  <section class="sec">
+    <div class="sec-head">
+      <div class="sec-title"><span class="sec-no">03</span><h2>신용 및 심리 시장</h2></div>
+      <span class="badge b-amber"><i></i>변동성 불안 구간 · 신용 경계</span>
+    </div>
+    <div class="sec-body">
+      <div class="ilist">
+        <div class="irow" data-tip="하이일드 신용 스프레드|3.77%|전주 +53bp|신용시장이 위험을 가격에 반영하기 시작했어요."><span class="iname">하이일드 스프레드</span><span class="ival num warn">3.77%<small class="up">전주 +53bp</small></span><span class="isub">HY OAS</span></div>
+        <div class="irow" data-tip="VIX 공포지수|23.8|불안 구간 (20~30)|옵션 시장이 하락 헤지를 사들이는 구간이에요."><span class="iname">VIX 공포지수</span><span class="ival num warn">23.8</span><span class="isub">불안 구간</span></div>
+        <div class="irow" data-tip="CCC 등급 스프레드|14.02%|위험 구간|가장 약한 신용부터 무너지는 전형적인 패턴이에요."><span class="iname">CCC 스프레드</span><span class="ival num up">14.02%</span><span class="isub">최약체 신용 · 위험</span></div>
+        <div class="irow" data-tip="신용 수요|중간 수준|회사채 발행 소화 양호|아직 발행 시장은 열려 있어요."><span class="iname">신용 수요</span><span class="ival num">양호</span><span class="isub">회사채 발행 소화 중</span></div>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 340 210" role="img" aria-label="다층 레이더 차트">
+          <polygon points="170.0,76.9 193.9,94.2 184.7,122.3 155.3,122.3 146.1,94.2" fill="none" stroke="#232B3D" stroke-width="1"/><polygon points="170.0,51.8 217.7,86.5 199.5,142.6 140.5,142.6 122.3,86.5" fill="none" stroke="#232B3D" stroke-width="1"/><polygon points="170.0,26.0 242.3,78.5 214.7,163.5 125.3,163.5 97.7,78.5" fill="none" stroke="#232B3D" stroke-width="1"/><line x1="170" y1="102" x2="170.0" y2="26.0" stroke="#1B2233" stroke-width="1"/><line x1="170" y1="102" x2="242.3" y2="78.5" stroke="#1B2233" stroke-width="1"/><line x1="170" y1="102" x2="214.7" y2="163.5" stroke="#1B2233" stroke-width="1"/><line x1="170" y1="102" x2="125.3" y2="163.5" stroke="#1B2233" stroke-width="1"/><line x1="170" y1="102" x2="97.7" y2="78.5" stroke="#1B2233" stroke-width="1"/>
+          <polygon class="breath" points="170.0,71.6 196.7,93.3 191.0,130.9 150.8,128.4 144.0,93.5" fill="#22D3EE" fill-opacity=".16" stroke="#22D3EE" stroke-opacity=".55" stroke-width="1.4"/>
+          <polygon class="breath" points="170.0,64.0 203.2,91.2 198.6,141.4 146.3,134.6 140.4,92.4" fill="#F59E0B" fill-opacity=".20" stroke="#F59E0B" stroke-opacity=".65" stroke-width="1.4"/>
+          <polygon points="170.0,54.9 211.9,88.4 205.7,151.2 141.9,140.7 137.5,91.4" fill="#F04452" fill-opacity=".26" stroke="#FB7185" stroke-width="2" style="filter:drop-shadow(0 4px 12px rgba(240,68,82,.45))"/>
+          <text x="170" y="10" fill="#8A93A6" font-size="10.5" text-anchor="middle">HY 스프레드</text><text x="261" y="74" fill="#8A93A6" font-size="10.5" text-anchor="start">VIX</text><text x="226" y="176" fill="#8A93A6" font-size="10.5" text-anchor="start">CCC 압력</text><text x="114" y="176" fill="#8A93A6" font-size="10.5" text-anchor="end">투기 심리</text><text x="79" y="74" fill="#8A93A6" font-size="10.5" text-anchor="end">신용 수요</text>
+        </svg>
+        <div class="legend"><span><i style="background:#F04452"></i>현재</span><span><i style="background:#F59E0B"></i>1개월 전</span><span><i style="background:#22D3EE"></i>3개월 전</span></div>
+        <div class="chart-cap">신용·심리 5개 축의 다층 레이더. 면이 바깥으로 벌어질수록 스트레스가 커진 것이고, CCC 압력이 가장 튀어나와 있습니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 원자재 -->
+  <section class="sec">
+    <div class="sec-head">
+      <div class="sec-title"><span class="sec-no">04</span><h2>원자재 시장</h2></div>
+      <span class="badge b-purple"><i></i>안전자산 쏠림 · 인플레 헤지</span>
+    </div>
+    <div class="sec-body">
+      <div class="ilist">
+        <div class="irow" data-tip="금|$3,653.60|전일 ▲1.79%|안전자산 수요가 강하게 붙고 있어요."><span class="iname">금</span><span class="ival num" style="color:var(--gold)">$3,653.60<small class="up">▲ 1.79%</small></span><span class="isub">안전자산 수요 강세</span></div>
+        <div class="irow" data-tip="WTI 원유|$83.08|전일 ▼0.72%|수요 둔화 우려로 소폭 약세예요."><span class="iname">WTI 원유</span><span class="ival num">$83.08<small class="down">▼ 0.72%</small></span><span class="isub">수요 둔화 우려</span></div>
+        <div class="irow" data-tip="구리|▲0.87%|30일 +4.6%|산업 수요와 공급 타이트로 우상향 중이에요."><span class="iname">구리</span><span class="ival num">▲ 강세<small class="up">30일 +4.6%</small></span><span class="isub">산업금속 · 공급 타이트</span></div>
+        <div class="irow" data-tip="안전자산 쏠림 비중|68%|원자재 자금 기준|자금이 위험자산에서 안전자산으로 이동 중이에요."><span class="iname">안전자산 쏠림</span><span class="ival num warn">68%</span><span class="isub">원자재 자금 기준</span></div>
+      </div>
+      <div class="chart">
+<svg viewBox="0 0 340 190" role="img" aria-label="금 구리 원유 등락 차트">
+          <defs>
+            <linearGradient id="goldFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FFD23F" stop-opacity=".18"/><stop offset="1" stop-color="#FFD23F" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="14" y1="175" x2="330" y2="175" stroke="#232B3D"/>
+          <line x1="14" y1="94.4" x2="330" y2="94.4" stroke="#2A3348" stroke-dasharray="4 5"/>
+          <text x="16" y="87" fill="#5B657A" font-size="9.5">기준 100</text>
+          <path class="breath" d="M18.0,94.4 C21.4,93.2 31.5,89.3 38.3,87.0 C45.0,84.7 51.8,81.2 58.5,80.6 C65.3,80.0 72.0,84.7 78.8,83.4 C85.6,82.0 92.3,75.2 99.1,72.3 C105.8,69.4 112.6,66.2 119.3,65.9 C126.1,65.6 132.8,71.6 139.6,70.5 C146.4,69.4 153.1,62.4 159.9,59.4 C166.6,56.5 173.4,53.5 180.1,53.0 C186.9,52.5 193.6,57.8 200.4,56.7 C207.2,55.6 213.9,49.2 220.7,46.6 C227.4,44.0 234.2,41.3 240.9,41.0 C247.7,40.7 254.4,45.5 261.2,44.7 C268.0,44.0 274.7,38.7 281.5,36.4 C288.2,34.1 295.0,32.6 301.7,30.9 C308.5,29.2 318.6,27.1 322.0,26.3 L322.0,175 L18.0,175 Z" fill="url(#goldFill)"/>
+          <path d="M18.0,94.4 C21.4,95.6 31.5,99.5 38.3,101.8 C45.0,104.1 51.8,108.0 58.5,108.2 C65.3,108.4 72.0,101.6 78.8,102.7 C85.6,103.8 92.3,111.3 99.1,114.6 C105.8,118.0 112.6,122.3 119.3,122.9 C126.1,123.5 132.8,117.2 139.6,118.3 C146.4,119.4 153.1,126.4 159.9,129.4 C166.6,132.3 173.4,135.6 180.1,135.8 C186.9,136.0 193.6,129.8 200.4,130.3 C207.2,130.7 213.9,136.3 220.7,138.6 C227.4,140.9 234.2,143.8 240.9,144.1 C247.7,144.4 254.4,139.6 261.2,140.4 C268.0,141.2 274.7,146.5 281.5,148.7 C288.2,150.8 295.0,151.9 301.7,153.3 C308.5,154.7 318.6,156.3 322.0,157.0" fill="none" stroke="#FB7185" stroke-width="2.2" stroke-linecap="round" style="filter:drop-shadow(0 3px 6px rgba(240,68,82,.35))"/>
+          <path d="M18.0,94.4 C21.4,95.0 31.5,98.7 38.3,98.1 C45.0,97.5 51.8,93.0 58.5,90.7 C65.3,88.4 72.0,84.7 78.8,84.3 C85.6,83.8 92.3,89.0 99.1,88.0 C105.8,86.9 112.6,80.1 119.3,77.8 C126.1,75.5 132.8,73.9 139.6,74.2 C146.4,74.5 153.1,80.1 159.9,79.7 C166.6,79.2 173.4,73.5 180.1,71.4 C186.9,69.3 193.6,67.1 200.4,66.8 C207.2,66.5 213.9,70.2 220.7,69.6 C227.4,68.9 234.2,65.0 240.9,63.1 C247.7,61.3 254.4,58.7 261.2,58.5 C268.0,58.4 274.7,62.7 281.5,62.2 C288.2,61.7 295.0,57.4 301.7,55.8 C308.5,54.1 318.6,52.7 322.0,52.1" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" style="filter:drop-shadow(0 3px 6px rgba(56,189,248,.35))"/>
+          <path d="M18.0,94.4 C21.4,93.2 31.5,89.3 38.3,87.0 C45.0,84.7 51.8,81.2 58.5,80.6 C65.3,80.0 72.0,84.7 78.8,83.4 C85.6,82.0 92.3,75.2 99.1,72.3 C105.8,69.4 112.6,66.2 119.3,65.9 C126.1,65.6 132.8,71.6 139.6,70.5 C146.4,69.4 153.1,62.4 159.9,59.4 C166.6,56.5 173.4,53.5 180.1,53.0 C186.9,52.5 193.6,57.8 200.4,56.7 C207.2,55.6 213.9,49.2 220.7,46.6 C227.4,44.0 234.2,41.3 240.9,41.0 C247.7,40.7 254.4,45.5 261.2,44.7 C268.0,44.0 274.7,38.7 281.5,36.4 C288.2,34.1 295.0,32.6 301.7,30.9 C308.5,29.2 318.6,27.1 322.0,26.3" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 3px 7px rgba(255,210,63,.4))"/>
+          <circle cx="322" cy="26.3" r="4.5" fill="#FFD23F" style="filter:drop-shadow(0 0 7px #FFD23F)"/><text x="336" y="16.3" fill="#FFD23F" font-size="11.5" font-weight="800" text-anchor="end">금 +7.4%</text> <circle cx="322" cy="52.1" r="4.5" fill="#38BDF8" style="filter:drop-shadow(0 0 7px #38BDF8)"/><text x="336" y="42.1" fill="#38BDF8" font-size="11.5" font-weight="800" text-anchor="end">구리 +4.6%</text> <circle cx="322" cy="157.0" r="4.5" fill="#FB7185" style="filter:drop-shadow(0 0 7px #FB7185)"/><text x="336" y="147.0" fill="#FB7185" font-size="11.5" font-weight="800" text-anchor="end">원유 -6.8%</text>
+        </svg>
+        <div class="legend"><span><i style="background:#FFD23F"></i>금 ▲1.79%</span><span><i style="background:#38BDF8"></i>구리 ▲0.87%</span><span><i style="background:#FB7185"></i>WTI 원유 ▼0.72%</span></div>
+        <div class="chart-cap">최근 30일 등락 추이 (시작 = 100으로 지수화). 금·구리는 우상향, 원유는 우하향으로 갈리고 있습니다.</div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <!-- ⑤ 인플레이션 · 경기 -->
+  <section class="sec">
+    <div class="sec-head">
+      <div class="sec-title"><span class="sec-no">05</span><h2>인플레이션 및 경기침체 추종 시장</h2></div>
+      <span class="badge b-blue"><i></i>경기 확장 · 물가 경계</span>
+    </div>
+    <div class="sec-body">
+      <div class="ilist">
+        <div class="irow" data-tip="CPI|3.0%|목표 2% 상회|물가가 목표보다 높게 머물고 있어요."><span class="iname">CPI</span><span class="ival num warn">3.0%</span><span class="isub">전년 대비</span></div>
+        <div class="irow" data-tip="Core PCE|2.9%|연준 목표 2% 상회|연준이 가장 중시하는 물가지표예요."><span class="iname">Core PCE</span><span class="ival num warn">2.9%</span><span class="isub">연준 목표 상회</span></div>
+        <div class="irow" data-tip="GDP 성장률|3.8%|확장 국면|경기는 아직 확장 국면을 유지하고 있어요."><span class="iname">GDP</span><span class="ival num ok">3.8%</span><span class="isub">확장 국면</span></div>
+        <div class="irow" data-tip="GDP Now|4.0%|애틀랜타 연준 추정|실시간 추정치는 실제보다 높게 나와 있어요."><span class="iname">GDP Now</span><span class="ival num ok">4.0%</span><span class="isub">실시간 추정</span></div>
+        <div class="irow" data-tip="ISM 제조업|55.5|확장 기준 50 상회|제조업 경기는 확장 쪽이에요."><span class="iname">ISM 제조업</span><span class="ival num ok">55.5</span><span class="isub">확장 기준 상회</span></div>
+        <div class="irow" data-tip="실업률|4.1%|Sahm 룰 미발동|고용은 아직 침체 신호가 아니에요."><span class="iname">실업률</span><span class="ival num">4.1%</span><span class="isub">Sahm 룰 미발동</span></div>
+        <div class="irow" data-tip="비농업 고용 (NFP)|+16.5만|예상 부합|고용 증가세는 유지되고 있어요."><span class="iname">NFP</span><span class="ival num">+16.5만</span><span class="isub">고용 증가 유지</span></div>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 340 200" role="img" aria-label="성장 대 물가 압력 듀얼 웨이브">
+          <defs>
+            <linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#22D3EE" stop-opacity=".27"/><stop offset="1" stop-color="#3182F6" stop-opacity=".02"/>
+            </linearGradient>
+            <linearGradient id="areaP" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#F04452" stop-opacity=".24"/><stop offset="1" stop-color="#8B5CF6" stop-opacity=".02"/>
+            </linearGradient>
+          </defs>
+          <line x1="14" y1="175" x2="330" y2="175" stroke="#232B3D"/>
+          <path class="breath" d="M20.0,52.0 C24.5,53.0 38.0,57.5 47.0,58.2 C56.0,58.8 65.0,54.7 74.0,56.1 C83.0,57.5 92.0,63.6 101.0,66.4 C110.0,69.1 119.0,72.5 128.0,72.5 C137.0,72.5 146.0,65.7 155.0,66.4 C164.0,67.0 173.0,73.9 182.0,76.6 C191.0,79.3 200.0,82.4 209.0,82.8 C218.0,83.1 227.0,78.3 236.0,78.7 C245.0,79.0 254.0,83.1 263.0,84.8 C272.0,86.5 281.0,87.5 290.0,88.9 C299.0,90.3 312.5,92.3 317.0,93.0 L317.0,175 L20.0,175 Z" fill="url(#areaP)"/>
+          <path class="breath" d="M20.0,93.0 C24.5,92.0 38.0,87.5 47.0,86.9 C56.0,86.2 65.0,89.9 74.0,88.9 C83.0,87.9 92.0,83.4 101.0,80.7 C110.0,78.0 119.0,73.2 128.0,72.5 C137.0,71.8 146.0,77.6 155.0,76.6 C164.0,75.6 173.0,69.1 182.0,66.4 C191.0,63.6 200.0,60.9 209.0,60.2 C218.0,59.5 227.0,63.3 236.0,62.3 C245.0,61.2 254.0,56.1 263.0,54.1 C272.0,52.0 281.0,51.7 290.0,50.0 C299.0,48.2 312.5,44.8 317.0,43.8 L317.0,175 L20.0,175 Z" fill="url(#areaG)"/>
+          <path d="M20.0,52.0 C24.5,53.0 38.0,57.5 47.0,58.2 C56.0,58.8 65.0,54.7 74.0,56.1 C83.0,57.5 92.0,63.6 101.0,66.4 C110.0,69.1 119.0,72.5 128.0,72.5 C137.0,72.5 146.0,65.7 155.0,66.4 C164.0,67.0 173.0,73.9 182.0,76.6 C191.0,79.3 200.0,82.4 209.0,82.8 C218.0,83.1 227.0,78.3 236.0,78.7 C245.0,79.0 254.0,83.1 263.0,84.8 C272.0,86.5 281.0,87.5 290.0,88.9 C299.0,90.3 312.5,92.3 317.0,93.0" fill="none" stroke="#FB7185" stroke-width="2.2" stroke-linecap="round" style="filter:drop-shadow(0 3px 7px rgba(240,68,82,.4))"/>
+          <path d="M20.0,93.0 C24.5,92.0 38.0,87.5 47.0,86.9 C56.0,86.2 65.0,89.9 74.0,88.9 C83.0,87.9 92.0,83.4 101.0,80.7 C110.0,78.0 119.0,73.2 128.0,72.5 C137.0,71.8 146.0,77.6 155.0,76.6 C164.0,75.6 173.0,69.1 182.0,66.4 C191.0,63.6 200.0,60.9 209.0,60.2 C218.0,59.5 227.0,63.3 236.0,62.3 C245.0,61.2 254.0,56.1 263.0,54.1 C272.0,52.0 281.0,51.7 290.0,50.0 C299.0,48.2 312.5,44.8 317.0,43.8" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" style="filter:drop-shadow(0 3px 7px rgba(0,229,255,.4))"/>
+          <circle cx="317" cy="43.8" r="4.5" fill="#22D3EE" style="filter:drop-shadow(0 0 7px #22D3EE)"/>
+          <circle cx="317" cy="93.0" r="4.5" fill="#FB7185" style="filter:drop-shadow(0 0 7px #F04452)"/>
+          <text x="317" y="31.8" fill="#7DD3FC" font-size="11" font-weight="800" text-anchor="end">성장 64</text>
+          <text x="317" y="113.0" fill="#FB7185" font-size="11" font-weight="800" text-anchor="end">물가·침체 압력 40</text>
+        </svg>
+        <div class="legend"><span><i style="background:linear-gradient(135deg,#22D3EE,#3182F6)"></i>성장 지표</span><span><i style="background:linear-gradient(135deg,#FB7185,#8B5CF6)"></i>물가 · 침체 압력</span></div>
+        <div class="chart-cap">최근 12개월 듀얼 웨이브. 성장 면이 위에 있는 동안은 확장 국면이지만, 두 면이 다시 교차하면 국면 전환 신호입니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <div style="font-size:11px;color:var(--mut);line-height:1.6;padding:2px 4px">5대 시장의 스트레스 구조를 플랫 카드와 소프트 2.5D 차트로 정리한 대시보드입니다. 좌측 지표에 마우스를 올리면 우측 차트의 해당 지점이 강조되고, 차트 요소에서는 수치와 진단을 확인할 수 있습니다.</div>
+</div>
+
+<div id="tip"><div class="tt"></div><div class="tv"></div><div class="td"></div></div>
+
+<script>
+"use strict";
+/* 시계 */
+(function(){
+  var el=document.getElementById('clock');
+  function tick(){
+    var d=new Date(), p=function(n){return (n<10?'0':'')+n;};
+    el.textContent=p(d.getHours())+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초';
+  }
+  tick(); setInterval(tick,1000);
+})();
+/* 툴팁 + 양방향 하이라이트 */
+(function(){
+  var tip=document.getElementById('tip'),
+      tt=tip.querySelector('.tt'), tv=tip.querySelector('.tv'), td=tip.querySelector('.td');
+  function show(e){
+    var parts=(e.currentTarget.getAttribute('data-tip')||'').split('|');
+    if(parts.length<2) return;
+    tt.textContent=parts[0]||''; tv.textContent=parts[1]||''; td.textContent=(parts[2]||'')+(parts[3]?' — '+parts[3]:'');
+    tip.style.opacity='1'; move(e);
+  }
+  function move(e){
+    var x=e.clientX+16, y=e.clientY+16, w=260, h=96;
+    if(x+w>innerWidth-8) x=e.clientX-w-8;
+    if(y+h>innerHeight-8) y=e.clientY-h-8;
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  }
+  function hide(){ tip.style.opacity='0'; }
+  document.querySelectorAll('[data-tip]').forEach(function(el){
+    el.addEventListener('mouseenter',show);
+    el.addEventListener('mousemove',move);
+    el.addEventListener('mouseleave',hide);
+  });
+  document.querySelectorAll('[data-hl]').forEach(function(el){
+    var targets=[];
+    el.getAttribute('data-hl').split(',').forEach(function(id){
+      document.querySelectorAll('[data-hlid="'+id+'"]').forEach(function(t){ targets.push(t); });
+    });
+    el.addEventListener('mouseenter',function(){ targets.forEach(function(t){ t.classList.add('hl'); }); });
+    el.addEventListener('mouseleave',function(){ targets.forEach(function(t){ t.classList.remove('hl'); }); });
+  });
+})();
+</script>
+<script>
+/* 부모(홈)에게 실제 콘텐츠 높이를 계속 보고해 iframe 높이를 정확히 맞춤 */
+(function(){
+  function report(){
+    var h=Math.max(document.body?document.body.scrollHeight:0, document.documentElement?document.documentElement.scrollHeight:0);
+    if(h&&window.parent&&window.parent!==window) window.parent.postMessage({kpRadarHeight:h},'*');
+  }
+  window.addEventListener('load',report);
+  window.addEventListener('resize',report);
+  if(window.ResizeObserver&&document.body){ new ResizeObserver(report).observe(document.body); }
+  setTimeout(report,300); setTimeout(report,1200); setTimeout(report,3000);
+})();
+</script>
+</body>
+</html>
