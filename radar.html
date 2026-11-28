@@ -67,6 +67,24 @@
   .drow .nt{font-size:10.5px;color:#69738A;text-align:right;white-space:nowrap}
   .hidden{display:none!important}
   .foot-note{font-size:11px;color:#4C5568;line-height:1.5;padding:0 2px}
+  .gauges{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 10px}
+  .gauges-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+  .gauges-head h3{font-size:14px;font-weight:800}
+  .gauges-head span{font-size:11px;color:var(--mut)}
+  .g-row{display:grid;grid-template-columns:168px 1fr 86px;gap:16px;align-items:center;padding:11px 0;border-top:1px solid rgba(30,36,48,.7)}
+  .g-name{font-size:13.5px;font-weight:800}
+  .g-desc{font-size:11px;color:var(--mut);margin-top:2px;line-height:1.45}
+  .g-track{position:relative;height:14px;border-radius:99px;background:#171C28}
+  .g-fill{position:absolute;inset:0;border-radius:99px;background:linear-gradient(90deg,#3182F6 0%,#00BFE8 30%,#00D2FF 42%,#FFD23F 50%,#FFB020 58%,#F59E0B 66%,#F97316 72%,#F04452 79%,#D90429 87%,#B8001F 94%,#8F0013 100%);transition:clip-path 1.1s cubic-bezier(.22,.8,.3,1)}
+  .g-knob{position:absolute;top:50%;left:0;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #0B0E14;z-index:2;transition:left 1.1s cubic-bezier(.22,.8,.3,1)}
+  .g-figs{font-size:10.5px;color:var(--mut);margin-top:5px}
+  .g-right{text-align:right}
+  .g-score{font-size:22px;font-weight:800;line-height:1}
+  .g-state{display:inline-block;margin-top:5px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+  .g-state.alert{color:#fff;background:#D90429;border-color:#D90429;animation:gpulse 1.1s infinite}
+  .g-row.alert .g-name{color:#FF6B81}
+  @keyframes gpulse{0%,100%{opacity:1}50%{opacity:.55}}
+  @media (max-width:720px){.g-row{grid-template-columns:1fr;gap:8px}.g-right{text-align:left}}
   @media (max-width:920px){
     .layout{flex-direction:column}
     .stage{height:420px;flex:none}
@@ -123,6 +141,10 @@
 
         <div class="foot-note">6개 거시 축의 스트레스 점수(0~100)를 3D 지형으로 표시합니다. 위험 구간(71+) 축에서는 붉은 파동이 퍼져나갑니다.</div>
       </div>
+    </div>
+    <div class="gauges">
+      <div class="gauges-head"><h3>4대 위험 게이지</h3><span>100 = 최고조 위험 · 위험할수록 붉게 표시</span></div>
+      <div id="gaugeRows"></div>
     </div>
   </div>
 </div>
@@ -532,6 +554,33 @@ function animate(){
   renderer.render(scene,camera);
 }
 animate();
+</script>
+<script>
+"use strict";
+/* ================= 4대 위험 게이지 ================= */
+var GAUGES=[
+ {name:'유동성', desc:'연준 순유동성 · RRP · 지급준비금', score:58, alertAt:80, alert:'유동성 경색', state:'다소 타이트', figs:'순유동성 $5.82조 · RRP $0.3B · 지급준비금 $2.96조'},
+ {name:'채권 · 레포시장', desc:'SOFR · 국채 자금시장', score:52, alertAt:85, alert:'레포발작', state:'감시 중', figs:'SOFR 3.92% · SOFR−IORB +2bp · IORB 3.90%'},
+ {name:'신용시장', desc:'하이일드 스프레드 · 디폴트 가능성', score:61, alertAt:85, alert:'디폴트 경보', state:'CCC 중심 악화', figs:'HY 스프레드 3.76% · CCC 14.02% · 디폴트 가능성 연 6%대'},
+ {name:'경기사이클', desc:'Sahm 룰 · 실업률 · 경기 판정', score:44, alertAt:90, alert:'경기침체', state:'침체 아님', figs:'실업률 4.1% · Sahm 0.00 · 소매판매 +0.4%'}
+];
+(function(){
+  var box=document.getElementById('gaugeRows'); if(!box) return;
+  GAUGES.forEach(function(g){
+    var fired=g.score>=g.alertAt, col=zoneHex(g.score);
+    var row=document.createElement('div'); row.className='g-row'+(fired?' alert':'');
+    row.innerHTML='<div><div class="g-name">'+g.name+'</div><div class="g-desc">'+g.desc+'</div></div>'
+      +'<div><div class="g-track"><div class="g-fill"></div><div class="g-knob" style="background:'+col+';box-shadow:0 0 12px '+col+'"></div></div><div class="g-figs">'+g.figs+'</div></div>'
+      +'<div class="g-right"><div class="g-score num" style="color:'+col+'">'+g.score+'</div>'
+      +(fired?'<span class="g-state alert">🚨 '+g.alert+' 발령</span>':'<span class="g-state">'+g.state+'</span>')+'</div>';
+    box.appendChild(row);
+    var fill=row.querySelector('.g-fill'), knob=row.querySelector('.g-knob');
+    fill.style.clipPath='inset(0 100% 0 0)'; knob.style.left='0%';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      fill.style.clipPath='inset(0 '+(100-g.score)+'% 0 0)'; knob.style.left=g.score+'%';
+    });});
+  });
+})();
 </script>
 </body>
 </html>
