@@ -36,7 +36,7 @@
   .comp-score{font-size:42px;font-weight:800;line-height:1;letter-spacing:-.03em}
   .comp-score small{font-size:15px;color:#5B6577;font-weight:700}
   .zone-chip{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:99px;margin-bottom:4px}
-  .gauge{margin-top:12px;height:8px;border-radius:99px;background:linear-gradient(90deg,#3182F6 0%,#00D2FF 40%,#F59E0B 41%,#F59E0B 70%,#F04452 71%,#F04452 100%);position:relative;opacity:.9}
+  .gauge{margin-top:12px;height:8px;border-radius:99px;background:linear-gradient(90deg,#3182F6 0%,#00BFE8 30%,#00D2FF 42%,#FFD23F 50%,#FFB020 58%,#F59E0B 66%,#F97316 72%,#F04452 79%,#D90429 87%,#B8001F 94%,#8F0013 100%);position:relative;opacity:.9}
   .gauge .marker{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0E1219;transform:translate(-50%,-50%);box-shadow:0 0 10px rgba(255,255,255,.55)}
   .gauge-scale{display:flex;justify-content:space-between;font-size:10px;color:#4C5568;margin-top:5px;font-weight:600}
   .panel h3{font-size:12px;color:#8A93A6;font-weight:800;letter-spacing:.02em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
@@ -175,14 +175,20 @@ var TOP3=[
 ];
 var ZONE_NAME=['','안전','주의','위험'];
 function zoneOf(s){return s<=40?1:(s<=70?2:3);}
-function zoneColor(s){
-  var c1=new THREE.Color('#3182F6'), c2=new THREE.Color('#00D2FF'),
-      ca=new THREE.Color('#F59E0B'), cr=new THREE.Color('#F04452');
-  if(s<=40) return c1.clone().lerp(c2, s/40);
-  if(s<=70) return ca.clone();
-  return cr.clone();
+var RAMP=[[0,'#3182F6'],[30,'#00BFE8'],[42,'#00D2FF'],[50,'#FFD23F'],[58,'#FFB020'],[66,'#F59E0B'],[72,'#F97316'],[79,'#F04452'],[87,'#D90429'],[94,'#B8001F'],[100,'#8F0013']];
+var RAMP_C=RAMP.map(function(p){return [p[0], new THREE.Color(p[1])];});
+function rampColor(s){
+  s=Math.max(0, Math.min(100, s));
+  for(var i=1;i<RAMP_C.length;i++){
+    if(s<=RAMP_C[i][0]){
+      var a=RAMP_C[i-1], b=RAMP_C[i];
+      return a[1].clone().lerp(b[1], (s-a[0])/(b[0]-a[0]));
+    }
+  }
+  return RAMP_C[RAMP_C.length-1][1].clone();
 }
-function zoneHex(s){var z=zoneOf(s);return z===1?'#00A8E8':(z===2?'#F59E0B':'#F04452');}
+function zoneColor(s){ return rampColor(s); }
+function zoneHex(s){ return '#'+rampColor(s).getHexString(); }
 function scoreAt(theta){
   var seg=Math.PI/3, pos=theta/seg, k=Math.floor(pos)%6, u=pos-Math.floor(pos);
   var a=AXES[k].score/100, b=AXES[(k+1)%6].score/100;
