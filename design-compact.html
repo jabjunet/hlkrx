@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>김프원 — SaaS COMPACT 디자인 미리보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{
+ colors:{tx:'#E8ECF1',sub:'#8B94A3',em:'#34D399',cor:'#FB7185',amb:'#FBBF24'},
+ fontFamily:{sans:['Pretendard Variable','Pretendard','-apple-system','Malgun Gothic','sans-serif']}
+}}}
+</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+ body{background:#101216}
+ .num{font-variant-numeric:tabular-nums}
+ .card{background:#161A20;border:1px solid #242A33;border-radius:14px}
+ .trow{cursor:pointer;transition:background .13s}
+ .trow:hover{background:#1B2029}
+ .trow.on{background:#1B2029;box-shadow:inset 2px 0 0 #34D399}
+ .lucide{width:17px;height:17px}
+ .tab-a{padding:7px 12px;border-radius:9px;color:#8B94A3;font-weight:600;font-size:13.5px;text-decoration:none;white-space:nowrap}
+ .tab-a:hover{color:#E8ECF1;background:#1B2029}
+ .tab-a.on{color:#fff;background:#222933}
+ ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2A323E;border-radius:6px}
+ html{scrollbar-width:thin;scrollbar-color:#2A323E transparent}
+ th{font-size:11.5px;color:#6E7787;font-weight:600;text-align:left;padding:10px 14px;border-bottom:1px solid #242A33;letter-spacing:.02em}
+ td{padding:11px 14px;border-bottom:1px solid #1E242D;vertical-align:middle}
+ tr:last-child td{border-bottom:none}
+</style>
+</head>
+<body class="text-tx font-sans antialiased">
+<div class="max-w-[1440px] mx-auto px-4 sm:px-6 pb-12">
+
+ <header class="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 backdrop-blur-md" style="background:rgba(16,18,22,.9);border-bottom:1px solid #242A33">
+  <div class="max-w-[1440px] mx-auto flex items-center gap-3 flex-wrap">
+   <div class="flex items-center gap-2.5">
+    <span class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#123B2F;color:#34D399"><i data-lucide="activity"></i></span>
+    <span class="text-[18px] font-extrabold tracking-tight">김프원</span>
+   </div>
+   <nav class="flex gap-1 ml-1 overflow-x-auto">
+    <a class="tab-a on" href="#">홈</a><a class="tab-a" href="#">암호화폐</a><a class="tab-a" href="#">국내주식</a><a class="tab-a" href="#">미국주식</a><a class="tab-a" href="#">국내지표</a><a class="tab-a" href="#">해외지표</a><a class="tab-a" href="#">거시경제지표</a><a class="tab-a" href="#">차트</a>
+   </nav>
+   <div class="ml-auto flex items-center gap-2.5">
+    <span class="hidden sm:flex items-center gap-2 text-sub text-[12.5px] rounded-lg px-3 py-1.5" style="background:#1B2029;border:1px solid #242A33"><i data-lucide="search" style="width:14px;height:14px"></i>검색</span>
+    <span class="text-[11px] font-bold text-sub rounded-full px-2.5 py-1" style="border:1px solid #242A33">DESIGN PREVIEW</span>
+   </div>
+  </div>
+ </header>
+
+ <div class="card mt-4 px-2 py-1 flex overflow-x-auto" id="ticker"></div>
+
+ <div class="grid gap-4 mt-4" style="grid-template-columns:1fr 350px" id="mainGrid">
+  <!-- 지표 테이블 -->
+  <section class="card overflow-hidden self-start">
+   <div class="flex items-center px-5 pt-4 pb-1">
+    <h2 class="text-[15.5px] font-bold">핵심 지표</h2>
+    <span class="ml-3 text-[12px] text-sub">종합 스트레스 <b class="text-tx num">64</b> · <b style="color:#FBBF24">경고</b></span>
+    <span class="ml-auto text-[12px] text-sub">행에 올리면 우측 진단 연동</span>
+   </div>
+   <div class="overflow-x-auto">
+   <table class="w-full" style="border-collapse:collapse;min-width:560px">
+    <thead><tr><th>지표</th><th>30일 추이</th><th style="text-align:right">최신값</th><th style="text-align:right">변화</th><th style="text-align:right">상태</th></tr></thead>
+    <tbody id="tbody"></tbody>
+   </table>
+   </div>
+  </section>
+
+  <!-- 진단 패널 -->
+  <aside class="card p-5 self-start" style="position:sticky;top:76px">
+   <div class="flex items-center gap-2">
+    <span class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#20262F;color:#8B94A3" id="dgIcon"><i data-lucide="waves"></i></span>
+    <h3 class="text-[16px] font-bold" id="dgName">순유동성</h3>
+    <span class="ml-auto text-[11.5px] font-bold rounded-full px-2.5 py-0.5 border" id="dgStatus">안정</span>
+   </div>
+   <div class="flex items-baseline gap-2 mt-3">
+    <span class="text-[27px] leading-none font-extrabold num" id="dgVal">$5.82조</span>
+    <span class="text-[13.5px] font-bold num" id="dgChg">-0.5%</span>
+   </div>
+   <svg id="dgChart" viewBox="0 0 320 110" class="w-full h-auto block mt-3" preserveAspectRatio="none"></svg>
+   <div class="flex gap-4 mt-1.5 text-[11.5px] text-sub" id="dgStats"></div>
+   <div class="mt-4 rounded-xl p-3.5" style="background:#12161C;border:1px solid #212830">
+    <div class="text-[11px] font-bold tracking-wide text-sub">진단</div>
+    <p class="text-[13.5px] leading-relaxed mt-1" id="dgDiag"></p>
+   </div>
+   <div class="mt-3.5 text-[12px] leading-relaxed text-sub">
+    트리거 워치 — HY <b class="text-tx num">4.50%</b> · USD/JPY <b class="text-tx num">165</b> · 미 10Y <b class="text-tx num">5.31%</b>
+   </div>
+  </aside>
+ </div>
+
+ <div class="grid md:grid-cols-2 gap-4 mt-4">
+  <section class="card p-5">
+   <div class="flex items-center gap-2"><i data-lucide="newspaper" class="text-sub"></i><h3 class="text-[15.5px] font-bold">실시간 뉴스</h3><span class="ml-auto text-[12.5px] text-sub">더보기</span></div>
+   <div class="mt-1" id="newsList"></div>
+  </section>
+  <section class="card p-5">
+   <div class="flex items-center gap-2"><i data-lucide="messages-square" class="text-sub"></i><h3 class="text-[15.5px] font-bold">커뮤니티</h3><span class="ml-auto text-[12.5px] text-sub">인기 글</span></div>
+   <div class="mt-1" id="commList"></div>
+  </section>
+ </div>
+
+ <p class="text-center text-[12px] mt-8" style="color:#5B6472">KIMPWON — DESIGN PREVIEW v7 SAAS COMPACT · 표시 수치는 디자인 확인용 샘플 데이터입니다</p>
+</div>
+
+<script>
+const SC={ok:'#34D399',watch:'#FBBF24',alert:'#FB7185',norm:'#8B94A3'};
+const IND=[
+ {k:'netliq',name:'순유동성',en:'NET LIQUIDITY',icon:'waves',target:5.82,start:5.97,vol:.045,wave:.6,fmt:function(v){return '$'+v.toFixed(2)+'조'},chg:'-0.5%',dir:'dn',st:'안정',sc:'ok',diag:'연준 총자산에서 TGA와 역레포를 뺀 실질 유동성입니다. 완만히 줄고 있지만 위기 구간과는 거리가 멉니다.'},
+ {k:'sofr',name:'SOFR − IORB',en:'REPO PRESSURE',icon:'activity',target:2,start:-3,vol:2.1,wave:1.3,fmt:function(v){return '+'+Math.round(v)+'bp'},chg:'+1bp',dir:'up',st:'주의',sc:'watch',diag:'레포 시장의 자금 압박 지표입니다. +10bp를 넘으면 단기 자금시장 경색 신호로 봅니다.'},
+ {k:'hy',name:'하이일드 OAS',en:'HY SPREAD',icon:'trending-up',target:3.76,start:2.71,vol:.15,wave:.9,fmt:function(v){return v.toFixed(2)+'%'},chg:'+53bp',dir:'up',st:'정상',sc:'norm',diag:'신용 스프레드 전반은 아직 정상 범위입니다. 다만 3개월 +106bp의 확대 속도는 점검이 필요합니다.'},
+ {k:'ccc',name:'CCC OAS',en:'CCC SPREAD',icon:'alert-triangle',target:14.02,start:12.4,vol:.38,wave:.7,fmt:function(v){return v.toFixed(2)+'%'},chg:'+31bp',dir:'up',st:'위험 근접',sc:'alert',diag:'최저등급부터 벌어지는 중입니다. 22개월 연속 확대 — 신용 사이클의 꼬리가 먼저 움직이고 있습니다.'},
+ {k:'vix',name:'VIX',en:'VOLATILITY',icon:'gauge',target:26.4,start:19.8,vol:2.5,wave:1.6,fmt:function(v){return v.toFixed(1)},chg:'-1.7',dir:'dn',st:'주의',sc:'watch',diag:'변동성은 고점 대비 진정됐지만, 25 이상에서는 포지션 축소가 이어지기 쉬운 구간입니다.'},
+ {k:'us10y',name:'미국 10년물',en:'US 10Y',icon:'landmark',target:4.92,start:4.35,vol:.12,wave:1.1,fmt:function(v){return v.toFixed(2)+'%'},chg:'+7bp',dir:'up',st:'정상',sc:'norm',diag:'10월 고점 5.31%가 다음 저항입니다. 장기금리 상승은 할인율을 통해 성장주에 먼저 부담을 줍니다.'},
+ {k:'gold',name:'금',en:'GOLD',icon:'coins',target:3552.8,start:3980,vol:85,wave:1.2,fmt:function(v){return '$'+Math.round(v).toLocaleString('en-US')},chg:'-2.7%',dir:'dn',st:'조정',sc:'watch',diag:'주식과 동반 하락한 뒤 반등 중입니다. 안전자산 상관의 회복 여부가 다음 신호입니다.'},
+ {k:'btc',name:'비트코인',en:'BITCOIN',icon:'bitcoin',target:60178,start:68400,vol:2500,wave:1.8,fmt:function(v){return '$'+Math.round(v).toLocaleString('en-US')},chg:'+0.8%',dir:'up',st:'약세',sc:'watch',diag:'$60,000 회복 여부를 두고 공방 중입니다. Strategy 평균단가 $75,446까지는 아직 거리가 있습니다.'}
+];
+function series(ind){
+ const n=30,pts=[];
+ for(let i=0;i<n;i++){
+  const t=i/(n-1);
+  const base=ind.start+(ind.target-ind.start)*t;
+  const w=Math.sin(t*Math.PI*2*ind.wave+ind.start)*ind.vol*1.4*(1-t*.3);
+  const nz=Math.sin(i*2.7+ind.start*3)*ind.vol*.5*(1-t*.4);
+  pts.push(base+w+nz);
+ }
+ pts[n-1]=ind.target; pts[0]=ind.start;
+ return pts;
+}
+IND.forEach(function(d){d.pts=series(d)});
+const TICKER=[
+ {n:'코스피',v:'5,012.44',c:'1.24%',up:1},{n:'S&P 500',v:'7,297.49',c:'1.60%',up:1},
+ {n:'나스닥',v:'24,129.50',c:'2.31%',up:1},{n:'원/달러',v:'1,472.30',c:'0.18%',up:0},
+ {n:'금',v:'$3,552.80',c:'2.70%',up:0},{n:'비트코인',v:'$60,178',c:'0.84%',up:1}
+];
+document.getElementById('ticker').innerHTML=TICKER.map(function(t,i){
+ return '<div class="flex items-center gap-2.5 px-3.5 py-1.5 flex-none '+(i>0?'border-l border-[#242A33]':'')+'">'
+ +'<span class="text-[12px] text-sub font-semibold whitespace-nowrap">'+t.n+'</span>'
+ +'<span class="text-[13.5px] font-bold num whitespace-nowrap">'+t.v+'</span>'
+ +'<span class="text-[12px] font-bold num whitespace-nowrap" style="color:'+(t.up?'#34D399':'#FB7185')+'">'+(t.up?'▲ ':'▼ ')+t.c+'</span></div>';
+}).join('');
+function spark(pts,col,w,h){
+ const mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;
+ const p=pts.map(function(v,i){return (i/(pts.length-1)*(w-2)+1).toFixed(1)+','+(h-3-(v-mn)/rg*(h-6)).toFixed(1)}).join(' ');
+ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+}
+document.getElementById('tbody').innerHTML=IND.map(function(d){
+ const col=SC[d.sc]==='#8B94A3'?'#7FA3C9':SC[d.sc];
+ return '<tr class="trow" data-k="'+d.k+'">'
+ +'<td><span class="flex items-center gap-2.5"><span class="w-7 h-7 rounded-md flex items-center justify-center flex-none" style="background:#20262F;color:#8B94A3"><i data-lucide="'+d.icon+'" style="width:14px;height:14px"></i></span>'
+ +'<span><span class="block text-[13.5px] font-semibold" style="word-break:keep-all">'+d.name+'</span><span class="block text-[10px] font-bold tracking-widest text-sub">'+d.en+'</span></span></span></td>'
+ +'<td>'+spark(d.pts,col,104,30)+'</td>'
+ +'<td style="text-align:right"><span class="text-[15px] font-bold num">'+d.fmt(d.target)+'</span></td>'
+ +'<td style="text-align:right"><span class="text-[13px] font-bold num" style="color:'+(d.dir==='up'?'#FB7185':'#34D399')+'">'+d.chg+'</span></td>'
+ +'<td style="text-align:right"><span class="text-[11px] font-bold rounded-full px-2 py-0.5 border" style="color:'+SC[d.sc]+';border-color:'+SC[d.sc]+'55">'+d.st+'</span></td></tr>';
+}).join('');
+const NEWS=[
+ ['07:12','미 증시, 반도체 주도로 주간 +5.6% 마감 — 나스닥 24,129','한국경제'],
+ ['06:48','한국은행, 기준금리 3.25%로 인상 — 올해 세 번째 (5:2 결정)','매일경제'],
+ ['05:30','10월 근원 PCE 전년비 3.3% — 인플레이션 재가속 확인','한국경제'],
+ ['04:15','Strategy, 11월 30일 MSCI 지수 제외 — 패시브 매도 약 $28억 추정','매일경제']
+];
+document.getElementById('newsList').innerHTML=NEWS.map(function(n){
+ return '<div class="flex gap-3 items-baseline py-2.5 border-b border-[#1E242D] last:border-0"><span class="text-[12px] text-sub num flex-none">'+n[0]+'</span><span class="text-[13.5px]" style="word-break:keep-all">'+n[1]+'</span><span class="ml-auto text-[12px] text-sub flex-none">'+n[2]+'</span></div>';
+}).join('');
+const COMM=[
+ ['미국증시','FOMC 12월, 25bp 인상 확률 95%의 근거 정리','좋아요 24 · 댓글 11'],
+ ['암호화폐','비트코인 $60K 회복 — Strategy 평균단가까지 거리 계산','좋아요 19 · 댓글 8'],
+ ['국내증시','한은 인상 이후 코스피 수급 점검 (외인·기관)','좋아요 12 · 댓글 5'],
+ ['자유·질문','하이일드 스프레드 4.5%가 왜 트리거인지 설명 부탁','좋아요 8 · 댓글 13']
+];
+document.getElementById('commList').innerHTML=COMM.map(function(c){
+ return '<div class="flex gap-2.5 items-center py-2.5 border-b border-[#1E242D] last:border-0"><span class="text-[11px] font-bold rounded-md px-2 py-1 flex-none" style="background:#123B2F;color:#34D399">'+c[0]+'</span><span class="text-[13.5px]" style="word-break:keep-all">'+c[1]+'</span><span class="ml-auto text-[12px] text-sub flex-none">'+c[2]+'</span></div>';
+}).join('');
+let cur=IND[0];
+const dgChart=document.getElementById('dgChart');
+function render(){
+ const pts=cur.pts, mn=Math.min.apply(null,pts), mx=Math.max.apply(null,pts), rg=(mx-mn)||1, lo=mn-rg*.1, hi=mx+rg*.1;
+ const col=SC[cur.sc]==='#8B94A3'?'#7FA3C9':SC[cur.sc];
+ const line=pts.map(function(v,i){
+  const x=4+(320-8)*i/(pts.length-1);
+  const y=8+(110-16)*(1-(v-lo)/(hi-lo));
+  return x.toFixed(1)+','+y.toFixed(1);
+ }).join(' ');
+ const last=line.split(' ').pop().split(','), first=line.split(' ')[0].split(',');
+ dgChart.innerHTML='<path d="M'+line.replace(/ /g,' L')+' L'+last[0]+',102 L'+first[0]+',102 Z" fill="'+col+'" opacity="0.10"/>'
+ +'<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+ +'<circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="'+col+'"/>';
+ document.getElementById('dgIcon').innerHTML='<i data-lucide="'+cur.icon+'"></i>';
+ document.getElementById('dgName').textContent=cur.name;
+ const st=document.getElementById('dgStatus');
+ st.textContent=cur.st; st.style.color=SC[cur.sc]; st.style.borderColor=SC[cur.sc]+'66';
+ document.getElementById('dgVal').textContent=cur.fmt(cur.target);
+ const cc=document.getElementById('dgChg'); cc.textContent=cur.chg; cc.style.color=cur.dir==='up'?'#FB7185':'#34D399';
+ document.getElementById('dgDiag').textContent=cur.diag;
+ document.getElementById('dgStats').innerHTML='<span>30일 고점 <b class="text-tx num">'+cur.fmt(mx)+'</b></span><span>저점 <b class="text-tx num">'+cur.fmt(mn)+'</b></span><span>구간 위치 <b class="text-tx num">'+Math.round((cur.target-mn)/rg*100)+'%</b></span>';
+ document.querySelectorAll('.trow').forEach(function(r){r.classList.toggle('on',r.getAttribute('data-k')===cur.k)});
+ if(window.lucide)lucide.createIcons();
+}
+document.querySelectorAll('.trow').forEach(function(r){
+ const go=function(){const d=IND.find(function(x){return x.k===r.getAttribute('data-k')}); if(d&&d!==cur){cur=d;render();}};
+ r.addEventListener('mouseenter',go); r.addEventListener('click',go);
+});
+render();
+if(window.lucide)lucide.createIcons();
+(function(){
+ const g=document.getElementById('mainGrid');
+ function fit(){ if(window.innerWidth<900){g.style.gridTemplateColumns='1fr';} else {g.style.gridTemplateColumns='1fr 350px';} }
+ fit(); window.addEventListener('resize',fit);
+})();
+</script>
+</body>
+</html>
