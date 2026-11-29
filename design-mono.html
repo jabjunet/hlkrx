@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>김프원 — MONO BENTO 디자인 미리보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{
+ colors:{tx:'#F5F5F4',sub:'#A3A3AB',grn:'#2EE6A8',red:'#FF4D4D',amb:'#FFB224'},
+ fontFamily:{sans:['Pretendard Variable','Pretendard','-apple-system','Malgun Gothic','sans-serif']}
+}}}
+</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+ body{background:#0C0D10}
+ .num{font-variant-numeric:tabular-nums}
+ .mod{background:#141519;border:1px solid rgba(255,255,255,.07);border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.4);
+  transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s,opacity .3s}
+ .mod.hoverable:hover{transform:translateY(-3px);box-shadow:0 20px 46px rgba(0,0,0,.55);border-color:rgba(255,255,255,.15)}
+ .icat{cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+ .icat.hide{opacity:0;transform:scale(.94);pointer-events:none;position:absolute;visibility:hidden}
+ .glass{background:rgba(20,21,26,.6);backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px rgba(0,0,0,.6)}
+ .lucide{width:18px;height:18px}
+ .tab-a{padding:8px 13px;border-radius:10px;color:#A3A3AB;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+ .tab-a:hover{color:#F5F5F4}
+ .tab-a.on{color:#F5F5F4;background:rgba(255,255,255,.08)}
+ #tabs{position:relative;display:inline-flex;gap:2px;background:#141519;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:4px}
+ #tabPill{position:absolute;top:4px;bottom:4px;border-radius:999px;background:#F5F5F4;transition:left .38s cubic-bezier(.22,1.2,.36,1),width .38s cubic-bezier(.22,1.2,.36,1);z-index:0}
+ .ftab{position:relative;z-index:1;border:none;background:transparent;color:#A3A3AB;font:inherit;font-size:13.5px;font-weight:700;padding:7px 15px;border-radius:999px;cursor:pointer;transition:color .25s}
+ .ftab.on{color:#0C0D10}
+ #skel{position:absolute;inset:0;z-index:20}
+ .sk{border-radius:20px;background:#131418;position:relative;overflow:hidden}
+ .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.055) 50%,transparent 70%);animation:shim 1.15s infinite}
+ @keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+ #real{opacity:0;transform:translateY(10px);transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+ #real.show{opacity:1;transform:none}
+ #backdrop{position:fixed;inset:0;background:rgba(3,3,5,.6);opacity:0;pointer-events:none;transition:opacity .35s;z-index:70}
+ #backdrop.on{opacity:1;pointer-events:auto}
+ #modal{position:fixed;left:50%;top:50%;width:min(560px,94vw);z-index:80;border-radius:24px;padding:26px;
+  transform:translate(-50%,-46%) scale(.94);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.3,1.3,.4,1),opacity .3s;max-height:88vh;overflow-y:auto}
+ #modal.on{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+ #rail{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:60;border-radius:999px;padding:8px 6px;display:flex;flex-direction:column;gap:4px}
+ #rail button{width:42px;height:42px;border-radius:999px;border:none;background:transparent;color:#A3A3AB;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .25s;font:inherit}
+ #rail button:hover{color:#F5F5F4;background:rgba(255,255,255,.08)}
+ #rail button.on{background:#F5F5F4;color:#0C0D10}
+ @media (max-width:900px){
+  #rail{right:auto;left:50%;top:auto;bottom:16px;transform:translateX(-50%);flex-direction:row;padding:6px 8px}
+ }
+ ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2A2B31;border-radius:6px}
+ html{scrollbar-width:thin;scrollbar-color:#2A2B31 transparent}
+ .bento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+ .g-strip{grid-column:span 4}
+ .g-chart{grid-column:span 3;grid-row:span 2}
+ .g-side{grid-column:span 1}
+ .g-news{grid-column:span 2}
+ .g-comm{grid-column:span 2}
+ @media (max-width:900px){
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .g-strip,.g-chart,.g-news,.g-comm{grid-column:span 2;grid-row:auto}
+  .g-side{grid-column:span 1}
+ }
+</style>
+</head>
+<body class="text-tx font-sans antialiased">
+<div class="max-w-[1380px] mx-auto px-4 sm:px-6 pb-28">
+
+ <header class="flex items-center gap-3 flex-wrap py-4">
+  <div class="flex items-center gap-2.5">
+   <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:#F5F5F4;color:#0C0D10"><i data-lucide="activity"></i></span>
+   <span class="text-[19px] font-extrabold tracking-tight">김프원</span>
+  </div>
+  <nav class="flex gap-1 ml-2 overflow-x-auto">
+   <a class="tab-a on" href="#">홈</a><a class="tab-a" href="#">암호화폐</a><a class="tab-a" href="#">국내주식</a><a class="tab-a" href="#">미국주식</a><a class="tab-a" href="#">국내지표</a><a class="tab-a" href="#">해외지표</a><a class="tab-a" href="#">거시경제지표</a><a class="tab-a" href="#">차트</a>
+  </nav>
+  <span class="ml-auto text-[11px] font-bold text-sub rounded-full px-2.5 py-1" style="border:1px solid rgba(255,255,255,.14)">DESIGN PREVIEW</span>
+ </header>
+
+ <div class="flex items-center gap-3 flex-wrap mb-4">
+  <div id="tabs">
+   <span id="tabPill"></span>
+   <button class="ftab on" data-f="all">전체</button>
+   <button class="ftab" data-f="유동성">유동성</button>
+   <button class="ftab" data-f="신용">신용</button>
+   <button class="ftab" data-f="금리">금리</button>
+   <button class="ftab" data-f="심리">심리</button>
+   <button class="ftab" data-f="자산">자산</button>
+  </div>
+  <span class="text-[12.5px] text-sub">카드 클릭 시 글래스 모달로 상세가 열립니다</span>
+ </div>
+
+ <div class="relative">
+  <div id="skel" class="bento">
+   <div class="sk g-strip" style="min-height:104px"></div>
+   <div class="sk g-chart" style="min-height:320px"></div>
+   <div class="sk g-side" style="min-height:152px"></div>
+   <div class="sk g-side" style="min-height:152px"></div>
+   <div class="sk" style="min-height:128px"></div><div class="sk" style="min-height:128px"></div>
+   <div class="sk" style="min-height:128px"></div><div class="sk" style="min-height:128px"></div>
+   <div class="sk g-news" style="min-height:168px"></div>
+   <div class="sk g-comm" style="min-height:168px"></div>
+  </div>
+
+  <div id="real" class="bento">
+   <!-- 스트레스 스트립 -->
+   <section class="mod g-strip p-5 sm:p-6">
+    <div class="flex items-center gap-5 flex-wrap">
+     <div class="flex items-baseline gap-3">
+      <span class="text-[13px] font-bold text-sub tracking-wide">시장 스트레스</span>
+      <span class="text-[40px] leading-none font-extrabold num">64</span>
+      <span class="text-[13px] font-bold rounded-full px-3 py-1" style="background:rgba(255,178,36,.14);color:#FFB224">경고</span>
+     </div>
+     <div class="flex-1 min-w-[240px]">
+      <div class="flex gap-1" id="segBar"></div>
+      <div class="flex justify-between text-[11px] text-sub mt-1.5"><span>안정</span><span>주의</span><span>경고</span><span>위험</span></div>
+     </div>
+     <div class="text-[12.5px] text-sub leading-relaxed" style="word-break:keep-all">트리거 미발령 · CCC 14.02%<br>SOFR−IORB +2bp 주시 중</div>
+    </div>
+   </section>
+
+   <!-- 차트 모듈 -->
+   <section class="mod g-chart p-6">
+    <div class="flex items-start flex-wrap gap-2">
+     <div>
+      <div class="flex items-center gap-2"><h2 class="text-[16.5px] font-bold" id="chName">순유동성</h2><span class="text-[11px] font-bold rounded-full px-2 py-0.5 border" id="chStatus">안정</span></div>
+      <div class="flex items-baseline gap-2 mt-1"><span class="text-[27px] leading-none font-extrabold num" id="chVal">$5.82조</span><span class="text-[13.5px] font-bold num" id="chChg">-0.5%</span></div>
+     </div>
+     <span class="ml-auto text-[12px] text-sub">카드 호버 시 연동</span>
+    </div>
+    <svg id="chart" viewBox="0 0 860 250" class="w-full h-auto block mt-3" preserveAspectRatio="none"></svg>
+    <p class="text-[13px] leading-relaxed text-sub mt-2" id="chDiag"></p>
+   </section>
+
+   <!-- 사이드 미니 모듈 -->
+   <section class="mod g-side p-5">
+    <div class="flex items-center gap-2 text-sub"><i data-lucide="droplets" style="width:15px;height:15px"></i><span class="text-[12px] font-bold tracking-wide">역레포 잔액</span></div>
+    <div class="text-[24px] font-extrabold num mt-2" style="color:#FF4D4D">$0.35B</div>
+    <p class="text-[12px] text-sub mt-1 leading-relaxed" style="word-break:keep-all">유동성 완충재가 거의 비었습니다. 주의선 $100B 아래입니다.</p>
+   </section>
+   <section class="mod g-side p-5">
+    <div class="flex items-center gap-2 text-sub"><i data-lucide="shield-check" style="width:15px;height:15px"></i><span class="text-[12px] font-bold tracking-wide">Sahm 룰</span></div>
+    <div class="text-[24px] font-extrabold num mt-2" style="color:#2EE6A8">0.00</div>
+    <p class="text-[12px] text-sub mt-1 leading-relaxed" style="word-break:keep-all">침체 신호 미발동. 실업률 4.1%, 발동 기준은 0.50입니다.</p>
+   </section>
+
+   <div id="cards" class="contents"></div>
+
+   <section class="mod g-news p-6">
+    <div class="flex items-center gap-2"><i data-lucide="newspaper" class="text-sub"></i><h3 class="text-[15.5px] font-bold">실시간 뉴스</h3></div>
+    <div class="mt-1" id="newsList"></div>
+   </section>
+   <section class="mod g-comm p-6">
+    <div class="flex items-center gap-2"><i data-lucide="messages-square" class="text-sub"></i><h3 class="text-[15.5px] font-bold">커뮤니티</h3></div>
+    <div class="mt-1" id="commList"></div>
+   </section>
+  </div>
+ </div>
+
+ <p class="text-center text-[12px] mt-8" style="color:#63636B">KIMPWON — DESIGN PREVIEW v9 MONO BENTO · 표시 수치는 디자인 확인용 샘플 데이터입니다</p>
+</div>
+
+<!-- 플로팅 레일 -->
+<div id="rail" class="glass">
+ <button class="on"><i data-lucide="home"></i></button>
+ <button><i data-lucide="line-chart"></i></button>
+ <button><i data-lucide="layers"></i></button>
+ <button><i data-lucide="users"></i></button>
+ <button><i data-lucide="settings"></i></button>
+</div>
+
+<!-- 글래스 모달 -->
+<div id="backdrop"></div>
+<div id="modal" class="glass">
+ <div class="flex items-center gap-2.5">
+  <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(255,255,255,.09)" id="mdIcon"><i data-lucide="waves"></i></span>
+  <div><h3 class="text-[17px] font-bold leading-tight" id="mdName">순유동성</h3><div class="text-[10.5px] font-bold tracking-widest text-sub" id="mdEn">NET LIQUIDITY</div></div>
+  <button id="mdClose" class="ml-auto w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.08);border:none;color:#F5F5F4;cursor:pointer"><i data-lucide="x"></i></button>
+ </div>
+ <div class="flex items-baseline gap-2 mt-4">
+  <span class="text-[32px] leading-none font-extrabold num" id="mdVal">$5.82조</span>
+  <span class="text-[14px] font-bold num" id="mdChg">-0.5%</span>
+  <span class="text-[11.5px] font-bold rounded-full px-2.5 py-0.5 border ml-auto" id="mdStatus">안정</span>
+ </div>
+ <svg id="mdChart" viewBox="0 0 520 170" class="w-full h-auto block mt-4" preserveAspectRatio="none"></svg>
+ <div class="flex gap-4 mt-2 text-[12px] text-sub" id="mdStats"></div>
+ <div class="mt-5 rounded-2xl p-4" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+  <div class="text-[11px] font-bold tracking-wide text-sub">진단</div>
+  <p class="text-[14px] leading-relaxed mt-1" id="mdDiag"></p>
+ </div>
+</div>
+
+<script>
+const HC={ok:'#2EE6A8',watch:'#FFB224',alert:'#FF4D4D',norm:'#7DD3FC'};
+const IND=[
+ {k:'netliq',cat:'유동성',name:'순유동성',en:'NET LIQUIDITY',icon:'waves',target:5.82,start:5.97,vol:.045,wave:.6,fmt:function(v){return '$'+v.toFixed(2)+'조'},chg:'-0.5%',dir:'dn',st:'안정',sc:'ok',diag:'연준 총자산에서 TGA와 역레포를 뺀 실질 유동성입니다. 완만히 줄고 있지만 위기 구간과는 거리가 멉니다.'},
+ {k:'sofr',cat:'유동성',name:'SOFR − IORB',en:'REPO PRESSURE',icon:'activity',target:2,start:-3,vol:2.1,wave:1.3,fmt:function(v){return '+'+Math.round(v)+'bp'},chg:'+1bp',dir:'up',st:'주의',sc:'watch',diag:'레포 시장의 자금 압박 지표입니다. +10bp를 넘으면 단기 자금시장 경색 신호로 봅니다.'},
+ {k:'hy',cat:'신용',name:'하이일드 OAS',en:'HY SPREAD',icon:'trending-up',target:3.76,start:2.71,vol:.15,wave:.9,fmt:function(v){return v.toFixed(2)+'%'},chg:'+53bp',dir:'up',st:'정상',sc:'norm',diag:'신용 스프레드 전반은 아직 정상 범위입니다. 다만 3개월 +106bp의 확대 속도는 점검이 필요합니다.'},
+ {k:'ccc',cat:'신용',name:'CCC OAS',en:'CCC SPREAD',icon:'alert-triangle',target:14.02,start:12.4,vol:.38,wave:.7,fmt:function(v){return v.toFixed(2)+'%'},chg:'+31bp',dir:'up',st:'위험 근접',sc:'alert',diag:'최저등급부터 벌어지는 중입니다. 22개월 연속 확대 — 신용 사이클의 꼬리가 먼저 움직이고 있습니다.'},
+ {k:'us10y',cat:'금리',name:'미국 10년물',en:'US 10Y',icon:'landmark',target:4.92,start:4.35,vol:.12,wave:1.1,fmt:function(v){return v.toFixed(2)+'%'},chg:'+7bp',dir:'up',st:'정상',sc:'norm',diag:'10월 고점 5.31%가 다음 저항입니다. 장기금리 상승은 할인율을 통해 성장주에 먼저 부담을 줍니다.'},
+ {k:'vix',cat:'심리',name:'VIX',en:'VOLATILITY',icon:'gauge',target:26.4,start:19.8,vol:2.5,wave:1.6,fmt:function(v){return v.toFixed(1)},chg:'-1.7',dir:'dn',st:'주의',sc:'watch',diag:'변동성은 고점 대비 진정됐지만, 25 이상에서는 포지션 축소가 이어지기 쉬운 구간입니다.'},
+ {k:'gold',cat:'자산',name:'금',en:'GOLD',icon:'coins',target:3552.8,start:3980,vol:85,wave:1.2,fmt:function(v){return '$'+Math.round(v).toLocaleString('en-US')},chg:'-2.7%',dir:'dn',st:'조정',sc:'watch',diag:'주식과 동반 하락한 뒤 반등 중입니다. 안전자산 상관의 회복 여부가 다음 신호입니다.'},
+ {k:'btc',cat:'자산',name:'비트코인',en:'BITCOIN',icon:'bitcoin',target:60178,start:68400,vol:2500,wave:1.8,fmt:function(v){return '$'+Math.round(v).toLocaleString('en-US')},chg:'+0.8%',dir:'up',st:'약세',sc:'watch',diag:'$60,000 회복 여부를 두고 공방 중입니다. Strategy 평균단가 $75,446까지는 아직 거리가 있습니다.'}
+];
+function series(ind){
+ const n=30,pts=[];
+ for(let i=0;i<n;i++){
+  const t=i/(n-1);
+  const base=ind.start+(ind.target-ind.start)*t;
+  const w=Math.sin(t*Math.PI*2*ind.wave+ind.start)*ind.vol*1.4*(1-t*.3);
+  const nz=Math.sin(i*2.7+ind.start*3)*ind.vol*.5*(1-t*.4);
+  pts.push(base+w+nz);
+ }
+ pts[n-1]=ind.target; pts[0]=ind.start;
+ return pts;
+}
+IND.forEach(function(d){d.pts=series(d)});
+function spark(pts,col,w,h){
+ const mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;
+ const p=pts.map(function(v,i){return (i/(pts.length-1)*(w-2)+1).toFixed(1)+','+(h-3-(v-mn)/rg*(h-6)).toFixed(1)}).join(' ');
+ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+}
+function bigChart(svgEl,pts,col,W,H){
+ const mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1,lo=mn-rg*.08,hi=mx+rg*.08;
+ const line=pts.map(function(v,i){
+  const x=4+(W-8)*i/(pts.length-1);
+  const y=10+(H-20)*(1-(v-lo)/(hi-lo));
+  return x.toFixed(1)+','+y.toFixed(1);
+ }).join(' ');
+ const last=line.split(' ').pop().split(','), first=line.split(' ')[0].split(',');
+ svgEl.innerHTML='<path d="M'+line.replace(/ /g,' L')+' L'+last[0]+','+(H-6)+' L'+first[0]+','+(H-6)+' Z" fill="'+col+'" opacity="0.12"/>'
+ +'<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
+ +'<circle cx="'+last[0]+'" cy="'+last[1]+'" r="4" fill="'+col+'"/>';
+}
+document.getElementById('segBar').innerHTML=(function(){
+ let h='';
+ for(let i=0;i<25;i++){
+  const on=i<16;
+  const col=i<7?'#2EE6A8':(i<13?'#FFB224':(i<19?'#FF8A3D':'#FF4D4D'));
+  h+='<span class="flex-1 h-[10px] rounded-[3px]" style="background:'+(on?col:'rgba(255,255,255,.09)')+'"></span>';
+ }
+ return h;
+})();
+document.getElementById('cards').innerHTML=IND.map(function(d){
+ return '<button class="mod hoverable icat p-5" data-k="'+d.k+'" data-cat="'+d.cat+'">'
+ +'<span class="flex items-center gap-2"><span class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(255,255,255,.06);color:#A3A3AB"><i data-lucide="'+d.icon+'" style="width:15px;height:15px"></i></span>'
+ +'<span class="text-[13px] font-semibold" style="word-break:keep-all">'+d.name+'</span>'
+ +'<span class="ml-auto text-[10.5px] font-bold" style="color:'+HC[d.sc]+'">'+d.st+'</span></span>'
+ +'<span class="flex items-end justify-between mt-3"><span><span class="block text-[23px] leading-none font-extrabold num">'+d.fmt(d.target)+'</span>'
+ +'<span class="block text-[12px] font-bold num mt-1.5" style="color:'+(d.dir==='up'?'#FF4D4D':'#2EE6A8')+'">'+d.chg+'</span></span>'
+ +spark(d.pts,HC[d.sc],96,30)+'</span></button>';
+}).join('');
+const NEWS=[
+ ['07:12','미 증시, 반도체 주도로 주간 +5.6% 마감 — 나스닥 24,129','한국경제'],
+ ['06:48','한국은행, 기준금리 3.25%로 인상 — 올해 세 번째 (5:2 결정)','매일경제'],
+ ['05:30','10월 근원 PCE 전년비 3.3% — 인플레이션 재가속 확인','한국경제'],
+ ['04:15','Strategy, 11월 30일 MSCI 지수 제외 — 패시브 매도 약 $28억 추정','매일경제']
+];
+document.getElementById('newsList').innerHTML=NEWS.map(function(n){
+ return '<div class="flex gap-3 items-baseline py-2.5 border-b last:border-0" style="border-color:rgba(255,255,255,.06)"><span class="text-[12px] text-sub num flex-none">'+n[0]+'</span><span class="text-[13.5px]" style="word-break:keep-all">'+n[1]+'</span><span class="ml-auto text-[12px] text-sub flex-none">'+n[2]+'</span></div>';
+}).join('');
+const COMM=[
+ ['미국증시','FOMC 12월, 25bp 인상 확률 95%의 근거 정리','좋아요 24 · 댓글 11'],
+ ['암호화폐','비트코인 $60K 회복 — Strategy 평균단가까지 거리 계산','좋아요 19 · 댓글 8'],
+ ['국내증시','한은 인상 이후 코스피 수급 점검 (외인·기관)','좋아요 12 · 댓글 5'],
+ ['자유·질문','하이일드 스프레드 4.5%가 왜 트리거인지 설명 부탁','좋아요 8 · 댓글 13']
+];
+document.getElementById('commList').innerHTML=COMM.map(function(c){
+ return '<div class="flex gap-2.5 items-center py-2.5 border-b last:border-0" style="border-color:rgba(255,255,255,.06)"><span class="text-[11px] font-bold rounded-md px-2 py-1 flex-none" style="background:rgba(46,230,168,.12);color:#2EE6A8">'+c[0]+'</span><span class="text-[13.5px]" style="word-break:keep-all">'+c[1]+'</span><span class="ml-auto text-[12px] text-sub flex-none">'+c[2]+'</span></div>';
+}).join('');
+let cur=IND[0];
+const chartEl=document.getElementById('chart');
+function syncMain(){
+ document.getElementById('chName').textContent=cur.name;
+ const st=document.getElementById('chStatus');
+ st.textContent=cur.st; st.style.color=HC[cur.sc]; st.style.borderColor=HC[cur.sc]+'66';
+ document.getElementById('chVal').textContent=cur.fmt(cur.target);
+ const cc=document.getElementById('chChg'); cc.textContent=cur.chg; cc.style.color=cur.dir==='up'?'#FF4D4D':'#2EE6A8';
+ document.getElementById('chDiag').textContent=cur.diag;
+ bigChart(chartEl,cur.pts,HC[cur.sc],860,250);
+}
+const modal=document.getElementById('modal'), backdrop=document.getElementById('backdrop');
+function openModal(){
+ document.getElementById('mdIcon').innerHTML='<i data-lucide="'+cur.icon+'"></i>';
+ document.getElementById('mdName').textContent=cur.name;
+ document.getElementById('mdEn').textContent=cur.en;
+ document.getElementById('mdVal').textContent=cur.fmt(cur.target);
+ const cc=document.getElementById('mdChg'); cc.textContent=cur.chg; cc.style.color=cur.dir==='up'?'#FF4D4D':'#2EE6A8';
+ const st=document.getElementById('mdStatus');
+ st.textContent=cur.st; st.style.color=HC[cur.sc]; st.style.borderColor=HC[cur.sc]+'66';
+ bigChart(document.getElementById('mdChart'),cur.pts,HC[cur.sc],520,170);
+ const mn=Math.min.apply(null,cur.pts), mx=Math.max.apply(null,cur.pts), rg=(mx-mn)||1;
+ document.getElementById('mdStats').innerHTML='<span>30일 고점 <b class="text-tx num">'+cur.fmt(mx)+'</b></span><span>저점 <b class="text-tx num">'+cur.fmt(mn)+'</b></span><span>구간 위치 <b class="text-tx num">'+Math.round((cur.target-mn)/rg*100)+'%</b></span>';
+ document.getElementById('mdDiag').textContent=cur.diag;
+ modal.classList.add('on'); backdrop.classList.add('on');
+ if(window.lucide)lucide.createIcons();
+}
+function closeModal(){modal.classList.remove('on'); backdrop.classList.remove('on');}
+document.getElementById('mdClose').addEventListener('click',closeModal);
+backdrop.addEventListener('click',closeModal);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+document.querySelectorAll('.icat').forEach(function(b){
+ const d=IND.find(function(x){return x.k===b.getAttribute('data-k')});
+ b.addEventListener('mouseenter',function(){if(d!==cur){cur=d;syncMain();}});
+ b.addEventListener('click',function(){cur=d;syncMain();openModal();});
+});
+const pill=document.getElementById('tabPill');
+function movePill(btn){pill.style.left=btn.offsetLeft+'px';pill.style.width=btn.offsetWidth+'px';}
+const ftabs=document.querySelectorAll('.ftab');
+ftabs.forEach(function(b){
+ b.addEventListener('click',function(){
+  ftabs.forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on'); movePill(b);
+  const f=b.getAttribute('data-f');
+  document.querySelectorAll('.icat').forEach(function(c){
+   const show=(f==='all'||c.getAttribute('data-cat')===f);
+   if(show){c.classList.remove('hide');} else {c.classList.add('hide');}
+  });
+ });
+});
+syncMain();
+if(window.lucide)lucide.createIcons();
+window.addEventListener('resize',function(){const on=document.querySelector('.ftab.on'); if(on)movePill(on);});
+window.addEventListener('load',function(){
+ movePill(document.querySelector('.ftab.on'));
+ setTimeout(function(){
+  document.getElementById('skel').style.display='none';
+  document.getElementById('real').classList.add('show');
+ },1150);
+});
+</script>
+</body>
+</html>
