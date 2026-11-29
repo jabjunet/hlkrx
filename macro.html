@@ -86,6 +86,23 @@ th{color:#939DB2;font-weight:600;background:#12151F}
  .rs{grid-column:1/3;text-align:left;min-width:0}
  .rval{font-size:15.5px}
 }
+
+.helpbtn{position:fixed;right:18px;bottom:18px;z-index:96;width:54px;height:54px;border-radius:50%;background:#1D2637;border:1.5px solid #56B4DC;color:#56B4DC;font-size:27px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(0,0,0,.5);font-family:inherit}
+.helpbtn:hover{background:#24314A;color:#fff}
+.helpov{position:fixed;inset:0;z-index:97;background:rgba(4,6,10,.8);display:none}
+.helpov.open{display:block}
+.hpanel{background:#0F131C;height:100%;overflow-y:auto;padding:22px 16px 70px;scrollbar-width:thin}
+.hinner{max-width:860px;margin:0 auto}
+.hpanel h2{font-size:21px;font-weight:700;word-break:keep-all}
+.hpanel .hsub{color:#939DB2;font-size:13.5px;margin:6px 0 4px;word-break:keep-all}
+.hclose{position:sticky;top:0;float:right;background:#1D2637;border:1px solid #2A3348;color:#E8ECF3;border-radius:9px;padding:7px 14px;cursor:pointer;font-size:13.5px;z-index:5}
+.hsec{font-size:16.5px;font-weight:700;margin:24px 0 10px;word-break:keep-all}
+.term{background:#151A26;border:1px solid #232A3A;border-radius:11px;padding:11px 13px;margin:0 0 8px}
+.tt{font-weight:700;font-size:14.5px;word-break:keep-all}
+.tt span{color:#939DB2;font-weight:400;font-size:12px;margin-left:6px}
+.term p{font-size:13.5px;color:#C9D2E0;margin-top:3px;word-break:keep-all;line-height:1.6}
+.howto{background:#12151F;border-left:3px solid #56B4DC;border-radius:0 9px 9px 0;padding:10px 12px;font-size:13.5px;color:#C9D2E0;margin:0 0 8px;word-break:keep-all;line-height:1.65}
+@media (max-width:900px){.helpbtn{right:14px;bottom:14px;width:50px;height:50px;font-size:24px}}
 </style></head><body><div class="wrap">
 <div class="ph-head"><h1>거시경제지표</h1><button class="rbtn" id="rbtn" type="button">↻ 새로고침</button><span class="upd" id="upd"></span>
 <p class="sub">Global Macro & Financial Contagion Intelligence — 미국·중국·일본·유럽과 글로벌 금융시장의 유동성·신용·부채·금융기관 위험을 통합 감시한다. 모든 지표는 최신 관측값·직전값·변화량·변화율·역사적 위치(최근 800일 백분위)를 표시하고, 데이터가 없는 지표는 추정하지 않고 N/A로 표기한다. 행을 누르면 차트가 열린다.</p></div>
@@ -127,6 +144,54 @@ th{color:#939DB2;font-weight:600;background:#12151F}
 </main></div></div>
 <div id="modal"><div class="mbox"><button class="mclose" id="mclose" type="button">닫기</button><h3 id="mtitle"></h3><div class="msub" id="msub"></div><svg id="msvg" viewBox="0 0 800 260" preserveAspectRatio="none"></svg><div class="mstats" id="mstats"></div></div></div>
 
+<button class="helpbtn" id="helpbtn" type="button" aria-label="지표 백과사전 열기">?</button>
+<div class="helpov" id="helpov"><div class="hpanel"><div class="hinner">
+<button class="hclose" id="hclose" type="button">닫기 ✕</button>
+<h2>지표 백과사전</h2><p class="hsub">대시보드의 숫자를 읽는 법과, 자주 나오는 지표·용어의 뜻을 정리했습니다. 궁금한 지표 행의 이름과 같은 용어를 찾아보세요.</p>
+<div class="hsec">이 대시보드 읽는 법</div>
+<div class="howto"><b>최신값 · 관측일</b> — 가장 최근에 관측된 값과 그 날짜입니다. 발표일과 다를 수 있어요. 월간·분기 지표는 발표가 1~2개월 늦어, 최신값이 "지금"이 아닐 수 있습니다.</div>
+<div class="howto"><b>직전값 · 변화량 · 변화율</b> — 바로 앞 관측과 비교한 움직임입니다. 금리와 스프레드는 %보다 <b>bp</b>로 읽는 게 정확합니다. 1bp = 0.01%p, 100bp = 1%p입니다.</div>
+<div class="howto"><b>백분위 · 평균</b> — 최근 800일 안에서 현재값이 어느 위치인지입니다. 백분위 90이면 그 기간의 90%보다 높은, 이례적으로 높은 구간이라는 뜻입니다. 수준 자체보다 "평소와 얼마나 다른가"를 보는 도구입니다.</div>
+<div class="howto"><b>상태 배지 (정상·주의·경고·위험)</b> — 지표마다 정해 둔 임계값 기준입니다. 단, 한 지표의 위험 배지 하나가 곧 위기는 아닙니다. 서로 다른 시장(신용·레포·환율·주식)의 스트레스가 <b>함께</b> 나타나는지가 판정의 핵심입니다.</div>
+<div class="howto"><b>스냅샷 · N/A</b> — 스냅샷은 무료 실시간 소스가 없어 기준일 값을 고정해 둔 것으로, 현재값처럼 읽으면 안 됩니다. N/A는 데이터를 구하지 못한 항목으로, 추정으로 채우지 않습니다.</div>
+<div class="hsec">유동성 · 레포 (돈이 도는 배관)</div>
+<div class="term"><div class="tt">지급준비금<span>Reserves · WRESBAL</span></div><p>은행들이 연준에 맡겨 둔 현금입니다. 은행 시스템 전체의 여유자금을 뜻해요. <b>빠르게 줄면</b> 조달 압력이 커지는 신호입니다.</p></div>
+<div class="term"><div class="tt">TGA<span>Treasury General Account · WTREGEN</span></div><p>미국 재무부의 연준 계좌(정부의 당좌예금)입니다. 국채를 많이 발행해 TGA가 늘면 그만큼 시중 은행의 준비금이 빨려 들어가고, 정부가 돈을 쓰면 반대로 풀립니다.</p></div>
+<div class="term"><div class="tt">ON RRP (역레포)<span>Overnight Reverse Repo · RRPONTSYD</span></div><p>연준이 머니마켓펀드 등에서 하룻밤 돈을 맡아 두는 창구입니다. 단기 유동성의 완충재 역할을 하는데, <b>잔액이 0에 가까워지면</b> 완충재가 소진돼 국채 발행이 준비금을 직접 갉아먹기 시작합니다.</p></div>
+<div class="term"><div class="tt">연준 총자산<span>WALCL</span></div><p>연준이 보유한 국채·주택저당증권 등 자산의 총액입니다. 양적긴축(QT)을 하면 줄고, 양적완화(QE)를 하면 늘어납니다.</p></div>
+<div class="term"><div class="tt">순유동성<span>Net Liquidity · 자체 계산</span></div><p>연준 총자산 − TGA − 역레포 잔액. 실제로 시장에 풀려 있는 달러 유동성을 근사한 값으로, 자산시장의 방향과 함께 움직이는 경향이 있어 많은 투자자가 봅니다.</p></div>
+<div class="term"><div class="tt">SOFR<span>Secured Overnight Financing Rate</span></div><p>국채를 담보로 하룻밤 돈을 빌리는 금리(레포 금리)입니다. 하루 수조 달러가 거래되는 달러 조달 시장의 <b>체온계</b>예요.</p></div>
+<div class="term"><div class="tt">IORB<span>Interest on Reserve Balances</span></div><p>연준이 은행의 지급준비금에 주는 이자율입니다. 레포 금리의 사실상 기준선이라, <b>SOFR이 IORB를 웃돌면</b> 누군가 급하게 현금을 구하고 있다는 압력 신호로 읽습니다.</p></div>
+<div class="term"><div class="tt">EFFR<span>Effective Federal Funds Rate</span></div><p>은행끼리 무담보로 하룻밤 빌려주는 금리의 실효치입니다. 흔히 말하는 "미국 기준금리"의 실제 거래 금리예요.</p></div>
+<div class="term"><div class="tt">TGCR · BGCR<span>Tri-Party / Broad General Collateral Rate</span></div><p>SOFR과 비슷한 일반담보 레포 금리 지표들입니다. 여러 지표를 함께 봐야 특정 시장의 왜곡인지 전체 압력인지 구분할 수 있습니다.</p></div>
+<div class="term"><div class="tt">레포<span>Repo · 환매조건부채권</span></div><p>국채를 담보로 맡기고 하룻밤 돈을 빌린 뒤, 다음 날 약간 비싸게 되사는 거래입니다. 이 시장이 막히면 담보인 국채까지 팔아야 하는 <b>유동성 나선</b>이 시작될 수 있어 위기 감시의 최우선 축입니다.</p></div>
+<div class="term"><div class="tt">SRF<span>Standing Repo Facility · 상설레포</span></div><p>레포 시장이 경색될 때 연준이 직접 돈을 빌려주는 백스톱 창구입니다. 사용량이 급증하면 민간 레포 시장이 제 기능을 못 한다는 신호입니다.</p></div>
+<div class="hsec">금리 · 신용 (위험의 가격)</div>
+<div class="term"><div class="tt">스프레드 · OAS<span>Option-Adjusted Spread</span></div><p>회사채 금리가 국채 금리보다 얼마나 높은지를 나타냅니다. 부도 위험과 유동성 위험에 대한 시장의 가격표예요. <b>벌어질수록(상승) 위험 회피</b>가 강해졌다는 뜻입니다.</p></div>
+<div class="term"><div class="tt">하이일드 · CCC<span>High Yield · CCC 등급</span></div><p>투기등급 회사채입니다. 그중 CCC는 가장 약한 기업들로, 돈줄이 막히면 <b>가장 먼저</b> 스프레드가 벌어집니다. 그래서 위기 감시의 선행 신호로 봅니다.</p></div>
+<div class="term"><div class="tt">CDS<span>Credit Default Swap</span></div><p>기업이 부도날 때 대신 물어주는 보험의 보험료입니다. 오르면 그 기업의 부도 위험이 비싸게 거래된다는 뜻이에요. 은행·대기업 CDS가 함께 오르면 전염 신호로 봅니다.</p></div>
+<div class="term"><div class="tt">장단기 금리차<span>10Y−2Y · 10Y−3M</span></div><p>장기 금리에서 단기 금리를 뺀 값입니다. 음수(역전)는 과거 경기침체에 앞서 나타난 적이 많아 유명하고, 역전이 풀린 뒤 <b>재역전</b>하는지도 경계합니다.</p></div>
+<div class="term"><div class="tt">브레이크이븐 인플레이션<span>T10YIE · 기대인플레이션</span></div><p>명목 국채금리와 물가연동국채 금리의 차이로, 시장이 예상하는 향후 10년 평균 물가상승률입니다. 연준 목표(2%)에서 크게 벗어나면 정책 신뢰의 문제로 읽습니다.</p></div>
+<div class="term"><div class="tt">TIPS 실질금리<span>DFII10 · DFII5</span></div><p>물가연동국채의 금리로, 물가를 제외한 "진짜" 금리입니다. 오르면 안전자산의 실질 수익이 좋아져 <b>금 가격에는 부담</b>이 됩니다.</p></div>
+<div class="term"><div class="tt">기간프리미엄<span>Term Premium</span></div><p>장기 국채를 오래 들고 있는 대가로 요구하는 추가 금리입니다. 재정 적자와 국채 발행 부담이 커지면 오르는 경향이 있습니다.</p></div>
+<div class="hsec">경기 · 물가 · 스트레스 지수</div>
+<div class="term"><div class="tt">Sahm 룰<span>Sahm Rule</span></div><p>실업률의 최근 3개월 평균이 지난 12개월 최저점보다 0.5%p 이상 오르면 침체가 시작됐다는 신호로 보는 경험칙입니다. 지금까지의 침체를 잘 잡아낸 지표로 유명합니다.</p></div>
+<div class="term"><div class="tt">NFCI<span>Chicago Fed National Financial Conditions Index</span></div><p>미국 금융여건 전반을 묶은 지수입니다. 0보다 낮으면 평균보다 느슨한, 높으면 긴축된 여건입니다. 빠르게 오르면 경계합니다.</p></div>
+<div class="term"><div class="tt">OFR 금융스트레스지수<span>OFR Financial Stress Index</span></div><p>신용·자금조달·안전자산 등 여러 시장의 스트레스를 합친 지수입니다. 0을 웃돌면 스트레스가 평균 이상이라는 뜻입니다.</p></div>
+<div class="term"><div class="tt">VIX<span>Volatility Index · 공포지수</span></div><p>S&P 500 옵션 가격에서 뽑은 향후 30일 예상 변동성입니다. 20 아래는 평온, 30 이상은 공포 구간으로 봅니다. 단, VIX 하나만으로 위기를 판정하지는 않습니다.</p></div>
+<div class="hsec">중국 · 일본</div>
+<div class="term"><div class="tt">LGFV<span>Local Government Financing Vehicle</span></div><p>중국 지방정부가 인프라 투자 자금을 조달하려고 만든 특수법인입니다. 토지 매각 수입에 기대는 구조라 부동산이 식으면 <b>차환(빚 돌려막기)</b>이 어려워지고, 지방은행으로 번질 수 있습니다.</p></div>
+<div class="term"><div class="tt">사회융자총량<span>TSF · Total Social Financing</span></div><p>은행 대출뿐 아니라 채권·그림자금융까지, 중국 실물경제로 흘러간 자금의 총량입니다. 중국 신용의 수도꼭지가 열렸는지 닫혔는지를 봅니다.</p></div>
+<div class="term"><div class="tt">엔캐리 트레이드<span>Yen Carry Trade</span></div><p>금리가 싼 엔화를 빌려 금리가 높은 자산에 투자하는 거래입니다. 일본 금리가 오르거나 엔화가 강해지면 빌린 돈을 갚으려 자산을 팔아야 해서, <b>전 세계 레버리지가 한꺼번에 풀리는</b> 경로가 됩니다.</p></div>
+<div class="term"><div class="tt">JGB<span>Japanese Government Bond</span></div><p>일본 국채입니다. 일본은행(BOJ)의 보유 비중이 커서 금리 변동이 곧 일본 금융기관의 평가손실과 해외자산 매도로 연결될 수 있습니다.</p></div>
+<div class="hsec">에너지 · 금 · 암호화폐</div>
+<div class="term"><div class="tt">Brent − WTI 스프레드<span>브렌트유와 서부텍사스유의 가격 차이</span></div><p>평상시 3~5달러인데 크게 벌어지면 공급 차질이나 지정학적 문제가 있다는 신호로 읽습니다.</p></div>
+<div class="term"><div class="tt">크랙 스프레드<span>Crack Spread</span></div><p>원유 가격과 휘발유·경유 등 정제품 가격의 차이, 즉 정유사의 마진입니다. 항공유 가격 급등도 이 맥락에서 비용 충격으로 봅니다.</p></div>
+<div class="term"><div class="tt">펀딩비율<span>Funding Rate</span></div><p>비트코인 무기한 선물에서 롱과 숏이 균형을 맞추려 주고받는 비용입니다. 양(+)의 값이 크면 롱에 쏠렸다는 뜻이라, 급락 시 청산이 연쇄될 수 있습니다.</p></div>
+<div class="term"><div class="tt">미결제약정<span>Open Interest</span></div><p>아직 청산되지 않은 선물 계약의 총량입니다. 가격 상승과 함께 급증하면 레버리지가 쌓이고 있다는 신호입니다.</p></div>
+<div class="term"><div class="tt">스테이블코인 유통량<span>USDT · USDC 공급량</span></div><p>달러에 연동된 코인의 발행량으로, 암호화폐 시장의 대기 자금과 같습니다. <b>줄어들면</b> 시장에서 돈이 빠져나가고 있다는 신호로 읽습니다.</p></div>
+<div class="note" style="margin-top:20px">이 백과사전은 지표를 읽는 틀을 설명하는 참고 자료입니다. 각 지표의 현재 판정은 대시보드의 상태 배지와 「과거 위기 비교·판정 프레임」 섹션을 함께 보세요.</div>
+</div></div></div>
 <script>
 (function(){
 var PROXIES=[function(u){return "https://cors.lol/?url="+encodeURIComponent(u)},function(u){return "https://api.allorigins.win/raw?url="+encodeURIComponent(u)},function(u){return "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)},function(u){return "https://corsproxy.io/?url="+encodeURIComponent(u)},function(u){return u}];
@@ -315,4 +380,14 @@ if(window.IntersectionObserver){
 })();
 </script>
 
+
+<script>
+(function(){
+var b=document.getElementById("helpbtn"),o=document.getElementById("helpov"),c=document.getElementById("hclose");
+if(b&&o){b.addEventListener("click",function(){o.classList.add("open")});
+if(c)c.addEventListener("click",function(){o.classList.remove("open")});
+o.addEventListener("click",function(e){if(e.target===o)o.classList.remove("open")});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")o.classList.remove("open")});}
+})();
+</script>
 </body></html>
