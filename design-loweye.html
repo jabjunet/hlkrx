@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>김프원 — LOW-EYE DASHBOARD 디자인 미리보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+ --bg:#101216; --card:#171A20; --card2:#1C2027; --line:#23262D; --line2:#2B2F38;
+ --tx:#D8DCE3; --sub:#8A919C; --faint:#6B7280;
+ --ok:#7FBF9A; --watch:#E3C878; --warn:#E0A266; --alert:#E58A97;
+ --series:#8FA8C8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scrollbar-width:thin;scrollbar-color:#2B2F38 transparent}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2B2F38;border-radius:6px}
+body{background:var(--bg);color:var(--tx);font-family:'Pretendard Variable',Pretendard,-apple-system,'Malgun Gothic',sans-serif;
+ font-size:14.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.layout{display:flex;max-width:1460px;margin:0 auto;min-height:100vh}
+/* ===== 좌측 내비 ===== */
+aside{width:216px;flex:none;border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.logo{font-size:19px;font-weight:800;letter-spacing:-.01em;padding:0 8px}
+.logo small{display:block;font-size:11.5px;color:var(--faint);font-weight:500;margin-top:2px;letter-spacing:.02em}
+aside nav{margin-top:26px;display:grid;gap:2px}
+aside nav .gh{font-size:11.5px;color:var(--faint);letter-spacing:.06em;padding:12px 8px 5px;font-weight:700}
+aside nav a{color:var(--sub);text-decoration:none;font-size:14.5px;padding:8px;border-radius:8px;font-weight:500}
+aside nav a:hover{color:var(--tx);background:var(--card)}
+aside nav a.on{color:var(--tx);background:var(--card2);font-weight:700;box-shadow:inset 2px 0 0 var(--series)}
+.aside-foot{margin-top:auto;font-size:12px;color:var(--faint);padding:0 8px;line-height:1.7}
+/* ===== 메인 ===== */
+main{flex:1;min-width:0;padding:20px 22px 44px}
+.topbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.topbar h1{font-size:19px;font-weight:800}
+.topbar .meta{font-size:12.5px;color:var(--faint)}
+.sample{margin-left:auto;font-size:11.5px;color:var(--sub);border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:12px}
+.pt{font-size:15.5px;font-weight:700;display:flex;align-items:baseline;gap:10px;word-break:keep-all}
+.pt .hint{margin-left:auto;font-size:12px;color:var(--faint);font-weight:500}
+/* 지수 스트립 */
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:12px;overflow:hidden}
+.cell{padding:13px 16px;border-right:1px solid var(--line)}
+.cell:last-child{border-right:none}
+.cell .nm{font-size:12.5px;color:var(--sub);word-break:keep-all}
+.cell .vl{font-size:20px;margin-top:2px}
+.cell .ch{font-size:12.5px;margin-top:1px}
+.up{color:var(--alert)} .dn{color:#7FA3C9} .flat{color:var(--sub)}
+/* 스트레스 */
+.stress{display:grid;grid-template-columns:250px 1fr;gap:30px;align-items:center}
+.score{font-size:20px}
+.score b{font-size:20px}
+.vchip{display:inline-block;font-size:12.5px;font-weight:700;color:var(--warn);border:1px solid rgba(224,162,102,.55);border-radius:999px;padding:3px 11px;margin-left:8px;vertical-align:2px}
+.stress .note{color:var(--sub);font-size:13.5px;margin-top:8px;word-break:keep-all}
+.gauges{display:grid;gap:12px}
+.grow{display:grid;grid-template-columns:100px 1fr 76px;gap:12px;align-items:center;font-size:13.5px}
+.grow .gl{color:var(--sub);word-break:keep-all}
+.track{height:6px;border-radius:99px;background:#22262E;position:relative}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#5E7A97}
+.track.hot i{background:#A86A72}
+.track em{position:absolute;top:-3px;width:1.5px;height:12px;background:var(--faint)}
+.grow .gv{text-align:right;font-size:13px}
+.grow .gv span{color:var(--faint);font-weight:500}
+/* 지표 표 */
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{font-size:12px;color:var(--faint);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line2);letter-spacing:.02em}
+th.r,td.r{text-align:right}
+td{padding:0 10px;height:44px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+td.nm{font-weight:600;word-break:keep-all}
+td.nm small{display:block;font-weight:400;color:var(--faint);font-size:12px}
+td.v{font-size:16px;text-align:right}
+td.pv,td.ch{text-align:right;color:var(--sub);font-size:13.5px}
+.st{font-size:11.5px;font-weight:700;padding:2.5px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+.st.ok{color:var(--ok);border-color:rgba(127,191,154,.45)}
+.st.watch{color:var(--watch);border-color:rgba(227,200,120,.45)}
+.st.warn{color:var(--warn);border-color:rgba(224,162,102,.5)}
+.st.alert{color:var(--alert);border-color:rgba(229,138,151,.5)}
+.st.norm{color:var(--sub);border-color:var(--line2)}
+/* 차트 */
+svg.chart{width:100%;height:auto;display:block;margin-top:10px}
+.cstats{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--sub)}
+.cstats b{color:var(--tx)}
+/* 하단 2열 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nrow{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.nrow:last-child{border-bottom:none;padding-bottom:2px}
+.nrow .t{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nrow .h{font-size:14px;word-break:keep-all}
+.nrow .src{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.crow{display:flex;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:none;padding-bottom:2px}
+.chan{font-size:11.5px;font-weight:700;color:var(--sub);border:1px solid var(--line2);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.crow .h{font-size:14px;word-break:keep-all}
+.crow .m{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.foot{color:var(--faint);font-size:12px;text-align:center;padding-top:10px}
+@media (max-width:1020px){.strip{grid-template-columns:repeat(3,1fr)}.cell{border-bottom:1px solid var(--line)}}
+@media (max-width:860px){
+ .layout{flex-direction:column}
+ aside{width:auto;height:auto;position:static;border-right:none;border-bottom:1px solid var(--line);padding:14px 14px 10px}
+ aside nav{display:flex;overflow-x:auto;gap:2px;margin-top:12px;padding-bottom:4px}
+ aside nav .gh{display:none}
+ aside nav a{white-space:nowrap}
+ .aside-foot{display:none}
+ main{padding:16px 14px 40px}
+ .stress{grid-template-columns:1fr;gap:18px}
+ .grid2{grid-template-columns:1fr}
+ .strip{grid-template-columns:repeat(2,1fr)}
+ td.pv,th.pv{display:none}
+ td{height:46px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+ <div class="logo">김프원<small>지표 대시보드</small></div>
+ <nav>
+  <a href="#" class="on">홈</a>
+  <a href="#">암호화폐</a><a href="#">국내주식</a><a href="#">미국주식</a>
+  <div class="gh">지표</div>
+  <a href="#">국내지표</a><a href="#">해외지표</a><a href="#">거시경제지표</a><a href="#">차트</a>
+  <div class="gh">바로가기</div>
+  <a href="#stress">시장 스트레스</a><a href="#table">지표 표</a><a href="#news">뉴스 · 커뮤니티</a>
+ </nav>
+ <div class="aside-foot">데이터 기준<br>2026-11-28 종가 (미국)<br>스냅샷은 각 행에 표기</div>
+</aside>
+
+<main>
+ <div class="topbar">
+  <h1>오늘의 시장</h1>
+  <span class="meta">스트레스 종합 · 지표 표 · 판정 — 한 화면에서 확인</span>
+  <span class="sample">DESIGN PREVIEW</span>
+ </div>
+
+ <div class="strip">
+  <div class="cell"><div class="nm">S&P 500</div><div class="vl num">7,297.49</div><div class="ch up">▲ 1.60%</div></div>
+  <div class="cell"><div class="nm">나스닥</div><div class="vl num">24,129.50</div><div class="ch up">▲ 2.31%</div></div>
+  <div class="cell"><div class="nm">VIX</div><div class="vl num">26.40</div><div class="ch dn">▼ 6.40%</div></div>
+  <div class="cell"><div class="nm">금</div><div class="vl num">$3,552.80</div><div class="ch dn">▼ 2.70%</div></div>
+  <div class="cell"><div class="nm">달러 인덱스</div><div class="vl num">104.03</div><div class="ch flat">▲ 0.12%</div></div>
+  <div class="cell"><div class="nm">비트코인</div><div class="vl num">$60,178</div><div class="ch up">▲ 0.84%</div></div>
+ </div>
+
+ <div class="panel" id="stress">
+  <div class="pt">시장 스트레스 종합 <span class="hint">4대 위험 게이지 · 발령 기준 병기</span></div>
+  <div class="stress" style="margin-top:12px">
+   <div>
+    <div class="score num">64 <span style="color:var(--faint);font-weight:500">/ 100</span><span class="vchip">경고</span></div>
+    <p class="note">레벨은 평온하고, 꼬리와 속도가 위험합니다. 트리거는 아직 발령되지 않았습니다. 다음 판정 시점은 12월 8–9일 FOMC입니다.</p>
+   </div>
+   <div class="gauges">
+    <div class="grow"><span class="gl">유동성 경색</span><div class="track"><i style="width:58%"></i><em style="left:80%"></em></div><span class="gv num">58 <span>/ 발령 80</span></span></div>
+    <div class="grow"><span class="gl">채권·레포 발작</span><div class="track"><i style="width:52%"></i><em style="left:85%"></em></div><span class="gv num">52 <span>/ 발령 85</span></span></div>
+    <div class="grow"><span class="gl">신용 디폴트</span><div class="track hot"><i style="width:61%"></i><em style="left:85%"></em></div><span class="gv num">61 <span>/ 발령 85</span></span></div>
+    <div class="grow"><span class="gl">경기침체</span><div class="track"><i style="width:44%"></i><em style="left:90%"></em></div><span class="gv num">44 <span>/ 발령 90</span></span></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="panel" id="table">
+  <div class="pt">핵심 지표 표 <span class="hint">최신값 · 직전값 · 변화 · 상태 — 행 클릭 시 800일 차트 (실서비스)</span></div>
+  <table>
+   <thead><tr><th>지표</th><th class="r">최신값</th><th class="r pv">직전값</th><th class="r">변화</th><th class="r">상태</th></tr></thead>
+   <tbody>
+    <tr><td class="nm">순유동성<small>자체 계산 · WALCL − TGA − RRP</small></td><td class="v num">$5.82조</td><td class="pv num">$5.85조</td><td class="ch num">−0.03조</td><td class="r"><span class="st ok">안정</span></td></tr>
+    <tr><td class="nm">지급준비금<small>연준 대차대조표</small></td><td class="v num">$2.96조</td><td class="pv num">$2.97조</td><td class="ch num">−0.01조</td><td class="r"><span class="st norm">정상</span></td></tr>
+    <tr><td class="nm">역레포 (ON RRP)<small>유동성 완충재</small></td><td class="v num">$0.35B</td><td class="pv num">$1.2B</td><td class="ch num">−0.85B</td><td class="r"><span class="st watch">주의</span></td></tr>
+    <tr><td class="nm">SOFR − IORB<small>레포 압력</small></td><td class="v num">+2bp</td><td class="pv num">+1bp</td><td class="ch num">+1bp</td><td class="r"><span class="st watch">주의</span></td></tr>
+    <tr><td class="nm">하이일드 OAS<small>신용 스프레드</small></td><td class="v num">3.76%</td><td class="pv num">3.23%</td><td class="ch num">+53bp</td><td class="r"><span class="st norm">정상</span></td></tr>
+    <tr><td class="nm">CCC OAS<small>최저등급 · 22개월 연속 확대</small></td><td class="v num">14.02%</td><td class="pv num">13.71%</td><td class="ch num">+31bp</td><td class="r"><span class="st alert">위험 근접</span></td></tr>
+    <tr><td class="nm">미국 10년물<small>국채 금리</small></td><td class="v num">4.92%</td><td class="pv num">4.85%</td><td class="ch num">+7bp</td><td class="r"><span class="st norm">정상</span></td></tr>
+    <tr><td class="nm">2s10s 금리차<small>장단기 스프레드</small></td><td class="v num">+0.29%p</td><td class="pv num">+0.24%p</td><td class="ch num">+0.05%p</td><td class="r"><span class="st norm">정상</span></td></tr>
+    <tr><td class="nm">VIX<small>변동성 지수</small></td><td class="v num">26.40</td><td class="pv num">28.10</td><td class="ch num">−1.70</td><td class="r"><span class="st watch">주의</span></td></tr>
+    <tr><td class="nm">Sahm 룰<small>침체 신호 · 0.50 도달 시 발동</small></td><td class="v num">0.00</td><td class="pv num">0.00</td><td class="ch num">0.00</td><td class="r"><span class="st ok">안전</span></td></tr>
+   </tbody>
+  </table>
+ </div>
+
+ <div class="panel">
+  <div class="pt">나스닥 × 하이일드 스프레드 <span class="hint">자체 지표 차트 · 월평균 1998–2026</span></div>
+  <svg class="chart" viewBox="0 0 900 260" preserveAspectRatio="none" aria-label="차분한 라인 차트">
+   <g stroke="#23262D"><line x1="0" y1="86" x2="900" y2="86"/><line x1="0" y1="172" x2="900" y2="172"/></g>
+   <polyline points="0,190 80,178 160,186 240,152 320,162 400,126 480,138 560,96 640,108 720,64 800,78 900,38" fill="none" stroke="#8FA8C8" stroke-width="2"/>
+   <polyline points="0,104 80,112 160,102 240,126 320,122 400,142 480,134 560,152 640,144 720,166 800,160 900,180" fill="none" stroke="#E58A97" stroke-width="2"/>
+   <circle cx="900" cy="38" r="3.5" fill="#8FA8C8"/><circle cx="900" cy="180" r="3.5" fill="#E58A97"/>
+  </svg>
+  <div class="cstats"><span>나스닥 <b class="num">24,129.50</b></span><span>HY OAS <b class="num">3.76%</b></span><span>월간 상관 <b>−0.61</b></span><span>격자는 최소 · 선 2px · 채움 없음</span></div>
+ </div>
+
+ <div class="grid2" id="news">
+  <div class="panel" style="margin-bottom:0">
+   <div class="pt">실시간 뉴스</div>
+   <div class="nrow"><span class="t">07:12</span><span class="h">미 증시, 반도체 주도로 주간 +5.6% 마감 — 나스닥 24,129</span><span class="src">한국경제</span></div>
+   <div class="nrow"><span class="t">06:48</span><span class="h">한국은행, 기준금리 3.25%로 인상 — 올해 세 번째 (5:2 결정)</span><span class="src">매일경제</span></div>
+   <div class="nrow"><span class="t">05:30</span><span class="h">10월 근원 PCE 전년비 3.3% — 인플레이션 재가속 확인</span><span class="src">한국경제</span></div>
+   <div class="nrow"><span class="t">04:15</span><span class="h">Strategy, 11월 30일 MSCI 지수 제외 — 패시브 매도 약 $28억 추정</span><span class="src">매일경제</span></div>
+  </div>
+  <div class="panel" style="margin-bottom:0">
+   <div class="pt">커뮤니티</div>
+   <div class="crow"><span class="chan">미국증시</span><span class="h">FOMC 12월, 25bp 인상 확률 95%의 근거 정리</span><span class="m">좋아요 24 · 댓글 11</span></div>
+   <div class="crow"><span class="chan">암호화폐</span><span class="h">비트코인 $60K 회복 — Strategy 평균단가까지 거리 계산</span><span class="m">좋아요 19 · 댓글 8</span></div>
+   <div class="crow"><span class="chan">국내증시</span><span class="h">한은 인상 이후 코스피 수급 점검 (외인·기관)</span><span class="m">좋아요 12 · 댓글 5</span></div>
+   <div class="crow"><span class="chan">자유·질문</span><span class="h">하이일드 스프레드 4.5%가 왜 트리거인지 설명 부탁</span><span class="m">좋아요 8 · 댓글 13</span></div>
+  </div>
+ </div>
+
+ <div class="foot">KIMPWON — DESIGN PREVIEW v3 LOW-EYE DASHBOARD · 표시 수치는 디자인 확인용 샘플 데이터입니다</div>
+</main>
+</div>
+</body>
+</html>
