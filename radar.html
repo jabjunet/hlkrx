@@ -140,13 +140,36 @@
     .badge{font-size:10.5px}
   }
 
-  /* ===== S1 유동성: 행별 소형 게이지 ===== */
-  .sec-liq .sec-body{grid-template-columns:1fr}
-  .igwrap{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:6px}
-  .igage{flex:1;height:6px;border-radius:99px;background:rgba(230,234,242,.13);overflow:hidden}
-  .igage i{display:block;height:100%;border-radius:99px;transition:filter .2s}
-  .igage.hl i{filter:brightness(1.35)}
-  .igv{font-size:11px;font-weight:700;min-width:17px;text-align:right}
+  /* ===== S1 유동성: 미니 카드 그리드 ===== */
+  .sec-liq{grid-column:1/-1}
+  .sec-liq .sec-body{display:block}
+  .sec-en{font-size:10.5px;color:var(--mut);font-weight:600;letter-spacing:.12em}
+  .liqgrid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px;width:100%}
+  .lcard{position:relative;display:flex;flex-direction:column;height:100%;box-sizing:border-box;cursor:default;
+    background:var(--panel);border:1px solid rgba(30,36,48,.9);border-radius:14px;padding:14px 16px}
+  .lcard.hot{border-color:rgba(240,140,0,.55)}
+  .ltag{position:absolute;top:-9px;right:14px;background:#F08C00;color:#171106;font-size:10px;font-weight:800;
+    padding:2.5px 8px;border-radius:6px;letter-spacing:-.01em;white-space:nowrap}
+  .ltop{display:flex;align-items:flex-start;gap:10px}
+  .lico{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;border:1px solid}
+  .ltit{flex:1;min-width:0}
+  .lname{font-size:14.5px;font-weight:700;letter-spacing:-.01em;word-break:keep-all}
+  .lsub{font-size:11px;color:var(--mut);margin-top:2px;word-break:keep-all}
+  .lpill{flex:0 0 auto;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:8px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  .lpill.dn{color:#6FA8C8}
+  .lmid{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:12px;flex:1}
+  .lval{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.05;white-space:nowrap}
+  .lunit{font-size:14px;font-weight:700;color:var(--mut);margin-left:2px}
+  .lspk{flex:0 0 auto;width:112px}
+  .lspk svg{width:112px;height:46px}
+  .lbot{margin-top:12px}
+  .lidx{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;color:var(--mut)}
+  .lidx .lv b{font-size:13.5px;font-weight:800}
+  .lbar{display:block;height:6px;border-radius:99px;background:rgba(230,234,242,.10);overflow:hidden;margin-top:7px}
+  .lbar i{display:block;height:100%;border-radius:99px;transition:filter .2s}
+  .lbar.hl i{filter:brightness(1.35)}
+  @media (max-width:720px){.liqgrid{grid-template-columns:1fr}.lval{font-size:24px}}
 </style>
 </head>
 <body>
@@ -182,19 +205,18 @@
   <!-- ① 유동성 -->
   <section class="sec sec-liq">
     <div class="sec-head">
-      <div class="sec-title"><span class="sec-no">01</span><h2>유동성 시장</h2></div>
+      <div class="sec-title"><span class="sec-no">01</span><h2>유동성 시장</h2><span class="sec-en">MACRO LIQUIDITY INDICATORS</span></div>
       <span class="badge b-amber"><i></i>유동성 경색화 조짐 주의</span>
     </div>
     <div class="sec-body">
-      <div class="ilist">
-        <div class="irow" data-hl="liq-net" data-tip="연준 순유동성|$5.83조|WALCL − TGA − RRP 자체 계산|공급은 유지 중이나 증가세가 둔화되고 있어요."><span class="iname">연준 순유동성</span><span class="ival num">$5.83조</span><span class="isub">WALCL − TGA − RRP</span><span class="igwrap"><span class="igage" data-hlid="liq-net"><i style="width:62%;background:#f08c00"></i></span><span class="igv num" style="color:#f08c00">62</span></span></div>
-        <div class="irow" data-hl="liq-walcl" data-tip="연준 총자산 (WALCL)|$6.73조|QT 진행 중|양적긴축으로 잔고가 천천히 줄고 있어요."><span class="iname">연준 총자산</span><span class="ival num">$6.73조</span><span class="isub">WALCL · QT 진행 중</span><span class="igwrap"><span class="igage" data-hlid="liq-walcl"><i style="width:68%;background:#f08c00"></i></span><span class="igv num" style="color:#f08c00">68</span></span></div>
-        <div class="irow" data-hl="liq-m2" data-tip="미국 M2|$23.53조|광의 통화량|시중 통화량은 완만히 늘고 있어요."><span class="iname">미국 M2</span><span class="ival num">$23.53조</span><span class="isub">광의 통화량</span><span class="igwrap"><span class="igage" data-hlid="liq-m2"><i style="width:55%;background:#f08c00"></i></span><span class="igv num" style="color:#f08c00">55</span></span></div>
-        <div class="irow" data-hl="liq-dxy" data-tip="달러 인덱스|104.03|위험 구간 근접|달러 강세는 위험자산에 역풍이에요."><span class="iname">달러 인덱스</span><span class="ival num warn">104.03</span><span class="isub">위험자산 역풍</span><span class="igwrap"><span class="igage" data-hlid="liq-dxy"><i style="width:74%;background:#f08c00"></i></span><span class="igv num" style="color:#f08c00">74</span></span></div>
-        <div class="irow" data-hl="liq-stable" data-tip="스테이블코인 시가총액|$285B|코인 시장 대기 자금|코인 시장의 대기 매수 여력을 보여줘요."><span class="iname">스테이블코인</span><span class="ival num">$285B</span><span class="isub">코인 시장 대기 자금</span><span class="igwrap"><span class="igage" data-hlid="liq-stable"><i style="width:48%;background:#2f9e44"></i></span><span class="igv num" style="color:#2f9e44">48</span></span></div>
-        <div class="irow" data-hl="liq-tga" data-tip="TGA 잔고|$0.90조|재무부 일반계정|TGA가 쌓이면 시중 유동성이 그만큼 흡수돼요."><span class="iname">TGA 잔고</span><span class="ival num warn">$0.90조</span><span class="isub">재무부 일반계정</span><span class="igwrap"><span class="igage" data-hlid="liq-tga"><i style="width:66%;background:#f08c00"></i></span><span class="igv num" style="color:#f08c00">66</span></span></div>
+      <div class="liqgrid">
+        <div class="lcard" data-hl="liq-net" data-tip="연준 순유동성|$5.83조|WALCL − TGA − RRP 자체 계산|공급은 유지 중이나 증가세가 둔화되고 있어요."><div class="ltop"><span class="lico" style="color:#3182F6;background:#3182F61F;border-color:#3182F659"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v15.5h16"/><path d="M6.5 14.5l3.8-4.8 3.4 2.8 4.8-5.8"/></svg></span><div class="ltit"><div class="lname">연준 순유동성</div><div class="lsub">WALCL − TGA − RRP</div></div><span class="lpill dn num">-0.8% ▼</span></div><div class="lmid"><span class="lval num">$5.83<span class="lunit">조</span></span><span class="lspk"><svg viewBox="0 0 112 46" role="img" aria-label="최근 추이"><defs><linearGradient id="spkf1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3182F6" stop-opacity=".20"/><stop offset="1" stop-color="#3182F6" stop-opacity="0"/></linearGradient></defs><path d="M4,10 L24,15 L44,12 L64,21 L84,19 L108,29 L108,46 L4,46 Z" fill="url(#spkf1)"/><path d="M4,10 L24,15 L44,12 L64,21 L84,19 L108,29" fill="none" stroke="#3182F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="108" cy="29" r="3.5" fill="#3182F6"/></svg></span></div><div class="lbot"><div class="lidx"><span>유동성 압력 지수 · 중립</span><span class="lv num"><b style="color:#3182F6">62</b> / 100</span></div><span class="lbar" data-hlid="liq-net"><i style="width:62%;background:#3182F6"></i></span></div></div>
+        <div class="lcard" data-hl="liq-walcl" data-tip="연준 총자산 (WALCL)|$6.73조|QT 진행 중|양적긴축으로 잔고가 천천히 줄고 있어요."><div class="ltop"><span class="lico" style="color:#3182F6;background:#3182F61F;border-color:#3182F659"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.2L12 4l8 5.2"/><path d="M5.2 9.5V17M9.7 9.5V17M14.3 9.5V17M18.8 9.5V17"/><path d="M3.8 17h16.4M3.8 20h16.4"/></svg></span><div class="ltit"><div class="lname">연준 총자산</div><div class="lsub">WALCL · QT 진행 중</div></div><span class="lpill dn num">-0.3% ▼</span></div><div class="lmid"><span class="lval num">$6.73<span class="lunit">조</span></span><span class="lspk"><svg viewBox="0 0 112 46" role="img" aria-label="최근 추이"><defs><linearGradient id="spkf2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3182F6" stop-opacity=".20"/><stop offset="1" stop-color="#3182F6" stop-opacity="0"/></linearGradient></defs><path d="M4,8 H30 V16 H56 V24 H82 V31 H108 L108,46 L4,46 Z" fill="url(#spkf2)"/><path d="M4,8 H30 V16 H56 V24 H82 V31 H108" fill="none" stroke="#3182F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="108" cy="31" r="3.5" fill="#3182F6"/></svg></span></div><div class="lbot"><div class="lidx"><span>유동성 압력 지수 · 완만한 축소</span><span class="lv num"><b style="color:#3182F6">68</b> / 100</span></div><span class="lbar" data-hlid="liq-walcl"><i style="width:68%;background:#3182F6"></i></span></div></div>
+        <div class="lcard" data-hl="liq-m2" data-tip="미국 M2|$23.53조|광의 통화량|시중 통화량은 완만히 늘고 있어요."><div class="ltop"><span class="lico" style="color:#22C55E;background:#22C55E1F;border-color:#22C55E59"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20.4 3.4v4.1h-4.1"/></svg></span><div class="ltit"><div class="lname">미국 M2</div><div class="lsub">광의 통화량</div></div><span class="lpill num" style="color:#22C55E">+0.4% ▲</span></div><div class="lmid"><span class="lval num">$23.53<span class="lunit">조</span></span><span class="lspk"><svg viewBox="0 0 112 46" role="img" aria-label="최근 추이"><defs><linearGradient id="spkf3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22C55E" stop-opacity=".20"/><stop offset="1" stop-color="#22C55E" stop-opacity="0"/></linearGradient></defs><path d="M4,34 L26,29 L48,31 L70,23 L90,16 L108,9 L108,46 L4,46 Z" fill="url(#spkf3)"/><path d="M4,34 L26,29 L48,31 L70,23 L90,16 L108,9" fill="none" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="108" cy="9" r="3.5" fill="#22C55E"/></svg></span></div><div class="lbot"><div class="lidx"><span>유동성 압력 지수 · 점진적 회복</span><span class="lv num"><b style="color:#22C55E">55</b> / 100</span></div><span class="lbar" data-hlid="liq-m2"><i style="width:55%;background:#22C55E"></i></span></div></div>
+        <div class="lcard hot" data-hl="liq-dxy" data-tip="달러 인덱스|104.03|위험 구간 근접|달러 강세는 위험자산에 역풍이에요."><span class="ltag">핵심 경제 지표</span><div class="ltop"><span class="lico" style="color:#F08C00;background:#F08C001F;border-color:#F08C0059"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2L21.3 19.8H2.7z"/><path d="M12 10v4.3"/><path d="M12 16.9v.3"/></svg></span><div class="ltit"><div class="lname">달러 인덱스</div><div class="lsub">위험자산 역풍</div></div><span class="lpill num" style="color:#F08C00">+1.2% ▲</span></div><div class="lmid"><span class="lval num"><span style="color:#F08C00">104.03</span></span><span class="lspk"><svg viewBox="0 0 112 46" role="img" aria-label="최근 추이"><defs><linearGradient id="spkf4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F08C00" stop-opacity=".20"/><stop offset="1" stop-color="#F08C00" stop-opacity="0"/></linearGradient></defs><path d="M4,36 L26,31 L48,27 L70,25 L90,15 L108,7 L108,46 L4,46 Z" fill="url(#spkf4)"/><path d="M4,36 L26,31 L48,27 L70,25 L90,15 L108,7" fill="none" stroke="#F08C00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="108" cy="7" r="3.5" fill="#F08C00"/></svg></span></div><div class="lbot"><div class="lidx"><span>유동성 압력 지수 · 경계 구간</span><span class="lv num"><b style="color:#F08C00">74</b> / 100</span></div><span class="lbar" data-hlid="liq-dxy"><i style="width:74%;background:#F08C00"></i></span></div></div>
+        <div class="lcard" data-hl="liq-stable" data-tip="스테이블코인 시가총액|$285B|코인 시장 대기 자금|코인 시장의 대기 매수 여력을 보여줘요."><div class="ltop"><span class="lico" style="color:#22C55E;background:#22C55E1F;border-color:#22C55E59"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6"/><path d="M9.5 6.2v6.6M7.7 7.9c.5-.4 1.1-.6 1.8-.6 1 0 1.9.6 1.9 1.5 0 2.1-3.8 1.1-3.8 2.9 0 .9.9 1.5 1.9 1.5.7 0 1.3-.2 1.8-.6"/><path d="M15.9 4.7a6 6 0 0 1 3.4 5.3"/></svg></span><div class="ltit"><div class="lname">스테이블코인</div><div class="lsub">코인 시장 대기 자금</div></div></div><div class="lmid"><span class="lval num">$285B</span></div><div class="lbot"><div class="lidx"><span>유동성 압력 지수</span><span class="lv num"><b style="color:#22C55E">48</b> / 100</span></div><span class="lbar" data-hlid="liq-stable"><i style="width:48%;background:#22C55E"></i></span></div></div>
+        <div class="lcard" data-hl="liq-tga" data-tip="TGA 잔고|$0.90조|재무부 일반계정|TGA가 쌓이면 시중 유동성이 그만큼 흡수돼요."><div class="ltop"><span class="lico" style="color:#F08C00;background:#F08C001F;border-color:#F08C0059"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8v3"/><path d="M12 2.8h4.2l-1.1 1.6 1.1 1.6H12"/><path d="M5 21v-7.5L12 9l7 4.5V21"/><path d="M3.5 21h17"/><path d="M9.2 21v-4.6M12 21v-4.6M14.8 21v-4.6"/></svg></span><div class="ltit"><div class="lname">TGA 잔고</div><div class="lsub">재무부 일반계정</div></div></div><div class="lmid"><span class="lval num">$0.90<span class="lunit">조</span></span></div><div class="lbot"><div class="lidx"><span>유동성 압력 지수</span><span class="lv num"><b style="color:#F08C00">66</b> / 100</span></div><span class="lbar" data-hlid="liq-tga"><i style="width:66%;background:#F08C00"></i></span></div></div>
       </div>
-
     </div>
   </section>
 
