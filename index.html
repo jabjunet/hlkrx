@@ -3467,9 +3467,20 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
    공용 규칙대로 띠 틀이 풀리고 타일이 개별 카드가 되어 한 줄 가로 슬라이드가 된다.
    비교 기준이 없어 pill을 못 채우는 항목은 스크립트가 pill을 숨긴다(display:none) */
 </style>
+<style>
+/* ===== 암호화폐 메인 보완 (2026-11-30 미리보기 1번안) ===== */
+.cxspk{display:block;margin-top:4px}
+.cxspk polyline{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.cxsum{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:13px;color:var(--tx)}
+.cxsearch{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font-size:13px}
+.cxvbar{height:3px;border-radius:2px;background:var(--ac);opacity:.5;margin-top:3px}
+.cxrank{color:var(--mut);font-size:11px;margin-right:5px;font-weight:600}
+.cxrank.top{color:var(--ac);font-weight:800}
+</style>
 <section id="pa" hidden>
 <div class="cxcats" role="group" aria-label="암호화폐 카테고리"><button type="button" class="cxcat" data-cx="krex" aria-pressed="false">국내거래소</button><button type="button" class="cxcat" data-cx="stock" aria-pressed="false">주식</button><button type="button" class="cxcat" data-cx="airdrop" aria-pressed="false">에어드랍</button><button type="button" class="cxcat" data-cx="meme" aria-pressed="false">밈</button><button type="button" class="cxcat" data-cx="dex" aria-pressed="false">DEX</button><button type="button" class="cxcat" data-cx="lp" aria-pressed="false">LP</button></div>
-<div class="cxstrip cxhdr"><div class="cxtiles"><div class="ixt"><small>BTC</small><b id="cxm-btc-v">—</b><span class="ixc na" id="cxm-btc-c">—</span></div><div class="ixt"><small>ETH</small><b id="cxm-eth-v">—</b><span class="ixc na" id="cxm-eth-c">—</span></div><div class="ixt"><small>BTC 도미넌스</small><b id="cxm-dom-v">—</b><span class="ixc" id="cxm-dom-c" style="display:none"></span></div><div class="ixt"><small>전체 시가총액</small><b id="cxm-mcap">—</b><span class="ixc" id="cxm-mcap-c" style="display:none"></span></div><div class="ixt"><small>24시간 거래량</small><b id="cxm-vol">—</b><span class="ixc" id="cxm-vol-c" style="display:none"></span></div><div class="ixt"><small>공포·탐욕 지수</small><b id="cxm-fg">—</b><span class="ixc" id="cxm-fg-c" style="display:none"></span></div><div class="ixt"><small>BTC 펀딩비</small><b id="cxm-fund">—</b></div></div></div>
+<div class="cxstrip cxhdr"><div class="cxtiles"><div class="ixt"><small>BTC</small><b id="cxm-btc-v">—</b><span class="ixc na" id="cxm-btc-c">—</span><svg class="cxspk" id="cxm-btc-s" width="72" height="20" viewBox="0 0 72 20" aria-hidden="true"></svg></div><div class="ixt"><small>ETH</small><b id="cxm-eth-v">—</b><span class="ixc na" id="cxm-eth-c">—</span><svg class="cxspk" id="cxm-eth-s" width="72" height="20" viewBox="0 0 72 20" aria-hidden="true"></svg></div><div class="ixt"><small>BTC 도미넌스</small><b id="cxm-dom-v">—</b><span class="ixc" id="cxm-dom-c" style="display:none"></span></div><div class="ixt"><small>전체 시가총액</small><b id="cxm-mcap">—</b><span class="ixc" id="cxm-mcap-c" style="display:none"></span></div><div class="ixt"><small>24시간 거래량</small><b id="cxm-vol">—</b><span class="ixc" id="cxm-vol-c" style="display:none"></span></div><div class="ixt"><small>공포·탐욕 지수</small><b id="cxm-fg">—</b><span class="ixc" id="cxm-fg-c" style="display:none"></span></div><div class="ixt"><small>BTC 펀딩비</small><b id="cxm-fund">—</b></div></div></div>
+<div class="cxsum" id="cxsum" style="display:none"></div>
 <div class="pasplit">
 <div class="cxexgrid cxcoinrow"><div class="cxexbox" id="cxxbox"><div class="cxexhd"><div class="pair cxpick" id="cxx-expick" role="group" aria-label="거래소 선택"><button type="button" data-cxex="bn" aria-pressed="true">바이낸스</button><button type="button" data-cxex="okx" aria-pressed="false" hidden>OKX</button><button type="button" data-cxex="by" aria-pressed="false" hidden>바이비트</button></div><span class="cxexn" id="cxx-n"></span></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxx-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxsec="all" aria-pressed="true">전체</button><button type="button" data-cxsec="l1" aria-pressed="false" hidden>레이어1</button><button type="button" data-cxsec="l2" aria-pressed="false" hidden>레이어2</button><button type="button" data-cxsec="defi" aria-pressed="false" hidden>디파이</button><button type="button" data-cxsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxsec="game" aria-pressed="false" hidden>게임·NFT</button><button type="button" data-cxsec="stable" aria-pressed="false" hidden>스테이블</button><button type="button" data-cxsec="etc" aria-pressed="false" hidden>기타</button></div></div><div class="cxexwrap"><table class="cxtab"><thead><tr><th>이름</th><th>현재가</th><th>변동</th></tr></thead><tbody id="cxx-b"><tr><td colspan="3">불러오는 중…</td></tr></tbody></table></div></div><div class="cxexbox" id="cxdxbox"><div class="cxexhd"><div class="pair cxpick" id="cxdx-expick" role="group" aria-label="거래소 선택"><button type="button" data-cxex="hl" aria-pressed="true">하이퍼리퀴드</button><button type="button" data-cxex="lt" aria-pressed="false" hidden>라이터</button><button type="button" data-cxex="as" aria-pressed="false" hidden>아스터</button><button type="button" data-cxex="vr" aria-pressed="false" hidden>Variational</button></div><span class="cxexn" id="cxdx-n"></span></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxdx-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxsec="all" aria-pressed="true">전체</button><button type="button" data-cxsec="l1" aria-pressed="false" hidden>레이어1</button><button type="button" data-cxsec="l2" aria-pressed="false" hidden>레이어2</button><button type="button" data-cxsec="defi" aria-pressed="false" hidden>디파이</button><button type="button" data-cxsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxsec="game" aria-pressed="false" hidden>게임·NFT</button><button type="button" data-cxsec="stable" aria-pressed="false" hidden>스테이블</button><button type="button" data-cxsec="etc" aria-pressed="false" hidden>기타</button></div></div><div class="cxexwrap"><table class="cxtab"><thead><tr><th>이름</th><th>현재가</th><th>변동</th></tr></thead><tbody id="cxdx-b"><tr><td colspan="3">불러오는 중…</td></tr></tbody></table></div></div><div class="pabox dvwrap" id="dvbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">변동성지수 · DVOL · CVI</span><button type="button" class="dv-allbtn" id="dv-all-btn">전체 차트</button><span class="dv-note">CVI는 BTC·ETH 시총 가중</span></div><div class="dv-grid"><div class="dv-it"><span class="dv-sym">BTC DVOL</span><b class="dv-big" id="dv-btc-v">—</b><span class="dv-chg" id="dv-btc-c"></span></div><div class="dv-it"><span class="dv-sym">ETH DVOL</span><b class="dv-big" id="dv-eth-v">—</b><span class="dv-chg" id="dv-eth-c"></span></div><div class="dv-it"><span class="dv-sym">CVI · 종합</span><b class="dv-big" id="dv-cvi-v">—</b><span class="dv-chg" id="dv-cvi-c"></span></div></div></div><div class="cxrightcol"><div class="pabox scbox" id="scbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블코인 공급량 증감</span><button type="button" class="dv-allbtn" id="sc-all-btn">전체 차트</button></div><div class="sc-sum"><div class="sc-sum-it" id="sc-sum-usdt"><span class="sc-loadtx">불러오는 중…</span></div><div class="sc-sum-it" id="sc-sum-usdc"><span class="sc-loadtx">불러오는 중…</span></div><div class="sc-sum-it sc-total" id="sc-sum-total"><span class="sc-loadtx">불러오는 중…</span></div></div></div></div></div>
 </div>
@@ -4445,6 +4456,12 @@ var box=tb.closest(".cxexbox");
 var allBtn=document.createElement("button");
 allBtn.type="button";allBtn.className="cxexall";allBtn.textContent="전체보기";allBtn.hidden=true;
 if(nEl&&nEl.parentNode)nEl.parentNode.appendChild(allBtn);
+/* 칸별 종목 검색 상자 (2026-11-30 미리보기 1번안): 입력하면 paint가 심볼로 거른다 */
+var q="",qIn=document.createElement("input");
+qIn.type="search";qIn.className="cxsearch";qIn.placeholder="종목 검색";qIn.setAttribute("aria-label","종목 검색");
+var hdEl=box?box.querySelector(".cxexhd"):null;
+if(hdEl&&hdEl.parentNode)hdEl.parentNode.insertBefore(qIn,hdEl.nextSibling);
+qIn.addEventListener("input",function(){q=qIn.value.trim().toUpperCase();paint()});
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fp(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";var d=v>=1?2:(v>=0.01?4:8);return "$"+v.toLocaleString("en-US",{maximumFractionDigits:d})}
 function fc(r){r=Number(r);if(!isFinite(r))return '<span class="na">—</span>';var cls=r>0?"up":r<0?"dn":"";return '<span class="'+cls+'">'+(r>0?"+":"")+r.toFixed(2)+"%</span>"}
@@ -4476,14 +4493,16 @@ if(s.err)tb.innerHTML='<tr><td colspan="3">불러오지 못했어요 <button typ
 else tb.innerHTML='<tr><td colspan="3">불러오는 중…</td></tr>';
 if(nEl)nEl.textContent="";view=null;allBtn.hidden=true;return}
 view=sec==="all"?s.rows:s.rows.filter(function(r){return r.k===sec});
+if(q)view=view.filter(function(r){return r.s.indexOf(q)>=0});
 if(nEl)nEl.textContent=view.length+"개";
 /* 전체가 10개 이하면 전용 화면으로 볼 게 없어 버튼을 숨긴다 */
 allBtn.hidden=view.length<=10;
 s.shown=0;tb.innerHTML="";
 if(!view.length){tb.innerHTML='<tr><td colspan="3">표시할 종목이 없어요</td></tr>';return}
 /* 메인 칸은 항상 위에서 10개만 보인다 — 전체 목록은 '전체보기' 전용 화면에서 본다 */
-var n10=Math.min(10,view.length),h10="";
-for(var i10=0;i10<n10;i10++){var r10=view[i10];h10+="<tr><td><b>"+esc(r10.s)+"</b></td><td>"+fp(r10.p)+"</td><td>"+fc(r10.c)+"</td></tr>"}
+var n10=Math.min(10,view.length),h10="",mxv=(view[0]&&view[0].v)||0;
+for(var i10=0;i10<n10;i10++){var r10=view[i10];var bar=(mxv>0&&r10.v>0)?'<div class="cxvbar" style="width:'+Math.max(4,Math.round(r10.v/mxv*100))+'%"></div>':"";
+h10+="<tr><td><span class=\"cxrank"+(i10===0?" top":"")+"\">"+(i10+1)+"</span><b>"+esc(r10.s)+"</b>"+bar+"</td><td>"+fp(r10.p)+"</td><td>"+fc(r10.c)+"</td></tr>"}
 tb.innerHTML=h10;s.shown=n10;
 if(wrap)wrap.scrollTop=0;
 }
@@ -4640,6 +4659,45 @@ if(!pa.hidden)start();
 }
 cxPanel({b:"cxx-b",n:"cxx-n",ex:"cxx-expick",sec:"cxx-secpick"},["bn","okx","by"],"bn");
 cxPanel({b:"cxdx-b",n:"cxdx-n",ex:"cxdx-expick",sec:"cxdx-secpick"},["hl","lt","as","vr"],"hl");
+})();
+</script>
+<script>
+/* ===== 암호화폐 메인 보완 (2026-11-30 미리보기 1번안 반영) =====
+   시장 밴드 BTC·ETH 미니 스파크라인(바이낸스 1시간봉 24개)과 밴드 아래
+   '한눈 요약' 줄(두 칸 기본 목록 기준 상승·하락 수 + 거래대금 상위 50 중
+   가장 강한 종목). 실패하면 해당 요소만 비거나 숨은 채로 남고, 기존
+   밴드·표 렌더링에는 영향을 주지 않는다 */
+(function(){
+function gel(id){return document.getElementById(id)}
+function spark(id,sym){
+var svg=gel(id);if(!svg)return;
+fetch("https://data-api.binance.vision/api/v3/klines?symbol="+sym+"&interval=1h&limit=24").then(function(r){return r.json()}).then(function(j){
+if(!j||!j.length)return;
+var cs=[];(j||[]).forEach(function(k){var v=parseFloat(k[4]);if(v>0)cs.push(v)});
+if(cs.length<2)return;
+var mn=Math.min.apply(null,cs),mx=Math.max.apply(null,cs),rg=(mx-mn)||1;
+var pts=cs.map(function(v,i){return (i/(cs.length-1)*70+1).toFixed(1)+","+(18-((v-mn)/rg*16)).toFixed(1)}).join(" ");
+svg.innerHTML='<polyline points="'+pts+'" style="stroke:'+(cs[cs.length-1]>=cs[0]?"var(--up)":"var(--dn)")+'"></polyline>';
+}).catch(function(){})}
+function drawSpark(){spark("cxm-btc-s","BTCUSDT");spark("cxm-eth-s","ETHUSDT")}
+var sumEl=gel("cxsum");
+function summary(){
+try{
+var REG=window.__cxReg||{},rows=[];
+["bn","hl"].forEach(function(x){var rg=REG[x];if(rg&&rg.st&&rg.st.rows)rows=rows.concat(rg.st.rows)});
+if(!rows.length||!sumEl)return false;
+var up=0,dn=0;
+rows.forEach(function(r){if(!isFinite(r.c))return;if(r.c>0)up++;else if(r.c<0)dn++});
+var top=rows.slice().sort(function(a,b){return (b.v||0)-(a.v||0)}).slice(0,50),best=null;
+top.forEach(function(r){if(isFinite(r.c)&&(!best||r.c>best.c))best=r});
+var h='<span>상승 <b style="color:var(--up)">'+up+'</b></span><span>하락 <b style="color:var(--dn)">'+dn+'</b></span>';
+if(best)h+='<span>가장 강한 종목 <b>'+best.s+'</b> <b style="color:'+(best.c>=0?"var(--up)":"var(--dn)")+'">'+(best.c>0?"+":"")+best.c.toFixed(2)+'%</b></span>';
+sumEl.innerHTML=h;sumEl.style.display="flex";
+return true}catch(e){return false}}
+drawSpark();
+var tries=0,iv=setInterval(function(){if(summary()||++tries>30)clearInterval(iv)},2000);
+setInterval(function(){if(!document.hidden)summary()},60000);
+setInterval(function(){if(!document.hidden)drawSpark()},300000);
 })();
 </script>
 <script>
