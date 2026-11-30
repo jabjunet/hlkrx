@@ -4585,8 +4585,21 @@ if(lev&&base.length-lev[0].length>=2)return;
 var p=parseFloat(x.lastPrice);if(!(p>0))return;
 rows.push({s:base,p:p,c:parseFloat(x.priceChangePercent),v:parseFloat(x.quoteVolume)||0,k:secOf(base)});
 });
+return go(["https://fapi.binance.com/fapi/v1/ticker/24hr"]).then(function(fj){
+var have={};rows.forEach(function(r){have[r.s]=1});
+(fj||[]).forEach(function(x){
+if(!x||!x.symbol||x.symbol.slice(-4)!=="USDT")return;
+var base=x.symbol.slice(0,-4);
+if(!STOCKSET[base]||have[base])return;
+var p=parseFloat(x.lastPrice);if(!(p>0))return;
+rows.push({s:base,p:p,c:parseFloat(x.priceChangePercent),v:parseFloat(x.quoteVolume)||0,k:"stock"});
+});
 rows.sort(function(a,b){return b.v-a.v});
 done("bn",rows);
+}).catch(function(){
+rows.sort(function(a,b){return b.v-a.v});
+done("bn",rows);
+});
 }).catch(function(){failed("bn")});
 }
 function loadHl(){
@@ -4625,12 +4638,28 @@ if(/\d+(L|S)$/.test(base))return;
 var p=parseFloat(x.last),o=parseFloat(x.open24h);if(!(p>0))return;
 rows.push({s:base,p:p,c:o>0?(p/o-1)*100:NaN,v:parseFloat(x.volCcy24h)||0,k:secOf(base)});
 });
+return fetch("https://www.okx.com/api/v5/market/tickers?instType=SWAP").then(function(r){if(!r.ok)throw new Error("okx swap "+r.status);return r.json()}).then(function(fj){
+var have={};rows.forEach(function(r){have[r.s]=1});
+((fj&&fj.data)||[]).forEach(function(x){
+if(!x||!x.instId||x.instId.slice(-10)!=="-USDT-SWAP")return;
+var base=x.instId.slice(0,-10);
+if(!STOCKSET[base]||have[base])return;
+var p=parseFloat(x.last),o=parseFloat(x.open24h);if(!(p>0))return;
+rows.push({s:base,p:p,c:o>0?(p/o-1)*100:NaN,v:(parseFloat(x.volCcy24h)||0)*p,k:"stock"});
+});
 rows.sort(function(a,b){return b.v-a.v});
 done("okx",rows);
+}).catch(function(){
+rows.sort(function(a,b){return b.v-a.v});
+done("okx",rows);
+});
 }).catch(function(){failed("okx")});
 }
 function loadBy(){
 var s=st.by;if(s.busy)return;s.busy=true;
+function goL(host){
+return fetch("https://"+host+"/v5/market/tickers?category=linear").then(function(r){if(!r.ok)throw new Error("byL "+r.status);return r.json()});
+}
 function go(host){
 return fetch("https://"+host+"/v5/market/tickers?category=spot").then(function(r){if(!r.ok)throw new Error("by "+r.status);return r.json()});
 }
@@ -4643,8 +4672,21 @@ if(/\d+(L|S)$/.test(base))return;
 var p=parseFloat(x.lastPrice);if(!(p>0))return;
 rows.push({s:base,p:p,c:parseFloat(x.price24hPcnt)*100,v:parseFloat(x.turnover24h)||0,k:secOf(base)});
 });
+return goL("api.bybit.com").catch(function(){return goL("api.bytick.com")}).then(function(fj){
+var list=(fj&&fj.result&&fj.result.list)||[],have={};rows.forEach(function(r){have[r.s]=1});
+list.forEach(function(x){
+if(!x||!x.symbol||x.symbol.slice(-4)!=="USDT")return;
+var base=x.symbol.slice(0,-4);
+if(!STOCKSET[base]||have[base])return;
+var p=parseFloat(x.lastPrice);if(!(p>0))return;
+rows.push({s:base,p:p,c:parseFloat(x.price24hPcnt)*100,v:parseFloat(x.turnover24h)||0,k:"stock"});
+});
 rows.sort(function(a,b){return b.v-a.v});
 done("by",rows);
+}).catch(function(){
+rows.sort(function(a,b){return b.v-a.v});
+done("by",rows);
+});
 }).catch(function(){failed("by")});
 }
 function loadLt(){
