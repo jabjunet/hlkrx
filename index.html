@@ -4591,7 +4591,11 @@ done("bn",rows);
 }
 function loadHl(){
 var s=st.hl;if(s.busy)return;s.busy=true;
-fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"metaAndAssetCtxs"})}).then(function(r){if(!r.ok)throw new Error("hl "+r.status);return r.json()}).then(function(j){
+function fetchDex(dex){
+var body={type:"metaAndAssetCtxs"};if(dex)body.dex=dex;
+return fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("hl "+r.status);return r.json()});
+}
+function toRows(j){
 var u=(j&&j[0]&&j[0].universe)||[],c=(j&&j[1])||[],rows=[];
 for(var i=0;i<u.length;i++){
 if(!u[i]||u[i].isDelisted)continue;var a=c[i];if(!a)continue;
@@ -4599,6 +4603,13 @@ var p=parseFloat(a.markPx)||parseFloat(a.midPx);if(!(p>0))continue;
 var pv=parseFloat(a.prevDayPx);
 rows.push({s:u[i].name,p:p,c:pv>0?(p/pv-1)*100:NaN,v:parseFloat(a.dayNtlVlm)||0,k:secOf(u[i].name)});
 }
+return rows;
+}
+/* 주식 섹터용으로 xyz 덱스(주식 퍼프) 종목도 함께 받아 합친다 — xyz 연결이 실패하면 코인 종목만으로 그린다 */
+fetchDex(null).then(function(j1){
+var rows=toRows(j1);
+return fetchDex("xyz").then(function(j2){return rows.concat(toRows(j2))}).catch(function(){return rows});
+}).then(function(rows){
 rows.sort(function(a,b){return b.v-a.v});
 done("hl",rows);
 }).catch(function(){failed("hl")});
