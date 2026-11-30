@@ -2803,6 +2803,132 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
 #p-chart .tv-panel{left:4px;right:4px;width:auto}
 }
 </style>
+<style>
+/* ===== 포털 테마 (2026-11-29, 미리보기 1번 포털 클래식 / 2번 다크 포털) =====
+   사이트 전체 탭에 같은 디자인 언어를 입힌다. 마크업·스크립트는 건드리지 않고
+   색 변수와 모양만 바꾼다: 라이트=흰 패널·틸 포인트(미리보기 1번), 다크=네이비
+   패널·틸 포인트(미리보기 2번). 헤더(.hd)는 main 밖이라 이 변수를 받지 않아
+   기존 구성이 그대로 유지되고, 본문(main)과 로그인·채팅·계산기만 새 팔레트를 쓴다 */
+main,.lgov,.chatpanel,.kcpanel,.chatbtn,.kcbtn{
+--bg:#f4f6f8;--sf:#fff;--sf2:#edf3f1;--tx:#1c2733;--mut:#68727d;--bd:#e4e9ed;
+--ac:#0d9488;--acx:#fff;
+--ptl-nav:#34a79b;--ptl-navtx:#0b5f56;--ptl-sh:0 1px 2px rgba(28,39,51,.05),0 1px 3px rgba(28,39,51,.05)}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) main,:root:not([data-theme="light"]) .lgov,:root:not([data-theme="light"]) .chatpanel,:root:not([data-theme="light"]) .kcpanel,:root:not([data-theme="light"]) .chatbtn,:root:not([data-theme="light"]) .kcbtn{
+--bg:#0c1220;--sf:#141d2e;--sf2:#1c2942;--tx:#e8eef7;--mut:#8fa1b8;--bd:#24314a;
+--up:#ff5d73;--dn:#6ea8ff;--upbg:rgba(255,93,115,.13);--dnbg:rgba(110,168,255,.13);
+--ac:#2dd4bf;--acx:#0c1220;
+--ptl-nav:#0f766e;--ptl-navtx:#e6fffa;--ptl-sh:0 1px 2px rgba(0,0,0,.4)}}
+:root[data-theme="dark"] main,:root[data-theme="dark"] .lgov,:root[data-theme="dark"] .chatpanel,:root[data-theme="dark"] .kcpanel,:root[data-theme="dark"] .chatbtn,:root[data-theme="dark"] .kcbtn{
+--bg:#0c1220;--sf:#141d2e;--sf2:#1c2942;--tx:#e8eef7;--mut:#8fa1b8;--bd:#24314a;
+--up:#ff5d73;--dn:#6ea8ff;--upbg:rgba(255,93,115,.13);--dnbg:rgba(110,168,255,.13);
+--ac:#2dd4bf;--acx:#0c1220;
+--ptl-nav:#0f766e;--ptl-navtx:#e6fffa;--ptl-sh:0 1px 2px rgba(0,0,0,.4)}
+body{background:#f4f6f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:#0c1220}}
+:root[data-theme="dark"] body{background:#0c1220}
+/* 패널 모양 통일: 모서리 14px + 옅은 그림자(라이트) */
+#pa .pabox,#pa .cxexbox,#cxv-dex .dxbox,#pa .scbox,
+#p-kridx .kxcard,#p-kridx .fxcard,#p-kridx .fxsum>div,#p-kridx .fxbox,
+#p-usidx .fxcard,#p-usidx .fxsum>div,#p-usidx .fxbox,
+#pi .wncard{border-radius:14px;box-shadow:var(--ptl-sh)}
+#p-chart .tv-panel{border-radius:14px}
+/* ===== 홈: 포털 구성 — 위에 시세 띠, 아래 2열(왼쪽 지표 그룹 · 오른쪽 스트레스 위젯) ===== */
+#ph{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"tick tick" "main side";gap:14px;align-items:start}
+#ph[hidden]{display:none!important}
+#ph .ixstrip{grid-area:tick;margin:0}
+#ph .hmgrps{grid-area:main;margin-top:0}
+#ph #radarBox{grid-area:side;margin-top:0!important;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;box-shadow:var(--ptl-sh)}
+@media(max-width:900px){#ph{grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "side" "main"}}
+#ph .hmgrp{border-radius:14px;box-shadow:var(--ptl-sh)}
+/* 시세 띠: 카테고리 줄을 틸 바(미리보기 네비)로, 선택 칩은 흰 알약 */
+#ph .ixcats button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff}
+@media(min-width:721px){
+#ph .ixstrip{background:var(--sf);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--ptl-sh);padding:12px 16px 14px}
+#ph .ixcats{background:var(--ptl-nav);border-radius:10px;padding:6px;gap:2px;margin:0 0 10px;overflow:visible}
+#ph .ixcats button{color:#fff;border-color:transparent;background:transparent;font-weight:700}
+#ph .ixcats button[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--ptl-navtx)}
+}
+
+/* ===== 헤더 교체 (2026-11-29): 미리보기 1번 포털 클래식 헤더 =====
+   유틸 줄 + 로고/시세 밴드 + 틸 네비 3단. 기존 헤더 훅(#tabs·#gq·#th-btn·
+   #lang-btn·#site-online·#lg-open·#lg-who·.tabsec)은 전부 그대로 유지한다.
+   display를 거는 규칙마다 [hidden] 보호를 함께 넣는다 */
+.hd.hd2{margin:0 0 6px;padding:0;gap:0;background:transparent;border-bottom:0;
+--h-bg:#fff;--h-ink:#1c2733;--h-sub:#68727d;--h-line:#e4e9ed;--h-accent:#0d9488;
+--h-nav:#34a79b;--h-up:#e93a4e;--h-dn:#2f6bff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hd.hd2{
+--h-bg:#141d2e;--h-ink:#e8eef7;--h-sub:#8fa1b8;--h-line:#24314a;--h-accent:#2dd4bf;
+--h-nav:#0f766e;--h-up:#ff5d73;--h-dn:#6ea8ff}}
+:root[data-theme="dark"] .hd.hd2{
+--h-bg:#141d2e;--h-ink:#e8eef7;--h-sub:#8fa1b8;--h-line:#24314a;--h-accent:#2dd4bf;
+--h-nav:#0f766e;--h-up:#ff5d73;--h-dn:#6ea8ff}
+.hd2-in{max-width:1400px;margin:0 auto;padding-left:24px;padding-right:24px}
+@media(max-width:720px){.hd2-in{padding-left:16px;padding-right:16px}}
+/* 1단: 유틸리티 줄 */
+.hd2-util{background:var(--h-bg);border-bottom:1px solid var(--h-line);font-size:11.5px;color:var(--h-sub)}
+.hd2-util .hd2-in{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:7px;padding-bottom:7px}
+.hd2-links{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.hd2-lk{color:var(--h-sub);text-decoration:none;font-weight:600;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;font-size:11.5px;line-height:1.4}
+.hd2-lk:hover{color:var(--h-accent)}
+.hd2-ustat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hd2-live{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--h-accent);white-space:nowrap}
+.hd2-dot{width:7px;height:7px;border-radius:50%;background:var(--h-accent);flex:none}
+.hd2-sep{color:var(--h-sub)}
+.hd2-ustat:has(.hd-online[hidden]) .hd2-sep{display:none}
+.hd2 .hd-online{margin:0;white-space:nowrap}
+.hd2 .hd-online[hidden]{display:none}
+/* 2단: 로고 + 시세 밴드 */
+.hd2-top{background:var(--h-bg);border-bottom:1px solid var(--h-line)}
+.hd2-top .hd2-in{display:flex;gap:20px;align-items:center;padding-top:14px;padding-bottom:14px}
+.hd2 .brand{flex-direction:column;align-items:flex-start;gap:3px;font-size:24px}
+.hd2 .brand .brand-txt .brand-won{color:var(--h-accent)}
+.hd2 .brand-sub{font-size:10.5px;letter-spacing:.14em;color:var(--h-sub);font-weight:700;line-height:1}
+.hd2-ticks{display:grid;grid-template-columns:repeat(4,1fr);flex:1;min-width:0}
+.hd2-tick{padding:2px 14px;border-left:1px solid var(--h-line);min-width:0}
+.hd2-tick:first-child{border-left:0;padding-left:2px}
+.hd2-t1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hd2-t1 b{font-size:13px;font-weight:700;color:var(--h-ink);white-space:nowrap}
+.hd2-tri{font-size:11px;color:var(--h-sub)}
+.hd2-tick.up .hd2-tri{color:var(--h-up)}
+.hd2-tick.dn .hd2-tri{color:var(--h-dn)}
+.hd2-p{font-size:18px;font-weight:800;color:var(--h-ink);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hd2-fgw{font-size:14px;font-weight:800}
+.hd2-t2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.hd2-s{font-size:11px;color:var(--h-sub);font-weight:600;white-space:nowrap}
+.hd2-c{font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hd2-tick.up .hd2-c{color:var(--h-up)}
+.hd2-tick.dn .hd2-c{color:var(--h-dn)}
+.hd2-sp{width:64px;height:20px;flex:0 1 auto}
+.hd2-sp polyline{stroke:#b7bfc9}
+.hd2-tick.up .hd2-sp polyline{stroke:var(--h-up)}
+.hd2-tick.dn .hd2-sp polyline{stroke:var(--h-dn)}
+/* 3단: 틸 네비 + 검색 */
+.hd2-nav{background:var(--h-nav)}
+.hd2-nav .hd2-in{display:flex;align-items:center;gap:10px;padding-top:6px;padding-bottom:6px}
+.hd2 .tabs{flex:1 1 auto;gap:2px;padding:0;align-items:center;min-width:0}
+.hd2 .tabs a[data-nav]{min-height:0;padding:8px 11px;border:0;border-bottom:0;border-radius:8px;margin:0;background:transparent;color:rgba(255,255,255,.92);font-size:14px;font-weight:600;box-shadow:none;white-space:nowrap}
+.hd2 .tabs a[data-nav]:hover{background:rgba(255,255,255,.14);color:#fff}
+.hd2 .tabs a[data-nav][aria-pressed="true"]{background:rgba(255,255,255,.20);color:#fff;font-weight:800;box-shadow:none}
+.hd2 .gsearch{position:relative;flex:0 1 220px;max-width:220px;min-width:150px;margin-left:auto}
+.hd2 .gsearch input{background:#fff;border:0;border-radius:8px;min-height:34px;color:#1c2733;font-size:13px;padding:8px 12px;width:100%}
+:root[data-theme="dark"] .hd2 .gsearch input{background:rgba(255,255,255,.10);color:#e8eef7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hd2 .gsearch input{background:rgba(255,255,255,.10);color:#e8eef7}}
+.hd2 .gsearch input::placeholder{color:#98a2ad}
+.hd2 .gsres[hidden]{display:none}
+/* 모바일: 밴드·네비가 넘치지 않게 가로 스크롤/축소 */
+@media(max-width:900px){
+.hd2-top .hd2-in{flex-wrap:wrap;gap:10px}
+.hd2-ticks{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;width:100%}
+.hd2-ticks::-webkit-scrollbar{display:none}
+.hd2-tick{flex:0 0 auto;min-width:158px}
+}
+@media(max-width:560px){
+.hd2 .gsearch{flex-basis:132px;min-width:110px}
+.hd2 .brand{font-size:21px}
+.hd2-p{font-size:16px}
+}
+</style>
 </head>
 <body>
 <div class="hd hd2"><div class="hd2-util"><div class="hd2-in"><nav class="hd2-links" aria-label="유틸리티"><button type="button" class="hd2-lk" data-hu="cal">경제 캘린더</button><a class="hd2-lk" href="#/chart">시세 &amp; 차트</a><button type="button" class="hd2-lk" data-hu="calc">김프 계산기</button><button type="button" class="hd2-lk" data-hu="session">거래 세션</button><a class="hd2-lk" href="guide.html">가이드</a></nav><div class="hd2-ustat"><span class="hd2-live"><span class="hd2-dot" aria-hidden="true"></span>실시간</span><span class="hd2-sep" aria-hidden="true">·</span><p class="hd-online" id="site-online" hidden>접속자 <b id="site-online-n">0</b>명</p><div class="hd-ctl"><button type="button" class="thbtn" id="th-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환"><svg class="ic-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ic-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="lgbtn" id="lang-btn" aria-label="Switch to English" title="Switch to English">EN</button></div><div class="acct"><button type="button" class="lgb" id="lg-open">로그인</button><button type="button" class="who" id="lg-who" hidden title="프로필 설정"><span class="wnick" id="lg-who-nick"></span></button></div></div></div></div><div class="hd2-top"><div class="hd2-in"><a class="brand" href="#/" aria-label="홈으로 이동"><span class="brand-txt">kimp<span class="brand-won">won</span></span><span class="brand-sub" aria-hidden="true">MARKET INDICATORS</span></a><div class="hd2-ticks"><div class="hd2-tick" id="hdt-btc"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-btc-tri" aria-hidden="true">▲</span> 비트코인</b><span class="hd2-p" id="hdt-btc-v">—</span></div><div class="hd2-t2"><span class="hd2-s">BTC · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-btc-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-btc-c">—</span></div></div><div class="hd2-tick" id="hdt-eth"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-eth-tri" aria-hidden="true">▲</span> 이더리움</b><span class="hd2-p" id="hdt-eth-v">—</span></div><div class="hd2-t2"><span class="hd2-s">ETH · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-eth-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-eth-c">—</span></div></div><div class="hd2-tick" id="hdt-dxy"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-dxy-tri" aria-hidden="true">▲</span> 달러 인덱스</b><span class="hd2-p" id="hdt-dxy-v">—</span></div><div class="hd2-t2"><span class="hd2-s">DXY</span><span class="hd2-sp" aria-hidden="true"></span><span class="hd2-c" id="hdt-dxy-c">—</span></div></div><div class="hd2-tick" id="hdt-fg"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-fg-tri" aria-hidden="true">▲</span> 공포 · 탐욕</b><span class="hd2-p"><span id="hdt-fg-v">—</span> <span class="hd2-fgw" id="hdt-fg-w"></span></span></div><div class="hd2-t2"><span class="hd2-s">시장 심리</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-fg-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-fg-c">—</span></div></div></div></div></div><div class="hd2-nav"><div class="hd2-in"><div class="tabs" id="tabs"><a href="#/" data-nav="home" data-page="" aria-pressed="true">홈</a><a href="#/crypto" data-nav="crypto" data-page="crypto" aria-pressed="false">암호화폐</a><a href="#/kr" data-nav="krstock" data-page="kr" aria-pressed="false">국내주식</a><a href="#/us" data-nav="usstock" data-page="us" aria-pressed="false">미국주식</a><a href="#/korea" data-nav="kridx" data-page="korea" aria-pressed="false">국내지표</a><a href="#/usa" data-nav="usidx" data-page="usa" aria-pressed="false">해외지표</a><a href="#/chart" data-nav="chart" data-page="chart" aria-pressed="false">차트</a><a href="#/macro" data-nav="macro" data-page="macro" aria-pressed="false">거시경제지표</a><button data-t="ph" class="tabsec" aria-pressed="true">홈</button><button data-t="pa" class="tabsec" aria-pressed="false">암호화폐</button><button data-t="pb" class="tabsec" aria-pressed="false">해외</button><button data-t="pg" class="tabsec" aria-pressed="false">원자재</button><button data-t="pf" class="tabsec" aria-pressed="false">펀딩비</button><button data-t="pc" class="tabsec" aria-pressed="false">비교</button><button data-t="pi" class="tabsec" aria-pressed="false">지표</button><button data-t="pk" class="tabsec" aria-pressed="false">커뮤니티</button><button data-t="p-kridx" class="tabsec" aria-pressed="false">국내지표</button><button data-t="p-usidx" class="tabsec" aria-pressed="false">해외지표</button><button data-t="p-macro" class="tabsec" aria-pressed="false">거시경제지표</button><button data-t="p-chart" class="tabsec" aria-pressed="false">차트</button><button data-t="p-market" class="tabsec" aria-pressed="false">시장</button><button data-t="p-kospi" class="tabsec" aria-pressed="false">코스피</button><button data-t="p-kosdaq" class="tabsec" aria-pressed="false">코스닥</button><button data-t="p-kr" class="tabsec" aria-pressed="false">국내주식</button><button data-t="p-usstock" class="tabsec" aria-pressed="false">미국주식</button><button data-t="p-nasdaq" class="tabsec" aria-pressed="false">나스닥</button><button data-t="p-spx" class="tabsec" aria-pressed="false">S&P</button><button data-t="p-etf" class="tabsec" aria-pressed="false">ETF</button><button data-t="p-calc" class="tabsec" aria-pressed="false">계산기</button></div><div class="gsearch"><input id="gq" type="text" placeholder="지표 검색..." aria-label="사이트 검색" autocomplete="off"><div class="gsres" id="gsres" hidden></div></div></div></div></div>
@@ -13707,132 +13833,7 @@ if(!sec.hidden){started=true;wsConnect();fetchSnap(cur);var o=SYMS[0]===cur?SYMS
 (function(){var b=document.querySelector(".brand");if(!b)return;
 b.addEventListener("click",function(e){var h=document.querySelector('#tabs [data-nav="home"]');if(!h)return;e.preventDefault();h.click();});})();
 </script>
-<style>
-/* ===== 포털 테마 (2026-11-29, 미리보기 1번 포털 클래식 / 2번 다크 포털) =====
-   사이트 전체 탭에 같은 디자인 언어를 입힌다. 마크업·스크립트는 건드리지 않고
-   색 변수와 모양만 바꾼다: 라이트=흰 패널·틸 포인트(미리보기 1번), 다크=네이비
-   패널·틸 포인트(미리보기 2번). 헤더(.hd)는 main 밖이라 이 변수를 받지 않아
-   기존 구성이 그대로 유지되고, 본문(main)과 로그인·채팅·계산기만 새 팔레트를 쓴다 */
-main,.lgov,.chatpanel,.kcpanel,.chatbtn,.kcbtn{
---bg:#f4f6f8;--sf:#fff;--sf2:#edf3f1;--tx:#1c2733;--mut:#68727d;--bd:#e4e9ed;
---ac:#0d9488;--acx:#fff;
---ptl-nav:#34a79b;--ptl-navtx:#0b5f56;--ptl-sh:0 1px 2px rgba(28,39,51,.05),0 1px 3px rgba(28,39,51,.05)}
-@media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]) main,:root:not([data-theme="light"]) .lgov,:root:not([data-theme="light"]) .chatpanel,:root:not([data-theme="light"]) .kcpanel,:root:not([data-theme="light"]) .chatbtn,:root:not([data-theme="light"]) .kcbtn{
---bg:#0c1220;--sf:#141d2e;--sf2:#1c2942;--tx:#e8eef7;--mut:#8fa1b8;--bd:#24314a;
---up:#ff5d73;--dn:#6ea8ff;--upbg:rgba(255,93,115,.13);--dnbg:rgba(110,168,255,.13);
---ac:#2dd4bf;--acx:#0c1220;
---ptl-nav:#0f766e;--ptl-navtx:#e6fffa;--ptl-sh:0 1px 2px rgba(0,0,0,.4)}}
-:root[data-theme="dark"] main,:root[data-theme="dark"] .lgov,:root[data-theme="dark"] .chatpanel,:root[data-theme="dark"] .kcpanel,:root[data-theme="dark"] .chatbtn,:root[data-theme="dark"] .kcbtn{
---bg:#0c1220;--sf:#141d2e;--sf2:#1c2942;--tx:#e8eef7;--mut:#8fa1b8;--bd:#24314a;
---up:#ff5d73;--dn:#6ea8ff;--upbg:rgba(255,93,115,.13);--dnbg:rgba(110,168,255,.13);
---ac:#2dd4bf;--acx:#0c1220;
---ptl-nav:#0f766e;--ptl-navtx:#e6fffa;--ptl-sh:0 1px 2px rgba(0,0,0,.4)}
-body{background:#f4f6f8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:#0c1220}}
-:root[data-theme="dark"] body{background:#0c1220}
-/* 패널 모양 통일: 모서리 14px + 옅은 그림자(라이트) */
-#pa .pabox,#pa .cxexbox,#cxv-dex .dxbox,#pa .scbox,
-#p-kridx .kxcard,#p-kridx .fxcard,#p-kridx .fxsum>div,#p-kridx .fxbox,
-#p-usidx .fxcard,#p-usidx .fxsum>div,#p-usidx .fxbox,
-#pi .wncard{border-radius:14px;box-shadow:var(--ptl-sh)}
-#p-chart .tv-panel{border-radius:14px}
-/* ===== 홈: 포털 구성 — 위에 시세 띠, 아래 2열(왼쪽 지표 그룹 · 오른쪽 스트레스 위젯) ===== */
-#ph{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"tick tick" "main side";gap:14px;align-items:start}
-#ph[hidden]{display:none!important}
-#ph .ixstrip{grid-area:tick;margin:0}
-#ph .hmgrps{grid-area:main;margin-top:0}
-#ph #radarBox{grid-area:side;margin-top:0!important;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;box-shadow:var(--ptl-sh)}
-@media(max-width:900px){#ph{grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "side" "main"}}
-#ph .hmgrp{border-radius:14px;box-shadow:var(--ptl-sh)}
-/* 시세 띠: 카테고리 줄을 틸 바(미리보기 네비)로, 선택 칩은 흰 알약 */
-#ph .ixcats button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff}
-@media(min-width:721px){
-#ph .ixstrip{background:var(--sf);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--ptl-sh);padding:12px 16px 14px}
-#ph .ixcats{background:var(--ptl-nav);border-radius:10px;padding:6px;gap:2px;margin:0 0 10px;overflow:visible}
-#ph .ixcats button{color:#fff;border-color:transparent;background:transparent;font-weight:700}
-#ph .ixcats button[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--ptl-navtx)}
-}
 
-/* ===== 헤더 교체 (2026-11-29): 미리보기 1번 포털 클래식 헤더 =====
-   유틸 줄 + 로고/시세 밴드 + 틸 네비 3단. 기존 헤더 훅(#tabs·#gq·#th-btn·
-   #lang-btn·#site-online·#lg-open·#lg-who·.tabsec)은 전부 그대로 유지한다.
-   display를 거는 규칙마다 [hidden] 보호를 함께 넣는다 */
-.hd.hd2{margin:0 0 6px;padding:0;gap:0;background:transparent;border-bottom:0;
---h-bg:#fff;--h-ink:#1c2733;--h-sub:#68727d;--h-line:#e4e9ed;--h-accent:#0d9488;
---h-nav:#34a79b;--h-up:#e93a4e;--h-dn:#2f6bff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hd.hd2{
---h-bg:#141d2e;--h-ink:#e8eef7;--h-sub:#8fa1b8;--h-line:#24314a;--h-accent:#2dd4bf;
---h-nav:#0f766e;--h-up:#ff5d73;--h-dn:#6ea8ff}}
-:root[data-theme="dark"] .hd.hd2{
---h-bg:#141d2e;--h-ink:#e8eef7;--h-sub:#8fa1b8;--h-line:#24314a;--h-accent:#2dd4bf;
---h-nav:#0f766e;--h-up:#ff5d73;--h-dn:#6ea8ff}
-.hd2-in{max-width:1400px;margin:0 auto;padding-left:24px;padding-right:24px}
-@media(max-width:720px){.hd2-in{padding-left:16px;padding-right:16px}}
-/* 1단: 유틸리티 줄 */
-.hd2-util{background:var(--h-bg);border-bottom:1px solid var(--h-line);font-size:11.5px;color:var(--h-sub)}
-.hd2-util .hd2-in{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:7px;padding-bottom:7px}
-.hd2-links{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.hd2-lk{color:var(--h-sub);text-decoration:none;font-weight:600;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;font-size:11.5px;line-height:1.4}
-.hd2-lk:hover{color:var(--h-accent)}
-.hd2-ustat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.hd2-live{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--h-accent);white-space:nowrap}
-.hd2-dot{width:7px;height:7px;border-radius:50%;background:var(--h-accent);flex:none}
-.hd2-sep{color:var(--h-sub)}
-.hd2-ustat:has(.hd-online[hidden]) .hd2-sep{display:none}
-.hd2 .hd-online{margin:0;white-space:nowrap}
-.hd2 .hd-online[hidden]{display:none}
-/* 2단: 로고 + 시세 밴드 */
-.hd2-top{background:var(--h-bg);border-bottom:1px solid var(--h-line)}
-.hd2-top .hd2-in{display:flex;gap:20px;align-items:center;padding-top:14px;padding-bottom:14px}
-.hd2 .brand{flex-direction:column;align-items:flex-start;gap:3px;font-size:24px}
-.hd2 .brand .brand-txt .brand-won{color:var(--h-accent)}
-.hd2 .brand-sub{font-size:10.5px;letter-spacing:.14em;color:var(--h-sub);font-weight:700;line-height:1}
-.hd2-ticks{display:grid;grid-template-columns:repeat(4,1fr);flex:1;min-width:0}
-.hd2-tick{padding:2px 14px;border-left:1px solid var(--h-line);min-width:0}
-.hd2-tick:first-child{border-left:0;padding-left:2px}
-.hd2-t1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.hd2-t1 b{font-size:13px;font-weight:700;color:var(--h-ink);white-space:nowrap}
-.hd2-tri{font-size:11px;color:var(--h-sub)}
-.hd2-tick.up .hd2-tri{color:var(--h-up)}
-.hd2-tick.dn .hd2-tri{color:var(--h-dn)}
-.hd2-p{font-size:18px;font-weight:800;color:var(--h-ink);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.hd2-fgw{font-size:14px;font-weight:800}
-.hd2-t2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
-.hd2-s{font-size:11px;color:var(--h-sub);font-weight:600;white-space:nowrap}
-.hd2-c{font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.hd2-tick.up .hd2-c{color:var(--h-up)}
-.hd2-tick.dn .hd2-c{color:var(--h-dn)}
-.hd2-sp{width:64px;height:20px;flex:0 1 auto}
-.hd2-sp polyline{stroke:#b7bfc9}
-.hd2-tick.up .hd2-sp polyline{stroke:var(--h-up)}
-.hd2-tick.dn .hd2-sp polyline{stroke:var(--h-dn)}
-/* 3단: 틸 네비 + 검색 */
-.hd2-nav{background:var(--h-nav)}
-.hd2-nav .hd2-in{display:flex;align-items:center;gap:10px;padding-top:6px;padding-bottom:6px}
-.hd2 .tabs{flex:1 1 auto;gap:2px;padding:0;align-items:center;min-width:0}
-.hd2 .tabs a[data-nav]{min-height:0;padding:8px 11px;border:0;border-bottom:0;border-radius:8px;margin:0;background:transparent;color:rgba(255,255,255,.92);font-size:14px;font-weight:600;box-shadow:none;white-space:nowrap}
-.hd2 .tabs a[data-nav]:hover{background:rgba(255,255,255,.14);color:#fff}
-.hd2 .tabs a[data-nav][aria-pressed="true"]{background:rgba(255,255,255,.20);color:#fff;font-weight:800;box-shadow:none}
-.hd2 .gsearch{position:relative;flex:0 1 220px;max-width:220px;min-width:150px;margin-left:auto}
-.hd2 .gsearch input{background:#fff;border:0;border-radius:8px;min-height:34px;color:#1c2733;font-size:13px;padding:8px 12px;width:100%}
-:root[data-theme="dark"] .hd2 .gsearch input{background:rgba(255,255,255,.10);color:#e8eef7}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hd2 .gsearch input{background:rgba(255,255,255,.10);color:#e8eef7}}
-.hd2 .gsearch input::placeholder{color:#98a2ad}
-.hd2 .gsres[hidden]{display:none}
-/* 모바일: 밴드·네비가 넘치지 않게 가로 스크롤/축소 */
-@media(max-width:900px){
-.hd2-top .hd2-in{flex-wrap:wrap;gap:10px}
-.hd2-ticks{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;width:100%}
-.hd2-ticks::-webkit-scrollbar{display:none}
-.hd2-tick{flex:0 0 auto;min-width:158px}
-}
-@media(max-width:560px){
-.hd2 .gsearch{flex-basis:132px;min-width:110px}
-.hd2 .brand{font-size:21px}
-.hd2-p{font-size:16px}
-}
-</style>
 
 <script>
 /* ===== 헤더 시세 띠·유틸 링크 (2026-11-29) =====
