@@ -5849,9 +5849,10 @@ for(var i=0;i<a.length;i++){if(a[i].symbol===sym)return a[i]}
 return null;
 }
 function render(){
-var pts=data[cur];if(!pts||!pts.length)return;
-var last=pts[pts.length-1];
+var pts=data[cur];
 $("stv-name").textContent=NAMES[cur];
+if(!pts||!pts.length){$("stv-total").textContent="불러오는 중…";return}
+var last=pts[pts.length-1];
 $("stv-total").textContent=fmtB(last[1]);
 setChg("stv-c1",chg(pts,1));setChg("stv-c7",chg(pts,7));setChg("stv-c30",chg(pts,30));
 var allTot=data.all&&data.all.length?data.all[data.all.length-1][1]:null;
@@ -5881,15 +5882,18 @@ if(svg)svg.innerHTML=grid+'<path d="'+line+'L'+W+' '+H+' L0 '+H+' Z" fill="rgba(
 function fd(ts){var d=new Date(ts*1000);return d.getFullYear()+"."+(d.getMonth()+1)}
 var d0=$("stv-d0"),d1=$("stv-d1");if(d0)d0.textContent=fd(v[0][0]);if(d1)d1.textContent=fd(v[v.length-1][0]);
 }
+var loading={};
+function loadOne(k){
+if(loading[k])return;loading[k]=true;
+fetch(URLS[k]).then(function(r){return r.json()}).then(function(j){loading[k]=false;data[k]=series(j);render()}).catch(function(){loading[k]=false});
+}
 function load(){
 lastLoad=Date.now();
-["all","usdt","usdc"].forEach(function(k){
-fetch(URLS[k]).then(function(r){return r.json()}).then(function(j){data[k]=series(j);render()}).catch(function(){});
-});
+["all","usdt","usdc"].forEach(loadOne);
 }
 function visible(){var v=document.getElementById("scview");return v&&!v.hidden}
 function tick(){if(visible()&&!document.hidden&&Date.now()-lastLoad>=55000){load();setTimeout(render,1500)}}
-box.querySelectorAll(".stv-con").forEach(function(b){b.addEventListener("click",function(){box.querySelectorAll(".stv-con").forEach(function(x){x.classList.remove("on")});b.classList.add("on");cur=b.getAttribute("data-stvc");render()})});
+box.querySelectorAll(".stv-con").forEach(function(b){b.addEventListener("click",function(){box.querySelectorAll(".stv-con").forEach(function(x){x.classList.remove("on")});b.classList.add("on");cur=b.getAttribute("data-stvc");if(!data[cur])loadOne(cur);render()})});
 box.querySelectorAll(".stv-rg").forEach(function(b){b.addEventListener("click",function(){box.querySelectorAll(".stv-rg").forEach(function(x){x.classList.remove("on")});b.classList.add("on");range=b.getAttribute("data-stvr");render()})});
 if(window.MutationObserver){var v0=document.getElementById("scview");if(v0)new MutationObserver(function(){if(visible()&&!started){started=true;load()}else tick()}).observe(v0,{attributes:true,attributeFilter:["hidden"]})}
 setInterval(tick,15000);
