@@ -2969,6 +2969,32 @@ body{background:#f4f6f8}
 #p-estate .est-card.wide .est-cols{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+
+<script>
+/* ===== 느린 칸 방지 1: TradingView 스캐너 요청 8초 제한 (2026-12-03) =====
+   스캐너 요청이 응답 없이 매달리면 그 칸이 영원히 '—'로 남는다. 스캐너로
+   가는 요청에만 8초 제한을 걸어 빨리 실패하게 하고, 각 칸의 다음 갱신
+   주기가 다시 시도하게 한다. 원래 취소 신호(signal)를 쓰는 요청은 건드리지
+   않는다 */
+(function(){
+var of=window.fetch;if(!of)return;
+window.fetch=function(input,opts){
+try{
+var u=typeof input==="string"?input:(input&&input.url)||"";
+if(u.indexOf("scanner.tradingview.com")>-1&&window.AbortController){
+var o=opts||{};
+if(!o.signal){
+var c=new AbortController();
+var no={};for(var k in o)no[k]=o[k];no.signal=c.signal;
+setTimeout(function(){try{c.abort()}catch(e){}},8000);
+return of.call(this,input,no);
+}
+}
+}catch(e){}
+return of.apply(this,arguments);
+};
+})();
+</script>
 </head>
 <body>
 <div class="hd hd2"><div class="hd2-util"><div class="hd2-in"><nav class="hd2-links" aria-label="유틸리티"><button type="button" class="hd2-lk" data-hu="cal">경제 캘린더</button><a class="hd2-lk" href="#/chart">시세 &amp; 차트</a><button type="button" class="hd2-lk" data-hu="calc">김프 계산기</button><button type="button" class="hd2-lk" data-hu="session">거래 세션</button><a class="hd2-lk" href="guide.html">가이드</a></nav><div class="hd2-ustat"><span class="hd2-live"><span class="hd2-dot" aria-hidden="true"></span>실시간</span><span class="hd2-sep" aria-hidden="true">·</span><p class="hd-online" id="site-online" hidden>접속자 <b id="site-online-n">0</b>명</p><div class="hd-ctl"><button type="button" class="thbtn" id="th-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환"><svg class="ic-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ic-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="lgbtn" id="lang-btn" aria-label="Switch to English" title="Switch to English">EN</button></div><div class="acct"><button type="button" class="lgb" id="lg-open">로그인</button><button type="button" class="who" id="lg-who" hidden title="프로필 설정"><span class="wnick" id="lg-who-nick"></span></button></div></div></div></div><div class="hd2-top"><div class="hd2-in"><a class="brand" href="#/" aria-label="홈으로 이동"><span class="brand-txt">kimp<span class="brand-won">won</span></span><span class="brand-sub" aria-hidden="true">MARKET INDICATORS</span></a><div class="hd2-ticks"><div class="hd2-tick" id="hdt-btc"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-btc-tri" aria-hidden="true">▲</span> 비트코인</b><span class="hd2-p" id="hdt-btc-v">—</span></div><div class="hd2-t2"><span class="hd2-s">BTC · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-btc-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-btc-c">—</span></div></div><div class="hd2-tick" id="hdt-eth"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-eth-tri" aria-hidden="true">▲</span> 이더리움</b><span class="hd2-p" id="hdt-eth-v">—</span></div><div class="hd2-t2"><span class="hd2-s">ETH · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-eth-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-eth-c">—</span></div></div><div class="hd2-tick" id="hdt-dxy"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-dxy-tri" aria-hidden="true">▲</span> 달러 인덱스</b><span class="hd2-p" id="hdt-dxy-v">—</span></div><div class="hd2-t2"><span class="hd2-s">DXY</span><span class="hd2-sp" aria-hidden="true"></span><span class="hd2-c" id="hdt-dxy-c">—</span></div></div><div class="hd2-tick" id="hdt-fg"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-fg-tri" aria-hidden="true">▲</span> 공포 · 탐욕</b><span class="hd2-p"><span id="hdt-fg-v">—</span> <span class="hd2-fgw" id="hdt-fg-w"></span></span></div><div class="hd2-t2"><span class="hd2-s">시장 심리</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-fg-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-fg-c">—</span></div></div></div></div></div><div class="hd2-nav"><div class="hd2-in"><div class="tabs" id="tabs"><a href="#/" data-nav="home" data-page="" aria-pressed="true">홈</a><a href="#/crypto" data-nav="crypto" data-page="crypto" aria-pressed="false">암호화폐</a><a href="#/kr" data-nav="krstock" data-page="kr" aria-pressed="false">국내주식</a><a href="#/us" data-nav="usstock" data-page="us" aria-pressed="false">미국주식</a><a href="#/korea" data-nav="kridx" data-page="korea" aria-pressed="false">국내지표</a><a href="#/usa" data-nav="usidx" data-page="usa" aria-pressed="false">해외지표</a><a href="#/estate" data-nav="estate" data-page="estate" aria-pressed="false">부동산</a><a href="#/chart" data-nav="chart" data-page="chart" aria-pressed="false">차트</a><a href="#/macro" data-nav="macro" data-page="macro" aria-pressed="false">거시경제지표</a><button data-t="ph" class="tabsec" aria-pressed="true">홈</button><button data-t="pa" class="tabsec" aria-pressed="false">암호화폐</button><button data-t="pb" class="tabsec" aria-pressed="false">해외</button><button data-t="pg" class="tabsec" aria-pressed="false">원자재</button><button data-t="pf" class="tabsec" aria-pressed="false">펀딩비</button><button data-t="pc" class="tabsec" aria-pressed="false">비교</button><button data-t="pi" class="tabsec" aria-pressed="false">지표</button><button data-t="pk" class="tabsec" aria-pressed="false">커뮤니티</button><button data-t="p-kridx" class="tabsec" aria-pressed="false">국내지표</button><button data-t="p-usidx" class="tabsec" aria-pressed="false">해외지표</button><button data-t="p-estate" class="tabsec" aria-pressed="false">부동산</button><button data-t="p-macro" class="tabsec" aria-pressed="false">거시경제지표</button><button data-t="p-chart" class="tabsec" aria-pressed="false">차트</button><button data-t="p-market" class="tabsec" aria-pressed="false">시장</button><button data-t="p-kospi" class="tabsec" aria-pressed="false">코스피</button><button data-t="p-kosdaq" class="tabsec" aria-pressed="false">코스닥</button><button data-t="p-kr" class="tabsec" aria-pressed="false">국내주식</button><button data-t="p-usstock" class="tabsec" aria-pressed="false">미국주식</button><button data-t="p-nasdaq" class="tabsec" aria-pressed="false">나스닥</button><button data-t="p-spx" class="tabsec" aria-pressed="false">S&P</button><button data-t="p-etf" class="tabsec" aria-pressed="false">ETF</button><button data-t="p-calc" class="tabsec" aria-pressed="false">계산기</button></div><div class="gsearch"><input id="gq" type="text" placeholder="지표 검색..." aria-label="사이트 검색" autocomplete="off"><div class="gsres" id="gsres" hidden></div></div></div></div></div>
@@ -4746,7 +4772,7 @@ function fetchJson(url){
 return new Promise(function(res,rej){
 var done=false;
 var c=("AbortController" in window)?new AbortController():null;
-var t=setTimeout(function(){if(c)c.abort();if(!done){done=true;rej(new Error("timeout"))}},12000);
+var t=setTimeout(function(){if(c)c.abort();if(!done){done=true;rej(new Error("timeout"))}},7000);
 /* 빗썸 공지 API는 Cache-Control max-age=14400(4시간)으로 응답해 브라우저 캐시에
    막히면 60초 타이머가 돌아도 낡은 목록이 유지될 수 있다. 모든 소식 경로
    (빗썸 직접·업비트 프록시 포함)에 cache:"no-store"를 걸고 URL에도 매번
@@ -15161,6 +15187,54 @@ var line=pts.map(function(p){return p[0]+","+p[1]}).join(" ");
 var area="3,38 "+line+" 97,38";
 var last=pts[pts.length-1];
 el.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polygon class="area" points="'+area+'"></polygon><polyline points="'+line+'"></polyline><circle cx="'+last[0]+'" cy="'+last[1]+'" r="2.2"></circle></svg>');
+});
+})();
+</script>
+
+<script>
+/* ===== 느린 칸 방지 2: 지난 값 즉시 표시 (2026-12-03) =====
+   값을 불러오는 칸들은 데이터가 도착하기 전까지 '—'나 '불러오는 중…'만
+   보인다. 한 번 표시된 값·표·소식은 기기에 저장해 두고, 다음에 열면
+   저장된 것을 먼저 보여준 뒤 실시간 값이 도착하면 그 값으로 갈아끼운다.
+   '불러오는 중'·실패 문구·빈 값은 저장하지 않는다 */
+(function(){
+var KEY="hlkrx_paint_v1",S={v:{},h:{}};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.v&&p.h)S=p}}catch(e){}
+var saveT=null;
+function save(){if(saveT)return;saveT=setTimeout(function(){saveT=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},500)}
+function bad(t){return !t||t.indexOf("불러오는 중")>-1||t.indexOf("불러오지 못")>-1||t==="—"}
+var VSEL='[id^="mc-"],[id^="hdt-"],[id^="cxm-"],[id^="dv-"],[id^="ixt2-"]';
+var vels=document.querySelectorAll(VSEL);
+vels.forEach(function(el){
+var c=S.v[el.id];
+if(c&&!bad(c.t)&&(el.textContent==="—"||el.textContent===""||el.textContent.indexOf("불러오")>-1)){
+el.innerHTML=c.h;if(c.c)el.className=c.c;
+}
+});
+var HIDS=["cxx-b","cxdx-b","cxup-b","cxbt-b","cxw-body","cxh-vol","cxup-news","cxbt-news","sc-sum-usdt","sc-sum-usdc","sc-sum-total"];
+var hels=[];
+HIDS.forEach(function(id){
+var el=document.getElementById(id);if(!el)return;hels.push(el);
+var h=S.h[id];
+if(h&&el.innerHTML.indexOf("불러오는 중")>-1)el.innerHTML=h;
+});
+if(!window.MutationObserver)return;
+vels.forEach(function(el){
+new MutationObserver(function(){
+var t=el.textContent;
+if(bad(t))return;
+var h=el.innerHTML;if(h.length>400)return;
+var prev=S.v[el.id];
+if(!prev||prev.h!==h){S.v[el.id]={t:t,h:h,c:el.className};save()}
+}).observe(el,{childList:true,characterData:true,subtree:true});
+});
+hels.forEach(function(el){
+new MutationObserver(function(){
+var h=el.innerHTML;
+if(!h||h.length>90000)return;
+if(h.indexOf("불러오는 중")>-1||h.indexOf("불러오지 못")>-1)return;
+if(S.h[el.id]!==h){S.h[el.id]=h;save()}
+}).observe(el,{childList:true,subtree:true});
 });
 })();
 </script>
