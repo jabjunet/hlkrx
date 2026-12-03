@@ -5606,6 +5606,7 @@ el.innerHTML='<small>합계 최근 30일 증감</small><span class="sc-failtx">�
 function scDateLbl(ts){var d=new Date(ts*1000);return (d.getUTCMonth()+1)+"/"+d.getUTCDate()}
 function scDateFull(ts){var d=new Date(ts*1000);return d.getUTCFullYear()+"년 "+(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+WD[d.getUTCDay()]+")"}
 function scDateShort(ts){var d=new Date(ts*1000);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+WD[d.getUTCDay()]+")"}
+window.__scDays=function(){return{usdt:scState.usdt.days,usdc:scState.usdc.days}};
 function scRenderChart(){
 if(!chartEl)return;
 var aggEl=document.getElementById("sc-agg");if(aggEl)aggEl.hidden=!(scMode==="chg"&&(scDays===365||scDays===0));
@@ -5914,7 +5915,22 @@ var d0=$("stv-d0"),d1=$("stv-d1");if(d0)d0.textContent=fd(v[0][0]);if(d1)d1.text
 var dm1=$("stv-dm1"),dm2=$("stv-dm2");if(dm1)dm1.textContent=fd(v[Math.floor(v.length/3)][0]);if(dm2)dm2.textContent=fd(v[Math.floor(v.length*2/3)][0]);
 }
 var loading={},retries={},lastOk={};
+function fromSc(k){
+try{
+var d=window.__scDays&&window.__scDays();var days=d&&d[k];
+if(days&&days.length>10){
+var out=[];days.forEach(function(x){if(x&&x.supply!=null)out.push([x.date,x.supply])});
+out.sort(function(a,b){return a[0]-b[0]});
+if(out.length>10)return out;
+}
+}catch(e){}
+return null;
+}
 function loadOne(k,delay){
+if(k!=="all"){
+var sc=fromSc(k);
+if(sc){data[k]=sc;lastOk[k]=Date.now();render();return}
+}
 if(loading[k])return;loading[k]=true;
 setTimeout(function(){
 var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
@@ -5937,7 +5953,9 @@ function visible(){var v=document.getElementById("scview");return v&&!v.hidden}
 function tick(){
 if(!visible()||document.hidden)return;
 if(Date.now()-lastLoad>=55000){lastLoad=Date.now();render()}
-["all","usdt","usdc"].forEach(function(k){if(!loading[k]&&(!lastOk[k]||Date.now()-lastOk[k]>290000))loadOne(k,0)});
+["all","usdt","usdc"].forEach(function(k){
+if(k!=="all"&&!data[k]){var sc2=fromSc(k);if(sc2){data[k]=sc2;lastOk[k]=Date.now();render();return}}
+if(!loading[k]&&(!lastOk[k]||Date.now()-lastOk[k]>290000))loadOne(k,0)});
 }
 box.querySelectorAll(".stv-con").forEach(function(b){b.addEventListener("click",function(){box.querySelectorAll(".stv-con").forEach(function(x){x.classList.remove("on")});b.classList.add("on");cur=b.getAttribute("data-stvc");if(!data[cur])loadOne(cur);render()})});
 var rgt=$("stv-rgt"),rgl=$("stv-rglist");
