@@ -3908,6 +3908,27 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 #cxv-liq .lq-ck-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
 #cxv-liq .lq-ck-hd b{font-size:14px;color:var(--tx)}
 #cxv-liq .lq-ck-hd span{font-size:14px;font-weight:700;color:var(--tx)}
+/* 시안 1 이식 (2026-12-05): 총시총 숫자/차트 분리 + 기간 칩, 캔들 패널 분리 + 괴리 막대 */
+#cxv-liq .lq-mc-top{display:grid;grid-template-columns:225px 1fr;gap:18px;align-items:stretch}
+#cxv-liq .lq-mc-chartbox{border-left:1px solid var(--bd);padding-left:18px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#cxv-liq .lq-mc-chips{justify-content:flex-end;margin:0 0 6px}
+@media(max-width:720px){#cxv-liq .lq-mc-top{grid-template-columns:1fr}#cxv-liq .lq-mc-chartbox{border-left:none;padding-left:0;border-top:1px solid var(--bd);padding-top:10px}}
+#cxv-liq .lq-mc-chgrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px}
+#cxv-liq .lq-mc-pill{display:inline-block;font-size:12.5px;font-weight:700;color:var(--mut);background:var(--sf2,var(--sf));border:1px solid var(--bd);border-radius:8px;padding:3px 9px}
+#cxv-liq .lq-mc-pill b{font-weight:800}
+#cxv-liq .lq-mc-chgd{font-size:12.5px;font-weight:700;color:var(--mut)}
+#cxv-liq .lq-substats{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:12px}
+#cxv-liq .lq-substats small{display:block;color:var(--mut);font-size:11.5px;margin-bottom:1px}
+#cxv-liq .lq-substats b{font-size:14.5px;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums}
+#cxv-liq .lq-ck-panel{border:1px solid var(--bd);border-radius:10px;padding:9px 10px 7px;background:var(--sf2,var(--sf));min-width:0}
+#cxv-liq .lq-ck-hd .lq-ck-pr{margin-left:auto;font-size:15.5px;font-weight:800;color:var(--tx)}
+#cxv-liq .lq-ck-hd .lq-ck-ch{font-size:13px;font-weight:700}
+#cxv-liq .lq-diverge{margin-top:12px}
+#cxv-liq .lq-diverge[hidden]{display:none!important}
+#cxv-liq .lq-dv-bar{height:10px;border-radius:5px;background:var(--bd);overflow:hidden;display:flex}
+#cxv-liq .lq-dv-bar i{display:block;height:100%}
+#cxv-liq .lq-dv-labels{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums}
+#cxv-liq .lq-dv-labels b{color:var(--tx)}
 #cxv-liq .lq-stack{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:5px 0}
 #cxv-liq .lq-stack>div{height:100%}
 #cxv-liq .lq-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut);margin-top:4px}
@@ -4040,14 +4061,14 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 <div class="cxview scview" id="scview" hidden><div class="dvpage"><button type="button" class="dv-back" id="sc-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><h2 class="dvpage-ti">스테이블코인 전체 차트</h2><div class="scbox stvbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블코인 전체 현황</span><span class="pg-note">실시간 · 60초 갱신</span></div><div class="stv-grid"><div class="stv-l"><div class="stv-tabs"><button type="button" class="stv-tab stv-con on" data-stvc="all">전체</button><button type="button" class="stv-tab stv-con" data-stvc="usdt">USDT</button><button type="button" class="stv-tab stv-con" data-stvc="usdc">USDC</button></div><div class="stv-lbl" id="stv-name">전체 스테이블코인 시가총액</div><div class="stv-big" id="stv-total">—</div><div class="stv-row"><span>변동 (1일)</span><b id="stv-c1">—</b></div><div class="stv-row"><span>변동 (7일)</span><b id="stv-c7">—</b></div><div class="stv-row"><span>변동 (30일)</span><b id="stv-c30">—</b></div><div class="stv-row"><span id="stv-ex1l">USDT 점유율</span><b id="stv-ex1v">—</b></div><div class="stv-row"><span id="stv-ex2l">추적 중인 코인</span><b id="stv-ex2v">—</b></div></div><div class="stv-r"><div class="stv-tabs"><button type="button" class="stv-tab stv-rgt" id="stv-rgt">전체 <span aria-hidden="true">▾</span></button><span id="stv-rglist" hidden><button type="button" class="stv-tab stv-rg" data-stvr="1">오늘</button><button type="button" class="stv-tab stv-rg" data-stvr="7">7일</button><button type="button" class="stv-tab stv-rg" data-stvr="30">30일</button><button type="button" class="stv-tab stv-rg" data-stvr="365">1년</button><button type="button" class="stv-tab stv-rg on" data-stvr="100000">전체</button></span></div><svg id="stv-chart" viewBox="0 0 760 300" preserveAspectRatio="none" style="width:100%;height:auto;display:block"></svg><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:11px"><span id="stv-d0"></span><span id="stv-dm1"></span><span id="stv-dm2"></span><span id="stv-d1"></span></div></div></div></div><div class="scbox pgbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블코인 페그 현황</span><span class="pg-note">실시간 · 60초 갱신</span></div><div class="pg-top"><div class="pg-top-it"><small>페그 건강 점수</small><b id="pg-score">—</b></div><div class="pg-top-it"><small>전체 상태</small><b id="pg-status">불러오는 중…</b></div><div class="pg-top-it"><small>추적 코인 · 총공급</small><b id="pg-count">—</b></div></div><div class="pg-scroll"><table class="pg-tab"><thead><tr><th>자산</th><th>현재가</th><th>페그 목표</th><th>이탈률</th><th>상태</th></tr></thead><tbody id="pg-body"><tr><td colspan="5">불러오는 중…</td></tr></tbody></table></div><p class="pg-how">상태 기준 — 이탈률 절댓값 0.20% 미만이면 안정, 0.20~1.00%는 주의, 1.00% 이상은 위험입니다. 건강 점수는 공급량으로 가중한 평균값으로, 코인별 점수는 100 − |이탈률|×20(이탈 5%에서 0점)입니다.</p></div><div class="rsv-grid"><div class="scbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">USDC 준비금 · Circle 공시</span><span class="pg-note">2026-11-23 기준</span></div><div class="rsv-kv"><span>유통 중</span><b>$67.9B</b></div><div class="rsv-kv"><span>총 보유량 (준비금)</span><b>$68.2B</b></div><div class="rsv-bar"><div style="width:29%;background:#12283f"></div><div style="width:64%;background:#2f6db3"></div><div style="width:4%;background:#7db3e8"></div><div style="width:3%;background:#bcd7f5"></div></div><div class="rsv-leg"><span><span class="rsv-dot" style="background:#12283f"></span>3개월 미만 국채</span><span><span class="rsv-dot" style="background:#2f6db3"></span>야간 역레포</span><span><span class="rsv-dot" style="background:#7db3e8"></span>주요 기관 예금</span><span><span class="rsv-dot" style="background:#bcd7f5"></span>기타 은행 예금</span></div><div class="rsv-kv" style="margin-top:8px"><span>7일 · 발행 / 상환</span><b>$17.4B / $17.5B <span class="stv-dn">(순 -0.1B)</span></b></div><div class="rsv-kv"><span>30일 · 발행 / 상환</span><b>$54.8B / $57.3B <span class="stv-dn">(순 -2.5B)</span></b></div><div class="rsv-kv"><span>365일 · 발행 / 상환</span><b>$385.9B / $390.9B <span class="stv-dn">(순 -5.0B)</span></b></div><p class="rsv-note">주간 공시 스냅샷이라 실시간이 아닙니다. 새 공시가 나오면 갱신합니다.</p></div><div class="scbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">USDT 준비금 · 테더 보고서</span><span class="pg-note">최근 매장량 보고서 기준</span></div><div class="rsv-kv"><span>총자산</span><b>$191,451,091,374</b></div><div class="rsv-kv"><span>총 부채</span><b>$183,496,460,904</b></div><div class="rsv-kv"><span>순자산</span><b>$7,954,630,470</b></div><div class="rsv-bar"><div style="width:72.91%;background:#0d9488"></div><div style="width:9.97%;background:#a855f7"></div><div style="width:7.4%;background:#3b82f6"></div><div style="width:4.37%;background:#f59e0b"></div><div style="width:3.14%;background:#64748b"></div><div style="width:2.18%;background:#14b8a6"></div><div style="width:0.03%;background:#94a3b8"></div></div><div class="rsv-leg"><span><span class="rsv-dot" style="background:#0d9488"></span>현금·현금성·단기예금 72.91%</span><span><span class="rsv-dot" style="background:#a855f7"></span>귀금속 9.97%</span><span><span class="rsv-dot" style="background:#3b82f6"></span>담보 대출 7.4%</span><span><span class="rsv-dot" style="background:#f59e0b"></span>비트코인 4.37%</span><span><span class="rsv-dot" style="background:#64748b"></span>기타 투자 3.14%</span><span><span class="rsv-dot" style="background:#14b8a6"></span>공모주 2.18%</span><span><span class="rsv-dot" style="background:#94a3b8"></span>회사채 0.03%</span></div><p class="rsv-note">현금성 자산 안쪽은 미국 단기 국채 88.01% · 익일 환매조건부 6.82% · 기간 역레포 5.14% 순입니다. 분기 보고서 스냅샷입니다.</p></div></div></div></div>
 <div class="cxview" id="cxv-whales" data-cxview="whales" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxww-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxd-box cxwhalepg"><div class="cxd-hd"><span class="cxd-ti">고래 지갑</span><span class="cxd-sub">하이퍼리퀴드 상위 지갑 기준</span><span class="cxw-time" id="cxww-time"></span></div><div id="cxww-sum"><div class="cxd-empty">불러오는 중…</div></div><div id="cxww-list"></div></div></div></div> <div class="cxview" id="cxv-liq" data-cxview="liq" hidden><div class="dvpage"><button type="button" class="dv-back" id="lq-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="lq-grid">
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">커플링 · 베타</span><span class="pg-note">30일 기준 · 자동 계산</span></div><table class="lq-tab"><thead><tr><th>자산</th><th>나스닥100 베타</th><th>상관</th><th>S&amp;P500 베타</th><th>상관</th><th>금 베타</th><th>상관</th></tr></thead><tbody id="lq-beta-body"><tr><td colspan="7" style="text-align:left">불러오는 중…</td></tr></tbody></table><p class="lq-note">베타는 최근 30일 일간 수익률로 계산해요. 베타 1.8이면 지수가 1% 움직일 때 코인이 1.8% 따라 움직였다는 뜻이에요. 상관계수는 -1~1 사이로, 1에 가까울수록 같이 움직여요. 지수와 금은 하이퍼리퀴드 xyz 상품(XYZ100·SP500·GOLD) 일봉 기준이에요.</p></div>
-<div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">크립토 총시총 증감</span><span class="pg-note">CoinGecko · 60초 갱신</span></div><div class="lq-big" id="lq-mc-now">—</div><div class="lq-kv"><span>전일 대비</span><b id="lq-mc-chg">—</b></div><svg id="lq-mc-chart" viewBox="0 0 300 64" preserveAspectRatio="none" style="width:100%;height:64px;display:block;margin-top:6px"></svg><p class="lq-note" id="lq-mc-note">7일 추이를 불러오는 중…</p></div>
+<div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">크립토 총시총 증감</span><span class="pg-note">CoinGecko · 60초 갱신</span></div><div class="lq-mc-top"><div class="lq-mc-num"><div class="lq-big" id="lq-mc-now">—</div><div class="lq-mc-chgrow"><span class="lq-mc-pill">전일 대비 <b id="lq-mc-chg">—</b></span><span class="lq-mc-chgd" id="lq-mc-chgd"></span></div><div class="lq-substats"><div><small id="lq-mc-start-l">7일 전</small><b id="lq-mc-start">—</b></div><div><small id="lq-mc-high-l">7일 고점</small><b id="lq-mc-high">—</b></div><div><small id="lq-mc-low-l">7일 저점</small><b id="lq-mc-low">—</b></div><div><small>기간 증감</small><b id="lq-mc-pchg">—</b></div></div></div><div class="lq-mc-chartbox"><div class="lq-chips lq-mc-chips" id="lq-mc-chips"><button type="button" class="lq-chip on" data-mcp="7">7일</button><button type="button" class="lq-chip" data-mcp="30">30일</button><button type="button" class="lq-chip" data-mcp="365">전체</button></div><svg id="lq-mc-chart" viewBox="0 0 300 120" style="width:100%;height:auto;display:block"></svg></div></div><p class="lq-note" id="lq-mc-note">7일 추이를 불러오는 중…</p></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">디페깅 지표</span><span class="pg-note">DefiLlama · 60초 갱신</span></div><div class="lq-kv"><span>페그 건강 점수</span><b id="lq-peg-score" style="font-size:19px">—</b></div><div class="lq-gauge"><div class="lq-gauge-fl" id="lq-peg-fill" style="width:0%"></div></div><div id="lq-peg-top"><p class="lq-note">이탈이 큰 코인을 불러오는 중…</p></div><p class="lq-note">건강 점수는 스테이블 화면과 같은 방식(공급량 가중, 100 − |이탈률|×20)이에요. 전체 현황은 스테이블코인 화면에서 볼 수 있어요.</p></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블 유동성 시총</span><span class="pg-note">DefiLlama · 60초 갱신</span></div><div class="lq-big" id="lq-st-total">—</div><div class="lq-kv"><span>24시간 증감</span><b id="lq-st-c1">—</b></div><div class="lq-kv"><span>7일 증감</span><b id="lq-st-c7">—</b></div><div class="lq-bar-row"><span class="lq-bar-lb">USDT 비중</span><span class="lq-bar-tr"><span class="lq-bar-fl" id="lq-st-usdt-bar" style="display:block;width:0%"></span></span><span class="lq-bar-vl" id="lq-st-usdt">—</span></div><div class="lq-bar-row"><span class="lq-bar-lb">USDC 비중</span><span class="lq-bar-tr"><span class="lq-bar-fl" id="lq-st-usdc-bar" style="display:block;width:0%"></span></span><span class="lq-bar-vl" id="lq-st-usdc">—</span></div></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">국채금리 vs 스테이블</span><span class="pg-note">미 국채 · NY Fed · DefiLlama</span></div><div class="lq-bar-row"><span class="lq-bar-lb">미 3개월 국채</span><span class="lq-bar-tr"><span class="lq-bar-fl" id="lq-rate-tb-bar" style="display:block;width:0%"></span></span><span class="lq-bar-vl" id="lq-rate-tb">—</span></div><div class="lq-bar-row"><span class="lq-bar-lb">SOFR</span><span class="lq-bar-tr"><span class="lq-bar-fl" id="lq-rate-sofr-bar" style="display:block;width:0%"></span></span><span class="lq-bar-vl" id="lq-rate-sofr">—</span></div><div class="lq-bar-row"><span class="lq-bar-lb">스테이블 평균 APY</span><span class="lq-bar-tr"><span class="lq-bar-fl" id="lq-rate-apy-bar" style="display:block;width:0%"></span></span><span class="lq-bar-vl" id="lq-rate-apy">—</span></div><div class="lq-kv"><span>테더 준비금 국채 비중 (공시)</span><b>64.2%</b></div><div class="lq-kv"><span>테더 준비금 수익률</span><b>—</b></div><p class="lq-note">SOFR는 달러 자금 시장의 기준 금리예요. 스테이블 예치 수익률이 국채금리보다 낮아지면 돈이 국채 쪽으로 샐 수 있어요. 테더는 공시에 수익률을 따로 밝히지 않아 비워 뒀어요.</p></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블 담보채권 금리</span><span class="pg-note">구성은 공시 · 금리는 현재 값</span></div><div class="lq-kv"><span><b>USDT · 테더</b></span><b></b></div><div class="lq-kv"><span>미 단기국채 비중 (총자산 기준)</span><b>약 64.2%</b></div><div class="lq-kv"><span>적용 금리 · 3개월 국채</span><b id="lq-col-usdt">—</b></div><div class="lq-kv" style="margin-top:6px"><span><b>USDC · 서클</b></span><b></b></div><div class="lq-kv"><span>3개월 미만 국채 29% · 야간 역레포 64%</span><b></b></div><div class="lq-kv"><span>적용 금리 · 국채 / SOFR</span><b id="lq-col-usdc">—</b></div><p class="lq-note">테더 비중은 최근 보고서의 현금성 72.91% 중 단기국채 88.01%를 곱한 값, 서클 구성은 2026-11-23 주간 공시 기준이에요. 스테이블 화면의 준비금 칸과 같은 공시예요.</p></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블 발행 · 담보</span><span class="pg-note">DefiLlama · 공시</span></div><table class="lq-tab"><thead><tr><th>코인</th><th>현재 공급</th><th>24시간 순발행</th><th>7일 순발행</th></tr></thead><tbody id="lq-iss-body"><tr><td colspan="4" style="text-align:left">불러오는 중…</td></tr></tbody></table><p class="lq-note" style="margin-bottom:2px">담보 구성 (공시 기준)</p><div class="lq-leg"><span><span class="lq-dot" style="background:#0d9488"></span>USDT 현금성 72.91% (단기국채 88.01% · 환매조건부 6.82% · 역레포 5.14%)</span></div><div class="lq-leg"><span><span class="lq-dot" style="background:#2f6db3"></span>USDC 국채 29% · 야간 역레포 64% · 예금 7%</span></div></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">거래소 출금 · 뱅크런 현황</span><span class="pg-note">DefiLlama CEX · 60초 갱신</span></div><table class="lq-tab"><thead><tr><th>거래소</th><th>보유 자산</th><th>24시간 순유입</th></tr></thead><tbody id="lq-cex-body"><tr><td colspan="3" style="text-align:left">불러오는 중…</td></tr></tbody></table><p class="lq-note" id="lq-cex-note">순유입이 마이너스면 그만큼 출금이 더 많았다는 뜻이에요.</p></div>
-<div class="lqbox lq-wide"><div class="pabox-hd pabox-keep"><span class="pabox-ti">금 · 비트 캔들 비교</span><span class="pg-note" id="lq-ck-badge">15분봉 · 실시간</span></div><div class="lq-chips" id="lq-ck-chips"><button type="button" class="lq-chip" data-tf="1m">1분</button><button type="button" class="lq-chip" data-tf="5m">5분</button><button type="button" class="lq-chip on" data-tf="15m">15분</button><button type="button" class="lq-chip" data-tf="30m">30분</button><button type="button" class="lq-chip" data-tf="1h">1시간</button><button type="button" class="lq-chip" data-tf="4h">4시간</button><button type="button" class="lq-chip" data-tf="1d">일봉</button></div><div class="lq-ck-grid"><div><div class="lq-ck-hd"><b>BTC · 비트코인</b><span id="lq-ck-btc-p">—</span></div><svg id="lq-ck-btc" viewBox="0 0 300 110" preserveAspectRatio="none" style="width:100%;height:110px;display:block"></svg></div><div><div class="lq-ck-hd"><b>XAU · 금 (PAXG)</b><span id="lq-ck-gold-p">—</span></div><svg id="lq-ck-gold" viewBox="0 0 300 110" preserveAspectRatio="none" style="width:100%;height:110px;display:block"></svg></div></div><p class="lq-note" id="lq-ck-note">같은 시간대, 두 자산이 얼마나 다르게 움직이나 비교해요. 금은 금 토큰(PAXG) 가격 기준이에요.</p></div>
+<div class="lqbox lq-wide"><div class="pabox-hd pabox-keep"><span class="pabox-ti">금 · 비트 캔들 비교</span><span class="pg-note" id="lq-ck-badge">15분봉 · 실시간</span></div><div class="lq-chips" id="lq-ck-chips"><button type="button" class="lq-chip" data-tf="1m">1분</button><button type="button" class="lq-chip" data-tf="5m">5분</button><button type="button" class="lq-chip on" data-tf="15m">15분</button><button type="button" class="lq-chip" data-tf="30m">30분</button><button type="button" class="lq-chip" data-tf="1h">1시간</button><button type="button" class="lq-chip" data-tf="4h">4시간</button><button type="button" class="lq-chip" data-tf="1d">일봉</button></div><div class="lq-ck-grid"><div class="lq-ck-panel"><div class="lq-ck-hd"><b>BTC · 비트코인</b><span class="lq-ck-pr" id="lq-ck-btc-p">—</span><span class="lq-ck-ch" id="lq-ck-btc-c"></span></div><svg id="lq-ck-btc" viewBox="0 0 360 120" style="width:100%;height:auto;display:block"></svg></div><div class="lq-ck-panel"><div class="lq-ck-hd"><b>XAU · 금 (PAXG)</b><span class="lq-ck-pr" id="lq-ck-gold-p">—</span><span class="lq-ck-ch" id="lq-ck-gold-c"></span></div><svg id="lq-ck-gold" viewBox="0 0 360 120" style="width:100%;height:auto;display:block"></svg></div></div><div class="lq-diverge" id="lq-diverge" hidden><div class="lq-dv-bar"><i id="lq-dv-b"></i><i id="lq-dv-g"></i></div><div class="lq-dv-labels"><span id="lq-dv-bl"></span><span>괴리 <b id="lq-dv-gap"></b></span><span id="lq-dv-gl"></span></div></div><p class="lq-note" id="lq-ck-note">같은 시간대, 두 자산이 얼마나 다르게 움직이나 비교해요. 금은 금 토큰(PAXG) 가격 기준이에요.</p></div>
 </div></div></div>
 <div class="cxview cxlistview" id="cxlistview" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxl-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxl-hdbar"><div class="cxl-hdleft"><span class="cxl-logo" id="cxl-logo" aria-hidden="true">B</span><div class="cxl-hdtxt"><h2 class="cxl-hdti"><span id="cxl-ti">거래소</span><span class="cxl-mkt"> · 마켓</span> <span class="cxexn" id="cxl-n"></span></h2><div class="cxl-hdsub"><span class="cxl-live"><i aria-hidden="true"></i>Live Status</span><span aria-hidden="true">·</span><span>공포·탐욕 지수 <b id="cxl-fg">—</b></span></div></div></div><div class="cxl-hdmid"><input type="search" id="cxl-q" class="cxl-q" placeholder="종목 검색 (이름·심볼)" aria-label="종목 검색" autocomplete="off"></div><div class="cxl-hdright"><div class="cxl-chips" id="cxl-chips"></div><div class="cxl-upd" id="cxl-upd"></div></div></div><div class="cxl-pgrid"><div class="cxexbox"><div class="cxsum" id="cxl-sum" hidden></div><div class="cxl-tiles"><div class="cxl-tile"><div class="k">최고 상승</div><div class="v" id="cxl-t-best">—</div></div><div class="cxl-tile"><div class="k">최대 하락</div><div class="v" id="cxl-t-worst">—</div></div><div class="cxl-tile"><div class="k">24시간 거래대금</div><div class="v" id="cxl-t-vol">—</div></div><div class="cxl-tile"><div class="k">시가총액</div><div class="v">—</div></div></div><div class="cxl-chips3"><div class="cxl-tile"><div class="k">펀딩비 · BTC 기준</div><div class="v" id="cxl-c-fund">—</div></div><div class="cxl-tile"><div class="k">미결제약정 합계</div><div class="v" id="cxl-c-oi">—</div></div><div class="cxl-tile"><div class="k">롱 / 숏 비율</div><div class="v" id="cxl-c-ls">—</div></div></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxl-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxlsec="all" aria-pressed="true">전체</button><button type="button" data-cxlsec="major" aria-pressed="false" hidden>메이저</button><button type="button" data-cxlsec="alt" aria-pressed="false" hidden>알트</button><button type="button" data-cxlsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxlsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxlsec="rwa" aria-pressed="false" hidden>RWA</button><button type="button" data-cxlsec="stock" aria-pressed="false" hidden>주식</button></div></div><div class="cxexwrap" id="cxl-wrap"><table class="cxtab"><thead><tr><th>종목</th><th>현재가</th><th>24H 변동</th><th class="c-spark">추세</th><th>거래량</th><th class="c-fund">펀딩비</th></tr></thead><tbody id="cxl-b"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div><div class="cxexbox cxhmbox"><div class="cxexhd"><span class="cxexti">히트맵</span><span class="cxexn" id="cxl-hmn"></span><button type="button" class="cxhmfs" id="cxl-hmfs">전체화면</button></div><div class="cxhm" id="cxl-hm"><div class="cxhm-msg">불러오는 중…</div></div></div><div class="cxd-box cxd-wide"><div class="cxd-hd"><span class="cxd-ti">호가 깊이</span><span class="cxd-sub">Order Book Depth · 매수·매도 잔량</span></div><p class="cxd-desc">현재가 근처에 쌓인 실제 매수·매도 주문 잔량입니다. 두꺼울수록 큰 주문에도 가격이 덜 밀립니다(슬리피지↓).</p><div class="cxd-srch"><input type="search" id="cxd-dq" placeholder="종목 검색 (이름·심볼)" aria-label="호가 깊이 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-dres" hidden></div></div><div class="cxd-syms" id="cxd-dsyms" role="group" aria-label="호가 깊이 종목 선택"></div><div id="cxd-depth"><div class="cxd-empty">불러오는 중…</div></div><div id="cxd-lsbar"></div><div class="cxd-notebox"><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>청산이 한쪽으로 몰리면 그 방향으로 가격이 더 밀릴 수 있습니다. 호가 깊이와 함께 보면 연쇄 청산이 일어나기 쉬운 구간을 가늠할 수 있습니다.</p></div><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>호가 잔량은 거래소 공개 호가 기준이며, 체결 없이 취소되는 주문도 포함될 수 있습니다.</p></div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">펀딩비</span><span class="cxd-sub">Funding Rate · 롱/숏 쏠림</span></div><p class="cxd-desc">양수면 롱 포지션이 많아 롱이 숏에게 비용을 내고, 음수면 숏이 우세하다는 뜻입니다. 절댓값이 클수록 한쪽 쏠림이 심합니다.</p><div class="cxd-srch"><input type="search" id="cxd-fq" placeholder="종목 검색 (이름·심볼)" aria-label="펀딩비 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-fres" hidden></div></div><div id="cxd-fone"></div><div id="cxd-fund"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">미결제약정</span><span class="cxd-sub">Open Interest · 레버리지 규모</span></div><p class="cxd-desc">아직 청산되지 않은 선물 포지션의 총액입니다. OI가 급증하면 레버리지가 쌓인 것이어서 변동성이 커질 가능성이 높습니다.</p><div id="cxd-oi"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">청산 데이터</span><span class="cxd-sub">Liquidations · 강제 청산</span></div><p class="cxd-desc">증거금이 부족해 강제로 닫힌 포지션입니다. 한쪽 청산이 몰리면 가격이 그 방향으로 더 밀리는 연쇄 청산이 나올 수 있습니다.</p><div id="cxd-liq"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">증거금 · 레버리지 · 수수료</span><span class="cxd-sub">기본 등급 기준</span></div><p class="cxd-desc">수수료는 메이커(지정가) / 테이커(시장가) 순서입니다. VIP·거래량 등급이 오르면 아래 기본 요율에서 더 내려갑니다.</p><div id="cxd-fee"></div></div></div><p class="cxd-note">펀딩비·미결제약정·호가는 각 거래소 공개 API로 이 화면을 열고 있는 동안 60초마다 다시 불러옵니다. 거래소가 공개 API로 제공하지 않는 항목은 지어내지 않고 그 사유를 칸 안에 표시합니다. 레버리지·수수료는 2026-12-01 기준 각 거래소 공개 요율표 기준이며, 실제 적용 요율은 계정 등급·종목에 따라 다를 수 있습니다.</p></div></div>
 <div class="cxview hmview" id="hmview" hidden><div class="dvpage"><button type="button" class="dv-back" id="hm-back"><span aria-hidden="true">←</span><span>전체 목록</span></button><h2 class="dvpage-ti"><span id="hm-ti">거래소</span> 히트맵 <span class="cxexn" id="hm-n"></span></h2><div class="hmctl"><div class="pair" role="group" aria-label="타일 크기 기준"><button type="button" data-hmmode="cap" aria-pressed="true">시총순</button><button type="button" data-hmmode="vol" aria-pressed="false">거래량순</button></div><span class="hmhint">휠·드래그로 확대·이동</span><div class="hmzoom"><button type="button" id="hm-zout" aria-label="축소">−</button><span class="hmzpct" id="hm-zpct">100%</span><button type="button" id="hm-zin" aria-label="확대">+</button><button type="button" id="hm-zreset">초기화</button></div></div><div class="hmstage" id="hm-stage"><div class="hmcanvas" id="hm-canvas"></div><div class="cxhm-msg" id="hm-msg" hidden>불러오는 중…</div></div><p class="hmnote" id="hm-note" hidden></p></div></div>
@@ -15656,7 +15677,8 @@ return out;
 });
 },[2500]);
 }
-function cgSeries(id){return fJ("https://api.coingecko.com/api/v3/coins/"+id+"/market_chart?vs_currency=usd&days=90&interval=daily",20000)}
+function cgSeriesDays(id,days){return fJ("https://api.coingecko.com/api/v3/coins/"+id+"/market_chart?vs_currency=usd&days="+days+"&interval=daily",25000)}
+function cgSeries(id){return cgSeriesDays(id,90)}
 function toMap(pairs){var out={};(pairs||[]).forEach(function(pr){var d=new Date(pr[0]);out[d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2)+"-"+("0"+d.getUTCDate()).slice(-2)]=pr[1]});return out}
 function betaCorr(asset,bench){
 if(!asset||!bench)return null;
@@ -15710,29 +15732,90 @@ if(tot!=null&&isFinite(tot))lqCacheSet({mcap:tot,mcapChg:(chg!=null&&isFinite(ch
 var sm=$("lq-s-mcap");if(sm)sm.textContent=fmtUSD(tot);
 var sc=$("lq-s-mcap-c");if(sc)sc.innerHTML=pctHTML(chg);
 var mn=$("lq-mc-now");if(mn)mn.textContent=fmtUSD(tot);
-var mc=$("lq-mc-chg");if(mc)mc.innerHTML=fmtSigned(dUsd)+" &nbsp;"+pctHTML(chg);
+var mc=$("lq-mc-chg");if(mc)mc.innerHTML=pctHTML(chg);var md=$("lq-mc-chgd");if(md)md.textContent=fmtSigned(dUsd);
 }).catch(function(){});
 }
-function renderMcChart(){
+/* ---------- ② 총시총 기간 전환 (7일 · 30일 · 전체) ----------
+   7일·30일은 베타와 공유하는 90일 일봉에서 잘라 쓰고, 전체는 days=365로 따로 받는다.
+   (global/market_cap_chart와 days=max는 유료 전용이라 401을 확인해 쓰지 않는다 —
+    전체는 무료 제공 범위인 최근 1년이다.) 기간별 캐시를 따로 두고,
+   한 기간 로딩이 실패해도 이미 그려진 차트와 숫자는 그대로 남긴다 */
+var mcPeriod="7",mcCache={};
+var MCLBL={"7":"7일","30":"30일","365":"전체"};
+function mcFmtDate(dstr){var p=String(dstr).split("-");if(p.length<3)return String(dstr);return (+p[1])+"월 "+(+p[2])+"일"}
+function mcSeries(per){
+var c=mcCache[per];
+if(c&&(Date.now()-c.at)<1800000)return Promise.resolve(c.s);
+if(per==="365"){
+return Promise.all([cgSeriesDays("bitcoin",365).catch(function(){return null}),cgSeriesDays("ethereum",365).catch(function(){return null})]).then(function(a){
+if(!a[0]||!a[0].market_caps||!a[1]||!a[1].market_caps)throw new Error("mc365");
+var bm=toMap(a[0].market_caps),em=toMap(a[1].market_caps);
+var dates=Object.keys(bm).filter(function(d){return em[d]!=null}).sort();
+if(dates.length<30)throw new Error("mc365 short");
+var s=dates.map(function(d){return {d:d,v:bm[d]+em[d]}});
+mcCache[per]={at:Date.now(),s:s};return s;
+});
+}
 return loadBeta().then(function(b){
-var svg=$("lq-mc-chart");if(!svg)return;
-if(!b.btcMcap||!b.ethMcap){var n0=$("lq-mc-note");if(n0)n0.textContent="7일 추이는 불러오지 못했어요.";return}
+if(!b.btcMcap||!b.ethMcap)throw new Error("mc base");
 var bm=toMap(b.btcMcap),em=toMap(b.ethMcap);
-var dates=Object.keys(bm).filter(function(d){return em[d]!=null}).sort().slice(-8);
-if(dates.length<2){var n1=$("lq-mc-note");if(n1)n1.textContent="7일 추이는 불러오지 못했어요.";return}
-var vals=dates.map(function(d){return bm[d]+em[d]});
-var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),rg=(max-min)||1;
-var pts=vals.map(function(v,i){return (i/(vals.length-1)*296+2).toFixed(1)+","+(58-((v-min)/rg)*52).toFixed(1)}).join(" ");
-var up=vals[vals.length-1]>=vals[0];
-svg.innerHTML='<polyline points="'+pts+'" fill="none" stroke="'+(up?"var(--up)":"var(--dn)")+'" stroke-width="2"/>';
+var dates=Object.keys(bm).filter(function(d){return em[d]!=null}).sort().slice(per==="7"?-8:-31);
+if(dates.length<2)throw new Error("mc short");
+var s=dates.map(function(d){return {d:d,v:bm[d]+em[d]}});
+mcCache[per]={at:Date.now(),s:s};return s;
+});
+}
+function renderMcChart(){
+var per=mcPeriod,svg=$("lq-mc-chart");if(!svg)return Promise.resolve();
+return mcSeries(per).then(function(s){
+if(per!==mcPeriod)return;
+var vals=s.map(function(p){return p.v});
+var rawMin=Math.min.apply(null,vals),rawMax=Math.max.apply(null,vals);
+var min=rawMin,max=rawMax,pad=(max-min)*0.12||1;min-=pad;max+=pad;
+var W=300,H=120,iw=W-48,ih=H-18;
+function X(i){return i/(vals.length-1)*iw}
+function Y(v){return (max-v)/(max-min)*ih}
+var pts=vals.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ");
+var up=vals[vals.length-1]>=vals[0],col=up?"var(--up)":"var(--dn)";
+var h="";
+[0.25,0.5,0.75].forEach(function(f){var y=(ih*f).toFixed(1);h+='<line x1="0" y1="'+y+'" x2="'+iw+'" y2="'+y+'" stroke="var(--bd)" stroke-width="0.6"/>'});
+h+='<polygon points="0,'+ih+" "+pts+" "+iw+","+ih+'" fill="'+col+'" fill-opacity="0.10"/>';
+h+='<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';
+var lx=X(vals.length-1),ly=Y(vals[vals.length-1]);
+h+='<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="3" fill="'+col+'"/>';
+h+='<text x="'+(iw+5)+'" y="'+(Y(max-pad)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtUSD(max-pad)+"</text>";
+h+='<text x="'+(iw+5)+'" y="'+(Y(min+pad)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtUSD(min+pad)+"</text>";
+if(Math.abs(ly-Y(max-pad))>11&&Math.abs(ly-Y(min+pad))>11)h+='<text x="'+(iw+5)+'" y="'+(ly+3).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--tx)">'+fmtUSD(vals[vals.length-1])+"</text>";
+h+='<text x="0" y="'+(H-4)+'" font-size="9" fill="var(--mut)">'+mcFmtDate(s[0].d)+"</text>";
+h+='<text x="'+iw+'" y="'+(H-4)+'" font-size="9" fill="var(--mut)" text-anchor="end">'+mcFmtDate(s[s.length-1].d)+"</text>";
+svg.innerHTML=h;
+var st=$("lq-mc-start");if(st)st.textContent=fmtUSD(vals[0]);
+var sl=$("lq-mc-start-l");if(sl)sl.textContent=(per==="365"?"1년 전":MCLBL[per]+" 전");
+var hi=$("lq-mc-high");if(hi)hi.textContent=fmtUSD(rawMax);
+var hl=$("lq-mc-high-l");if(hl)hl.textContent=MCLBL[per]+" 고점";
+var lo=$("lq-mc-low");if(lo)lo.textContent=fmtUSD(rawMin);
+var ll=$("lq-mc-low-l");if(ll)ll.textContent=MCLBL[per]+" 저점";
+var pc=$("lq-mc-pchg");if(pc)pc.innerHTML=pctHTML((vals[vals.length-1]/vals[0]-1)*100);
 return pGlobal().then(function(d){
 var tot=d.total_market_cap&&d.total_market_cap.usd;
 var share=tot?((vals[vals.length-1]/tot)*100):null;
 var n=$("lq-mc-note");
-if(n)n.innerHTML="BTC+ETH 시총 7일 추이예요"+(share?" (전체 총시총의 약 "+share.toFixed(0)+"%)":"")+" · 7일 "+pctHTML((vals[vals.length-1]/vals[0]-1)*100);
+if(n)n.innerHTML="BTC+ETH 시총 "+(per==="365"?"최근 1년":MCLBL[per])+" 추이예요"+(share?" (전체 총시총의 약 "+share.toFixed(0)+"%)":"")+(per==="365"?" · 전체 기간은 무료 데이터 제공 범위인 최근 1년 기준이에요":"");
 }).catch(function(){});
-}).catch(function(){});
+}).catch(function(){
+if(per!==mcPeriod)return;
+var n=$("lq-mc-note");if(n)n.textContent=MCLBL[per]+" 추이는 불러오지 못했어요.";
+});
 }
+var mcChips=$("lq-mc-chips");
+if(mcChips)mcChips.addEventListener("click",function(e){
+var b=e.target&&e.target.closest?e.target.closest("[data-mcp]"):null;
+if(!b)return;
+mcPeriod=b.getAttribute("data-mcp");
+var all=mcChips.querySelectorAll("[data-mcp]");
+for(var i=0;i<all.length;i++)all[i].classList.toggle("on",all[i]===b);
+renderMcChart();
+});
 
 /* ---------- 스테이블 묶음: 요약 + ③ 디페깅 + ④ 시총 + ⑦ 발행 ---------- */
 function renderStables(){
@@ -15845,22 +15928,30 @@ note.textContent=msg+" 순유입이 마이너스면 그만큼 출금이 더 많�
 /* ---------- ⑨ 금 · 비트 캔들 비교 ---------- */
 var ckTf="15m",ckBusy=false;
 var TFNAME={"1m":"1분봉","5m":"5분봉","15m":"15분봉","30m":"30분봉","1h":"1시간봉","4h":"4시간봉","1d":"일봉"};
-function drawCandles(svg,kl){
+function drawCandles(svg,kl,dec){
 if(!svg||!kl||!kl.length)return null;
 var min=Infinity,max=-Infinity,i;
 for(i=0;i<kl.length;i++){var lo=parseFloat(kl[i][3]),hi=parseFloat(kl[i][2]);if(lo<min)min=lo;if(hi>max)max=hi}
 if(!(max>min))max=min+1;
-var W=300,H=110,pad=6,n=kl.length,step=(W-4)/n,bw=Math.max(2,step*0.6);
-function Y(v){return pad+(1-(v-min)/(max-min))*(H-2*pad)}
+var rawMin=min,rawMax=max,pd=(max-min)*0.08;min-=pd;max+=pd;
+var W=360,H=120,pad=4,iw=W-56,ih=H-18,n=kl.length,step=iw/n,bw=Math.max(2,step*0.58);
+function Y(v){return pad+(1-(v-min)/(max-min))*ih}
+function fmtP(v){return "$"+v.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec})}
 var h="";
+[0.25,0.5,0.75].forEach(function(f){var y=(pad+ih*f).toFixed(1);h+='<line x1="0" y1="'+y+'" x2="'+iw+'" y2="'+y+'" stroke="var(--bd)" stroke-width="0.6"/>'});
 for(i=0;i<kl.length;i++){
 var o=parseFloat(kl[i][1]),hi2=parseFloat(kl[i][2]),lo2=parseFloat(kl[i][3]),c=parseFloat(kl[i][4]);
 var col=c>=o?"var(--up)":"var(--dn)";
-var x=2+i*step+step/2;
+var x=i*step+step/2;
 var y1=Y(Math.max(o,c)),y2=Y(Math.min(o,c));
 h+='<line x1="'+x.toFixed(1)+'" y1="'+Y(hi2).toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+Y(lo2).toFixed(1)+'" stroke="'+col+'" stroke-width="1"/>';
 h+='<rect x="'+(x-bw/2).toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,y2-y1).toFixed(1)+'" fill="'+col+'"/>';
 }
+h+='<text x="'+(iw+5)+'" y="'+(Y(rawMax)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtP(rawMax)+"</text>";
+h+='<text x="'+(iw+5)+'" y="'+(Y((rawMax+rawMin)/2)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtP((rawMax+rawMin)/2)+"</text>";
+h+='<text x="'+(iw+5)+'" y="'+(Y(rawMin)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtP(rawMin)+"</text>";
+h+='<text x="0" y="'+(H-4)+'" font-size="9" fill="var(--mut)">구간 시작</text>';
+h+='<text x="'+iw+'" y="'+(H-4)+'" font-size="9" fill="var(--mut)" text-anchor="end">지금</text>';
 svg.innerHTML=h;
 var first=parseFloat(kl[0][1]),last=parseFloat(kl[kl.length-1][4]);
 return {price:last,chg:first>0?(last/first-1)*100:null};
@@ -15872,10 +15963,21 @@ return fJ("https://data-api.binance.vision/api/v3/klines?symbol="+sym+"&interval
 function renderCandles(){
 if(ckBusy)return;ckBusy=true;
 Promise.all([klines("BTCUSDT").catch(function(){return null}),klines("PAXGUSDT").catch(function(){return null})]).then(function(a){
-var b=drawCandles($("lq-ck-btc"),a[0]);
-var g=drawCandles($("lq-ck-gold"),a[1]);
-var bp=$("lq-ck-btc-p");if(bp)bp.innerHTML=b?("$"+b.price.toLocaleString("en-US",{maximumFractionDigits:0})+" "+pctHTML(b.chg)):"—";
-var gp=$("lq-ck-gold-p");if(gp)gp.innerHTML=g?("$"+g.price.toLocaleString("en-US",{maximumFractionDigits:2})+" "+pctHTML(g.chg)):"—";
+var b=drawCandles($("lq-ck-btc"),a[0],0);
+var g=drawCandles($("lq-ck-gold"),a[1],2);
+var bp=$("lq-ck-btc-p");if(bp)bp.textContent=b?("$"+b.price.toLocaleString("en-US",{maximumFractionDigits:0})):"—";
+var bc=$("lq-ck-btc-c");if(bc)bc.innerHTML=b?pctHTML(b.chg):"";
+var gp=$("lq-ck-gold-p");if(gp)gp.textContent=g?("$"+g.price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})):"—";
+var gc=$("lq-ck-gold-c");if(gc)gc.innerHTML=g?pctHTML(g.chg):"";
+if(b&&g&&b.chg!=null&&g.chg!=null){
+var dvw=$("lq-diverge");if(dvw)dvw.hidden=false;
+var tot2=Math.abs(b.chg)+Math.abs(g.chg),bw2=tot2>0?(Math.abs(b.chg)/tot2*100):50;
+var dvB=$("lq-dv-b");if(dvB){dvB.style.width=bw2.toFixed(1)+"%";dvB.style.background=b.chg>=0?"var(--up)":"var(--dn)"}
+var dvG=$("lq-dv-g");if(dvG){dvG.style.width=(100-bw2).toFixed(1)+"%";dvG.style.background=g.chg>=0?"var(--up)":"var(--dn)";dvG.style.marginLeft="auto"}
+var dvBl=$("lq-dv-bl");if(dvBl){dvBl.textContent="BTC "+(b.chg>0?"+":"")+b.chg.toFixed(2)+"%";dvBl.style.color=b.chg>=0?"var(--up)":"var(--dn)"}
+var dvGl=$("lq-dv-gl");if(dvGl){dvGl.textContent="금 "+(g.chg>0?"+":"")+g.chg.toFixed(2)+"%";dvGl.style.color=g.chg>=0?"var(--up)":"var(--dn)"}
+var dvGap=$("lq-dv-gap");if(dvGap)dvGap.textContent=Math.abs(b.chg-g.chg).toFixed(2)+"%p";
+}
 var bd=$("lq-ck-badge");if(bd)bd.textContent=(TFNAME[ckTf]||ckTf)+" · 실시간";
 var nt=$("lq-ck-note");
 if(nt&&b&&g&&b.chg!=null&&g.chg!=null){
