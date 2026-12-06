@@ -10963,11 +10963,25 @@ var hd=document.getElementById("krx-hd"),shb=document.getElementById("krx-share-
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function loadHd(){
 if(!hd)return;
+function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function upbitAll(){
+return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
+if(!Array.isArray(ms))return null;
+var mk=ms.map(function(m){return m.market}).filter(function(m){return m.indexOf("KRW-")===0});
+var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
+return Promise.all(chunks.map(function(c){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))})).then(function(ps){
+var out=[];ps.forEach(function(p){if(Array.isArray(p))out=out.concat(p)});return out.length?out:null});
+});
+}
+function bnPrices(){
+var u="https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D";
+return jget(u).then(function(d){if(Array.isArray(d)&&d.length)return d;return jget("https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D")});
+}
 Promise.all([
-fetch("https://api.upbit.com/v1/ticker/all/krw").then(function(r){if(!r.ok)throw new Error("up");return r.json()}),
-fetch("https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D").then(function(r){if(!r.ok)throw new Error("bn");return r.json()}),
-fetch("https://open.er-api.com/v6/latest/USD").then(function(r){return r.json()}).catch(function(){return null}),
-fetch("https://api.bithumb.com/public/ticker/ALL_KRW").then(function(r){return r.json()}).catch(function(){return null})
+upbitAll(),
+bnPrices(),
+jget("https://open.er-api.com/v6/latest/USD"),
+jget("https://api.bithumb.com/public/ticker/ALL_KRW")
 ]).then(function(rs){
 var up=Array.isArray(rs[0])?rs[0]:[];
 var upMap={},upVol=0;
@@ -10990,21 +11004,47 @@ else if(!hd.getAttribute("data-ok"))hd.textContent="국내 시세를 불러오�
 }
 function loadShare(){
 if(!shb)return;
-function pg(p){return fetch("https://api.coingecko.com/api/v3/exchanges?per_page=250&page="+p).then(function(r){if(!r.ok)throw new Error("cg");return r.json()}).catch(function(){return null})}
-Promise.all([pg(1),pg(2),fetch("https://api.upbit.com/v1/ticker?markets=KRW-BTC").then(function(r){return r.json()}).catch(function(){return null})]).then(function(rs){
+function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function pg(p){return jget("https://api.coingecko.com/api/v3/exchanges?per_page=250&page="+p)}
+function pgRetry(p){return pg(p).then(function(d){if(d)return d;return new Promise(function(res){setTimeout(function(){pg(p).then(res)},3000)})})}
 var want=[["upbit","업비트"],["bithumb","빗썸"],["coinone","코인원"],["korbit","코빗"],["gopax","고팍스"]];
-var found={};
-[rs[0],rs[1]].forEach(function(pg2){if(Array.isArray(pg2))pg2.forEach(function(e){if(e&&e.id)found[e.id]=Number(e.trade_volume_24h_btc)})});
-var btcKrw=(Array.isArray(rs[2])&&rs[2][0])?Number(rs[2][0].trade_price):0;
+function draw(found,btcKrw){
 var rows=want.map(function(w){return{name:w[1],btc:(found[w[0]]>0?found[w[0]]:null)}});
 var sum=0,mx=0;rows.forEach(function(r){if(r.btc)sum+=r.btc});
-if(!sum){if(!shb.getAttribute("data-ok"))shb.innerHTML='<div class="kshrow">불러오지 못했어요</div>';return}
+if(!sum)return false;
 rows.forEach(function(r){if(r.btc)mx=Math.max(mx,r.btc/sum*100)});
 shb.innerHTML=rows.map(function(r){
 if(!r.btc)return '<div class="kshrow"><span class="kshnm">'+r.name+'</span><span class="kshbarw"></span><span class="kshpc">—</span><span class="kshvol">—</span></div>';
 var pc=r.btc/sum*100;
 return '<div class="kshrow"><span class="kshnm">'+r.name+'</span><span class="kshbarw"><span class="kshbar" style="width:'+Math.max(2,Math.round(pc/mx*100))+'%"></span></span><span class="kshpc">'+pc.toFixed(1)+'%</span><span class="kshvol">'+(btcKrw>0?fvK(r.btc*btcKrw):"")+'</span></div>'}).join("");
 shb.setAttribute("data-ok","1");
+return true;
+}
+Promise.all([pgRetry(1),pgRetry(2),jget("https://api.upbit.com/v1/ticker?markets=KRW-BTC")]).then(function(rs){
+var found={};
+[rs[0],rs[1]].forEach(function(p2){if(Array.isArray(p2))p2.forEach(function(e){if(e&&e.id)found[e.id]=Number(e.trade_volume_24h_btc)})});
+var btcKrw=(Array.isArray(rs[2])&&rs[2][0])?Number(rs[2][0].trade_price):0;
+if(draw(found,btcKrw))return;
+return Promise.all([
+jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
+if(!Array.isArray(ms))return null;
+var mk=ms.map(function(m){return m.market}).filter(function(m){return m.indexOf("KRW-")===0});
+var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
+return Promise.all(chunks.map(function(c){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))})).then(function(ps){
+var vol=0,px=0;ps.forEach(function(p){if(Array.isArray(p))p.forEach(function(t){vol+=Number(t.acc_trade_price_24h)||0;if(t.market==="KRW-BTC")px=Number(t.trade_price)})});
+return (vol>0&&px>0)?{btc:vol/px,krw:px}:null});
+}),
+jget("https://api.bithumb.com/public/ticker/ALL_KRW").then(function(d){
+if(!d||!d.data)return null;
+var vol=0,px=0;Object.keys(d.data).forEach(function(k){if(k==="date")return;vol+=Number(d.data[k].acc_trade_value_24H)||0;if(k==="BTC")px=Number(d.data[k].closing_price)});
+return (vol>0&&px>0)?{btc:vol/px,krw:px}:null;
+})
+]).then(function(fs){
+var f2={},px2=0;
+if(fs[0]){f2.upbit=fs[0].btc;px2=fs[0].krw}
+if(fs[1]){f2.bithumb=fs[1].btc;if(!px2)px2=fs[1].krw}
+if(!draw(f2,px2)&&!shb.getAttribute("data-ok"))shb.innerHTML='<div class="kshrow">불러오지 못했어요</div>';
+});
 }).catch(function(){if(shb&&!shb.getAttribute("data-ok"))shb.innerHTML='<div class="kshrow">불러오지 못했어요</div>'});
 }
 var started=false;
