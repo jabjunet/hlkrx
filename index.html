@@ -10670,10 +10670,19 @@ try{var j=JSON.parse(localStorage.getItem("kimpwon_krx_mk1")||"null");if(j&&j.ts
 return null;
 }
 function fetchTickers(mk){
-var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
+var chunks=[];for(var i=0;i<mk.length;i+=50)chunks.push(mk.slice(i,i+50));
 var out=[],chain=Promise.resolve();
 chunks.forEach(function(c,ci){
-chain=chain.then(function(){return new Promise(function(res){setTimeout(res,ci?300:0)})}).then(function(){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
+chain=chain.then(function(){return new Promise(function(res){setTimeout(res,ci?350:0)})}).then(function(){
+function attempt(n){
+return jget("https://api.upbit.com/v1/ticker?markets="+c.join(",")).then(function(p){
+if(Array.isArray(p)&&p.length)return p;
+if(n<1)return new Promise(function(res){setTimeout(res,1500)}).then(function(){return attempt(n+1)});
+return null;
+});
+}
+return attempt(0);
+}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
 });
 return chain.then(function(){return out});
 }
