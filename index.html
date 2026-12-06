@@ -10660,7 +10660,31 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)mmFe
 })();
 </script>
 
-<script>
+<script>window.__krxUp=function(){
+var now=Date.now();
+if(window.__krxUpP&&now-(window.__krxUpT||0)<50000)return window.__krxUpP;
+window.__krxUpT=now;
+function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function once(){
+return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
+if(!Array.isArray(ms))return null;
+var names={},mk=[];
+ms.forEach(function(m){if(m&&String(m.market).indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
+var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
+var out=[],chain=Promise.resolve();
+chunks.forEach(function(c,ci){
+chain=chain.then(function(){return new Promise(function(res){setTimeout(res,ci?300:0)})}).then(function(){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
+});
+return chain.then(function(){return out.length?{tickers:out,names:names}:null});
+});
+}
+window.__krxUpP=once().then(function(r){
+if(r)return r;
+return new Promise(function(res){setTimeout(res,3000)}).then(once).then(function(r2){if(!r2)window.__krxUpP=null;return r2});
+});
+return window.__krxUpP;
+};
+
 /* ===== 카테고리 칸 구성 시안 반영 (2026-12-06): 국내거래소 헤더·점유율,
    주식 본장 상태·괴리·업종 필터, 에어드랍 D-day =====
    각 블록은 독립 IIFE로 감싸 하나가 실패해도 다른 화면이 멈추지 않게 한다.
@@ -10672,15 +10696,7 @@ var view=document.getElementById("cxv-krex");if(!view)return;
 var kpEl=document.getElementById("kr1-kp"),kpSub=document.getElementById("kr1-kp-sub"),volEl=document.getElementById("kr1-vol"),shEl=document.getElementById("kr1-share"),usEl=document.getElementById("kr1-usdt"),usSub=document.getElementById("kr1-usdt-sub");
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
-function upbitAll(){
-return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
-if(!Array.isArray(ms))return null;
-var mk=ms.map(function(m){return m.market}).filter(function(m){return m.indexOf("KRW-")===0});
-var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
-return Promise.all(chunks.map(function(c){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))})).then(function(ps){
-var out=[];ps.forEach(function(p){if(Array.isArray(p))out=out.concat(p)});return out.length?out:null});
-});
-}
+function upbitAll(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){return r?r.tickers:null})}
 function bnPrices(){
 var u="https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D";
 return jget(u).then(function(d){if(Array.isArray(d)&&d.length)return d;return jget("https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D")});
@@ -16585,20 +16601,10 @@ var sumEl=document.getElementById("kr1-only-sum");
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function fmtP(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=100)return Math.round(v).toLocaleString("en-US");if(v>=1)return v.toLocaleString("en-US",{maximumFractionDigits:2});return String(v)}
 function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
-function upbitData(){
-return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
-if(!Array.isArray(ms))return null;
-var names={},mk=[];
-ms.forEach(function(m){if(String(m.market).indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
-var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
-return Promise.all(chunks.map(function(c){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))})).then(function(ps){
-var map={};ps.forEach(function(p){if(Array.isArray(p))p.forEach(function(t){map[String(t.market).replace("KRW-","")]={price:Number(t.trade_price)||0,vol:Number(t.acc_trade_price_24h)||0,name:names[t.market]||""}})});
-return Object.keys(map).length?map:null});
-});
-}
+function upbitData(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){map[String(t.market).replace("KRW-","")]={price:Number(t.trade_price)||0,vol:Number(t.acc_trade_price_24h)||0,name:r.names[t.market]||""}});return Object.keys(map).length?map:null})}
 function load(){
 Promise.all([upbitData(),jget("https://api.bithumb.com/public/ticker/ALL_KRW"),jget("https://open.er-api.com/v6/latest/USD")]).then(function(rs){
-var up=rs[0]||{},bt={};
+var up=rs[0];if(!up){if(!load._rt){load._rt=1;setTimeout(load,4000)}tb.innerHTML='<tr><td colspan="6">불러오지 못했어요</td></tr>';return}var bt={};
 if(rs[1]&&rs[1].data)Object.keys(rs[1].data).forEach(function(k){if(k==="date")return;bt[k]={price:Number(rs[1].data[k].closing_price)||0,vol:Number(rs[1].data[k].acc_trade_value_24H)||0}});
 var fx=rs[2]&&rs[2].rates?Number(rs[2].rates.KRW):0;
 var syms={},upOnly=0,btOnly=0;
@@ -16645,17 +16651,7 @@ var tb=document.getElementById("krx-diff-body");if(!tb)return;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fpK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1)return v.toLocaleString("en-US",{maximumFractionDigits:2});if(v>=0.01)return v.toLocaleString("en-US",{maximumFractionDigits:4});return v.toLocaleString("en-US",{maximumFractionDigits:8})}
 function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
-function upbitAll(){
-return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
-if(!Array.isArray(ms))return null;
-var names={},mk=[];
-ms.forEach(function(m){if(m.market&&m.market.indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
-var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
-return Promise.all(chunks.map(function(c){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))})).then(function(ps){
-var map={};ps.forEach(function(p){if(Array.isArray(p))p.forEach(function(t){map[t.market]={p:Number(t.trade_price),n:names[t.market]||""}})});
-return Object.keys(map).length?map:null});
-});
-}
+function upbitAll(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){map[t.market]={p:Number(t.trade_price),n:r.names[t.market]||""}});return Object.keys(map).length?map:null})}
 function load(){
 Promise.all([upbitAll(),jget("https://api.bithumb.com/public/ticker/ALL_KRW")]).then(function(rs){
 var up=rs[0],bt=rs[1]&&rs[1].data?rs[1].data:null;
@@ -16874,7 +16870,7 @@ function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){retur
 function koName(t){try{var c=window.CMPNM&&window.CMPNM[t];if(c)return c[1]||""}catch(e){}try{if(typeof NM!=="undefined"&&NM[t])return NM[t]}catch(e){}return ""}
 function load(){
 Promise.all([
-jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
+window.__krxUp?window.__krxUp().then(function(r){if(!r)return null;var map={},names={};r.tickers.forEach(function(t){map[t.market.slice(4)]=t});Object.keys(r.names).forEach(function(k){names[k.slice(4)]=r.names[k]});return {names:names,map:map}}):Promise.resolve(null).then(function(ms){
 if(!Array.isArray(ms))return null;
 var names={},mk=[];
 ms.forEach(function(m){if(m.market&&m.market.indexOf("KRW-")===0){mk.push(m.market);names[m.market.slice(4)]=m.korean_name||""}});
