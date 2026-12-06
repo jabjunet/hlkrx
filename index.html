@@ -10665,22 +10665,39 @@ var now=Date.now();
 if(window.__krxUpP&&now-(window.__krxUpT||0)<50000)return window.__krxUpP;
 window.__krxUpT=now;
 function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
-function once(){
-return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
-if(!Array.isArray(ms))return null;
-var names={},mk=[];
-ms.forEach(function(m){if(m&&String(m.market).indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
+function cachedMk(){
+try{var j=JSON.parse(localStorage.getItem("kimpwon_krx_mk1")||"null");if(j&&j.ts&&now-j.ts<86400000&&Array.isArray(j.mk)&&j.mk.length)return j}catch(e){}
+return null;
+}
+function fetchTickers(mk){
 var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
 var out=[],chain=Promise.resolve();
 chunks.forEach(function(c,ci){
 chain=chain.then(function(){return new Promise(function(res){setTimeout(res,ci?300:0)})}).then(function(){return jget("https://api.upbit.com/v1/ticker?markets="+c.join(","))}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
 });
-return chain.then(function(){return out.length?{tickers:out,names:names}:null});
+return chain.then(function(){return out});
+}
+function once(){
+var c=cachedMk();
+if(c)return fetchTickers(c.mk).then(function(ts){return ts.length?{tickers:ts,names:c.names||{}}:null});
+return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
+if(Array.isArray(ms)){
+var names={},mk=[];
+ms.forEach(function(m){if(m&&String(m.market).indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
+try{localStorage.setItem("kimpwon_krx_mk1",JSON.stringify({ts:Date.now(),mk:mk,names:names}))}catch(e){}
+return fetchTickers(mk).then(function(ts){return ts.length?{tickers:ts,names:names}:null});
+}
+return jget("https://api.bithumb.com/public/ticker/ALL_KRW").then(function(d){
+if(!d||!d.data)return null;
+var mk=Object.keys(d.data).filter(function(k){return k!=="date"}).map(function(k){return "KRW-"+k});
+return fetchTickers(mk).then(function(ts){return ts.length?{tickers:ts,names:{},prov:1}:null});
+});
 });
 }
 window.__krxUpP=once().then(function(r){
-if(r)return r;
-return new Promise(function(res){setTimeout(res,3000)}).then(once).then(function(r2){if(!r2)window.__krxUpP=null;return r2});
+if(r&&!r.prov)return r;
+if(r&&r.prov){window.__krxUpP=null;return r}
+return new Promise(function(res){setTimeout(res,3000)}).then(once).then(function(r2){if(!r2||r2.prov)window.__krxUpP=null;return r2});
 });
 return window.__krxUpP;
 };
@@ -16616,7 +16633,7 @@ list.sort(function(a,b){return b.vol-a.vol});
 var top=list.slice(0,10);
 if(!top.length){tb.innerHTML='<tr><td colspan="6">불러오지 못했어요</td></tr>';return}
 var symList=top.map(function(r){return '"'+r.s+'USDT"'});
-jget("https://data-api.binance.vision/api/v3/ticker/price?symbols="+encodeURIComponent("["+symList.join(",")+"]")).then(function(d){
+jget("https://data-api.binance.vision/api/v3/ticker/price?symbols="+encodeURIComponent("["+symList.join(",")+"]")).then(function(d){if(Array.isArray(d)&&d.length)return d;return jget("https://api.binance.com/api/v3/ticker/price?symbols="+encodeURIComponent("["+symList.join(",")+"]"))}).then(function(d){
 var bn={};(Array.isArray(d)?d:[]).forEach(function(t){bn[t.symbol]=Number(t.price)});
 tb.innerHTML=top.map(function(r){
 var nm=(r.u&&r.u.name)?r.u.name+" ":"";
@@ -16723,7 +16740,7 @@ function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http
 function load(){
 Promise.all([
 jget("https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH,KRW-XRP,KRW-SOL"),
-jget("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D"),
+jget("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D").then(function(d){if(Array.isArray(d)&&d.length)return d;return jget("https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D")}),
 jget("https://open.er-api.com/v6/latest/USD")
 ]).then(function(rs){
 var upMap={};(Array.isArray(rs[0])?rs[0]:[]).forEach(function(t){upMap[t.market]=Number(t.trade_price)});
@@ -16816,17 +16833,7 @@ var box=document.getElementById("krx-stable-body");if(!box)return;
 var STABLES=["USDT","USDC","USDE","USDS","PYUSD","DAI","TUSD","FDUSD"];
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
-function upStable(){
-return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
-if(!Array.isArray(ms))return null;
-var mk=ms.map(function(m){return m.market}).filter(function(m){return m.indexOf("KRW-")===0&&STABLES.indexOf(m.slice(4))>=0});
-if(!mk.length)return {};
-return jget("https://api.upbit.com/v1/ticker?markets="+mk.join(",")).then(function(ts){
-if(!Array.isArray(ts))return null;
-var map={};ts.forEach(function(t){map[t.market.slice(4)]=Number(t.acc_trade_price_24h)||0});
-return map});
-});
-}
+function upStable(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){var s=String(t.market).slice(4);if(STABLES.indexOf(s)>=0)map[s]=Number(t.acc_trade_price_24h)||0});return map})}
 function load(){
 Promise.all([upStable(),jget("https://api.bithumb.com/public/ticker/ALL_KRW")]).then(function(rs){
 var up=rs[0],btD=rs[1]&&rs[1].data?rs[1].data:null;
