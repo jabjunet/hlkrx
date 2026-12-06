@@ -10660,11 +10660,26 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)mmFe
 })();
 </script>
 
-<script>window.__krxUp=function(){
+<script>window.__upQ=(function(){
+var last=0,chain=Promise.resolve();
+return function(fn){
+var p=chain.then(function(){
+var wait=Math.max(0,600-(Date.now()-last));
+return new Promise(function(res){setTimeout(res,wait)}).then(function(){last=Date.now();return fn()});
+});
+chain=p.then(function(){},function(){});
+return p;
+};
+})();
+window.__krxUp=function(){
 var now=Date.now();
 if(window.__krxUpP&&now-(window.__krxUpT||0)<50000)return window.__krxUpP;
 window.__krxUpT=now;
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function jget(u){
+function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+return raw();
+}
 function cachedMk(){
 try{var j=JSON.parse(localStorage.getItem("kimpwon_krx_mk1")||"null");if(j&&j.ts&&now-j.ts<86400000&&Array.isArray(j.mk)&&j.mk.length)return j}catch(e){}
 return null;
@@ -10721,7 +10736,11 @@ return window.__krxUpP;
 var view=document.getElementById("cxv-krex");if(!view)return;
 var kpEl=document.getElementById("kr1-kp"),kpSub=document.getElementById("kr1-kp-sub"),volEl=document.getElementById("kr1-vol"),shEl=document.getElementById("kr1-share"),usEl=document.getElementById("kr1-usdt"),usSub=document.getElementById("kr1-usdt-sub");
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function jget(u){
+function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+return raw();
+}
 function upbitAll(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){return r?r.tickers:null})}
 function bnPrices(){
 var u="https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D";
@@ -16676,7 +16695,11 @@ var view=document.getElementById("cxv-krex");if(!view)return;
 var tb=document.getElementById("krx-diff-body");if(!tb)return;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fpK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1)return v.toLocaleString("en-US",{maximumFractionDigits:2});if(v>=0.01)return v.toLocaleString("en-US",{maximumFractionDigits:4});return v.toLocaleString("en-US",{maximumFractionDigits:8})}
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function jget(u){
+function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+return raw();
+}
 function upbitAll(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){map[t.market]={p:Number(t.trade_price),n:r.names[t.market]||""}});return Object.keys(map).length?map:null})}
 function load(){
 Promise.all([upbitAll(),jget("https://api.bithumb.com/public/ticker/ALL_KRW")]).then(function(rs){
@@ -16745,7 +16768,11 @@ var lp=pts.split(" ").pop().split(",");
 box.innerHTML='<div class="kpchart"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="var(--ac)" stroke-width="1.6"/><circle cx="'+lp[0]+'" cy="'+lp[1]+'" r="3" fill="var(--ac)"/></svg></div>'
 +'<div class="kplbl"><span>'+fmtT(hist[0].t)+" "+fmtV(hist[0].v)+'</span><span>최저 '+fmtV(mn)+' · 최고 '+fmtV(mx)+'</span><span>지금 <b>'+fmtV(cur.v)+"</b></span></div>"+note;
 }
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function jget(u){
+function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+return raw();
+}
 function load(){
 Promise.all([
 jget("https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH,KRW-XRP,KRW-SOL"),
@@ -16841,7 +16868,11 @@ var view=document.getElementById("cxv-krex");if(!view)return;
 var box=document.getElementById("krx-stable-body");if(!box)return;
 var STABLES=["USDT","USDC","USDE","USDS","PYUSD","DAI","TUSD","FDUSD"];
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function jget(u){
+function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+return raw();
+}
 function upStable(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){var s=String(t.market).slice(4);if(STABLES.indexOf(s)>=0)map[s]=Number(t.acc_trade_price_24h)||0});return map})}
 function load(){
 Promise.all([upStable(),jget("https://api.bithumb.com/public/ticker/ALL_KRW")]).then(function(rs){
@@ -16879,7 +16910,11 @@ if(!view.hidden)start();
    그 거래소 가격만으로 보여준다 (다른 쪽은 가격을 지어내지 않는다) --- */
 var view=document.getElementById("cxv-krex");if(!view)return;
 var tb=document.getElementById("krx-only-body");if(!tb)return;
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function jget(u){
+function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+return raw();
+}
 function fpK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1)return v.toLocaleString("en-US",{maximumFractionDigits:2});if(v>=0.01)return v.toLocaleString("en-US",{maximumFractionDigits:4});return v.toLocaleString("en-US",{maximumFractionDigits:8})}
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
