@@ -10754,6 +10754,14 @@ if(r2){window.__krxUpP=null;return r2}
 var s2=loadSnap();if(s2)window.__krxUpP=null;return s2;
 });
 });
+window.__krxUpP=window.__krxUpP.then(function(r){
+if(!r||!r.tickers)return r;
+var acc=window.__krxAcc||(window.__krxAcc={m:{},names:{}});
+r.tickers.forEach(function(t){acc.m[t.market]=t});
+if(r.names)Object.keys(r.names).forEach(function(k){acc.names[k]=r.names[k]});
+var merged=Object.keys(acc.m).map(function(k){return acc.m[k]});
+return{tickers:merged,names:acc.names,stale:r.stale,prov:r.prov};
+});
 return window.__krxUpP;
 };
 
@@ -16691,9 +16699,14 @@ var list=Object.keys(syms).map(function(s){return{s:s,u:up[s]||null,b:bt[s]||nul
 list.sort(function(a,b){return b.vol-a.vol});
 var top=list.slice(0,10);
 if(!top.length){tb.innerHTML='<tr><td colspan="6">불러오지 못했어요</td></tr>';return}
-var symList=top.map(function(r){return '"'+r.s+'USDT"'});
-jget("https://data-api.binance.vision/api/v3/ticker/price?symbols="+encodeURIComponent("["+symList.join(",")+"]")).then(function(d){if(Array.isArray(d)&&d.length)return d;return jget("https://api.binance.com/api/v3/ticker/price?symbols="+encodeURIComponent("["+symList.join(",")+"]"))}).then(function(d){
-var bn={};(Array.isArray(d)?d:[]).forEach(function(t){bn[t.symbol]=Number(t.price)});
+Promise.all(top.map(function(r){
+if(r.s==="USDT")return Promise.resolve(null);
+return jget("https://data-api.binance.vision/api/v3/ticker/price?symbol="+r.s+"USDT").then(function(d){
+if(d&&d.price)return d;
+return jget("https://api.binance.com/api/v3/ticker/price?symbol="+r.s+"USDT");
+});
+})).then(function(ds){
+var bn={};ds.forEach(function(d,di){if(d&&d.price)bn[top[di].s+"USDT"]=Number(d.price)});
 tb.innerHTML=top.map(function(r){
 var nm=(r.u&&r.u.name)?r.u.name+" ":"";
 var upx=r.u?fmtP(r.u.price):"— 미상장",bpx=r.b?fmtP(r.b.price):"— 미상장";
