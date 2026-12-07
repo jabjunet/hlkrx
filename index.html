@@ -10664,7 +10664,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)mmFe
 var last=0,chain=Promise.resolve();
 return function(fn){
 var p=chain.then(function(){
-var wait=Math.max(0,600-(Date.now()-last));
+var wait=Math.max(0,350-(Date.now()-last));
 return new Promise(function(res){setTimeout(res,wait)}).then(function(){last=Date.now();return fn()});
 });
 chain=p.then(function(){},function(){});
@@ -10676,7 +10676,11 @@ var now=Date.now();
 if(window.__krxUpP&&now-(window.__krxUpT||0)<55000)return window.__krxUpP;
 window.__krxUpT=now;
 function jget(u){
-function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function raw(){
+var ctl=("AbortController" in window)?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
+}
 if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
 return raw();
 }
@@ -10725,43 +10729,44 @@ return out;
 }
 function once(){
 var c=cachedMk();
-if(c)return fetchTickers(c.mk).then(function(ts){if(ts.length>=c.mk.length*0.9)saveSnap(ts,c.names||{});return ts.length?{tickers:ts,names:c.names||{}}:null});
+if(c)return fetchTickers(c.mk).then(function(ts){if(ts.length>=c.mk.length*0.4)saveSnap(ts,c.names||{});return ts.length?{tickers:ts,names:c.names||{}}:null});
 return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
 if(Array.isArray(ms)){
 var names={},mk=[];
 ms.forEach(function(m){if(m&&String(m.market).indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
 try{localStorage.setItem("kimpwon_krx_mk1",JSON.stringify({ts:Date.now(),mk:mk,names:names}))}catch(e){}
-return fetchTickers(mk).then(function(ts){if(ts.length>=mk.length*0.9)saveSnap(ts,names);return ts.length?{tickers:ts,names:names}:null});
+return fetchTickers(mk).then(function(ts){if(ts.length>=mk.length*0.4)saveSnap(ts,names);return ts.length?{tickers:ts,names:names}:null});
 }
 return jget("https://api.bithumb.com/public/ticker/ALL_KRW").then(function(d){
 if(!d||!d.data)return null;
 var mk=Object.keys(d.data).filter(function(k){return k!=="date"}).map(function(k){return "KRW-"+k});
-return fetchTickers(mk).then(function(ts){
-var valid={};ts.forEach(function(t){valid[t.market]=t});
-var real=mk.filter(function(m){return valid[m]});
-return ts.length?{tickers:ts,names:{},prov:1}:null});
+return fetchTickers(mk).then(function(ts){return ts.length?{tickers:ts,names:{},prov:1}:null});
 });
 });
 }
-window.__krxUpP=once().then(function(r){
-if(r&&!r.prov)return r;
-if(r&&r.prov){window.__krxUpP=null;return r}
-var snap=loadSnap();
-if(snap){window.__krxUpP=null;return snap}
-return new Promise(function(res){setTimeout(res,3000)}).then(once).then(function(r2){
-if(r2&&!r2.prov)return r2;
-if(r2){window.__krxUpP=null;return r2}
-var s2=loadSnap();if(s2)window.__krxUpP=null;return s2;
-});
-});
-window.__krxUpP=window.__krxUpP.then(function(r){
+function mergeR(r){
 if(!r||!r.tickers)return r;
 var acc=window.__krxAcc||(window.__krxAcc={m:{},names:{}});
 r.tickers.forEach(function(t){acc.m[t.market]=t});
 if(r.names)Object.keys(r.names).forEach(function(k){acc.names[k]=r.names[k]});
-var merged=Object.keys(acc.m).map(function(k){return acc.m[k]});
-return{tickers:merged,names:acc.names,stale:r.stale,prov:r.prov};
+return{tickers:Object.keys(acc.m).map(function(k){return acc.m[k]}),names:acc.names,stale:r.stale,prov:r.prov};
+}
+var liveP=once().then(function(r){
+if(r)return mergeR(r);
+var snap=loadSnap();
+if(snap)return mergeR(snap);
+return new Promise(function(res){setTimeout(res,3000)}).then(once).then(function(r2){
+if(r2)return mergeR(r2);
+var s2=loadSnap();return s2?mergeR(s2):null;
 });
+});
+var snap0=loadSnap();
+if(snap0){
+window.__krxUpP=Promise.resolve(mergeR(snap0));
+liveP.then(function(r){if(r&&r.tickers&&!r.stale){window.__krxUpP=Promise.resolve(r);window.__krxUpT=Date.now()}});
+}else{
+window.__krxUpP=liveP;
+}
 return window.__krxUpP;
 };
 
@@ -10776,7 +10781,11 @@ var view=document.getElementById("cxv-krex");if(!view)return;
 var kpEl=document.getElementById("kr1-kp"),kpSub=document.getElementById("kr1-kp-sub"),volEl=document.getElementById("kr1-vol"),shEl=document.getElementById("kr1-share"),usEl=document.getElementById("kr1-usdt"),usSub=document.getElementById("kr1-usdt-sub");
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function jget(u){
-function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function raw(){
+var ctl=("AbortController" in window)?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
+}
 if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
 return raw();
 }
@@ -16740,7 +16749,11 @@ var tb=document.getElementById("krx-diff-body");if(!tb)return;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fpK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1)return v.toLocaleString("en-US",{maximumFractionDigits:2});if(v>=0.01)return v.toLocaleString("en-US",{maximumFractionDigits:4});return v.toLocaleString("en-US",{maximumFractionDigits:8})}
 function jget(u){
-function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function raw(){
+var ctl=("AbortController" in window)?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
+}
 if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
 return raw();
 }
@@ -16813,7 +16826,11 @@ box.innerHTML='<div class="kpchart"><svg viewBox="0 0 '+W+' '+H+'" preserveAspec
 +'<div class="kplbl"><span>'+fmtT(hist[0].t)+" "+fmtV(hist[0].v)+'</span><span>최저 '+fmtV(mn)+' · 최고 '+fmtV(mx)+'</span><span>지금 <b>'+fmtV(cur.v)+"</b></span></div>"+note;
 }
 function jget(u){
-function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function raw(){
+var ctl=("AbortController" in window)?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
+}
 if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
 return raw();
 }
@@ -16913,7 +16930,11 @@ var box=document.getElementById("krx-stable-body");if(!box)return;
 var STABLES=["USDT","USDC","USDE","USDS","PYUSD","DAI","TUSD","FDUSD"];
 function fvK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1e12)return (v/1e12).toFixed(2)+"조원";if(v>=1e8){var e=v/1e8;return (e>=100?String(Math.round(e)):String(e.toFixed(1)).replace(/\.0$/,""))+"억"}if(v>=1e4)return Math.round(v/1e4)+"만";return String(Math.round(v))}
 function jget(u){
-function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function raw(){
+var ctl=("AbortController" in window)?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
+}
 if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
 return raw();
 }
@@ -16955,7 +16976,11 @@ if(!view.hidden)start();
 var view=document.getElementById("cxv-krex");if(!view)return;
 var tb=document.getElementById("krx-only-body");if(!tb)return;
 function jget(u){
-function raw(){return fetch(u).then(function(r){if(!r.ok)throw new Error("http");return r.json()}).catch(function(){return null})}
+function raw(){
+var ctl=("AbortController" in window)?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
+}
 if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
 return raw();
 }
