@@ -10912,6 +10912,24 @@ button.kpc-cbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac)
 .kpc-chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 13%,transparent)}
 .kpc-chip.flat{color:var(--mut);background:var(--sf2)}
 .kpc-more{display:block;width:100%;margin-top:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
+.kpc-tctl{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.kpc-tctl button{border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:32px}
+.kpc-tctl button[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.kpc-tctl .kpc-tcbtn{margin-left:auto;border-style:dashed}
+.kpc-tctl .kpc-tcbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff;border-style:solid}
+.kpc-tpanel{display:none;border:1px solid var(--bd);background:var(--sf2);border-radius:12px;padding:12px;margin:10px 0 0}
+.kpc-tpanel.open{display:block}
+.kpc-tpanel .kpc-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.kpc-tpanel .kpc-grp{display:flex;gap:8px;align-items:center}
+.kpc-tpanel label{font-size:12.5px;font-weight:700;color:var(--mut)}
+.kpc-tpanel select{border:1px solid var(--bd);background:var(--sf);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;color:var(--tx);min-height:38px}
+.kpc-tpanel .kpc-tilde{color:var(--mut);font-weight:700}
+.kpc-tpanel .kpc-tapply{border:0;background:var(--ac);color:#fff;border-radius:999px;padding:7px 18px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;min-height:38px}
+.kpc-tpanel .kpc-tapply:disabled{background:var(--mut);opacity:.55;cursor:not-allowed}
+.kpc-tpanel .kpc-tmsg{font-size:12px;color:var(--mut);margin:8px 0 0;line-height:1.5}
+.kpc-tpanel .kpc-tmsg.err{color:#d02a38;font-weight:700}
+.kpc-tempty{font-size:13px;color:var(--mut);margin:14px 0 4px;line-height:1.6;text-align:center}
+@media(max-width:720px){.kpc-tctl .kpc-tcbtn{margin-left:0}}
 </style>
 <script>
 /* ===== 상세 차트 공용 엔진: 시안 '김프원 지표 상세 차트 시안'의 차트 형태
@@ -10958,13 +10976,27 @@ chartEl.appendChild(tip);
 var tblWrap=document.createElement("div");
 tblWrap.className="kpc-tblwrap";
 tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span></div>'
++'<div class="kpc-tctl" role="group" aria-label="표 기간 선택">'
++'<button type="button" data-trg="y1" aria-pressed="false">1년</button><button type="button" data-trg="y3" aria-pressed="false">3년</button><button type="button" data-trg="y5" aria-pressed="false">5년</button><button type="button" data-trg="y10" aria-pressed="false">10년</button><button type="button" data-trg="all" aria-pressed="true">전체</button>'
++'<button type="button" class="kpc-tcbtn" aria-pressed="false" aria-expanded="false">직접 설정</button></div>'
++'<div class="kpc-tpanel"><div class="kpc-row">'
++'<span class="kpc-grp"><label>시작</label><select class="tsY" aria-label="표 시작 연도"></select></span>'
++'<span class="kpc-tilde" aria-hidden="true">~</span>'
++'<span class="kpc-grp"><label>종료</label><select class="teY" aria-label="표 종료 연도"></select>'
++'<button type="button" class="kpc-tapply">적용</button></span></div>'
++'<p class="kpc-tmsg"></p></div>'
 +'<p class="kpc-tblnote"></p>'
 +'<table class="kpc-tbl"><thead><tr><th scope="col">날짜</th><th scope="col">값</th><th scope="col">전기대비</th></tr></thead><tbody></tbody></table>'
++'<p class="kpc-tempty" style="display:none">고른 기간에 데이터가 없어요. 기간을 넓혀서 다시 골라보세요.</p>'
 +'<button type="button" class="kpc-more"></button>';
 if(statsEl.parentNode)statsEl.parentNode.insertBefore(tblWrap,statsEl.nextSibling);
 var tblBody=tblWrap.querySelector("tbody"),tblRangeEl=tblWrap.querySelector(".kpc-tblrange"),
     tblNoteEl=tblWrap.querySelector(".kpc-tblnote"),moreBtn=tblWrap.querySelector(".kpc-more");
-var tblRows=null,tblShown=0,tblMarkKey="";
+var tcbtn=tblWrap.querySelector(".kpc-tcbtn"),tPanel=tblWrap.querySelector(".kpc-tpanel"),
+    emptyEl=tblWrap.querySelector(".kpc-tempty");
+var tsY=tPanel.querySelector(".tsY"),teY=tPanel.querySelector(".teY"),
+    tApplyBtn=tPanel.querySelector(".kpc-tapply"),tMsg=tPanel.querySelector(".kpc-tmsg");
+var tblRows=null,tblRowsAll=null,tblShown=0,tblMarkKey="",tblRange=null,tPreset="all";
 function fmtDiff(v){
   var s=fmtVal(v);
   if(v>0&&s.charAt(0)!=="+"&&s.charAt(0)!=="\u2212")s="+"+s;
@@ -10977,20 +11009,20 @@ function aggRows(){
       var a=ymd(pts[i][0]),lab;
       if(freq==="\ubd84\uae30")lab=a[0]+"\ub144 "+(Math.floor((a[1]-1)/3)+1)+"\ubd84\uae30";
       else lab=a[0]+"\ub144 "+a[1]+"\uc6d4";
-      out.push({t:pts[i][0],v:pts[i][1],label:lab});
+      out.push({t:pts[i][0],v:pts[i][1],label:lab,gi:out.length});
     }
     return out;
   }
   var cur=null;
   for(var j=0;j<pts.length;j++){
     var b=ymd(pts[j][0]),key=b[0]*100+b[1];
-    if(!cur||cur.key!==key){cur={key:key,t:pts[j][0],v:pts[j][1],label:fmtYMD(pts[j][0])};out.push(cur)}
+    if(!cur||cur.key!==key){cur={key:key,t:pts[j][0],v:pts[j][1],label:fmtYMD(pts[j][0]),gi:out.length};out.push(cur)}
     else{cur.t=pts[j][0];cur.v=pts[j][1];cur.label=fmtYMD(pts[j][0])}
   }
   return out;
 }
 function rowHTML(k){
-  var r=tblRows[k],prev=tblRows[k-1],chg;
+  var r=tblRows[k],prev=(tblRowsAll&&r.gi>0)?tblRowsAll[r.gi-1]:null,chg;
   if(!prev)chg='<span class="kpc-na">\u2014</span>';
   else{
     var d=r.v-prev.v,chip="";
@@ -11003,6 +11035,11 @@ function rowHTML(k){
   return '<tr data-i="'+k+'"><td class="kpc-d">'+r.label+'</td><td class="kpc-v">'+fmtVal(r.v)+'</td><td class="kpc-c">'+chg+"</td></tr>";
 }
 function paintRows(){
+  if(!tblRows||tblRows.length===0){
+    tblBody.innerHTML="";moreBtn.style.display="none";
+    emptyEl.style.display="";tblMarkKey="";return;
+  }
+  emptyEl.style.display="none";
   var html="",from=Math.max(0,tblRows.length-tblShown);
   for(var k=tblRows.length-1;k>=from;k--)html+=rowHTML(k);
   tblBody.innerHTML=html;
@@ -11016,16 +11053,90 @@ moreBtn.addEventListener("click",function(){
   tblShown=Math.min(tblRows.length,tblShown+24);
   paintRows();
 });
+/* --- 기간별 데이터 표: 기간 선택 (빠른 칩 + 연도 직접 설정) --- */
+function tblYearsText(t0,t1){
+  var a=ymd(t0)[0],b=ymd(t1)[0];
+  return a===b?String(a):a+" ~ "+b;
+}
+function updateTblRangeLabel(){
+  if(!S)return;
+  var full="전체 "+ymd(S.firstT)[0]+" ~ "+ymd(S.lastT)[0];
+  if(!tblRange){tblRangeEl.textContent="기간 "+ymd(S.firstT)[0]+" ~ "+ymd(S.lastT)[0];return}
+  if(tblRows&&tblRows.length)tblRangeEl.textContent="기간 "+tblYearsText(tblRows[0].t,tblRows[tblRows.length-1].t)+" · "+full;
+  else tblRangeEl.textContent="기간 "+tblYearsText(tblRange.t0,tblRange.t1)+" · "+full;
+}
+function applyTblFilter(){
+  if(!tblRowsAll){tblRows=null;return}
+  if(!tblRange)tblRows=tblRowsAll.slice();
+  else tblRows=tblRowsAll.filter(function(r){return r.t>=tblRange.t0&&r.t<=tblRange.t1});
+  tblShown=Math.min(24,tblRows.length);
+  paintRows();
+  updateTblRangeLabel();
+}
+function syncTblChips(){
+  Array.prototype.forEach.call(tblWrap.querySelectorAll("button[data-trg]"),function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-trg")===tPreset));
+  });
+  tcbtn.setAttribute("aria-pressed",String(tPreset==="custom"));
+}
+function closeTblCustom(){
+  tPanel.className="kpc-tpanel";
+  tcbtn.setAttribute("aria-expanded","false");
+}
+function setTblPreset(key){
+  tPreset=key;
+  if(key==="all")tblRange=null;
+  else{
+    var n=parseInt(key.slice(1),10),a=ymd(S.lastT);
+    tblRange={t0:Date.UTC(a[0]-n,a[1]-1,a[2]),t1:S.lastT};
+  }
+  closeTblCustom();syncTblChips();applyTblFilter();
+}
+Array.prototype.forEach.call(tblWrap.querySelectorAll("button[data-trg]"),function(b){
+  b.addEventListener("click",function(){if(!S)return;setTblPreset(b.getAttribute("data-trg"))});
+});
+function buildTblYearOptions(){
+  var y0=ymd(S.firstT)[0],y1=ymd(S.lastT)[0],yh="",y;
+  for(y=y0;y<=y1;y++)yh+='<option value="'+y+'">'+y+"년</option>";
+  tsY.innerHTML=yh;teY.innerHTML=yh;
+  syncTblCustomInputs();
+}
+function syncTblCustomInputs(){
+  if(tblRange&&tPreset==="custom"){tsY.value=String(ymd(tblRange.t0)[0]);teY.value=String(ymd(tblRange.t1)[0])}
+  else{tsY.value=String(ymd(S.firstT)[0]);teY.value=String(ymd(S.lastT)[0])}
+  validateTblCustom();
+}
+function validateTblCustom(){
+  var bad=+tsY.value>+teY.value;
+  tApplyBtn.disabled=bad;
+  if(bad){tMsg.textContent="시작 연도가 종료 연도보다 뒤예요. 시작을 종료보다 앞으로 골라주세요.";tMsg.className="kpc-tmsg err"}
+  else{tMsg.textContent="데이터 범위: "+ymd(S.firstT)[0]+"년 ~ "+ymd(S.lastT)[0]+"년 · 범위 밖은 데이터 범위로 잘라서 보여줘요.";tMsg.className="kpc-tmsg"}
+  return !bad;
+}
+[tsY,teY].forEach(function(el){el.addEventListener("change",validateTblCustom)});
+tcbtn.addEventListener("click",function(){
+  if(!S)return;
+  var open=tPanel.className.indexOf("open")>=0;
+  if(open){closeTblCustom();return}
+  tPanel.className="kpc-tpanel open";
+  tcbtn.setAttribute("aria-expanded","true");
+  syncTblCustomInputs();
+});
+tApplyBtn.addEventListener("click",function(){
+  if(!S||!validateTblCustom())return;
+  tblRange={t0:Date.UTC(+tsY.value,0,1),t1:Date.UTC(+teY.value,11,31,23,59,59)};
+  tPreset="custom";syncTblChips();applyTblFilter();
+});
 function renderTable(){
   if(!S){tblWrap.style.display="none";return}
   tblWrap.style.display="";
-  tblRows=aggRows();
-  tblShown=Math.min(24,tblRows.length);
-  tblRangeEl.textContent="\uae30\uac04 "+ymd(S.firstT)[0]+" ~ "+ymd(S.lastT)[0];
+  tblRowsAll=aggRows();
+  tblRange=null;tPreset="all";
+  buildTblYearOptions();syncTblChips();closeTblCustom();
   var agg=(freq==="\uc77c\ubcc4"||freq==="\uc8fc\ubcc4");
   tblNoteEl.textContent=agg?freq+" \ub370\uc774\ud130\ub97c \uac01 \ub2ec\uc758 \ub9c8\uc9c0\ub9c9 \uad00\uce21\uac12\uc73c\ub85c \ubb36\uc5b4 \ubcf4\uc5ec\uc918\uc694.":"";
   tblNoteEl.style.display=tblNoteEl.textContent?"":"none";
-  paintRows();
+  applyTblFilter();
 }
 function markTblRange(){
   if(!tblRows||!base)return;
@@ -11450,7 +11561,7 @@ applyBtn.addEventListener("click",function(){
 });
 /* --- 공개 API --- */
 function show(d,u,f){
-  if(!d||!d.series||d.series.length<2){plot.innerHTML="";statsEl.innerHTML="";S=null;tblRows=null;tblWrap.style.display="none";return}
+  if(!d||!d.series||d.series.length<2){plot.innerHTML="";statsEl.innerHTML="";S=null;tblRows=null;tblRowsAll=null;tblWrap.style.display="none";return}
   unit=u;freq=f||"";
   S={pts:d.series.map(function(p){return [parseD(p[0]),p[1]]}),stats:d.stats||{}};
   S.firstT=S.pts[0][0];S.lastT=S.pts[S.pts.length-1][0];
