@@ -10891,6 +10891,27 @@ button.kpc-cbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac)
 .kpc-tip .d{opacity:.6;font-weight:600}
 .kpc-tip .v{font-size:14px;font-weight:800}
 @media(max-width:720px){.kpc-hint{display:none}button.kpc-cbtn{margin-left:0}}
+.kpc-tblwrap{margin-top:16px}
+.kpc-tblhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.kpc-tblhd b{font-size:14.5px;font-weight:800;color:var(--tx)}
+.kpc-tblrange{font-size:12px;color:var(--mut);font-weight:700}
+.kpc-tblnote{font-size:12px;color:var(--mut);margin:4px 0 0;line-height:1.5}
+.kpc-tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.kpc-tbl th{text-align:left;font-size:11.5px;color:var(--mut);font-weight:700;padding:6px 8px;border-bottom:1.5px solid var(--bd)}
+.kpc-tbl th:nth-child(2),.kpc-tbl th:nth-child(3){text-align:right}
+.kpc-tbl td{padding:7px 8px;border-bottom:1px solid var(--bd);color:var(--tx);vertical-align:middle}
+.kpc-tbl td.kpc-v{text-align:right;font-weight:700;white-space:nowrap}
+.kpc-tbl td.kpc-c{text-align:right;font-weight:700}
+.kpc-tbl td.kpc-d{color:var(--mut);font-weight:600;white-space:nowrap}
+.kpc-tbl tr.inview td{background:var(--sf2)}
+.kpc-up{color:var(--up)}
+.kpc-dn{color:var(--dn)}
+.kpc-na{color:var(--mut);font-weight:400}
+.kpc-chip{display:inline-block;font-size:11px;font-weight:800;padding:1.5px 7px;border-radius:999px;margin-left:5px;white-space:nowrap}
+.kpc-chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent)}
+.kpc-chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 13%,transparent)}
+.kpc-chip.flat{color:var(--mut);background:var(--sf2)}
+.kpc-more{display:block;width:100%;margin-top:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
 </style>
 <script>
 /* ===== 상세 차트 공용 엔진: 시안 '김프원 지표 상세 차트 시안'의 차트 형태
@@ -10933,6 +10954,95 @@ var tip=document.createElement("div");
 tip.className="kpc-tip";
 tip.innerHTML='<span class="d"></span><br><span class="v"></span>';
 chartEl.appendChild(tip);
+/* --- 기간별 데이터 표: 차트 아래에 전체 시계열을 날짜·값·전기대비 표로 --- */
+var tblWrap=document.createElement("div");
+tblWrap.className="kpc-tblwrap";
+tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span></div>'
++'<p class="kpc-tblnote"></p>'
++'<table class="kpc-tbl"><thead><tr><th scope="col">날짜</th><th scope="col">값</th><th scope="col">전기대비</th></tr></thead><tbody></tbody></table>'
++'<button type="button" class="kpc-more"></button>';
+if(statsEl.parentNode)statsEl.parentNode.insertBefore(tblWrap,statsEl.nextSibling);
+var tblBody=tblWrap.querySelector("tbody"),tblRangeEl=tblWrap.querySelector(".kpc-tblrange"),
+    tblNoteEl=tblWrap.querySelector(".kpc-tblnote"),moreBtn=tblWrap.querySelector(".kpc-more");
+var tblRows=null,tblShown=0,tblMarkKey="";
+function fmtDiff(v){
+  var s=fmtVal(v);
+  if(v>0&&s.charAt(0)!=="+"&&s.charAt(0)!=="\u2212")s="+"+s;
+  return s;
+}
+function aggRows(){
+  var pts=S.pts,out=[];
+  if(freq==="\uc6d4\ubcc4"||freq==="\ubd84\uae30"){
+    for(var i=0;i<pts.length;i++){
+      var a=ymd(pts[i][0]),lab;
+      if(freq==="\ubd84\uae30")lab=a[0]+"\ub144 "+(Math.floor((a[1]-1)/3)+1)+"\ubd84\uae30";
+      else lab=a[0]+"\ub144 "+a[1]+"\uc6d4";
+      out.push({t:pts[i][0],v:pts[i][1],label:lab});
+    }
+    return out;
+  }
+  var cur=null;
+  for(var j=0;j<pts.length;j++){
+    var b=ymd(pts[j][0]),key=b[0]*100+b[1];
+    if(!cur||cur.key!==key){cur={key:key,t:pts[j][0],v:pts[j][1],label:fmtYMD(pts[j][0])};out.push(cur)}
+    else{cur.t=pts[j][0];cur.v=pts[j][1];cur.label=fmtYMD(pts[j][0])}
+  }
+  return out;
+}
+function rowHTML(k){
+  var r=tblRows[k],prev=tblRows[k-1],chg;
+  if(!prev)chg='<span class="kpc-na">\u2014</span>';
+  else{
+    var d=r.v-prev.v,chip="";
+    if(prev.v!==0&&d!==0){
+      var pct=d/Math.abs(prev.v)*100;
+      chip=' <span class="kpc-chip '+(d>0?"up":"dn")+'">'+(d>0?"\u25b2":"\u25bc")+" "+Math.abs(pct).toFixed(2)+"%</span>";
+    }else if(d===0)chip=' <span class="kpc-chip flat">\u2015 0.00%</span>';
+    chg='<span class="'+(d>0?"kpc-up":(d<0?"kpc-dn":""))+'">'+fmtDiff(d)+"</span>"+chip;
+  }
+  return '<tr data-i="'+k+'"><td class="kpc-d">'+r.label+'</td><td class="kpc-v">'+fmtVal(r.v)+'</td><td class="kpc-c">'+chg+"</td></tr>";
+}
+function paintRows(){
+  var html="",from=Math.max(0,tblRows.length-tblShown);
+  for(var k=tblRows.length-1;k>=from;k--)html+=rowHTML(k);
+  tblBody.innerHTML=html;
+  var rest=tblRows.length-tblShown;
+  if(rest>0){moreBtn.style.display="";moreBtn.textContent="\ub354 \ubcf4\uae30 \u00b7 \ub0a8\uc740 "+rest+"\uac1c"}
+  else moreBtn.style.display="none";
+  tblMarkKey="";markTblRange();
+}
+moreBtn.addEventListener("click",function(){
+  if(!tblRows)return;
+  tblShown=Math.min(tblRows.length,tblShown+24);
+  paintRows();
+});
+function renderTable(){
+  if(!S){tblWrap.style.display="none";return}
+  tblWrap.style.display="";
+  tblRows=aggRows();
+  tblShown=Math.min(24,tblRows.length);
+  tblRangeEl.textContent="\uae30\uac04 "+ymd(S.firstT)[0]+" ~ "+ymd(S.lastT)[0];
+  var agg=(freq==="\uc77c\ubcc4"||freq==="\uc8fc\ubcc4");
+  tblNoteEl.textContent=agg?freq+" \ub370\uc774\ud130\ub97c \uac01 \ub2ec\uc758 \ub9c8\uc9c0\ub9c9 \uad00\uce21\uac12\uc73c\ub85c \ubb36\uc5b4 \ubcf4\uc5ec\uc918\uc694.":"";
+  tblNoteEl.style.display=tblNoteEl.textContent?"":"none";
+  paintRows();
+}
+function markTblRange(){
+  if(!tblRows||!base)return;
+  var lo=-1,hi=-1;
+  for(var i=0;i<tblRows.length;i++){
+    var end=(i+1<tblRows.length)?tblRows[i+1].t:Infinity;
+    if(tblRows[i].t<=base.t1+DAY/2&&end>base.t0-DAY/2){if(lo<0)lo=i;hi=i}
+  }
+  var key=lo+":"+hi+":"+tblShown;
+  if(key===tblMarkKey)return;
+  tblMarkKey=key;
+  var trs=tblBody.children;
+  for(var j=0;j<trs.length;j++){
+    var idx=+trs[j].getAttribute("data-i");
+    trs[j].className=(lo>=0&&idx>=lo&&idx<=hi)?"inview":"";
+  }
+}
 function qs(c){return panel.querySelector(c)}
 var csY=qs(".csY"),csM=qs(".csM"),ceY=qs(".ceY"),ceM=qs(".ceM"),applyBtn=qs(".kpc-apply"),cmsg=qs(".kpc-msg");
 var rangeEl=rangebar.querySelector(".kpc-range");
@@ -11093,6 +11203,7 @@ function draw(){
   bindHit();
   updateRangeLabel(pts);
   updateStats(pts);
+  markTblRange();
   if(crossT!=null){var ci=-1;for(var k=0;k<pts.length;k++){if(pts[k][0]===crossT){ci=k;break}}
     if(ci>=0)showCross(ci);else hideCross();}
 }
@@ -11339,13 +11450,13 @@ applyBtn.addEventListener("click",function(){
 });
 /* --- 공개 API --- */
 function show(d,u,f){
-  if(!d||!d.series||d.series.length<2){plot.innerHTML="";statsEl.innerHTML="";S=null;return}
+  if(!d||!d.series||d.series.length<2){plot.innerHTML="";statsEl.innerHTML="";S=null;tblRows=null;tblWrap.style.display="none";return}
   unit=u;freq=f||"";
   S={pts:d.series.map(function(p){return [parseD(p[0]),p[1]]}),stats:d.stats||{}};
   S.firstT=S.pts[0][0];S.lastT=S.pts[S.pts.length-1][0];
   rg="y5";
   setBase(presetRange("y5"));
-  buildCustomOptions();syncChips();draw();
+  buildCustomOptions();syncChips();draw();renderTable();
 }
 var rzT=null;
 window.addEventListener("resize",function(){
