@@ -2285,30 +2285,112 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
 #cxv-lp .lpnum b{display:block;font-size:12.5px;color:var(--tx);white-space:nowrap}
 #cxv-lp .lpnum small{display:block;color:var(--mut);font-size:10.5px;white-space:nowrap}
 #cxv-lp .lpil{font-size:12.5px;line-height:1.65;color:var(--tx);border-top:1px solid var(--bd);padding-top:8px}
-/* NFT 화면 (사용자 지시): 컬렉션 시가총액 순위 — LP 화면 칸 틀과 같은
-   배경·테두리·10px 둥근 모서리를 쓰고, 행은 순위·이미지·이름·시총·바닥가·
-   거래량·변동 순으로 쌓는다. 이미지가 깨져도 행이 무너지지 않게 고정 크기 */
-#cxv-nft .nftbox{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;box-sizing:border-box;min-width:0}
-#cxv-nft .nfthd{display:flex;align-items:baseline;gap:8px;min-width:0;margin-bottom:2px}
-#cxv-nft .nftti{font-size:13.5px;font-weight:800;color:var(--tx);white-space:nowrap}
-#cxv-nft .nftsub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cxv-nft .nftdate{margin-left:auto;flex:none;font-size:11px;color:var(--mut);white-space:nowrap}
-#cxv-nft .nftrow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-top:1px solid var(--bd);min-width:0}
-#cxv-nft .nftrk{flex:none;width:22px;text-align:right;font-size:12.5px;font-weight:800;color:var(--mut)}
-#cxv-nft .nftimgw{flex:none;width:30px;height:30px;border-radius:8px;overflow:hidden;background:var(--sf2)}
-#cxv-nft .nftimg{width:30px;height:30px;object-fit:cover;display:block}
-#cxv-nft .nftwho{flex:1 1 auto;min-width:0}
-#cxv-nft .nftwho b{display:block;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cxv-nft .nftwho small{display:block;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cxv-nft .nftnum{flex:none;text-align:right;min-width:76px}
-#cxv-nft .nftnum b{display:block;font-size:12.5px;color:var(--tx);white-space:nowrap}
-#cxv-nft .nftnum small{display:block;color:var(--mut);font-size:10.5px;white-space:nowrap}
-#cxv-nft .nftchg{flex:none;width:52px;text-align:right;font-size:11.5px;font-weight:700;white-space:nowrap;color:var(--mut)}
-#cxv-nft .nftchg.up{color:var(--up)}
-#cxv-nft .nftchg.dn{color:var(--dn)}
-#cxv-nft .nftempty{padding:8px 2px;font-size:12px;color:var(--mut);border-top:1px solid var(--bd);line-height:1.5}
-#cxv-nft .nftnote{margin:8px 0 0;font-size:11px;color:var(--mut);line-height:1.5}
-@media(max-width:560px){#cxv-nft .nftvol{display:none}#cxv-nft .nftnum{min-width:64px}}
+/* NFT 화면 (사용자 지시): NFT 확장 시안 이식 — 전체 상위 30 + 체인별 30개씩
+   시가총액 순위, 체인 필터·테마, 체인별 마켓플레이스, 컬렉션 상세 화면.
+   값은 2026-12-09 CoinGecko 실측 스냅샷(정적)이고, 이미지는 CoinGecko
+   이미지 URL을 쓴다. 깨진 이미지는 그 이미지만 숨기고 행은 유지한다.
+   체인 테마색은 이 화면 안에서만 쓰는 변수(--nftac 등)로 한정한다 */
+#cxv-nft{--nftac:#0d9488;--nftacink:#fff;--nftac2:#0d9488}
+#cxv-nft .nftx-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+#cxv-nft .nftx-ti{font-size:15px;font-weight:800;color:var(--tx);letter-spacing:-.01em}
+#cxv-nft .nftx-basis{margin-left:auto;font-size:11.5px;color:var(--mut)}
+@media(max-width:560px){#cxv-nft .nftx-basis{margin-left:0;width:100%}}
+#cxv-nft .nftx-card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-sizing:border-box;min-width:0}
+#cxv-nft .nftx-num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#cxv-nft .nftx-summary{display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden}
+#cxv-nft .nftx-summary .nftx-cell{padding:16px 18px 14px;position:relative;min-width:0}
+#cxv-nft .nftx-summary .nftx-cell+.nftx-cell{border-left:1px solid var(--bd)}
+#cxv-nft .nftx-summary .nftx-cell::before{content:"";position:absolute;left:18px;top:0;width:26px;height:3px;background:var(--nftac);border-radius:0 0 3px 3px;transition:background .25s}
+#cxv-nft .nftx-slabel{font-size:12.5px;color:var(--mut);font-weight:600}
+#cxv-nft .nftx-svalue{font-size:25px;font-weight:800;letter-spacing:-.03em;margin-top:2px;color:var(--tx)}
+#cxv-nft .nftx-svalue small{font-size:14px;font-weight:700;color:var(--mut)}
+#cxv-nft .nftx-sumnote{grid-column:1/-1;border-top:1px solid var(--bd);padding:9px 18px;font-size:12px;color:var(--mut)}
+@media(max-width:560px){#cxv-nft .nftx-summary .nftx-cell{padding:13px 13px 11px}#cxv-nft .nftx-summary .nftx-cell::before{left:13px}#cxv-nft .nftx-svalue{font-size:19px}#cxv-nft .nftx-sumnote{padding:8px 13px}}
+#cxv-nft .nftx-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
+#cxv-nft .nftx-chip{border:1px solid var(--bd);background:var(--sf);color:var(--mut);font:inherit;font-size:13.5px;font-weight:600;padding:7px 15px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:36px;transition:border-color .2s,color .2s,background .2s}
+#cxv-nft .nftx-chip .nftx-dot{width:8px;height:8px;border-radius:50%;flex:none}
+#cxv-nft .nftx-chip:hover{border-color:var(--mut);color:var(--tx)}
+#cxv-nft .nftx-chip[aria-pressed="true"]{background:var(--nftac);border-color:var(--nftac);color:var(--nftacink)}
+#cxv-nft .nftx-chip[aria-pressed="true"] .nftx-dot{background:var(--nftac2);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+#cxv-nft .nftx-markets{padding:13px 16px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#cxv-nft .nftx-markets[hidden]{display:none}
+#cxv-nft .nftx-mtitle{font-size:13px;font-weight:700;color:var(--mut);margin-right:2px}
+#cxv-nft .nftx-mtitle b{color:var(--nftac);transition:color .25s}
+#cxv-nft .nftx-mlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1px solid var(--bd);border-radius:10px;padding:7px 13px;font-size:13.5px;font-weight:700;background:var(--sf);color:var(--tx);min-height:36px;transition:border-color .2s,color .2s,background .2s}
+#cxv-nft .nftx-mlink:hover{border-color:var(--nftac);color:var(--nftac);background:color-mix(in srgb,var(--nftac) 8%,var(--sf))}
+#cxv-nft .nftx-mlink .nftx-ext{font-size:11px;color:var(--mut)}
+#cxv-nft .nftx-listcard{overflow:hidden}
+#cxv-nft .nftx-listhead,#cxv-nft .nftx-row{display:grid;align-items:center;column-gap:14px;grid-template-columns:36px minmax(0,1fr) 118px 148px 118px 92px;padding:0 18px}
+#cxv-nft .nftx-listhead{height:42px;font-size:12px;font-weight:700;color:var(--mut);border-bottom:1px solid var(--bd);background:var(--sf2)}
+#cxv-nft .nftx-listhead .nftx-r,#cxv-nft .nftx-row .nftx-r{text-align:right;justify-self:end}
+#cxv-nft .nftx-row{width:100%;text-align:left;background:var(--sf);border:0;border-bottom:1px solid var(--bd);padding-top:11px;padding-bottom:11px;cursor:pointer;font:inherit;color:var(--tx);transition:background .15s}
+#cxv-nft .nftx-row:last-child{border-bottom:0}
+#cxv-nft .nftx-row:hover{background:color-mix(in srgb,var(--nftac) 7%,var(--sf))}
+#cxv-nft .nftx-rank{font-size:15px;font-weight:800;color:var(--mut);text-align:center}
+#cxv-nft .nftx-row[data-top="1"] .nftx-rank{color:var(--nftac)}
+#cxv-nft .nftx-main{display:flex;align-items:center;gap:12px;min-width:0}
+#cxv-nft .nftx-thumbw{flex:none;width:46px;height:46px;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:var(--sf2)}
+#cxv-nft .nftx-thumb{width:46px;height:46px;object-fit:cover;display:block}
+#cxv-nft .nftx-nameline{display:flex;align-items:center;gap:8px;min-width:0}
+#cxv-nft .nftx-cname{font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+#cxv-nft .nftx-row:hover .nftx-cname{color:var(--nftac)}
+#cxv-nft .nftx-csym{font-size:12px;color:var(--mut);font-weight:600;flex:none}
+#cxv-nft .nftx-badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:3px;white-space:nowrap}
+#cxv-nft .nftx-badge-outlier{background:#fdecea;color:#b42318;margin-left:6px}
+#cxv-nft .nftx-cellnum{font-weight:700;font-size:14.5px;color:var(--tx)}
+#cxv-nft .nftx-cellsub{font-size:12px;color:var(--mut);font-weight:500;margin-top:1px}
+#cxv-nft .nftx-mmeta{display:none}
+@media(max-width:760px){
+#cxv-nft .nftx-listhead{display:none}
+#cxv-nft .nftx-row{grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;padding:12px 14px}
+#cxv-nft .nftx-row .nftx-colfloor,#cxv-nft .nftx-row .nftx-colvol,#cxv-nft .nftx-row .nftx-colholders{display:none}
+#cxv-nft .nftx-thumbw,#cxv-nft .nftx-thumb{width:42px;height:42px}
+#cxv-nft .nftx-cname{font-size:14.5px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+#cxv-nft .nftx-nameline{align-items:flex-start;flex-wrap:wrap;row-gap:0}
+#cxv-nft .nftx-mmeta{display:block;grid-column:2/-1;margin-top:7px;font-size:12.5px;color:var(--mut)}
+#cxv-nft .nftx-mmeta b{color:var(--tx);font-weight:700}
+#cxv-nft .nftx-mmeta .nftx-sep{color:var(--bd);margin:0 6px}
+}
+#cxv-nft .nftx-foot{margin:14px 2px 0;font-size:12px;color:var(--mut);line-height:1.7}
+#cxv-nft .nftx-back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;margin-bottom:14px;cursor:pointer;min-height:38px;transition:border-color .2s,color .2s}
+#cxv-nft .nftx-back:hover{border-color:var(--nftac);color:var(--nftac)}
+#cxv-nft .nftx-hero{padding:22px;display:flex;gap:22px;align-items:flex-start}
+#cxv-nft .nftx-dimgw{flex:none;width:208px;height:208px;border-radius:16px;overflow:hidden;border:1px solid var(--bd);background:var(--sf2)}
+#cxv-nft .nftx-dimg{width:208px;height:208px;object-fit:cover;display:block}
+#cxv-nft .nftx-dhead{min-width:0;flex:1}
+#cxv-nft .nftx-dhead h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:2px 0 4px;line-height:1.25;color:var(--tx)}
+#cxv-nft .nftx-dsym{font-size:14px;color:var(--mut);font-weight:700}
+#cxv-nft .nftx-dhead .nftx-badge{margin-top:8px;font-size:12px;padding:3px 10px}
+#cxv-nft .nftx-drank{font-size:13px;color:var(--mut);margin-top:10px}
+#cxv-nft .nftx-drank b{color:var(--nftac)}
+#cxv-nft .nftx-linkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#cxv-nft .nftx-linkbtn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:38px;border:1px solid var(--bd);border-radius:10px;padding:8px 14px;font-size:13.5px;font-weight:700;background:var(--sf);color:var(--tx);transition:border-color .2s,color .2s,background .2s}
+#cxv-nft .nftx-linkbtn:hover{border-color:var(--nftac);color:var(--nftac);background:color-mix(in srgb,var(--nftac) 8%,var(--sf))}
+#cxv-nft .nftx-linkbtn .nftx-ext{font-size:11px;color:var(--mut)}
+@media(max-width:640px){#cxv-nft .nftx-hero{flex-direction:column;padding:18px;gap:16px}#cxv-nft .nftx-dimgw{width:100%;height:auto;aspect-ratio:1/1;max-height:320px}#cxv-nft .nftx-dimg{width:100%;height:100%}#cxv-nft .nftx-dhead h2{font-size:22px}}
+#cxv-nft .nftx-stats{display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;margin-top:14px}
+#cxv-nft .nftx-stat{padding:16px 18px;border-top:1px solid var(--bd);min-width:0}
+#cxv-nft .nftx-stat:nth-child(-n+4){border-top:0}
+#cxv-nft .nftx-stat:not(:nth-child(4n+1)){border-left:1px solid var(--bd)}
+#cxv-nft .nftx-slabel2{font-size:12.5px;color:var(--mut);font-weight:600}
+#cxv-nft .nftx-svalue2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:3px;color:var(--tx)}
+#cxv-nft .nftx-ssub{font-size:12.5px;color:var(--mut);font-weight:600;margin-top:1px}
+@media(max-width:760px){#cxv-nft .nftx-stats{grid-template-columns:repeat(2,1fr)}#cxv-nft .nftx-stat:nth-child(-n+4){border-top:1px solid var(--bd)}#cxv-nft .nftx-stat:nth-child(-n+2){border-top:0}#cxv-nft .nftx-stat:not(:nth-child(4n+1)){border-left:0}#cxv-nft .nftx-stat:nth-child(even){border-left:1px solid var(--bd)}#cxv-nft .nftx-stat{padding:14px}#cxv-nft .nftx-svalue2{font-size:17px}}
+#cxv-nft .nftx-up{color:var(--up)}#cxv-nft .nftx-down{color:var(--dn)}
+#cxv-nft .nftx-cols{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:14px;align-items:start}
+@media(max-width:760px){#cxv-nft .nftx-cols{grid-template-columns:1fr}}
+#cxv-nft .nftx-panel{padding:20px 22px}
+#cxv-nft .nftx-panel h3{font-size:15px;font-weight:800;margin:0 0 10px;letter-spacing:-.01em;color:var(--tx)}
+#cxv-nft .nftx-panel h3 .nftx-tick{color:var(--nftac);margin-right:6px}
+#cxv-nft .nftx-desc{font-size:14.5px;line-height:1.75;color:var(--tx);margin:0;opacity:.88}
+#cxv-nft .nftx-inforows{display:flex;flex-direction:column}
+#cxv-nft .nftx-inforow{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px}
+#cxv-nft .nftx-inforow:last-child{border-bottom:0;padding-bottom:0}
+#cxv-nft .nftx-inforow:first-child{padding-top:0}
+#cxv-nft .nftx-inforow .nftx-k{width:86px;flex:none;color:var(--mut);font-weight:600}
+#cxv-nft .nftx-inforow .nftx-v{font-weight:600;min-width:0;word-break:break-all;color:var(--tx)}
+#cxv-nft .nftx-inforow .nftx-v.nftx-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;font-weight:500}
+#cxv-nft [hidden]{display:none!important}
 
 #cxv-krex .krxhd{border:1px solid var(--bd);border-radius:12px;background:var(--sf);padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--tx);margin-bottom:14px;line-height:1.5}
 #cxv-krex .krxsharebox{margin-top:14px}
@@ -3568,7 +3650,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
    먼저 2열 그리드 상태(칸 너비가 열 너비와 같다)에서 각 칸의 실제 높이를 모두 재고,
    두 열의 총 높이 차이가 가장 작아지는 조합을 고른 뒤에 옮긴다. 첫 칸(거시경제)은
    왼쪽 열 맨 위에 고정하고, 각 열 안에서는 원래 순서를 유지한다.
-   좁은 화면(900px 이하)에서는 배치를 풀어 원래 순서 그대로 한 열로 쌓는다 */
+   좁은 화면(900px 이하)에서는 배치를 풀어 원래 순서 그대로 한 열로 쌓는다.
+   위치 고정 (2026-12-09): 열 배분은 실제 높이를 잴 수 있을 때 처음 한 번만 정해서 고정한다.
+   실시간 값이 채워져 칸 높이가 달라져도 배분을 다시 계산하지 않으므로, 로딩 전후로 칸의
+   순서·자리가 바뀌지 않는다. 화면에 보이지 않는 동안(높이 0)에는 고정하지 않고,
+   IntersectionObserver로 보이기 시작할 때 다시 재서 그때 고정한다 */
 (function(){
 var wrap=document.querySelector(".hmgrps");
 if(!wrap)return;
@@ -3576,6 +3662,7 @@ var cards=[];
 for(var i=0;i<wrap.children.length;i++){if(wrap.children[i].classList.contains("hmgrp"))cards.push(wrap.children[i])}
 if(cards.length<2)return;
 var mq=window.matchMedia("(max-width:900px)");
+var lockedMask=null;
 function layout(){
 var cols=wrap.querySelectorAll(":scope > .hmcol");
 if(cols.length){
@@ -3585,8 +3672,11 @@ for(var k=0;k<cols.length;k++)cols[k].remove();
 wrap.classList.remove("is-masonry");
 }
 if(mq.matches)return;
-var n=cards.length,hs=[],total=0;
+var n=cards.length;
+if(lockedMask===null){
+var hs=[],total=0;
 for(var i=0;i<n;i++){var h=cards[i].offsetHeight+12;hs.push(h);total+=h}
+if(total<=12*n)return;
 var full=1<<n,bestMask=1,bestDiff=Infinity,bestLeft=-1;
 for(var mask=1;mask<full-1;mask++){
 if(!(mask&1))continue;
@@ -3595,16 +3685,21 @@ for(var b=0;b<n;b++){if((mask>>b)&1)s+=hs[b]}
 var d=Math.abs(total-2*s);
 if(d<bestDiff||(d===bestDiff&&s>bestLeft)){bestDiff=d;bestMask=mask;bestLeft=s}
 }
+lockedMask=bestMask;
+}
 var colL=document.createElement("div");colL.className="hmcol";
 var colR=document.createElement("div");colR.className="hmcol";
 wrap.appendChild(colL);wrap.appendChild(colR);
 wrap.classList.add("is-masonry");
 for(var m=0;m<n;m++){
-if((bestMask>>m)&1)colL.appendChild(cards[m]);
+if((lockedMask>>m)&1)colL.appendChild(cards[m]);
 else colR.appendChild(cards[m]);
 }
 }
 layout();
+if(window.IntersectionObserver){
+try{var io=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++){if(es[i].isIntersecting)layout()}},{rootMargin:"300px"});io.observe(wrap)}catch(e){}
+}
 if(mq.addEventListener)mq.addEventListener("change",layout);
 else if(mq.addListener)mq.addListener(layout);
 window.addEventListener("load",layout);
@@ -4371,6 +4466,37 @@ button.exh-row:hover{background:var(--sf2)}
 .exh-own .desc{font-size:12px;color:var(--mut)}
 .exh-own .amt{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 .exh-src-line{font-size:11.5px;color:var(--mut);margin:10px 0 0;line-height:1.55}
+/* ===== 거래소 보유량 상세 — 상단 우측 컴팩트 칸 (2026-12-09 이동) =====
+   상세 화면 칸 그리드(.cxl-pgrid)의 수수료 칸 아래 빈자리에 작게 들어간다.
+   #exhd-wrap 으로 범위를 한정해 홈 개요·국내거래소 칸의 공용 .exh-*
+   스타일에는 영향을 주지 않는다 */
+#pa .cxlistview .cxl-pgrid>#exhd-wrap{padding:13px 14px}
+#exhd-wrap .exh-ti{font-size:14px}
+#exhd-wrap .exh-top{padding-bottom:8px}
+#exhd-wrap .exh-dname{gap:8px}
+#exhd-wrap .exh-dname .exh-av{width:28px;height:28px;border-radius:8px;font-size:11px}
+#exhd-wrap .exh-dname .nm{font-size:15px}
+#exhd-wrap .exh-basis{font-size:11px}
+#exhd-wrap .exh-dtot{text-align:right}
+#exhd-wrap .exh-dtot .lab{font-size:10.5px}
+#exhd-wrap .exh-dtot .val{font-size:19px}
+#exhd-wrap .exh-dtot .kr{font-size:11px}
+#exhd-wrap .exh-flows{margin:8px 0 0;gap:5px}
+#exhd-wrap .exh-fchip{padding:4px 8px;font-size:11px;border-radius:7px;gap:5px}
+#exhd-wrap .exh-fchip b{font-size:12.5px}
+#exhd-wrap .exh-chead{display:none}
+#exhd-wrap .exh-crow{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 72px minmax(56px,.6fr);gap:7px;padding:6px 2px}
+#exhd-wrap .exh-crow .exh-coin,#exhd-wrap .exh-crow .exh-qty,#exhd-wrap .exh-crow .exh-usd,#exhd-wrap .exh-crow .exh-share{grid-area:auto}
+#exhd-wrap .exh-cic{width:20px;height:20px;font-size:9px}
+#exhd-wrap .exh-sym{font-size:12.5px}
+#exhd-wrap .exh-full{display:none}
+#exhd-wrap .exh-qty{font-size:11.5px;text-align:right;padding-left:0}
+#exhd-wrap .exh-usd{font-size:12.5px}
+#exhd-wrap .exh-share .pct{font-size:11.5px}
+#exhd-wrap .exh-strack{display:none}
+#exhd-wrap .exh-own{margin-top:8px;padding:7px 10px;gap:7px}
+#exhd-wrap .exh-own .desc{font-size:11.5px}
+#exhd-wrap .exh-src-line{font-size:11px;margin-top:8px}
 @media(max-width:720px){.exh-chead{display:none}.exh-crow{grid-template-columns:1fr auto;grid-template-areas:"coin usd" "qty share";row-gap:2px}.exh-crow .exh-coin{grid-area:coin}.exh-crow .exh-usd{grid-area:usd}.exh-crow .exh-qty{grid-area:qty;text-align:left;padding-left:32px;color:var(--mut);font-size:11.5px}.exh-crow .exh-share{grid-area:share;min-width:84px}.exh-dtot{text-align:left}}
 </style>
 <div class="exhwrap" id="exh-home">
@@ -6129,7 +6255,7 @@ syncDetail();
 <p class="dxnote">DefiLlama 무료 공개 API로 불러옵니다. DEX 화면을 열고 있는 동안 5분마다 다시 읽고, 무료 API로 제공되지 않는 항목은 칸 안에 따로 표시합니다.</p>
 </div></div></div>
 <div class="cxview" id="cxv-lp" data-cxview="lp" hidden><div class="cxview-body" id="cxbody-lp"><div class="lpbox lpwide"><div class="lphd"><span class="lpti">주요 LP 풀</span><span class="lpsub">페어별 APY · TVL · 24시간 거래량</span></div><div id="lp-pools"><div class="lpempty">불러오는 중…</div></div></div><div class="lpbox lpwide"><div class="lphd"><span class="lpti">무상손실 안내</span><span class="lpsub">50:50 풀 기준 계산 예시</span></div><div class="lpil">한쪽 코인 가격이 움직이면, 풀에 넣어 둔 쪽이 그냥 들고 있었을 때보다 가치가 조금씩 덜해져요. 한쪽 가격이 <b>+25%</b> 오르면 약 <b>−0.6%</b>, <b>+50%</b>면 약 <b>−2.0%</b>, <b>2배</b>가 되거나 <b>반토막</b>이 나면 약 <b>−5.7%</b> 손해예요(수수료 수익을 뺀 계산). 스테이블 페어는 두 코인 가격이 같이 움직여 무상손실이 거의 없고, 변동성 페어는 APY가 높은 대신 이 손해를 수수료·보상으로 메워야 해요.</div></div><div class="lpgrid"><div class="lpbox"><div class="lphd"><span class="lpti">바이낸스</span><span class="lpsub">스테이킹 이자 · 자유형(플렉시블) APY</span></div><p class="lpnote">API 키 연결 후 표시됩니다</p></div><div class="lpbox"><div class="lphd"><span class="lpti">OKX</span><span class="lpsub">스테이킹 이자 · 자유형(플렉시블) APY</span><span class="lpdate" id="lp-stake-date"></span></div><div id="lp-okx-body"></div></div></div></div></div>
-<div class="cxview" id="cxv-nft" data-cxview="nft" hidden><div class="cxview-body" id="cxbody-nft"><div class="nftbox"><div class="nfthd"><span class="nftti">NFT 컬렉션 시가총액 순위</span><span class="nftsub">시가총액이 큰 순서예요</span><span class="nftdate" id="nft-date"></span></div><div id="nft-list"><div class="nftempty">불러오는 중…</div></div><p class="nftnote">바닥가는 지금 살 수 있는 가장 싼 매물 가격, 시가총액은 바닥가 × 총 발행 수량 기준이에요. <span id="nft-srcnote"></span></p></div></div></div>
+<div class="cxview" id="cxv-nft" data-cxview="nft" hidden><div class="cxview-body" id="cxbody-nft"><div id="nftx-list"><div class="nftx-hd"><span class="nftx-ti">NFT 컬렉션</span><span class="nftx-basis">2026-12-09 CoinGecko 실측 스냅샷 · 체인마다 시가총액 순 30개</span></div><section class="nftx-card nftx-summary" aria-label="요약"><div class="nftx-cell"><div class="nftx-slabel" id="nftx-summcaplabel">전체 시가총액</div><div class="nftx-svalue nftx-num" id="nftx-summcap">—</div></div><div class="nftx-cell"><div class="nftx-slabel">컬렉션</div><div class="nftx-svalue nftx-num" id="nftx-sumcount">—</div></div><div class="nftx-cell"><div class="nftx-slabel">24시간 거래량</div><div class="nftx-svalue nftx-num" id="nftx-sumvol">—</div></div><div class="nftx-sumnote" id="nftx-sumnote"></div></section><nav class="nftx-filters" id="nftx-filters" aria-label="체인 필터"></nav><section class="nftx-card nftx-markets" id="nftx-markets" aria-label="대표 마켓플레이스"></section><section class="nftx-card nftx-listcard" aria-label="NFT 컬렉션 목록"><div class="nftx-listhead"><span style="text-align:center">#</span><span>컬렉션</span><span class="nftx-r">시가총액</span><span class="nftx-r">바닥가</span><span class="nftx-r">24h 거래량</span><span class="nftx-r">보유자</span></div><div id="nftx-rows"></div></section><p class="nftx-foot">컬렉션을 누르면 상세 화면으로 이동합니다. 바닥가 변동률은 상세 화면에서 확인할 수 있습니다.<br>체인마다 표시 시가총액 큰 순서로 30개씩 보여줍니다. HyperEVM은 CoinGecko에 등록된 컬렉션이 17개뿐이라 전부 보여줍니다.<br>시총 이상치 제외 기준: 시가총액 $10M 이상이면서 24시간 거래량이 시가총액의 0.0005% 미만이고, 발행량이 1만 개 이상이거나 시가총액이 $100M 이상인 컬렉션은 바닥가×발행량으로 시총이 비정상적으로 크게 잡힌 것으로 보고 전체 순위와 합계에서 제외합니다. 이번 스냅샷에서는 BNB 체인 11개가 해당하며, 체인 목록에는 ‘시총 이상치 제외’ 표시와 함께 그대로 보여줍니다.<br>데이터: 2026-12-09 CoinGecko NFT 공개 API 실측 스냅샷 (라이브 값이 아닙니다)</p></div><div id="nftx-detail" hidden></div></div></div>
 <div class="cxview dvview" id="dvview" hidden><div class="dvpage"><button type="button" class="dv-back" id="dv-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><h2 class="dvpage-ti">변동성지수 전체 차트</h2><div class="pair" role="group" aria-label="기간 선택"><button type="button" data-dvdays="1" aria-pressed="false">1일</button><button type="button" data-dvdays="7" aria-pressed="false">7일</button><button type="button" data-dvdays="30" aria-pressed="false">30일</button><button type="button" data-dvdays="90" aria-pressed="true">90일</button><button type="button" data-dvdays="180" aria-pressed="false">180일</button><button type="button" data-dvdays="365" aria-pressed="false">1년</button><button type="button" data-dvdays="0" aria-pressed="false">전체</button></div><div class="dv-legend" role="group" aria-label="차트 켜기·끄기"><button type="button" class="dv-lg" data-dvkey="btc" aria-pressed="true"><span class="dv-sw dv-sw1" aria-hidden="true"></span><span class="dv-lg-t">BTC DVOL</span><b class="dv-lg-v" id="dvc-btc-v">—</b><span class="dv-lg-c" id="dvc-btc-c"></span></button><button type="button" class="dv-lg" data-dvkey="eth" aria-pressed="true"><span class="dv-sw dv-sw2" aria-hidden="true"></span><span class="dv-lg-t">ETH DVOL</span><b class="dv-lg-v" id="dvc-eth-v">—</b><span class="dv-lg-c" id="dvc-eth-c"></span></button><button type="button" class="dv-lg" data-dvkey="cvi" aria-pressed="true"><span class="dv-sw dv-sw3" aria-hidden="true"></span><span class="dv-lg-t">CVI · 종합</span><b class="dv-lg-v" id="dvc-cvi-v">—</b><span class="dv-lg-c" id="dvc-cvi-c"></span></button></div><div class="dv-chart" id="dvc-all"></div><p class="dv-src"><span>출처: Deribit</span> · <span>CVI는 BTC·ETH 시총 가중 종합값</span></p></div></div>
 
 <style>
@@ -6169,7 +6295,10 @@ syncDetail();
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">거래소 출금 · 뱅크런 현황</span><span class="pg-note">DefiLlama CEX · 60초 갱신</span></div><table class="lq-tab"><thead><tr><th>거래소</th><th>보유 자산</th><th>24시간 순유입</th></tr></thead><tbody id="lq-cex-body"><tr><td colspan="3" style="text-align:left">불러오는 중…</td></tr></tbody></table><p class="lq-note" id="lq-cex-note">순유입이 마이너스면 그만큼 출금이 더 많았다는 뜻이에요.</p></div>
 <div class="lqbox lq-wide"><div class="pabox-hd pabox-keep"><span class="pabox-ti">금 · 비트 캔들 비교</span><span class="pg-note" id="lq-ck-badge">15분봉 · 실시간</span></div><div class="lq-chips" id="lq-ck-chips"><button type="button" class="lq-chip" data-tf="1m">1분</button><button type="button" class="lq-chip" data-tf="5m">5분</button><button type="button" class="lq-chip on" data-tf="15m">15분</button><button type="button" class="lq-chip" data-tf="30m">30분</button><button type="button" class="lq-chip" data-tf="1h">1시간</button><button type="button" class="lq-chip" data-tf="4h">4시간</button><button type="button" class="lq-chip" data-tf="1d">일봉</button></div><div class="lq-ck-grid"><div class="lq-ck-panel"><div class="lq-ck-hd"><b>BTC · 비트코인</b><span class="lq-ck-pr" id="lq-ck-btc-p">—</span><span class="lq-ck-ch" id="lq-ck-btc-c"></span></div><svg id="lq-ck-btc" viewBox="0 0 360 120" style="width:100%;height:auto;display:block"></svg></div><div class="lq-ck-panel"><div class="lq-ck-hd"><b>XAU · 금 (PAXG)</b><span class="lq-ck-pr" id="lq-ck-gold-p">—</span><span class="lq-ck-ch" id="lq-ck-gold-c"></span></div><svg id="lq-ck-gold" viewBox="0 0 360 120" style="width:100%;height:auto;display:block"></svg></div></div><div class="lq-diverge" id="lq-diverge" hidden><div class="lq-dv-bar"><i id="lq-dv-b"></i><i id="lq-dv-g"></i></div><div class="lq-dv-labels"><span id="lq-dv-bl"></span><span>괴리 <b id="lq-dv-gap"></b></span><span id="lq-dv-gl"></span></div></div><p class="lq-note" id="lq-ck-note">같은 시간대, 두 자산이 얼마나 다르게 움직이나 비교해요. 금은 금 토큰(PAXG) 가격 기준이에요.</p></div>
 </div></div></div>
-<div class="cxview cxlistview" id="cxlistview" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxl-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxl-hdbar"><div class="cxl-hdleft"><span class="cxl-logo" id="cxl-logo" aria-hidden="true">B</span><div class="cxl-hdtxt"><h2 class="cxl-hdti"><span id="cxl-ti">거래소</span><span class="cxl-mkt"> · 마켓</span> <span class="cxexn" id="cxl-n"></span></h2><div class="cxl-hdsub"><span class="cxl-live"><i aria-hidden="true"></i>Live Status</span><span aria-hidden="true">·</span><span>공포·탐욕 지수 <b id="cxl-fg">—</b></span></div></div></div><div class="cxl-hdmid"><input type="search" id="cxl-q" class="cxl-q" placeholder="종목 검색 (이름·심볼)" aria-label="종목 검색" autocomplete="off"></div><div class="cxl-hdright"><div class="cxl-chips" id="cxl-chips"></div><div class="cxl-upd" id="cxl-upd"></div></div></div><div class="cxl-pgrid"><div class="cxexbox"><div class="cxsum" id="cxl-sum" hidden></div><div class="cxl-tiles"><div class="cxl-tile"><div class="k">최고 상승</div><div class="v" id="cxl-t-best">—</div></div><div class="cxl-tile"><div class="k">최대 하락</div><div class="v" id="cxl-t-worst">—</div></div><div class="cxl-tile"><div class="k">24시간 거래대금</div><div class="v" id="cxl-t-vol">—</div></div><div class="cxl-tile"><div class="k">시가총액</div><div class="v">—</div></div></div><div class="cxl-chips3"><div class="cxl-tile"><div class="k">펀딩비 · BTC 기준</div><div class="v" id="cxl-c-fund">—</div></div><div class="cxl-tile"><div class="k">미결제약정 합계</div><div class="v" id="cxl-c-oi">—</div></div><div class="cxl-tile"><div class="k">롱 / 숏 비율</div><div class="v" id="cxl-c-ls">—</div></div></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxl-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxlsec="all" aria-pressed="true">전체</button><button type="button" data-cxlsec="major" aria-pressed="false" hidden>메이저</button><button type="button" data-cxlsec="alt" aria-pressed="false" hidden>알트</button><button type="button" data-cxlsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxlsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxlsec="rwa" aria-pressed="false" hidden>RWA</button><button type="button" data-cxlsec="stock" aria-pressed="false" hidden>주식</button></div></div><div class="cxexwrap" id="cxl-wrap"><table class="cxtab"><thead><tr><th>종목</th><th>현재가</th><th>24H 변동</th><th class="c-spark">추세</th><th>거래량</th><th class="c-fund">펀딩비</th></tr></thead><tbody id="cxl-b"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div><div class="cxexbox cxhmbox"><div class="cxexhd"><span class="cxexti">히트맵</span><span class="cxexn" id="cxl-hmn"></span><button type="button" class="cxhmfs" id="cxl-hmfs">전체화면</button></div><div class="cxhm" id="cxl-hm"><div class="cxhm-msg">불러오는 중…</div></div></div><div class="cxd-box cxd-wide"><div class="cxd-hd"><span class="cxd-ti">호가 깊이</span><span class="cxd-sub">Order Book Depth · 매수·매도 잔량</span></div><p class="cxd-desc">현재가 근처에 쌓인 실제 매수·매도 주문 잔량입니다. 두꺼울수록 큰 주문에도 가격이 덜 밀립니다(슬리피지↓).</p><div class="cxd-srch"><input type="search" id="cxd-dq" placeholder="종목 검색 (이름·심볼)" aria-label="호가 깊이 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-dres" hidden></div></div><div class="cxd-syms" id="cxd-dsyms" role="group" aria-label="호가 깊이 종목 선택"></div><div id="cxd-depth"><div class="cxd-empty">불러오는 중…</div></div><div id="cxd-lsbar"></div><div class="cxd-notebox"><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>청산이 한쪽으로 몰리면 그 방향으로 가격이 더 밀릴 수 있습니다. 호가 깊이와 함께 보면 연쇄 청산이 일어나기 쉬운 구간을 가늠할 수 있습니다.</p></div><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>호가 잔량은 거래소 공개 호가 기준이며, 체결 없이 취소되는 주문도 포함될 수 있습니다.</p></div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">펀딩비</span><span class="cxd-sub">Funding Rate · 롱/숏 쏠림</span></div><p class="cxd-desc">양수면 롱 포지션이 많아 롱이 숏에게 비용을 내고, 음수면 숏이 우세하다는 뜻입니다. 절댓값이 클수록 한쪽 쏠림이 심합니다.</p><div class="cxd-srch"><input type="search" id="cxd-fq" placeholder="종목 검색 (이름·심볼)" aria-label="펀딩비 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-fres" hidden></div></div><div id="cxd-fone"></div><div id="cxd-fund"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">미결제약정</span><span class="cxd-sub">Open Interest · 레버리지 규모</span></div><p class="cxd-desc">아직 청산되지 않은 선물 포지션의 총액입니다. OI가 급증하면 레버리지가 쌓인 것이어서 변동성이 커질 가능성이 높습니다.</p><div id="cxd-oi"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">청산 데이터</span><span class="cxd-sub">Liquidations · 강제 청산</span></div><p class="cxd-desc">증거금이 부족해 강제로 닫힌 포지션입니다. 한쪽 청산이 몰리면 가격이 그 방향으로 더 밀리는 연쇄 청산이 나올 수 있습니다.</p><div id="cxd-liq"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">증거금 · 레버리지 · 수수료</span><span class="cxd-sub">기본 등급 기준</span></div><p class="cxd-desc">수수료는 메이커(지정가) / 테이커(시장가) 순서입니다. VIP·거래량 등급이 오르면 아래 기본 요율에서 더 내려갑니다.</p><div id="cxd-fee"></div></div></div><div class="lqmwrap lqmwrap-det" id="lqd-wrap" hidden>
+<div class="cxview cxlistview" id="cxlistview" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxl-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxl-hdbar"><div class="cxl-hdleft"><span class="cxl-logo" id="cxl-logo" aria-hidden="true">B</span><div class="cxl-hdtxt"><h2 class="cxl-hdti"><span id="cxl-ti">거래소</span><span class="cxl-mkt"> · 마켓</span> <span class="cxexn" id="cxl-n"></span></h2><div class="cxl-hdsub"><span class="cxl-live"><i aria-hidden="true"></i>Live Status</span><span aria-hidden="true">·</span><span>공포·탐욕 지수 <b id="cxl-fg">—</b></span></div></div></div><div class="cxl-hdmid"><input type="search" id="cxl-q" class="cxl-q" placeholder="종목 검색 (이름·심볼)" aria-label="종목 검색" autocomplete="off"></div><div class="cxl-hdright"><div class="cxl-chips" id="cxl-chips"></div><div class="cxl-upd" id="cxl-upd"></div></div></div><div class="cxl-pgrid"><div class="cxexbox"><div class="cxsum" id="cxl-sum" hidden></div><div class="cxl-tiles"><div class="cxl-tile"><div class="k">최고 상승</div><div class="v" id="cxl-t-best">—</div></div><div class="cxl-tile"><div class="k">최대 하락</div><div class="v" id="cxl-t-worst">—</div></div><div class="cxl-tile"><div class="k">24시간 거래대금</div><div class="v" id="cxl-t-vol">—</div></div><div class="cxl-tile"><div class="k">시가총액</div><div class="v">—</div></div></div><div class="cxl-chips3"><div class="cxl-tile"><div class="k">펀딩비 · BTC 기준</div><div class="v" id="cxl-c-fund">—</div></div><div class="cxl-tile"><div class="k">미결제약정 합계</div><div class="v" id="cxl-c-oi">—</div></div><div class="cxl-tile"><div class="k">롱 / 숏 비율</div><div class="v" id="cxl-c-ls">—</div></div></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxl-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxlsec="all" aria-pressed="true">전체</button><button type="button" data-cxlsec="major" aria-pressed="false" hidden>메이저</button><button type="button" data-cxlsec="alt" aria-pressed="false" hidden>알트</button><button type="button" data-cxlsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxlsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxlsec="rwa" aria-pressed="false" hidden>RWA</button><button type="button" data-cxlsec="stock" aria-pressed="false" hidden>주식</button></div></div><div class="cxexwrap" id="cxl-wrap"><table class="cxtab"><thead><tr><th>종목</th><th>현재가</th><th>24H 변동</th><th class="c-spark">추세</th><th>거래량</th><th class="c-fund">펀딩비</th></tr></thead><tbody id="cxl-b"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div><div class="cxexbox cxhmbox"><div class="cxexhd"><span class="cxexti">히트맵</span><span class="cxexn" id="cxl-hmn"></span><button type="button" class="cxhmfs" id="cxl-hmfs">전체화면</button></div><div class="cxhm" id="cxl-hm"><div class="cxhm-msg">불러오는 중…</div></div></div><div class="cxd-box cxd-wide"><div class="cxd-hd"><span class="cxd-ti">호가 깊이</span><span class="cxd-sub">Order Book Depth · 매수·매도 잔량</span></div><p class="cxd-desc">현재가 근처에 쌓인 실제 매수·매도 주문 잔량입니다. 두꺼울수록 큰 주문에도 가격이 덜 밀립니다(슬리피지↓).</p><div class="cxd-srch"><input type="search" id="cxd-dq" placeholder="종목 검색 (이름·심볼)" aria-label="호가 깊이 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-dres" hidden></div></div><div class="cxd-syms" id="cxd-dsyms" role="group" aria-label="호가 깊이 종목 선택"></div><div id="cxd-depth"><div class="cxd-empty">불러오는 중…</div></div><div id="cxd-lsbar"></div><div class="cxd-notebox"><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>청산이 한쪽으로 몰리면 그 방향으로 가격이 더 밀릴 수 있습니다. 호가 깊이와 함께 보면 연쇄 청산이 일어나기 쉬운 구간을 가늠할 수 있습니다.</p></div><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>호가 잔량은 거래소 공개 호가 기준이며, 체결 없이 취소되는 주문도 포함될 수 있습니다.</p></div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">펀딩비</span><span class="cxd-sub">Funding Rate · 롱/숏 쏠림</span></div><p class="cxd-desc">양수면 롱 포지션이 많아 롱이 숏에게 비용을 내고, 음수면 숏이 우세하다는 뜻입니다. 절댓값이 클수록 한쪽 쏠림이 심합니다.</p><div class="cxd-srch"><input type="search" id="cxd-fq" placeholder="종목 검색 (이름·심볼)" aria-label="펀딩비 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-fres" hidden></div></div><div id="cxd-fone"></div><div id="cxd-fund"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">미결제약정</span><span class="cxd-sub">Open Interest · 레버리지 규모</span></div><p class="cxd-desc">아직 청산되지 않은 선물 포지션의 총액입니다. OI가 급증하면 레버리지가 쌓인 것이어서 변동성이 커질 가능성이 높습니다.</p><div id="cxd-oi"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">청산 데이터</span><span class="cxd-sub">Liquidations · 강제 청산</span></div><p class="cxd-desc">증거금이 부족해 강제로 닫힌 포지션입니다. 한쪽 청산이 몰리면 가격이 그 방향으로 더 밀리는 연쇄 청산이 나올 수 있습니다.</p><div id="cxd-liq"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">증거금 · 레버리지 · 수수료</span><span class="cxd-sub">기본 등급 기준</span></div><p class="cxd-desc">수수료는 메이커(지정가) / 테이커(시장가) 순서입니다. VIP·거래량 등급이 오르면 아래 기본 요율에서 더 내려갑니다.</p><div id="cxd-fee"></div></div><div class="exhwrap exh-det" id="exhd-wrap" hidden>
+<div class="exh-hd"><span class="exh-ti">거래소 보유량</span><span class="exh-sub" id="exhd-sub"></span></div>
+<div id="exhd-body"></div>
+</div></div><div class="lqmwrap lqmwrap-det" id="lqd-wrap" hidden>
 <div class="lqm-hd"><span class="lqm-ti">청산 자석 지도</span><span class="lqm-sub" id="lqd-sub">청산 히트맵 · 원화 이중축 · 벽 규모는 추정</span></div>
 <div class="lqm-controls">
 <div class="lqm-ctl-group">
@@ -6193,14 +6322,14 @@ syncDetail();
 <p class="lqm-walls-sub">규모가 크고 현재가와 가까운 순이에요. 눌러보면 지도에 그 가격선이 표시돼요. ‘도달 시 김프’는 업비트 원화 가격이 지금 그대로일 때를 가정한 값이라, 실제로는 원화 가격도 같이 움직여요. 벽 규모는 추정치입니다.</p>
 <div class="lqm-walls" id="lqd-walls"></div>
 </div>
-<div class="exhwrap exh-det" id="exhd-wrap" hidden>
-<div class="exh-hd"><span class="exh-ti">거래소 보유량</span><span class="exh-sub" id="exhd-sub"></span></div>
-<div id="exhd-body"></div>
-</div>
 <script>
 /* ===== 거래소 보유량 — 거래소 상세(전체 목록) 화면 전용 =====
    그 화면의 거래소가 바이낸스·OKX·바이비트일 때만 칸을 보이고,
    DefiLlama 토큰 구성 기준 2026-12-09 스냅샷을 정적으로 그린다.
+   위치는 상세 화면 칸 그리드(.cxl-pgrid) 안 수수료 칸 아래 빈자리의
+   컴팩트 칸이며(2026-12-09 사용자 지시로 하단 전폭에서 이동), 코인
+   구성은 상위 5개 + 나머지 합계로 줄여 그린다. 원래 있던 하단 전폭
+   자리에는 청산 자석 지도(상세 인스턴스)가 남는다.
    실시간 불러오기와 무관한 정적 칸이라 다른 칸 동작에 영향을 주지
    않으며, 대상이 아닌 화면(하이퍼리퀴드·라이터·아스터·Variational)
    에서는 칸 자체를 숨긴다. 열림·거래소 전환은 청산 자석 지도 상세
@@ -6274,17 +6403,18 @@ function render(key){
   }).join("")+'</div>';
  }
  html+='<div class="exh-chead" aria-hidden="true"><span>코인</span><span class="r">보유량</span><span class="r">달러 가치</span><span class="r">비중</span></div>';
- html+=d.coins.map(function(c){return coinRow(c,d.total)}).join("");
- var listed=d.coins.reduce(function(s,c){return s+c.usd},0);
+ var top=d.coins.slice(0,5);
+ html+=top.map(function(c){return coinRow(c,d.total)}).join("");
+ var listed=top.reduce(function(s,c){return s+c.usd},0);
  var rest=d.total-listed;
  if(rest>0.005){
   var rs=rest/d.total*100;
   html+='<div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#c3ced6" aria-hidden="true">+</span><span><span class="exh-sym">나머지 코인 합계</span></span></span><span class="exh-qty unknown">—</span><span class="exh-usd">$'+rest.toFixed(2)+'B</span><span class="exh-share"><span class="pct">'+rs.toFixed(1)+'%</span><span class="exh-strack"><span class="exh-sfill rest" style="width:'+rs.toFixed(1)+'%"></span></span></span></div>';
  }
  if(d.ownToken){
-  html+='<div class="exh-own"><span class="exh-cic" style="background:'+(CC[d.ownToken.sym]||"#8a99a8")+'" aria-hidden="true">'+d.ownToken.sym.slice(0,1)+'</span><span class="exh-sym">'+d.ownToken.sym+'</span><span class="tag">자체 토큰 (고객 자산과 별도)</span><span class="desc">위 총 보유 규모에 포함되지 않은 거래소 자체 보유분</span><span class="amt">'+d.ownToken.usdLabel+'</span></div>';
+  html+='<div class="exh-own"><span class="exh-cic" style="background:'+(CC[d.ownToken.sym]||"#8a99a8")+'" aria-hidden="true">'+d.ownToken.sym.slice(0,1)+'</span><span class="exh-sym">'+d.ownToken.sym+'</span><span class="tag">자체 토큰 (고객 자산과 별도)</span><span class="desc">총 보유 규모에 미포함</span><span class="amt">'+d.ownToken.usdLabel+'</span></div>';
  }
- html+='<p class="exh-src-line">'+d.source+'</p>';
+ html+='<p class="exh-src-line">출처: DefiLlama CEX 투명성 데이터 토큰 구성 (2026-12-09 조회) · 비중과 수량 ‘환산’은 총 보유액·기준 가격 기준 계산값입니다.</p>';
  body.innerHTML=html;
 }
 function curEx(){
@@ -6901,110 +7031,267 @@ syncFromHash();
 })();
 </script>
 <script>
-/* ===== NFT 화면: 컬렉션 시가총액 순위 (사용자 지시) =====
-   값은 코인게코 NFT 공개 API 실측이다. 화면을 열면 스냅샷(최근 실측)을
-   먼저 그리고, 코인게코가 응답하면 실시간으로 다시 조회해 갈아끼운다.
-   조회가 막히면 스냅샷이 그대로 남고, 이미지가 깨져도 행은 유지된다 */
+/* ===== NFT 화면: NFT 확장 시안 이식 (사용자 지시) =====
+   전체 시가총액 상위 30개 + 체인마다 30개씩(이더리움·솔라나·비트코인
+   오디널스·BNB 각 30, HyperEVM은 등록된 17개 전부)을 보여주고, 체인
+   필터·체인 테마·체인별 마켓플레이스와 컬렉션 상세 화면을 제공한다.
+   값은 2026-12-09 CoinGecko NFT 공개 API 실측 스냅샷(정적)이고 이미지는
+   CoinGecko 이미지 URL을 그대로 쓴다. 상세는 지표 상세와 같은 방식으로
+   주소(#/crypto?cx=nft&nft=번호)·뒤로가기를 지원하고, 목록으로 돌아오면
+   골랐던 체인 필터가 유지된다 */
 (function(){
 var box=document.getElementById("cxv-nft");
 if(!box)return;
-var listEl=document.getElementById("nft-list"),dateEl=document.getElementById("nft-date"),srcEl=document.getElementById("nft-srcnote");
-var LSKEY="kimpwon_nft1";
-var NFT_SNAP={"date":"2026-12-09","rows":[{"name":"CryptoPunks","symbol":"PUNK","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/270/small/cryptopunks.png?1707287245","floorUsd":41285,"mcapUsd":412603344,"volUsd":40134,"floorChg":2.02},{"name":"Bored Ape Yacht Club","symbol":"BAYC","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/20/small/bored-ape-yacht-club.png?1707287177","floorUsd":7969.6,"mcapUsd":79680044,"volUsd":51766,"floorChg":-0.87},{"name":"Autoglyphs","symbol":"☵","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/437/small/autoglyphs.png?1707287318","floorUsd":94638,"mcapUsd":48454830,"volUsd":0,"floorChg":-0.71},{"name":"Hypurr","symbol":"HYPURR","platform":"hyperevm","img":"https://coin-images.coingecko.com/nft_contracts/images/26031/small/Screenshot_2025-10-03_at_5.50.01%E2%80%AFPM.jpg?1759485070","floorUsd":8924.36,"mcapUsd":41052035,"volUsd":1068,"floorChg":2.28},{"name":"Tomorrowland: A Letter from the Universe","symbol":"ALFTU","platform":"solana","img":"https://coin-images.coingecko.com/nft_contracts/images/4751/small/tomorrow.png?1722376810","floorUsd":5708.31,"mcapUsd":37041226,"volUsd":5899,"floorChg":-0.34},{"name":"Chromie Squiggle by Snowfro","symbol":"BLOCKS","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/3174/small/chromie-squiggle-by-snowfro.png?1707289872","floorUsd":2947.16,"mcapUsd":29471553,"volUsd":3599,"floorChg":1.44},{"name":"Fidenza by Tyler Hobbs","symbol":"BLOCKS","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/3175/small/fidenza-by-tyler-hobbs.png?1707289873","floorUsd":27160,"mcapUsd":27132771,"volUsd":49271,"floorChg":11.76},{"name":"Pudgy Penguins","symbol":"PPG","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/38/small/pudgy.jpg?1730778323","floorUsd":3028.16,"mcapUsd":26914283,"volUsd":25366,"floorChg":-0.82},{"name":"Mutant Ape Yacht Club","symbol":"MAYC","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/104/small/mayc.png?1707287200","floorUsd":1272.69,"mcapUsd":24909092,"volUsd":25510,"floorChg":-1.45},{"name":"Baby Bears","symbol":"BABYB","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/3489/small/the-baby-bears.png?1707290052","floorUsd":28629,"mcapUsd":16318413,"volUsd":4637,"floorChg":-21.28},{"name":"NodeMonkes","symbol":"NODEMONKES","platform":"ordinals","img":"https://coin-images.coingecko.com/nft_contracts/images/3872/small/nodemonkes.jpg?1707290228","floorUsd":1498.2,"mcapUsd":14981995,"volUsd":1422,"floorChg":2.82},{"name":"Tomorrowland: The Reflection of Love","symbol":"TOMORROWLAND-THE-REFLECTION-OF-LOVE","platform":"solana","img":"https://coin-images.coingecko.com/nft_contracts/images/4853/small/tomorrowland.png?1724109303","floorUsd":1930.22,"mcapUsd":12532887,"volUsd":3800,"floorChg":0.09},{"name":"Mad Lads","symbol":"MLADS","platform":"solana","img":"https://coin-images.coingecko.com/nft_contracts/images/3187/small/mad-lads.png?1707289879","floorUsd":1145.35,"mcapUsd":11416821,"volUsd":10368,"floorChg":1.24},{"name":"Synclub's SnBNB Early Adopters","symbol":"SnBNB Early Adopters","platform":"binance-smart-chain","img":"https://coin-images.coingecko.com/nft_contracts/images/3476/small/synclub-s-snbnb-early-adopters.png?1707290043","floorUsd":447.7,"mcapUsd":11355429,"volUsd":1231,"floorChg":2.52},{"name":"Milady Maker","symbol":"MIL","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/317/small/milady.webp?1719455785","floorUsd":1044.25,"mcapUsd":10419502,"volUsd":22090,"floorChg":-1.26},{"name":"Claynosaurz","symbol":"CLAYNOSAURZ","platform":"solana","img":"https://coin-images.coingecko.com/nft_contracts/images/2446/small/claynosaurz.gif?1707288361","floorUsd":983.61,"mcapUsd":10064271,"volUsd":4361,"floorChg":-1.05},{"name":"Bitcoin Shrooms","symbol":"BITCOINSHROOMS","platform":"ordinals","img":"https://coin-images.coingecko.com/nft_contracts/images/4161/small/bitcoin-shrooms.jpg?1708917714","floorUsd":21652,"mcapUsd":8660860,"volUsd":20036,"floorChg":1.6},{"name":"Solana Monkey Business","symbol":"SMB","platform":"solana","img":"https://coin-images.coingecko.com/nft_contracts/images/2433/small/solana-monkey-business.png?1707288355","floorUsd":1610.9,"mcapUsd":8043240,"volUsd":5699,"floorChg":0.88},{"name":"Quirkies Originals","symbol":"QRKS","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/492/small/quirkies-originals.gif?1707287340","floorUsd":1597.17,"mcapUsd":7985873,"volUsd":4691,"floorChg":1.6},{"name":"Moonbirds","symbol":"MOONBIRD","platform":"ethereum","img":"https://coin-images.coingecko.com/nft_contracts/images/349/small/moobirds.webp?1719455973","floorUsd":747.71,"mcapUsd":7477135,"volUsd":4244,"floorChg":2.92}]};
-var PLAT={"ethereum":"이더리움","solana":"솔라나","bitcoin":"비트코인","hyperevm":"하이퍼EVM","binance-smart-chain":"BNB체인","polygon-pos":"폴리곤","base":"베이스","avalanche":"아발란체","arbitrum-one":"아비트럼","immutable":"이뮤터블X","ronin":"로닌","cardano":"카르다노","tezos":"테조스","aptos":"앱토스","sui":"수이","near-protocol":"니어","flow":"플로우","algorand":"알고랜드","zksync":"zkSync","blast":"블라스트","mantle":"맨틀","linea":"리네아","scroll":"스크롤","optimism":"옵티미즘"};
-function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-function fmtBig(u){
- if(u==null||!isFinite(u))return "—";
- if(u>=1e9)return "$"+(u/1e9).toFixed(2)+"B";
- if(u>=1e6)return "$"+(u/1e6).toFixed(1)+"M";
- if(u>=1e3)return "$"+(u/1e3).toFixed(1)+"K";
- return "$"+u.toFixed(0);
+var CHAINS={"all":{"label":"전체","accent":"#0d9488","ink":"#ffffff","soft":"#e6f4f1","accent2":"#0d9488","badgeBg":"#e6f4f1","badgeTx":"#0b7a6e","markets":[["OpenSea","https://opensea.io"],["Blur","https://blur.io"],["Magic Eden","https://magiceden.io"],["Tensor","https://www.tensor.trade"]]},"ethereum":{"label":"이더리움","accent":"#627EEA","ink":"#ffffff","soft":"#eceffe","accent2":"#627EEA","badgeBg":"#eceffe","badgeTx":"#4353c9","markets":[["OpenSea","https://opensea.io"],["Blur","https://blur.io"],["LooksRare","https://looksrare.org"]]},"solana":{"label":"솔라나","accent":"#9945FF","ink":"#ffffff","soft":"#f3eaff","accent2":"#14F195","badgeBg":"#f3eaff","badgeTx":"#7a2ee0","markets":[["Magic Eden","https://magiceden.io"],["Tensor","https://www.tensor.trade"]]},"ordinals":{"label":"비트코인(오디널스)","accent":"#F7931A","ink":"#2b1a00","soft":"#fdf1de","accent2":"#F7931A","badgeBg":"#fdf1de","badgeTx":"#a86200","markets":[["Magic Eden Ordinals","https://magiceden.io/ordinals"],["OKX NFT","https://www.okx.com/web3/marketplace/nft"]]},"hyperevm":{"label":"HyperEVM","accent":"#0EA47A","ink":"#ffffff","soft":"#e2f5ee","accent2":"#0EA47A","badgeBg":"#e2f5ee","badgeTx":"#067a5a","markets":[["Drip Trade","https://drip.trade"],["LiquidLoot","https://www.liquidloot.io/"]]},"bnb":{"label":"BNB 체인","accent":"#F0B90B","ink":"#1a1400","soft":"#fdf6da","accent2":"#F0B90B","badgeBg":"#fdf6da","badgeTx":"#8a6d00","markets":[["OpenSea","https://opensea.io"],["Element Market","https://element.market"]]}};
+var CHAIN_ORDER=["all","ethereum","solana","ordinals","hyperevm","bnb"];
+/* 2026-12-09 CoinGecko 실측 스냅샷 (체인마다 시가총액 순 30개, HyperEVM은 등록된 17개 전부)
+   [이름, 심볼, 체인, 시총표기, 시총($M), 바닥가표기, 바닥가네이티브, 거래량표기, 거래량($K),
+    보유자, 총발행, 바닥가24h%, 바닥가7d%, ATH표기, ATH날짜, 컨트랙트, 이미지(CoinGecko URL),
+    홈페이지, X, 디스코드, 소개, 만든곳, 출시시기, 체인내순위(미사용), 전체순위(미사용)]
+   순위는 아래에서 표시 시가총액 값으로 다시 계산한다. */
+var DATA=[["CryptoPunks","PUNK","ethereum","$423.4M",423.422,"$42.4K","28.7 ETH","$88.4K",88.426,null,9994,5,-9.3,"$477.9K","2021-10-18","0xb47e3cd837dDF8e4c57F05d70Ab865de6e193BBB","https://coin-images.coingecko.com/nft_contracts/images/270/small_2x/cryptopunks.png?1707287245","https://cryptopunks.app/","https://twitter.com/cryptopunks","https://discord.gg/tQp4pSE","CryptoPunks is an Ethereum-based NFT collection of 10,000 unique art characters. Out of the 10,000 Punks – there are 6,039 males, 3,840 females, 88 zombies, 24 apes, and 9 alien punks. Due to their rarity, the zombie, ape, and alien punks are priced significantly higher. The CryptoPunks collection is one of the earliest and most popular collections in the NFT space.","Larva Labs","2017년 6월 출시",1,1],["Bored Ape Yacht Club","BAYC","ethereum","$81.4M",81.449,"$8.1K","5.52 ETH","$42.9K",42.917,5703,9998,1.7,-17.4,"$420.4K","2022-05-01","0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d","https://coin-images.coingecko.com/nft_contracts/images/20/small_2x/bored-ape-yacht-club.png?1707287177","http://www.boredapeyachtclub.com/","https://twitter.com/BoredApeYC","https://discord.gg/3P5K3dzgdB","The Bored Ape Yacht Club is a collection of 10,000 unique Bored Ape NFTs, which showcase a series of apes with different characteristics and expressions. Often the face of NFTs, the BAYC collection is one of the most well-known NFT collections, with many celebrities holding the collection.","Yuga Labs",null,2,2],["Autoglyphs","☵","ethereum","$49.6M",49.603,"$96.9K","65.69 ETH","$0",0,172,512,2.1,19.1,"$1.0M","2023-05-22","0xd4e4078ca3495de5b1d4db434bebc5a986197782","https://coin-images.coingecko.com/nft_contracts/images/437/small_2x/autoglyphs.png?1707287318","https://www.larvalabs.com/autoglyphs",null,null,"Autoglyphs are the first \"on-chain\" generative art on the Ethereum blockchain. A completely self-contained mechanism for the creation and ownership of an artwork.",null,null,3,3],["Chromie Squiggle by Snowfro","BLOCKS","ethereum","$30.8M",30.823,"$3.1K","2.09 ETH","$3.7K",3.687,2960,10000,4.9,-9.6,"$29.0K","2025-08-13","0x059edd72cd353df5106d2b9cc5ab83a52287ac3a","https://coin-images.coingecko.com/nft_contracts/images/3174/small_2x/chromie-squiggle-by-snowfro.png?1707289872","https://artblocks.io","https://twitter.com/artblocks_io",null,"Chromie Squiggle is the first NFT generative art collection to be launched on Art Blocks. Both Chromie Squiggle and Art Blocks were launched in 2020 by Erick Calderon, also popularly known as Snowfro.",null,"2020년 Art Blocks와 함께 출시 · 아티스트 Snowfro(Erick Calderon)",4,6],["Fidenza by Tyler Hobbs","BLOCKS","ethereum","$27.8M",27.836,"$27.9K","18.88 ETH","$50.5K",50.547,514,999,15.1,11.8,"$237.3K","2024-12-02","0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270","https://coin-images.coingecko.com/nft_contracts/images/3177/small_2x/fragments-of-an-infinite-field-by-monica-rizzolli.png?1707289874","https://artblocks.io","https://twitter.com/tylerxhobbs","https://discord.gg/D5QUQMncA7","Fidenza is by far my most versatile algorithm to date. Although the program stays focused on structured curves and blocks, the varieties of scale, organization, texture, and color usage it can employ create a wide array of generative possibilities.",null,null,5,7],["Pudgy Penguins","PPG","ethereum","$27.6M",27.606,"$3.1K","2.1 ETH","$21.6K",21.6,4992,8888,2.1,-10.1,"$145.7K","2024-12-17","0xBd3531dA5CF5857e7CfAA92426877b022e612cf8","https://coin-images.coingecko.com/nft_contracts/images/38/small_2x/pudgy.jpg?1730778323","https://www.pudgypenguins.com/","https://twitter.com/pudgypenguins","https://discord.gg/pudgypenguins","Pudgy Penguins is a collection of 8,888 unique NFTs featuring cute cartoon penguins, which are generated from a collection of 150 different hand-drawn traits. Launched on 22 July 2021, the Pudgy Penguin collection sold out within 19 minutes and had an original mint price of 0.3 ETH.",null,"2021년 7월 22일 출시 · 민트 0.3 ETH · 19분 완판",6,8],["Mutant Ape Yacht Club","MAYC","ethereum","$25.5M",25.549,"$1.3K","0.8845 ETH","$24.2K",24.178,12247,19572,1.5,-9.1,"$116.7K","2022-04-26","0x60e4d786628fea6478f785a6d7e704777c86a7c6","https://coin-images.coingecko.com/nft_contracts/images/104/small_2x/mayc.png?1707287200",null,"https://twitter.com/BoredApeYC",null,"The Mutant Ape Yacht Club (MAYC) is a collection of 20,000 unique Mutant Ape NFTs, which showcase a series of mutated apes. The MAYC collection is a spin-off collection based on the Bored Ape Yacht Club (BAYC). In August 2021, Yuga Labs airdropped BAYC holders a \"mutant serum\".",null,null,7,9],["Baby Bears","BABYB","ethereum","$16.7M",16.714,"$29.3K","19.88 ETH","$4.7K",4.749,12,570,-21.3,-5.5,"$110.7K","2025-08-09","0x9e629d779be89783263d4c4a765c38eb3f18671c","https://coin-images.coingecko.com/nft_contracts/images/3489/small_2x/the-baby-bears.png?1707290052","http://berachain.com","https://twitter.com/itsdevbear","https://discord.gg/berachain","571 baby beras bringing the christmas spirit to defi.",null,null,8,10],["Milady Maker","MIL","ethereum","$10.7M",10.689,"$1.1K","0.7259 ETH","$19.5K",19.529,5120,9978,1.9,-12.8,"$27.4K","2024-12-01","0x5af0d9827e0c53e4799bb226655a1de152a425a5","https://coin-images.coingecko.com/nft_contracts/images/317/small_2x/milady.webp?1719455785","https://miladymaker.net","https://twitter.com/MiladyMaker333","https://discord.gg/milady","The Milady Maker is a collection of 10,000 generative pfpNFTs in a neochibi aesthetic inspired by street-style tribes. Launched in March 2021, the collection had a mint price of 0.05 ETH.","Remilia Collective","2021년 3월 출시",9,15],["Quirkies Originals","QRKS","ethereum","$8.2M",8.191,"$1.6K","1.11 ETH","$7.0K",7.025,1369,5000,4.4,-7.7,"$6.7K","2024-12-06","0x3903d4ffaaa700b62578a66e7a67ba4cb67787f9","https://coin-images.coingecko.com/nft_contracts/images/492/small_2x/quirkies-originals.gif?1707287340","https://quirkies.io/","https://twitter.com/quirkiesnft","https://discord.gg/qZajx6PfG9","5,000 Quirkies brought into the metaverse to celebrate everyone's quirks.",null,null,10,18],["Moonbirds","MOONBIRD","ethereum","$7.7M",7.654,"$765","0.519 ETH","$3.6K",3.578,3329,10000,6,2.5,"$114.9K","2022-04-22","0x23581767a106ae21c074b2276d25e5c3e136a68b","https://coin-images.coingecko.com/nft_contracts/images/349/small_2x/moobirds.webp?1719455973","https://moonbirds.com/","https://twitter.com/moonbirds","https://discord.gg/moonbirds","A collection of 10,000 utility-enabled PFPs that feature a richly diverse and unique pool of rarity-powered traits. Each Moonbird unlocks private club membership and additional benefits the longer you hold them.",null,null,11,20],["Lil Pudgys","LilPudgys","ethereum","$7.2M",7.211,"$329","0.2229 ETH","$2.1K",2.08,10175,21932,2.4,-8.1,"$18.2K","2024-12-16","0x524cab2ec69124574082676e6f654a18df49a048","https://coin-images.coingecko.com/nft_contracts/images/229/small_2x/lil-pudgys.png?1734262007","https://www.pudgypenguins.com/","https://x.com/pudgypenguins","https://discord.gg/pudgypenguins","Lil Pudgys is a collection of 22,222 NFTs originating from Pudgy Penguins. With their unique traits and personalities, there's a Lil Pudgy for everyone.",null,null,12,21],["Azuki","AZUKI","ethereum","$7.0M",6.973,"$697","0.4725 ETH","$7.2K",7.248,4425,10000,2.1,-8.7,"$109.5K","2022-04-03","0xed5af388653567af2f388e6224dc7c4b3241c544","https://coin-images.coingecko.com/nft_contracts/images/246/small_2x/azuki-ezgif.com-avif-to-webp-converter.webp?1719456493","http://www.azuki.com","https://twitter.com/Azuki","https://discord.gg/azuki","Azuki is a collection of 10,000 unique pfpNFTs featuring generative avatar NFTs inspired by anime-style artwork. Launched on 12 January 2022, the NFT collection had a mint price of 1 ETH. The Azuki mint was set up in a Dutch Auction style.",null,"2022년 1월 12일 출시",13,22],["Otherdeed Expanded","EXP","ethereum","$6.9M",6.895,"$97.86","0.0664 ETH","$1.4K",1.431,11900,70455,1.7,-6.5,"$2.0K","2023-04-25","0x790b2cf29ed4f310bf7641f013c65d4560d28371","https://coin-images.coingecko.com/nft_contracts/images/3165/small_2x/otherdeed-expanded.png?1707289867","https://otherside.xyz/","https://twitter.com/OthersideMeta","https://discord.gg/the-otherside","These evolved Otherdeeds enable holders to play future games in the Yuga Labs universe. Each possesses its own unique blend of environment and sediment. Some contain resources, and some are home to powerful artifacts.",null,null,14,23],["Meebits","⚇","ethereum","$6.5M",6.51,"$325","0.2208 ETH","$3.5K",3.498,6287,20000,1.7,-17.3,"$20.1K","2022-05-04","0x7Bd29408f11D2bFC23c34f18275bBf23bB716Bc7","https://coin-images.coingecko.com/nft_contracts/images/28/small_2x/meebits.png?1707287182","https://meebits.app/","https://twitter.com/MeebitsNFTs","https://discord.com/invite/meebits","The Meebits are 20,000 unique 3D voxel characters, created by a custom generative algorithm, then registered on the Ethereum blockchain.",null,null,15,25],["Otherdeed for Otherside","OTHR","ethereum","$5.9M",5.88,"$125","0.0844 ETH","$1.1K",1.071,13748,47221,-1.9,-23.5,"$14.1K","2022-05-02","0x34d85c9cdeb23fa97cb08333b511ac86e1c4e258","https://coin-images.coingecko.com/nft_contracts/images/366/small_2x/otherdeed-for-otherside.jpg?1707287287","https://otherside.xyz","https://twitter.com/othersidemeta","https://discord.gg/the-otherside","Otherdeed is the key to claiming land in Otherside. Each have a unique blend of environment and sediment — some with resources, some home to powerful artifacts. And on a very few, a Koda roams.",null,null,16,28],["Clone X","CloneX","ethereum","$4.8M",4.775,"$242","0.1639 ETH","$1.8K",1.763,9125,19764,1.2,-14.4,"$68.6K","2022-04-05","0x49cf6f5d44e70224e2e23fdcdd2c053f30ada28b","https://coin-images.coingecko.com/nft_contracts/images/265/small_2x/clonex.png?1707287243","http://www.rtfkt.com","https://twitter.com/RTFKT","https://discord.gg/rtfkt","CloneX is a 20,000 collection next-gen Avatars, by RTFKT and Takashi Murakami.","RTFKT · Takashi Murakami",null,17,30],["Doodles","DOODLE","ethereum","$4.2M",4.213,"$421","0.2857 ETH","$2.5K",2.507,4574,9998,1.7,-4.4,"$68.5K","2022-05-03","0x8a90cab2b38dba80c64b7734e58ee1db38b8992e","https://coin-images.coingecko.com/nft_contracts/images/242/small_2x/3R7s-ZV0_400x400.jpg?1707287234","https://www.doodles.app","https://twitter.com/doodles","https://discord.gg/doodles","Doodles is a collection of 10,000 generative pfpNFTs featuring a collection of colorful cartoon characters and backgrounds. Known for its unique color palette and multicolored characters, the Doodles NFT collection is often used as profile pictures on holders’ social media sites. The NFt is generated from a combination of 256 traits, and it also features 62 hand-drawn custom Doodles.",null,null,18,32],["MoonCats - Acclimated","😺","ethereum","$3.8M",3.776,"$180","0.122 ETH","$8.1K",8.126,5428,20971,6.5,-0.6,"$4.5K","2021-10-06","0xc3f733ca98e0dad0386979eb96fb1722a1a05e69","https://coin-images.coingecko.com/nft_contracts/images/144/small_2x/mooncats.png?1747658961","https://mooncatrescue.com","https://x.com/mooncatrescue","https://discord.gg/mooncats","After a whirlwind adventure four years in the making the MoonCats have been rescued and are acclimating to their life on the blockchain.",null,null,19,34],["MAX PAIN AND FRENS DRAWING BY XCOPY",null,"ethereum","$3.7M",3.655,"$2.6K","1.75 ETH","$1.7K",1.652,770,1416,15.2,3.6,"$19.1K","2025-08-14","0x42df42a471e1db2d4e4a1545b2f4b951f2da06e4","https://coin-images.coingecko.com/nft_contracts/images/3889/small_2x/xcopy-editions-2019-22.gif?1707290237","https://xcopy.art","https://twitter.com/XCOPYART","https://discord.gg/vnwaYvN","This collection includes editions released from 2019-22 on OpenSea and Nifty Gateway. 2019 OpenSea Viper 1/1 The Other Deadness 1/1 Forever Eye-Rolla 1/1 2020 Nifty Gateway: Select Works Deathless 1/20 Overlord 1/20 Mortal 1/10 Nifty Gateway: CoinDesk Most Influential Bitcoin Protestors 1/1 Hayden Adams 1/1 Nifty Gateway: Disruptor Bottom Feeder 1/38 Disruptor 1/10 Knife Catcher 1/10 2021 Nifty Gateway: Traitors Afte…",null,null,20,35],["MAX PAIN AND FRENS BY XCOPY",null,"ethereum","$3.6M",3.585,"$514","0.349 ETH","$1.5K",1.491,3256,6969,1.8,-14.1,"$6.9K","2025-10-07","0xd1169e5349d1cb9941f3dcba135c8a4b9eacfdde","https://coin-images.coingecko.com/nft_contracts/images/302/small_2x/max-pain-and-frens-by-xcopy.png?1707287260","http://xcopy.art","https://twitter.com/XCOPYART",null,null,null,null,21,36],["Terraforms by Mathcastles","TERRAFORMS","ethereum","$3.2M",3.164,"$319","0.2163 ETH","$7.3K",7.319,1979,9911,10.8,0.3,"$10.7K","2025-05-28","0x4e1f41613c9084fdb9e34e11fae9412427480e56","https://coin-images.coingecko.com/nft_contracts/images/488/small_2x/terraforms-by-mathcastles.png?1707287339","http://mathcastles.xyz","https://twitter.com/mathcastles","https://discord.gg/nJ2tAYZPWm","Onchain land art from a dynamically generated, onchain 3D world.",null,null,22,37],["Normies","NORMIES","ethereum","$3.0M",2.985,"$298","0.2025 ETH","$2.8K",2.78,1654,10000,3.2,11.7,"$1.3K","2026-05-28","0x9eb6e2025b64f340691e424b7fe7022ffde12438","https://coin-images.coingecko.com/nft_contracts/images/102126225/small_2x/normies.png?1771988351","https://www.normies.art/","https://twitter.com/normiesART","https://discord.gg/C5ySUjxMWv","Fully on-chain programmable canvas on the Ethereum blockchain. Visit: Official Rarity for the official rarity tool.",null,null,23,38],["Common Wealth Genesis NFT Series 1","CWOGS1","ethereum","$2.7M",2.663,"$1.5K","0.99 ETH","$4.4K",4.377,2,1825,-16.3,-1.6,"$4.9K","2025-08-24","0x22318dc6db1ba94a7a1b32437e7867cc415286a1","https://coin-images.coingecko.com/nft_contracts/images/4291/small_2x/common-wealth-genesis-nft-series-1.png?1713139240","https://common-wealth.io/","https://twitter.com/joincommonwlth",null,"Imagine if retail investors over the world had access to the same private sale crypto deals that VCs have access to with zero barriers to entry? That would be a game changer. (Series 1 Genesis NFTs minted before April 2023 need to upgrade @ https://bit.ly/3VLYzXw to receive full utility and rewards. The original deprecated collection can be found on Opensea @ https://bit.ly/42Kti9s)",null,null,24,41],["CrypToadz","TOADZ","ethereum","$2.5M",2.512,"$358","0.242 ETH","$2.0K",2.039,3463,7022,4.1,13.1,"$49.2K","2021-10-06","0x1cb1a5e65610aeff2551a50f76a87a7d3fb649c6","https://coin-images.coingecko.com/nft_contracts/images/146/small_2x/TOADZ.jpg?1707287210","https://cryptoadz.io","https://twitter.com/cryptoadzNFT","https://discord.gg/8QtAYPgjAw","CrypToadz are a collection 6969 small amphibious creatures trying to escape the tyrannical rule of the Evil King Gremplin. Created by Gremplin, with a small bit of help from his friends. This project is in the public domain. Feel free to use the toadz in any way you want.",null,null,25,42],["Nakamigos","NKMGS","ethereum","$2.5M",2.479,"$124","0.0844 ETH","$1.3K",1.293,5214,19929,1.5,-8.6,"$1.8K","2025-08-10","0xd774557b647330c91bf44cfeab205095f7e6c367","https://coin-images.coingecko.com/nft_contracts/images/3134/small_2x/nakamigos.png?1707289851","https://nakamigos.io/","https://twitter.com/Nakamigos",null,"Public Mint 3/23/23 at Nakamigos.io . 20,000 unique crypto investors on the blockchain with commercial rights. Twitter: Nakamigos.io .",null,null,26,43],["6529 Gradient","6529G","ethereum","$2.2M",2.233,"$22.1K","15 ETH","$46.2K",46.227,68,101,-16.4,-21,"$112.7K","2025-08-08","0x0c58ef43ff3032005e472cb5709f8908acb00205","https://coin-images.coingecko.com/nft_contracts/images/2153/small_2x/3wyn0V_O_400x400.jpg?1707288211","https://6529.io/collections/6529gradient/","https://twitter.com/6529er",null,null,null,null,27,46],["DeGods","DEGODS","ethereum","$2.0M",1.992,"$222","0.15 ETH","$0",0,1268,8990,1.9,-11.3,"$23.2K","2023-06-21","0x8821bee2ba0df28761afff119d66390d594cd280","https://coin-images.coingecko.com/nft_contracts/images/3145/small_2x/degods.jpg?1727054998","https://degods.com","https://twitter.com/DeGodsNFT","https://discord.gg/dexyz","DeGods is a collection of 10,000 pfpNFTs featuring ‘degenerate’ ancient deities dressed in modern streetwear. The project originally launched on the Solana chain but later announced the migration of the DeGods NFT collection to Ethereum in December 2022. This decision was amidst the problems that the Solana chain was facing in 2022. The DeGods project only officially migrated to the Ethereum chain in 2023.",null,null,28,49],["mfers","MFER","ethereum","$1.9M",1.877,"$187","0.127 ETH","$1.5K",1.537,5453,10021,-2.4,-15.7,"$10.5K","2022-04-07","0x79fcdef22feed20eddacbb2587640e45491b757f","https://coin-images.coingecko.com/nft_contracts/images/312/small_2x/mfers.png?1707287263",null,null,null,"Short for motherf***ers, the mfers NFT collection is a pfpNFT collection of 10,021 unique NFTs featuring distinct stickman figures inspired by the popular ‘Are you winning son?’ meme. Out of the 10,021 NFTs of the mfers collection, 21 of the NFTs are rare and differ significantly from their counterparts.",null,null,29,50],["Cool Cats","COOL","ethereum","$1.7M",1.718,"$172","0.1166 ETH","$5.4K",5.404,5381,9999,1.5,7.5,"$49.3K","2021-10-06","0x1a92f7381b9f03921564a437210bb9396471050c","https://coin-images.coingecko.com/nft_contracts/images/48/small_2x/coolcats.png?1707287187","http://coolcatsnft.com","https://twitter.com/coolcats","https://discord.gg/coolcatsnft","Cool Cats is a collection of 9,999 randomly generated and stylistically curated NFTs that exist on the Ethereum Blockchain. Cool Cat holders can participate in exclusive events such as NFT claims, raffles, community giveaways, and more. Remember, all cats are cool, but some are cooler than others.",null,null,30,52],["Tomorrowland: A Letter from the Universe","ALFTU","solana","$37.0M",37.041,"$5.7K","47.34 SOL","$5.9K",5.899,3895,6489,-0.3,5.9,"$8.7K","2026-02-06",null,"https://coin-images.coingecko.com/nft_contracts/images/4751/small_2x/tomorrow.png?1722376810","https://nft.tomorrowland.com/","https://twitter.com/tomorrowlandnft","https://discord.com/invite/tomorrowland","The first-ever Tomorrowland NFT drop, and the first piece of the Medallion of Memoria. Originally discovered in the French Alps, and now available to all.",null,null,1,5],["Tomorrowland: The Reflection of Love",null,"solana","$12.5M",12.533,"$1.9K","15.96 SOL","$3.8K",3.8,null,6493,0.1,5.9,"$2.0K","2026-10-02",null,"https://coin-images.coingecko.com/nft_contracts/images/4853/small_2x/tomorrowland.png?1724109303","https://nft.tomorrowland.com/","https://twitter.com/tomorrowlandnft","https://discord.com/invite/tomorrowland","This collection grants exclusive giveaways, accesses secret shows, and helps complete your Medallion of Memoria, the ultimate Tomorrowland experience.",null,null,2,12],["Mad Lads","MLADS","solana","$11.4M",11.417,"$1.1K","9.5 SOL","$10.4K",10.368,6194,9968,1.2,-18.5,"$34.5K","2024-03-18",null,"https://coin-images.coingecko.com/nft_contracts/images/3187/small_2x/mad-lads.png?1707289879","https://www.madlads.com/","https://www.twitter.com/MadLads","https://www.discord.gg/madlads","Mad Lads is a collection of 10,000 profile picture xNFTs featuring illustrated humans. xNFTs refer to executable NFTs, which contain embedded executable scripts. On 20 April 2023, minting for the Mad Lads NFT collection went live and sold out.","Coral","2023년 4월 20일 민팅",3,14],["Claynosaurz","CLAYNOSAURZ","solana","$10.1M",10.064,"$984","8.13 SOL","$4.4K",4.361,3164,10232,-1,0.1,"$5.8K","2024-12-19",null,"https://coin-images.coingecko.com/nft_contracts/images/2446/small_2x/claynosaurz.gif?1707288361","https://claynosaurz.com/","https://www.twitter.com/Claynosaurz","https://discord.com/invite/claynosaurz","Travel back to distant lands. Explore the uncharted, discover lost artifacts. Adventure awaits…",null,null,4,16],["Solana Monkey Business","SMB","solana","$8.0M",8.043,"$1.6K","13.36 SOL","$5.7K",5.699,2511,4993,0.9,-3,"$17.1K","2024-01-02",null,"https://coin-images.coingecko.com/nft_contracts/images/2433/small_2x/solana-monkey-business.png?1707288355","https://solanamonkey.business/","https://twitter.com/SolanaMBS","https://discord.gg/solanamonkey","SMB is a collection of 5000 unique randomly generated SolanaMonkeys stored on the blockchain, building a large community around them, supported by owner-exclusive advantages, a community wallet and a future voting system.",null,null,5,19],["GGSG: Galactic Geckos","GGSG","solana","$5.4M",5.431,"$543","4.49 SOL","$0",0,2561,10000,-0.1,-5.2,"$6.7K","2024-09-10",null,"https://coin-images.coingecko.com/nft_contracts/images/2444/small_2x/ggsg-galactic-geckos.png?1707288360","https://galacticgeckos.app/","https://twitter.com/GalacticGeckoSG",null,"Galactic Geckos.",null,null,6,29],["Taiyo Robotics","TYR","solana","$4.5M",4.508,"$1.9K","15.9 SOL","$3.6K",3.589,751,2348,-0.3,17,"$16.4K","2025-07-24",null,"https://coin-images.coingecko.com/nft_contracts/images/2442/small_2x/taiyo-robotics.gif?1707288359","https://taiyorobotics.com/","https://twitter.com/TaiyoRobotics","https://discord.gg/66MQBHMn4n","Taiyo Robotics are 2,121 Robots that have been manufactured on the Solana blockchain. They have been created to protect the world against giant monsters that have plagued earth.",null,null,7,31],["Famous Fox Federation","FFF","solana","$4.2M",4.212,"$421","3.49 SOL","$11.0K",11.048,2962,10000,-5.2,-0.1,"$2.5K","2023-12-25",null,"https://coin-images.coingecko.com/nft_contracts/images/2440/small_2x/famous-fox-federation.png?1707288358","https://famousfoxes.com","https://www.twitter.com/FamousFoxFed",null,"Famous Fox Federation is a collection of 7,777 2D NFTs featuring distinct fox cartoons, which are generated from a pool of over 1 million combinations. Originally planned to be launched on the Ethereum blockchain, the team later decided to switch chains over to Solana making it more accessible for the masses.",null,null,8,33],["DeGods (Solana)","DGOD","solana","$3.0M",2.95,"$473","3.92 SOL","$2.8K",2.8,306,6239,-2.1,-1.7,"$38.9K","2023-07-03",null,"https://coin-images.coingecko.com/nft_contracts/images/2430/small_2x/degods.png?1707288353","https://de.xyz/","https://twitter.com/DeGodsNFT","https://discord.com/invite/dexyz","DeGods is a digital art collection and global community of creators, developers, entrepreneurs, athletes, artists, experimenters and innovators.",null,null,9,39],["Degenerate Ape Academy: Higher Self","DAAHS","solana","$2.8M",2.838,"$284","2.35 SOL","$7.3K",7.314,870,10000,73.4,115.5,"$1.2K","2024-12-01",null,"https://coin-images.coingecko.com/nft_contracts/images/15081/small_2x/degenerate-ape-academy-higher-self.png?1730062804",null,"https://www.twitter.com/NickyScanz",null,"Deep in the heart of Dingus Forest echoes the sleepless cries of a troop of 10,000 apes. These aren't just regular apes, however. These are degenerate apes, and they seem… high.",null,null,10,40],["ENTROPY Acolytes","ENTROPY-ACOLYTES","solana","$2.0M",2.025,"$202","1.68 SOL","$10.9K",10.867,1245,10008,37,100,"$304","2025-07-25",null,"https://coin-images.coingecko.com/nft_contracts/images/25925/small_2x/entropy-acolytes.png?1753207209","https://justentropy.lol",null,null,"Culture, made mineable: 5,555 Whales · 3,333 Apes · 1,111 Snakes · 9 Grails — unlock mining privileges on the ENTROPY network with one of these dope PFPs.",null,null,11,48],["Okay Bears","OKB","solana","$1.8M",1.807,"$183","1.52 SOL","$1.2K",1.242,3946,9858,-3,-4.8,"$2.2K","2023-11-30",null,"https://coin-images.coingecko.com/nft_contracts/images/2439/small_2x/okay-bears.png?1707288357","https://www.okaybears.com","https://twitter.com/okaybears","https://discord.com/invite/okaybears","Okay Bears is a collection of 10,000 pfpNFTs featuring unique bears wearing modern clothes. Known for having a welcoming community, the Okay Bears project has an uplifting and positive motto – ‘We’re all gonna be okay.’ Launched on 26 April 2022, the project had a mint price of 1.5 SOL . On the day of the mint, the Okay Bears had already generated almost 18 million dollars in secondary sales.",null,null,12,51],["Collector Crypt RWA Tokenized Trading Card Club Membership Pass","PACK","solana","$1.5M",1.55,"$1.5K","12.84 SOL","$1.4K",1.447,419,1000,0.1,6.5,"$2.0K","2026-08-23",null,"","https://collectorcrypt.com/","https://x.com/Collector_Crypt","https://discord.com/invite/CollectorCrypt","On Tuesday, November 5th, 2000 Collector Card Club are up for grabs on Magic Eden. These NFT’s are your utility membership pass to the Collector Crypt ecosystem.",null,null,13,54],["OTC Desks","OTCDESK","solana","$1.5M",1.495,"$645","5.32 SOL","$8.2K",8.176,464,2319,9.1,121,"$1.2K","2026-09-08",null,"https://coin-images.coingecko.com/nft_contracts/images/102126434/small_2x/otc-desks.png?1788004825",null,null,null,"A desk that owns its own vault. Every round the protocol spends the pot on real tokenized stock and splits it equally across every live desk. Whatever yours has accumulated travels with it when it sells.",null,null,14,56],["Transdimensional Fox Federation","TFF","solana","$1.3M",1.306,"$168","1.39 SOL","$2.9K",2.876,2736,7779,16,20.2,"$688","2024-02-29",null,"https://coin-images.coingecko.com/nft_contracts/images/2452/small_2x/transdimensional-fox-federation.png?1707288365","https://www.famousfoxes.com/","https://www.twitter.com/FamousFoxFed",null,"A series of wormholes have ripped a hole in the spacetime continuum, and thousands of pixelated Foxes from a parallel universe have made their way through.",null,null,15,60],["Retardio Cousins Classic™","RCCNFT","solana","$563.6K",0.564,"$169","1.4 SOL","$12.9K",12.872,919,3333,-17.3,236.9,"$248","2026-10-03",null,"https://coin-images.coingecko.com/nft_contracts/images/102126459/small_2x/retardio-cousins-classic.jpg?1790802054",null,null,null,"Retardio Cousins Classic™ - Generated and deployed on LaunchMyNFT.",null,null,16,74],["Tensorians","TENSORIANS","solana","$535.7K",0.536,"$53.55","0.4431 SOL","$45.92",0.046,3815,10004,-0.3,-9.3,"$12.1K","2024-01-04",null,"https://coin-images.coingecko.com/nft_contracts/images/3495/small_2x/tensorian.gif?1720674013","https://www.tensor.trade/","https://twitter.com/tensor_hq","https://discord.com/invite/a8spfqxEpC",null,null,null,17,76],["CETS ON CRECK","COC","solana","$451.1K",0.451,"$64.71","0.535 SOL","$6.0K",6.048,2916,6971,6.8,8.2,"$1.4K","2024-02-19",null,"https://coin-images.coingecko.com/nft_contracts/images/2455/small_2x/cets-on-creck.png?1707288367","https://cets.wtf/","https://www.twitter.com/cetsfk","https://discord.gg/4HZdWbFjc6","It’s just a bunch of crecked cets, who’re upto a whole of rat shit that are livin’, and chillin’ and vibin’ together. They’re picking bullshit catfights, posting their own mugshots, cat calling the cops and stirring whatever they can to keep the high going.",null,null,18,78],["Critters Quest","QUEST","solana","$421.5K",0.422,"$120","0.9951 SOL","$1.1K",1.062,707,3511,0.6,-32.9,"$5.3K","2025-01-19",null,"https://coin-images.coingecko.com/nft_contracts/images/15291/small_2x/critters-quest.png?1734652291","https://critters.quest","https://twitter.com/crittersquest",null,"Critters Quest NFT collection, Masters & Editions. Used to defend and attack your stake in the Critters Quest game.",null,null,19,79],["Syndicate Founder Capos","SYNDICATE","solana","$329.4K",0.329,"$452","3.75 SOL","$2.1K",2.138,2,729,105.1,142.6,"$466","2026-09-27",null,"https://coin-images.coingecko.com/nft_contracts/images/102126401/small_2x/syndicate-founder-capos.jpg?1784797201","https://thesyndicate.games","https://twitter.com/SyndicateGameHQ","https://discord.gg/Xt4KqScexX","729 Syndicate Founder Capos — the first generation of capos minted at launch. Every Founder carries unique combinations of three traits (Greed, Finesse, Passion) and god-tier base stats (every founder has a stat sum of 70 — the maximum). Forty distinct character templates, deterministically allocated across the 729 mints with full provenance via the on-chain Founder Mint program.",null,null,20,81],["Stonk Cats","STONKCATS","solana","$159.3K",0.159,"$143","1.19 SOL","$1.2K",1.24,338,1111,-14.1,-53.2,"$609","2026-09-21",null,"",null,null,null,"Stonk Cats - Made with love.",null,null,21,85],["OZMO","OZMO","solana","$155.4K",0.155,"$2.8K","23.41 SOL","$2.5K",2.535,47,55,0,1,"$3.1K","2025-04-02",null,"https://coin-images.coingecko.com/nft_contracts/images/15737/small_2x/ozmo.png?1743595217",null,null,"https://www.discord.gg/Q3jvxNaxNZ","This NFT gives you access to Ozmo software,customer support and community.",null,null,22,86],["DeezNode","DEEZNODE","solana","$104.0K",0.104,"$52.0K","431.2 SOL","$41.6K",41.615,null,2,0,null,"$126.1K","2025-01-19",null,"https://coin-images.coingecko.com/nft_contracts/images/15124/small_2x/deeznode.jpg?1731034831",null,"https://www.twitter.com/DeezNode","https://www.discord.gg/deezaco","50 Node Operators that unlock access to new worlds in the Solana Ecosystem. All NFTs are Unique 1 of 1s",null,null,23,87],["Drifella III","DRIFTRIP","solana","$94.7K",0.095,"$71.04","0.5885 SOL","$10.3K",10.31,314,1333,0,null,"$119","2025-09-06",null,"",null,null,null,null,null,null,24,88],["Heavy Liquid Graphic","HVLQG","solana","$80.0K",0.08,"$80.08","0.6634 SOL","$1.2K",1.196,294,999,-5.6,-7,"$141","2025-11-02",null,"",null,null,null,null,null,null,25,89],["Trench Warriors","TRENCH","solana","$77.2K",0.077,"$18.21","0.1509 SOL","$1.5K",1.484,580,4238,0,-7.2,"$28.54","2025-07-14",null,"",null,null,null,"Trench Warriors",null,null,26,90],["Syndicate Capos","SC","solana","$12.0K",0.012,"$0.8553","0.007088 SOL","$5.1K",5.067,1370,14016,26.1,-15.5,"$4.95","2026-08-06",null,"https://coin-images.coingecko.com/nft_contracts/images/102126409/small_2x/syndicate-capos.png?1785790819",null,"https://twitter.com/SyndicateGameHQ","https://discord.gg/BhUMym5kwa","The Colosseum Frontier Hackathon Winning Game Are you ready? Enter The Syndicate.",null,null,27,94],["Bonk Puppets","BPW","solana","$6.1K",0.006,"$2.8","0.0231 SOL","$6.8K",6.766,637,2197,0,null,"$4.72","2025-07-28",null,"https://coin-images.coingecko.com/nft_contracts/images/25940/small_2x/bonk-puppets.jpg?1753704006",null,null,null,"*BONK*",null,null,28,95],["Pox Eggs","POXNFT","solana","$45.2M",45.189,"$90.2K","746.6 SOL","$0",0,298,501,-0.4,2,"$218.7K","2025-01-19",null,"","https://www.monkeypoxtoken.com/","https://twitter.com/monkeypoxsol",null,"wtf, did a monkey just lay eggs?",null,null,29,null],["Paradise","PARADISE","solana","$22.4M",22.414,"$2.5K","20.87 SOL","$0",0,3824,8888,0,2,"$3.2K","2025-04-24",null,"https://coin-images.coingecko.com/nft_contracts/images/15751/small_2x/paradise.png?1744567205",null,null,null,"Paradise NFT is an 8,888-piece collection on the Solana network, offering Epic and Classic editions. It draws inspiration from the painting \"Paradise\" by Zeng Fanzhi and Jack Ma, which fetched $5.4 million at a Sotheby's auction 2015. Our vision is to forge a Web3 utopia, \"Paradise,\" uniting 8,888 members to delve into and profit from Web3. Holders will receive benefits through airdrops.",null,null,30,null],["NodeMonkes","NODEMONKES","ordinals","$15.0M",14.982,"$1.5K","0.0232 BTC","$1.4K",1.422,4499,10000,2.8,10.6,"$800.84B","2024-09-12","ef165690ece4dea955b2dbdc7949c1e50134d5805a7bc8df3aa8c1adcb4c502ci0","https://coin-images.coingecko.com/nft_contracts/images/3872/small_2x/nodemonkes.jpg?1707290228","https://nodemonkes.com","https://twitter.com/nodemonkes",null,"Unique collectible Monkes on every bitcoin node. First Ordinals 10k.",null,null,1,11],["Bitcoin Shrooms","BITCOINSHROOMS","ordinals","$8.7M",8.661,"$21.7K","0.335 BTC","$20.0K",20.036,206,400,1.6,-0.2,"$318.2K","2024-03-08","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_BITCOINSHROOMS","https://coin-images.coingecko.com/nft_contracts/images/4161/small_2x/bitcoin-shrooms.jpg?1708917714","https://bitcoinshrooms.com/","https://x.com/bitcoinshrooms?s=21&t=8EszMtTCOESLAEMgGDwNMw",null,"Bitcoin Ordinal Art by Shroomtoshi.",null,null,2,17],["Bitcoin Puppets","BITCOIN-PUPPETS","ordinals","$6.6M",6.619,"$662","0.0102 BTC","$588",0.588,6021,10001,3.4,-12.5,"$530.99B","2024-09-12","0e87907df38d4a7f6797944821721ad40dd561eef3c861646611ad83959f5342i0","https://coin-images.coingecko.com/nft_contracts/images/3873/small_2x/bitcoin-puppets.png?1707290228",null,null,null,"Handcrafted wonders with no guarantees and no prescribed paths — a sanctuary for the offbeat and a testament to the limitless possibilities of artistic expression.",null,null,3,24],["Taproot Wizards","TAPROOT_WIZARDS","ordinals","$6.4M",6.398,"$3.0K","0.047 BTC","$2.7K",2.721,1297,2106,-5.1,-16,"$28.4K","2025-07-27","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_TAPROOT_WIZARDS","https://coin-images.coingecko.com/nft_contracts/images/15726/small_2x/taproot-wizards.jpg?1743197503","https://taprootwizards.com","https://twitter.com/TaprootWizards",null,"2121 Taproot Wizards were inscribed in early 2023 and took the ordinals world by storm.",null,"2023년 초 인스크립션",4,26],["Ordinal Maxi Biz (OMB)","OMB","ordinals","$5.9M",5.93,"$1.1K","0.0175 BTC","$21.8K",21.781,5184,5243,3.1,25.6,"$911.37B","2024-09-12","https://ordinals.com/inscription/f9ccead93698e4124b0a04b46857a9ee49a326340f37187729627ab895119340i0","https://coin-images.coingecko.com/nft_contracts/images/3256/small_2x/ordinal-maxi-biz-omb.jpg?1707289925",null,"https://twitter.com/OrdinalMaxiBiz",null,"--- .-. -.. .. -. .- .-.. / -- .- -..- .. / -... .. --.. / -.--. --- -- -... -.--.-",null,null,5,27],["Bitcoin Burials","BITCOINBURIALS","ordinals","$2.4M",2.353,"$235","0.00364 BTC","$9.8K",9.788,1811,10000,16.3,-4.1,"$459","2025-10-06","1F325F141C70EFE7989E24F23A84825A909AC51FA6E55DCFCF3B9CF0F8A4698AI0","https://coin-images.coingecko.com/nft_contracts/images/3863/small_2x/BURY.jpg?1707290223","https://bitcoinburials.com","https://twitter.com/BitcoinBurials","https://discord.gg/W5WWGXjsSF","Bitcoin Burials is a 10k Ordinals collection of lovingly crafted headstones in a pixel art style each engraved with the BTC logo and a date tied to an Obituary predicting Bitcoin's death as selected from an historic archive. Making Bitcoin magical again one Burial at a time.",null,null,6,44],["Quantum Cats","QUANTUM_CATS","ordinals","$2.3M",2.251,"$675","0.0104 BTC","$675",0.675,1638,3333,-0.1,0.5,"$1527.64B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_QUANTUM_CATS","https://coin-images.coingecko.com/nft_contracts/images/4067/small_2x/quantum-cats.png?1707290320","https://quantumcats.xyz","https://twitter.com/QuantumCatsXYZ","https://discord.gg/taprootwizards","The Quantum Cats by Taproot Wizards are on a mission to revive Satoshi's beloved pet and scripting function, OP_CAT.",null,null,7,45],["Twelvefold","TWELVEFOLD","ordinals","$2.1M",2.133,"$7.1K","0.11 BTC","$3.0K",2.967,264,300,145.7,151,"$53.0K","2025-01-19","50e74f16f8f4f18c29e572ed466dde40a0878f30db6745467841e73b2f96ab34i0","","https://twelvefold.io/","https://twitter.com/yugalabs","https://discord.gg/QEJf9TgbfG","TwelveFold is a limited edition, experimental collection of 300 generative art pieces inscribed onto satoshis on the Bitcoin blockchain. These pieces represent a complete art project and will not have other utility or interact with or be related to any previous, ongoing, or future Ethereum-based Yuga projects. Collectors can learn more at Twelvefold.io",null,null,8,47],["BIT APES by BAYC Members","BITAPES","ordinals","$1.5M",1.519,"$152","0.00235 BTC","$5.3K",5.339,2494,10000,-27.5,-52.1,"$576","2023-12-18","0969265cc3856f4ec039e785bfe91a45728a73d5f695d4895773e21ea3fdb31fi0","https://coin-images.coingecko.com/nft_contracts/images/3274/small_2x/bit-apes-by-bayc-members.png?1707289934","https://BitApes.io","https://twitter.com/BitApes_btc","https://discord.gg/RWezprjdH4","Now a Sub-10K collection! The best community in the Bitcoin Ordinals space! Founded by Bored Ape Yacht Club members. Community-powered, community empowered. Some of the OGs of educating people on Inscriptions and continuously onboarding people to the Ordinals space. Inspired by the monkey art of Seneca and her team but NO DUPLICATES to BAYC on Ethereum.",null,null,9,55],["OCM Dimensions 300","OCM-DIMENSIONS","ordinals","$1.3M",1.346,"$4.5K","0.0694 BTC","$3.2K",3.199,254,300,-0.3,-20.2,"$30.3K","2023-11-29","ff408a524861537d215de19fd96819bcb29d114b41cb6da7ffbb9c777392ef5ei0","https://coin-images.coingecko.com/nft_contracts/images/3263/small_2x/ocm-dimensions-300.png?1707289928","https://onchainmonkey.com/ocm-dimensions","https://twitter.com/OnChainMonkey","https://discord.gg/ocm","OCM Dimensions is the first of its kind high-resolution 3D generative art collection on Bitcoin, providing open-source code libraries that lay the foundation for art on Bitcoin.",null,null,10,58],["O.P.I.U.M.","OPIUM","ordinals","$698.1K",0.698,"$898","0.0139 BTC","$2.3K",2.256,583,777,-0.8,-0.4,"$45.0K","2024-04-12","3fbbae356b276e99d5fac609d7f65f10d9018c4ddd25486f26224f8082dbaf82i0","https://coin-images.coingecko.com/nft_contracts/images/3874/small_2x/o-p-i-u-m.jpg?1707290229",null,null,null,"Ord Puppet Inu Undoxxed Millionaire is an esoteric and absurd collection of 777 hand puppets, created with basic tools, lots of effort and passion. These puppets are a product of the fringes of the karmic grid, where the most unconventional and offbeat ideas are born.Not intended for use as anything but art. No roadmap, promises or guarantees or any of that nonsense. Don't treat this like a goddamn corporation okay?",null,null,11,71],["The Golden Ratio by Harto x VIVID","THE-GOLDEN-RATIO","ordinals","$597.2K",0.597,"$1.4K","0.022 BTC","$1.0K",1.033,293,420,2.6,-1.4,"$25.9K","2024-03-04","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_THE-GOLDEN-RATIO","https://coin-images.coingecko.com/nft_contracts/images/3891/small_2x/the-golden-ratio-by-harto-x-vivid.jpg?1707290238","https://www.vivid.gallery/generative/the-golden-ratio?utm_source=magiceden","https://twitter.com/vivid_ordinals","https://discord.gg/dGzMHhmavc","420 generative artworks on Block 9 450x sats exploring the fibonacci pattern. Recursive & Parent/Child provenance. Art by Harto curated by VIVID Gallery.",null,null,12,73],["Trump Bitcoin Digital Trading Cards",null,"ordinals","$4.8K",0.005,"$4.8K","0.075 BTC","$2.0K",2.004,71,1,2,7,"$49.6K","2025-01-19","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_TRUMP-BITCOIN-TRADING-CARDS","https://coin-images.coingecko.com/nft_contracts/images/15370/small_2x/trump-bitcoin-digital-trading-cards.png?1736552336",null,"https://x.com/CollectTrump",null,"The First Official Bitcoin Ordinals ever created by Trump Digital Trading Cards and President Trump. Exclusive one of one cards rewarded to buyers who purchased 100 cards from the Mugshot Edition.",null,null,13,97],["Runestone","RUNESTONE","ordinals","$10.1M",10.084,"$89.71","0.001388 BTC","$164",0.164,63743,112400,0.4,3.8,"$38.99B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_RUNESTONE","https://coin-images.coingecko.com/nft_contracts/images/4200/small_2x/runestone.png?1710468413",null,null,"https://discord.com/invite/runestone","Runestone is an open source, transparent, volunteer, and decentralized initiative to reward people who participated in the first year of the Ordinals Protocol.",null,null,14,null],["OCM Genesis by OnChainMonkey®","OCM-GENESIS","ordinals","$7.9M",7.886,"$789","0.012 BTC","$599",0.599,2751,10000,4.6,10.4,"$4.2K","2025-09-10","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_OCM-GENESIS","https://coin-images.coingecko.com/nft_contracts/images/4170/small_2x/onchainmonkey-ocm-genesis.gif?1709517674","https://onchainmonkey.com/","https://twitter.com/OnChainMonkey","https://discord.gg/hrVgBxva8w","OCM Genesis is the first 10K Ordinals Collection inscribed on Bitcoin, with the groundbreaking use of Parent-Child Provenance, Recursion, and Reinscription, setting the standard for on-chain digital assets on the highest-value blockchain. Inscribed on rare Block 9, 450x sats, the first Bitcoin mined by Satoshi and sent to Hal Finney.",null,null,15,null],["Bitcoin Puppets Honoraries",null,"ordinals","$7.9M",7.872,"$18.7K","0.29 BTC","$0",0,57,420,-1.6,-1.7,"$101.5K","2024-12-05","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_BITCOIN-PUPPETS-HONORARIES","https://coin-images.coingecko.com/nft_contracts/images/15069/small_2x/bitcoin-puppets-honoraries.png?1729639460",null,"https://twitter.com/lepuppeteerfou",null,"Bitcoin Puppets Honoraries",null,null,16,null],["OnChainMonkey (OCM) Genesis","OCM-GENESIS","ordinals","$7.7M",7.743,"$774","0.012 BTC","$588",0.588,2751,10000,4.6,4.6,"$135.78B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_OCM-GENESIS","https://coin-images.coingecko.com/nft_contracts/images/4170/small_2x/onchainmonkey-ocm-genesis.gif?1709517674","https://onchainmonkey.com/","https://twitter.com/OnChainMonkey","https://discord.gg/hrVgBxva8w","OCM Genesis is the first 10K Ordinals Collection inscribed on Bitcoin, with the groundbreaking use of Parent-Child Provenance, Recursion, and Reinscription, setting the standard for on-chain digital assets on the highest-value blockchain. Inscribed on rare Block 9, 450x sats, the first Bitcoin mined by Satoshi and sent to Hal Finney.",null,null,17,null],["Ordinal Punks","OPUNK","ordinals","$3.9M",3.872,"$38.7K","0.599 BTC","$0",0,82,100,68.5,68.3,"$279.7K","2024-03-11","96d87d7e59d75ebc0e6144b09fdd96355fcdaa86fd098d64c46f19a424012bbei0","https://coin-images.coingecko.com/nft_contracts/images/3892/small_2x/ordinal-punks.png?1707290238",null,"https://twitter.com/OrdinalPunks","https://discord.gg/U4UyTWArjV","100 Ordinal Punks - minted within the first 650 inscriptions on Bitcoin, paying homage to Larva Labs/Yuga Labs CryptoPunks, created with PunksNotDead open-source algorithm.",null,null,18,null],["CENTS","CENTS","ordinals","$3.3M",3.329,"$333","0.00515 BTC","$343",0.343,2109,10001,0.2,1.4,"$28.72B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_CENTS","https://coin-images.coingecko.com/nft_contracts/images/4562/small_2x/cents.jpg?1719964230","https://cents.gallery","https://twitter.com/sovrnart","https://discord.gg/USQwhGj8HC","After more than a century in circulation, the penny has become both a worthless relic of inflation and a prized collector's item. The last copper pennies were minted in 1982, after which they have been struck in zinc. A penny from any given year will always be worth exactly 1¢, according to the US Treasury, but the copper in pre-1982 pennies has a metal value of approximately 3¢.",null,null,19,null],["Bitcoin Frogs","BITCOIN-FROGS","ordinals","$2.6M",2.585,"$259","0.004 BTC","$142",0.142,5143,10000,30,14.8,"$194.77B","2024-09-12","2a70e3c289996fde24c1aa61613e0e0c9a4241a86d1484f9002acbcad807c20ai0","https://coin-images.coingecko.com/nft_contracts/images/3262/small_2x/bitcoin-frogs.png?1707289928","https://bitcoinfrogs.com","https://twitter.com/BitcoinFrogs","https://discord.gg/PfGq3z2Xtn","Launched on March 8 2023, Bitcoin Frogs are 10,000 digital collectibles that will live on Bitcoin forever. No more will ever be created. Rarities of traits in each layer are equal, allowing subjective appreciation of aesthetics and Satoshi-based rarities to emerge.",null,null,20,null],["bitmap","BITMAP","ordinals","$2.4M",2.401,"$3.02","0.000047 BTC","$80.46",0.08,45517,793699,4.7,6.3,"$3.24B","2024-09-12","86539aff946c437af8088955827b7e6ff48fc6192836d4071b697b5359b7a732i0","https://coin-images.coingecko.com/nft_contracts/images/3255/small_2x/bitmap.png?1707289924","https://gitbook.bitmap.land/1-project/home",null,null,"A New Standard for a Bitcoin Metaverse. It takes advantage of the nature of data's unique ability to be parsed from multiple angels. WARNING: this is EXPERIMENTAL indexing, please DYOR",null,null,21,null],["Bitcoin Punks","BITCOIN-PUNKS","ordinals","$2.0M",2.031,"$203","0.003143 BTC","$949",0.949,5437,10000,-1.1,-19.7,"$68.88B","2024-09-12","068c2e7b7a9e53d0b5bca70aa95377c24385ef1b8a8bad33abb60a1faeceadc0i0","https://coin-images.coingecko.com/nft_contracts/images/3259/small_2x/bitcoin-punks.png?1707289926","https://bitcoinpunks.com","https://twitter.com/Bitcoin_Punks_","https://discord.gg/bitcoinpunks","Bitcoin Punks is the first 10k NFT collection on Ordinals.",null,null,22,null],["Natcats","DMTNATCATS","ordinals","$1.5M",1.48,"$184","0.00284 BTC","$381",0.381,3048,8064,3.1,-1.1,"$122.67B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_DMTNATCATS","https://coin-images.coingecko.com/nft_contracts/images/4171/small_2x/natcats.png?1709517703",null,"https://twitter.com/dmtnatcats","https://discord.gg/7NEr48CtWv","Cats produced autonomously by Bitcoin.",null,null,23,null],["$DOG | Ordinals - SZN I Genesis","DOG_OF_BITCOIN","ordinals","$1.4M",1.386,"$252","0.0039 BTC","$178",0.178,520,5500,-0.8,-2.1,"$567","2025-12-02","acbf375adb0579dd64528e79aac95eaf7e6033c64d545b913e02ff8d9322468bi0","https://coin-images.coingecko.com/nft_contracts/images/15299/small_2x/dog-genesis.jpg?1734652591","https://x.com/DogOfBitcoin","https://twitter.com/DogOfBitcoin","https://discord.gg/5Yntvs5pJM","The $DOG | Ordinals SZN I Genesis Collection is the first-ever drop from Dog of Bitcoin, minted 1:1 for free with every SZN I plushie as a thank-you to early supporters. It kicks off a 10-season journey, with 9 more SZNs to follow. Genesis holders unlock up to 50% off future $DOG plushie, Ordinals, and merch drops (SZNs 2–10).",null,null,24,null],["$DOG | Genesis ","DOG_OF_BITCOIN","ordinals","$1.3M",1.348,"$245","0.0039 BTC","$173",0.173,520,5500,-1,2.4,"$1.3K","2024-12-20","acbf375adb0579dd64528e79aac95eaf7e6033c64d545b913e02ff8d9322468bi0","https://coin-images.coingecko.com/nft_contracts/images/15299/small_2x/dog-genesis.jpg?1734652591","https://x.com/DogOfBitcoin","https://twitter.com/DogOfBitcoin","https://discord.gg/5Yntvs5pJM","The $DOG | Ordinals SZN I Genesis Collection is the first-ever drop from Dog of Bitcoin, minted 1:1 for free with every SZN I plushie as a thank-you to early supporters. It kicks off a 10-season journey, with 9 more SZNs to follow. Genesis holders unlock up to 50% off future $DOG plushie, Ordinals, and merch drops (SZNs 2–10).",null,null,25,null],["Bitcoin Wizards","BITCOIN-WIZARDS","ordinals","$1.2M",1.167,"$873","0.0135 BTC","$860",0.86,903,1338,-3,-1.8,"$30.8K","2024-04-19","a9b49edacd848906a6b49d673a04d6e12f4f26073f4bd6f09250347e9b311630i0","https://coin-images.coingecko.com/nft_contracts/images/3683/small_2x/wizards.png?1707290140","https://www.bitcoinwizard.com/","https://twitter.com/mavensbot","https://discord.gg/bitcoinwizard","A collection of Bitcoin Wizard’s created by mavensbot, the original artist behind the most popular Reddit ad ever, ‘Magic Internet Money’. Mavensbot’s iconic wizard designed in MS-Paint is a dose of nostalgia, and a pinch of magic that played a crucial role in the rise of Bitcoin. Own a piece history, for eternity…",null,null,26,null],["The Wizards of Ord","WIZARDS","ordinals","$1.2M",1.163,"$349","0.0054 BTC","$262",0.262,2174,3333,-2.1,-16,"$83.40B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_WIZARDS","https://coin-images.coingecko.com/nft_contracts/images/4159/small_2x/the-wizards-of-ord.png?1708917684","https://gallery.wizards.art/","https://twitter.com/TheWizardsOfOrd","https://discord.gg/https://discord.com/invite/TheWizardsOfOrd","3,333 ordinal wizards inscribed exclusively on the historic block 78 sats.",null,null,27,null],["RSIC METAPROTOCOL","RSIC","ordinals","$1.0M",1.012,"$48.17","0.000745 BTC","$64.63",0.065,6865,21000,1.4,-8.7,"$50.05B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_RSIC","https://coin-images.coingecko.com/nft_contracts/images/3947/small_2x/rsic-metaprotocol.png?1707290267","https://runecoin.io","https://twitter.com/rune_coin",null,"21000 Rune Specific Inscription Circuits.",null,null,28,null],["Pizza Ninjas","PIZZA-NINJAS","ordinals","$845.4K",0.845,"$564","0.00872 BTC","$519",0.519,1082,1500,3.3,1.3,"$707.63B","2024-09-12","ORDINALS_UNKNOWN_CONTRACT_ADDRESS_PIZZA-NINJAS","https://coin-images.coingecko.com/nft_contracts/images/4044/small_2x/pizza-ninjas.gif?1707290307","https://ninjalerts.gitbook.io","https://twitter.com/ninjalerts","https://discord.gg/pizzaninjas","View any Ninja in full size to reveal the secret menu. Featured in Sotheby's.",null,null,29,null],["BTC DeGods","DEGODS","ordinals","$570.5K",0.571,"$1.1K","0.0165 BTC","$785",0.785,372,535,5.6,-29.3,"$35.6K","2024-02-17","d8c2e6fca21b41817dc162445f2a0c0f5b0995c0cae12799a39571cd974c4ea2i0","https://coin-images.coingecko.com/nft_contracts/images/3258/small_2x/7644-dead-ezgif.com-avif-to-jpg-converter.jpg?1723121935","https://degods.com","https://twitter.com/degodsnft",null,"There are 535 BTC DeGods. All inscribed on a single Bitcoin block.",null,null,30,null],["Hypurr","HYPURR","hyperevm","$43.4M",43.352,"$9.4K","147.4 HYPE","$2.5K",2.459,3330,4600,8.9,-12.3,"$76.9K","2025-10-03","0x9125e2d6827a00b0f8330d6ef7bef07730bac685","https://coin-images.coingecko.com/nft_contracts/images/26031/small_2x/Screenshot_2025-10-03_at_5.50.01%E2%80%AFPM.jpg?1759485070",null,"https://twitter.com/hypurr",null,null,null,null,1,4],["Wealthy Hypio Babies","hypio","hyperevm","$5.4M",5.406,"$1.0K","15.66 HYPE","$409",0.409,3,5399,8.5,44.4,"$2.1K","2025-10-03","0x63eb9d77d083ca10c304e28d5191321977fd0bfb","https://coin-images.coingecko.com/nft_contracts/images/26032/small_2x/Screenshot_2025-10-03_at_5.54.29%E2%80%AFPM.jpg?1759485313",null,null,null,null,null,null,2,null],["TinyHyperCats","THC","hyperevm","$283.8K",0.284,"$128","2 HYPE","$0",0,760,2222,-10.6,25,"$911","2026-05-21","0xcc3d60ff11a268606c6a57bd6db74b4208f1d30c","",null,"https://twitter.com/tinyhypercats",null,"The first NFT collection on Hyperliquid. 2222 fully onchain tiny cats. There is no second first.",null,null,3,null],["PiP & Friends","PIPF","hyperevm","$209.2K",0.209,"$27.25","0.426 HYPE","$3.59",0.004,1752,7678,9,-6.3,"$418","2025-10-03","0xbc4a26ba78ce05e8bcbf069bbb87fb3e1dac8df8","","https://pip.meme/","https://twitter.com/PiPonHL",null,null,null,null,4,null],["Odd Otties","ODD","hyperevm","$49.0K",0.049,"$14.7","0.2299 HYPE","$0.4235",0,1112,3333,9.2,-19,"$429","2026-05-27","0x43a9652e2b3ce8970e8d33d8c34252a59a6596aa","https://coin-images.coingecko.com/nft_contracts/images/26039/small_2x/odd-otties.?1759483012","https://oddotties.carrd.co/","https://twitter.com/ottionhl",null,null,null,null,5,null],["Hypers","HYPR","hyperevm","$33.6K",0.034,"$8.5","0.133 HYPE","$0",0,1979,3948,9,-7.5,"$203","2025-10-03","0x9be117d27f8037f6f549903c899e96e5755e96db","",null,"https://twitter.com/HypersOnHL",null,null,null,null,6,null],["Illumeownati","Imeow","hyperevm","$31.6K",0.032,"$17.77","0.2778 HYPE","$0",0,949,1776,8.9,-5.4,"$538","2025-10-05","0xddab956f9eee629510b4410627cd63c0448a78ab","","https://www.catbal.io/","https://twitter.com/Catbal",null,null,null,null,7,null],["Serfs","SERFS","hyperevm","$27.5K",0.027,"$2.75","0.043 HYPE","$0.0072",0,9499,9999,0,null,"$4.2","2026-09-23","0xe6f67b6469073fbc2f50f3c0c33ec870205b2d40","",null,null,null,null,null,null,8,null],["Hypers","HYPR","hyperevm","$22.1K",0.022,"$2.49","0.039 HYPE","$0",0,1531,8848,7,-1.5,"$188","2025-10-21","0x8a3bda085fd13e71fa2851d7a4b4b8af9671c5ab","",null,"https://twitter.com/HypersOnHL",null,null,null,null,9,null],["MechaCats","MCT","hyperevm","$22.0K",0.022,"$4.39","0.0687 HYPE","$0",0,1944,5000,8.7,9.1,"$25.41","2026-02-14","0xea8cc2a7da4e91c559514b8192ef1cfe1497ac74","",null,"https://twitter.com/KittenswapHype",null,null,null,null,10,null],["PURRTARDIO","PURR","hyperevm","$15.5K",0.015,"$2.28","0.0357 HYPE","$0",0,1827,6789,8.3,-10.8,"$46.65","2025-10-03","0xa5e817bff8cad1aef7767c5edfa70f9d267a08aa","","https://purrrtardio.com","https://twitter.com/purrto10","https://discord.gg/8kfseQPyk6","A cult with a mission. $PURR to 10 US dollars of america. PURRDOM ETERNAL REIGN.",null,null,11,null],["BAE","BAE","hyperevm","$15.4K",0.015,"$4.63","0.0724 HYPE","$0",0,928,3332,9,-4.7,"$68.27","2025-10-05","0x31ce9e3fd78b593c2f37f62ae0fa72a23a2472df","",null,"https://twitter.com/BAE_Protocol",null,null,null,null,12,null],["bald bröthers","BALD","hyperevm","$11.0K",0.011,"$2.48","0.0387 HYPE","$0.2142",0,1776,4442,8.5,-5.8,"$74.17","2025-10-07","0x7d87ffb185fc27cbee62468a9b5ea00d538b74a6","",null,"https://twitter.com/baldbrothers_",null,null,null,null,13,null],["Gems","GEM","hyperevm","$9.5K",0.01,"$8.57","0.134 HYPE","$0",0,447,1111,8.2,-5.5,"$123","2025-10-03","0xdd59ac38cb15f688c18909ba1ca708a76cc351f5","","https://www.hypergems.xyz/","https://twitter.com/dailofrog",null,"100% fully onchain gems of opulence on Hyperliquid EVM. No utility, no roadmap, just oooh shiny rocks ✨",null,null,14,null],["Ricardo","Ricardo","hyperevm","$7.5K",0.008,"$3.01","0.0471 HYPE","$0",0,1699,2500,8.6,-5.1,"$23.07","2025-10-26","0x290e6bd2ba56da9ab14b5ba4737dba4bae3ed5c5","https://coin-images.coingecko.com/nft_contracts/images/26075/small_2x/ricardo.?1759483077","https://0x290e6bD2BA56DA9ab14b5bA4737dba4BAE3ed5c5_999.nfts2.me/","https://twitter.com/HypericardoHL",null,"Gayest collection on hyperliquid Made with NFTs2Me",null,null,15,null],["Hypaos","HYPS","hyperevm","$2.8K",0.003,"$1.28","0.02 HYPE","$0",0,754,2222,9.6,-4.5,"$38.51","2025-10-06","0xedb90b35d9ec8a215e41913300e005c35ecbaeab","",null,"https://twitter.com/Hypaos",null,"A cult of retarded OG gamers on the HyperEVM",null,null,16,null],["Illiquid","ILIQ","hyperevm","$2.0K",0.002,"$0.6002","0.009398 HYPE","$0",0,1497,3333,9.5,-4.5,"$20.47","2025-10-20","0xa24db49ba893a5dbb50ac67d41bdc0955d193ca7","https://coin-images.coingecko.com/nft_contracts/images/26044/small_2x/illiquid.?1759483027",null,"https://twitter.com/Illiquid_nft",null,null,null,null,17,null],["Synclub's SnBNB Early Adopters","SnBNB Early Adopters","bnb","$11.6M",11.591,"$457","1 BNB","$1.3K",1.256,23962,25364,2.5,-3.4,"$1.4K","2025-10-13","0x6848dbcb498b32675a83e88841facfcd43ef8e32","https://coin-images.coingecko.com/nft_contracts/images/3476/small_2x/synclub-s-snbnb-early-adopters.png?1707290043",null,null,null,null,null,null,1,13],["SPACE ID - .bnb","SID","bnb","$26.35B",26347.674,"$31.5K","69 BNB","$0",0,3,835484,67792.9,302344.9,"$94.3K","2025-10-13","0xe3b1d32e43ce8d658368e2cbff95d57ef39be8a6","https://coin-images.coingecko.com/nft_contracts/images/2329/small_2x/space-id-bnb.png?1707288300",null,null,null,"SPACE ID (SID): Your universal identifier Register your .bnb Domain: https://space.id/bnb",null,null,2,null],["Polychain Monsters | BNB Chain","PMONC","bnb","$11.72B",11717.181,"$22.9K","50 BNB","$482",0.482,51966,512475,-1.9,7649.8,"$68.4K","2025-10-13","0x85f0e02cb992aa1f9f47112f815f519ef1a59e2d","https://coin-images.coingecko.com/nft_contracts/images/2290/small_2x/polychain-monsters-bnb-chain.png?1707288284","https://polychainmonsters.com","https://twitter.com/polychainmon","https://discord.gg/polychainmonsters","Polychain Monsters are beautifully animated digital collectibles with varying scarcities. Each Polychain Monster is backed by a truly unique NFT and can be unpacked with $PMON tokens.",null,null,3,null],["Playbux Early Bird Quest","PBN","bnb","$6.52B",6516.968,"$22.9K","50 BNB","$7.08",0.007,48485,285033,8122.4,26486.8,"$68.3K","2025-10-13","0xc2a19349d5f451071c3085b90f531d19f190ff21","https://coin-images.coingecko.com/nft_contracts/images/2352/small_2x/playbux-early-bird-quest.png?1707288310",null,null,null,"The very first limited NFT collection of Playbux for those who join the early birds quest in June 2022. Playbux is a metaverse on the BNB chain that integrates Shop to Earn, Virtual communities and blockchain services. Our goal is to create the Web 3.0 metaverse that is the easiest to use. Playbux is 1 of 14 teams from the fourth season of the Binance Incubator Program.",null,null,4,null],["YuliOriginGenOne","YOG1","bnb","$1.65B",1653.518,"$228.6K","500 BNB","$116",0.116,1688,7232,-0.6,6.8,"$683.3K","2025-10-13","0x735c4a681f1649f5eee8aac871aa1d89ff056217","https://coin-images.coingecko.com/nft_contracts/images/2330/small_2x/yuliorigingenone.jpg?1707288300",null,null,null,"Yuliverse is the World’s very First Parallel Reality Gaming Metaverse on BSC chain, Inspired by Pokemon Go & Tinder. Growing new and meaningful friendships at the same time earning in Yuliverse with ease, by just moving around in your neighbourhood! YuliOriginGenOne, the first generation of the Yuliverse NFT collection. Representing your first step into the Yuliverse.",null,null,5,null],["Catgirl NFT","CATGIRLNFT","bnb","$415.8M",415.781,"$1.1K","2.51 BNB","$6.78",0.007,6,361851,0.4,9712.8,"$3.4K","2025-10-13","0xe796f4b5253a4b3edb4bb3f054c03f147122bacd","https://coin-images.coingecko.com/nft_contracts/images/2366/small_2x/catgirl-nft.png?1707288316",null,null,null,"Catgirl is an innovative NFT project that combines the limitless potential of crypto and NFTs into one contemporary, vibrant, and interactive experience.",null,null,6,null],["Galxe OAT (BNB)","OAT","bnb","$266.6M",266.623,"$22.86","0.05 BNB","$1.42",0.001,1,11661300,4922.6,13528.6,"$68.27","2025-10-13","0xadc466855ebe8d1402c5f7e6706fccc3aedb44a0","https://coin-images.coingecko.com/nft_contracts/images/2337/small_2x/galxe-oat-bnb.png?1707288304",null,null,null,"Galxe OAT (On-chain Achievement Token) is a digital badge standard on Polygon and BNB Chain to record your on-chain and off-chain life experiences.",null,null,7,null],["Thetan Hero","THH","bnb","$162.9M",162.863,"$457","1 BNB","$151",0.151,133260,356158,1.2,-0.5,"$1.4K","2025-10-13","0x98eb46cbf76b19824105dfbcfa80ea8ed020c6f4","https://coin-images.coingecko.com/nft_contracts/images/2617/small_2x/thetan-hero.?1707289607",null,null,null,"E-sport | Moba | Play-To-Earn | Play for Free",null,null,8,null],["Blucamon","BLUCAMON","bnb","$101.7M",101.734,"$4.6K","10 BNB","$29.2",0.029,2478,22244,-0.2,-3.5,"$13.7K","2025-10-13","0x891d36718bf26c7389487366beecca04bb42b680","https://coin-images.coingecko.com/nft_contracts/images/2721/small_2x/blucamon.png?1707289657",null,null,null,"This amusing, uncommon creature is a type of mammals. These creatures are very violent and they're quite territorial. With their wind elements, this beast is fast like the flash.",null,null,9,null],["Meta Merge Pet","MPET","bnb","$93.5M",93.452,"$229","0.5 BNB","$18.26",0.018,40343,408663,-1.7,10.4,"$685","2025-10-13","0x09ffcbf50741c0184ee683ce4d9eabc37a4949a5","https://coin-images.coingecko.com/nft_contracts/images/3425/small_2x/meta-merge-pet.png?1707290015","https://www.metamerge.xyz/","https://twitter.com/MetaMerge_xyz",null,"Play Meta Merge and get your free pets. All pets can evolve into multiple forms with unique combat styles to explore. The game has an in-game NFT marketplace for trading. Build your pet squad and join the adventure in Meta Merge!",null,null,10,null],["Mobox Avatar - Binance NFT","BNFTMBOX01","bnb","$23.5M",23.478,"$457","1 BNB","$28.3",0.028,32638,51342,-2.7,-5.7,"$1.4K","2025-10-13","0x24fadcefd2117719c4078c08b352b22c74542418","https://coin-images.coingecko.com/nft_contracts/images/2613/small_2x/mobox-avatar-binance-nft.jpg?1707289606",null,null,null,null,null,null,11,null],["TTK Hero","TTKHero","bnb","$13.1M",13.111,"$287","0.6281 BNB","$2.93",0.003,2104,45650,0.3,1.6,"$858","2025-10-13","0xc0bfe67cedc9fe042f335258eb75b9e1baaf1a5d","https://coin-images.coingecko.com/nft_contracts/images/2380/small_2x/ttk-hero.png?1707288322",null,null,null,"The Three Kingdom (TTK) is a 3rd Generation NFT Game Based on the Ancient Chinese Classic The Three Kingdoms. Pick your kingdom and hero - Collect, Battle, Conquer!",null,null,12,null],["MathVerse Land","MVL","bnb","$5.7M",5.716,"$2.3K","5 BNB","$146",0.146,1159,2500,-0.2,5834.5,"$6.8K","2025-10-13","0x76681358854eb302e4f3cbdcaf6a7d4ecba65576","https://coin-images.coingecko.com/nft_contracts/images/2935/small_2x/mathverse-land.png?1707289756","https://mathverse.xyz/","https://twitter.com/MathVerseNFT",null,"2,500 lands in the Metaverse created by MATH.",null,null,13,null],["XENFT BSC by XEN CRYPTO","bXENT","bnb","$4.7M",4.677,"$105","0.23 BNB","$0",0,7539,44489,3.3,6,"$314","2025-10-13","0x1ac17ffb8456525bff46870bba7ed8772ba063a5","https://coin-images.coingecko.com/nft_contracts/images/2893/small_2x/xenft-bsc-by-xen-crypto.png?1707289737","https://xen.network/bsc/xenft","https://twitter.com/XEN_Crypto",null,"Collect APEX, LIMITED and COLLECTOR NFTs from the makers of XEN CRYPTO. XEN CRYPTO XENFTs pay yield with XEN Crypto ERC-20 Token which is trading on Uniswap, Huobi, MEXC. XEN CRYPTO was designed with similar tokenomics as Bitcoin. Currently deployed on 10 different EVM compatible chains.",null,null,14,null],["GAMER Leets","GNFL","bnb","$4.6M",4.573,"$457","1 BNB","$64.04",0.064,2737,10000,7.5,67.9,"$1.4K","2025-10-13","0xe9b9497798b5fe949039c01b1a772bdcb7e9ba10","https://coin-images.coingecko.com/nft_contracts/images/2831/small_2x/aaaaaa.png?1707289707",null,null,null,"Non-Fungible Leets (NFLs) are randomly generated NFTs built on the Binance Smart Chain. Each of the NFLs are completely unique and have inbuilt rarity determiners. By holding any one of the 10,000 NFLs, you gain access to future exclusive areas of the GMR Center (Gamer Center). Future areas and perks can be unlocked through roadmap activation.",null,null,15,null],["Thenian (theNFT)","theNFT","bnb","$1.6M",1.566,"$903","1.97 BNB","$0",0,2,1734,6,3.5,"$4.3K","2025-10-13","0x2af749593978cb79ed11b9959cd82fd128ba4f8d","https://coin-images.coingecko.com/nft_contracts/images/2392/small_2x/thenian-thenft.png?1707288328",null,null,null,"The cryptosphere has faced a massive liquidation event, wiping out most portfolios. The last remaining brave souls are set to save the industry by founding THENA. The cyber gods have decided to help Thenians rebuild a better future for DeFi. The 3,000 founding members each receive an equal share of the trading fees generated by THENA. Stake theNFT for revenue streams.",null,null,16,null],["Thenian","theNFT","bnb","$1.6M",1.565,"$903","1.97 BNB","$0",0,2,1734,6,3.5,"$4.3K","2025-10-13","0x2Af749593978CB79Ed11B9959cD82FD128BA4f8d","https://coin-images.coingecko.com/nft_contracts/images/2392/small_2x/thenian-thenft.png?1707288328",null,null,null,"The project's name is THENA. We are a next generation DEX and liquidity layer launching on BNB Chain. The NFT minters became community founders through the novel fundraising mechanism (mint 2-2.5 BNB). They earn trading fees from THENA in perpetuity.",null,null,17,null],["FGDNFT","FGDNFT","bnb","$1.5M",1.543,"$201","0.4406 BNB","$117",0.117,3540,7657,null,null,"$888","2023-07-14","0x176b537758c15b759699298c3e8fc3e9ece4ba77","https://coin-images.coingecko.com/nft_contracts/images/3028/small_2x/fgdnft.jpg?1707289800",null,null,null,"The FGD Glory Medal NFT is divided into four categories: Gold Diamond Glory Medal NFT,Purple Diamond Glory Medal NFT, Green Diamond NFT Glory Medal, and Blue Diamond Glory Medal NFT. The total supply is 12,800.",null,null,18,null],["STEPN x ASICS NFT Sneakers","SNFT","bnb","$1.2M",1.185,"$8.2","0.0179 BNB","$0",0,1098,144439,null,null,"$36.15","2023-07-14","0x69d60ad11feb699fe5feeeb16ac691df090bfd50","https://coin-images.coingecko.com/nft_contracts/images/2425/small_2x/stepn-x-asics-nft-sneakers.png?1707288351",null,null,null,"Collaborative set of Mystery boxes with STEPN sneakers created by famous sportswear brand ASICS. Buy original STEPN x ASICS NFT sneakers to receive bonus GMT tokens.",null,null,19,null],["Proud Kitty Gang","PKG","bnb","$1.1M",1.136,"$229","0.5 BNB","$141",0.141,126,4966,-2.6,-4.2,"$685","2025-10-13","0x1d4994885808e72d3dc83f5794eae1d9db34892e","https://coin-images.coingecko.com/nft_contracts/images/2323/small_2x/proud-kitty-gang.jpg?1707288297",null,null,null,"Proud Kitty Gang (\"PKG\"), the most Vibrant BSC-based community is having Genesis Launch. We are proud and rebellious web3 mania, exploring the frontier of future. Each PKG gives you privileged access to PKG DAO Fund, play-to-earn games, and other value. Stake 5 PKG to share 5,000U Bounty Pool, stake and trade to win $MINT rewards. JOIN NOW: Revolution is Our Tradition Dope Sh*t Only BUIDL with Fun",null,null,20,null],["Zecrey Chameleon Avatar","ZCA","bnb","$1.1M",1.073,"$229","0.5 BNB","$464",0.464,2554,4694,3.3,33.8,"$683","2025-10-13","0x8c6be54dcca5eed3390b37c9d8ef9eb0358ac3a8","https://coin-images.coingecko.com/nft_contracts/images/2493/small_2x/zecrey-chameleon-avatar.png?1707288386",null,null,null,"Zecrey Chameleon Avatar Series is comprised of 4740 works by Zecrey Team. Zecrey Protocol is a zk-Rollup based privacy protocol, and it bridges different public chains.",null,null,21,null],["Binance NFT Mystery Box-X World Games3","BMBXWG3","bnb","$1.1M",1.055,"$137","0.3 BNB","$0",0,188,7693,-0.3,-3.6,"$411","2025-10-13","0xcbaa7e7db4c6bba7db12db777303f13599fc9451","",null,null,null,null,null,null,22,null],["Sweet Stacks","SWEET","bnb","$825.5K",0.826,"$41.16","0.09 BNB","$0",0,818,20059,0,772,"$314","2023-05-24","0x30ebffd6600df29373046a66ce10c5890029bbbf","https://coin-images.coingecko.com/nft_contracts/images/2326/small_2x/sweet-stacks.jpg?1707288298",null,null,null,"Sweet Stacks is an infinite lottery game with a weekly $CAKE prize, played with 50,000 NFT tickets that NEVER expire.",null,null,23,null],["Binance NFT Mystery Box-Polychain Monsters","BMBPMON","bnb","$787.6K",0.788,"$133","0.29 BNB","$0",0,743,5939,0.5,-2.2,"$396","2025-10-13","0x18ecc8c05e13af984f6b715eb5291c57904f7487","https://coin-images.coingecko.com/nft_contracts/images/2363/small_2x/binance-nft-mystery-box-polychain-monsters.png?1707288314",null,null,null,"The Babyair is constantly found fondly dreaming while it is bundled with its mother. Understanding from its youth the importance of a peaceful life, the Babyair makes snuggling a priority as it knows it's a precursor to tender dreams.",null,null,24,null],["BotanNFT","Botan","bnb","$685.5K",0.685,"$88.14","0.1927 BNB","$208",0.208,282,7777,null,null,"$389","2023-07-14","0xdba751ab5ca856713f5882490b2e8441b7e6cea1","https://coin-images.coingecko.com/nft_contracts/images/2997/small_2x/aaaaaa.png?1707289784",null,null,null,null,null,null,25,null],["YuliMysteryBox","YULIBOX","bnb","$614.5K",0.615,"$45.95","0.1005 BNB","$9.25",0.009,387,13373,-1.9,0.7,"$368","2023-02-22","0x369d7b51bc81d69a3e8c313f036594504d1edda0","https://coin-images.coingecko.com/nft_contracts/images/2981/small_2x/yulimysterybox.jpg?1707289778",null,null,null,"Yuliverse is the World’s very First Parallel Reality Gaming Metaverse on BSC chain, Inspired by Pokemon Go & Tinder. Growing new and meaningful friendships at the same time earning in Yuliverse with ease, by just moving around in your neighbourhood! YuliOriginGenOne, the first generation of the Yuliverse NFT collection. Representing your first step into the Yuliverse.",null,null,26,null],["Superpower Squad Mystery Box Okx Wallet Bsc V2","SSMBOWBsc","bnb","$481.6K",0.482,"$457","1 BNB","$0",0,52,1053,null,null,"$2.0K","2023-07-14","0x9bf19d156f79e7161cee4e4fb1bc3cba054db7ce","",null,null,null,null,null,null,27,null],["Pome Survival Companion Pet","PMP","bnb","$412.4K",0.412,"$137","0.3 BNB","$160",0.16,2091,3006,-2.3,-6.2,"$410","2025-10-13","0x119aaf82f1f3784233dd3f8e914f8c16527c3a4b","https://coin-images.coingecko.com/nft_contracts/images/2302/small_2x/pome-survival-companion-pet.jpg?1707288286","https://pomerium.space/","https://twitter.com/Pomerium_space",null,"Pome Survival Companion Pet",null,null,28,null],["Binance NFT Mystery Box-Tower","BMBTOWER","bnb","$408.9K",0.409,"$229","0.5 BNB","$0",0,234,1788,-0.2,-3.6,"$685","2025-10-13","0xba5258211dc7039672e282062cbc34aebd2dcd94","",null,null,null,null,null,null,29,null],["SPACE ID Badges","SID","bnb","$363.1K",0.363,"$9.14","0.02 BNB","$27.03",0.027,21252,39728,-1.6,3.5,"$27.34","2025-10-13","0x9cee09946a8113a503c1264e328c0e3aee4c8bcf","https://coin-images.coingecko.com/nft_contracts/images/2303/small_2x/space-id-badges.jpg?1707288286",null,null,null,null,null,null,30,null]];
+var F={name:0,sym:1,chain:2,mcap:3,mcapN:4,floor:5,native:6,vol:7,volN:8,holders:9,supply:10,c24:11,c7:12,ath:13,athDate:14,contract:15,img:16,home:17,x:18,discord:19,desc:20,creator:21,launch:22,crank:23,grank:24};
+var state={chain:"all",scrollY:0};
+var detailIdx=-1,pushed=false;
+function el(id){return document.getElementById(id)}
+/* 시총 이상치 제외 기준 (체인 목록·전체 순위·합계에 동일 적용):
+   시총 $10M 이상 + 24h 거래량이 시총의 0.0005% 미만 + (발행량 1만 개 이상 또는 시총 $100M 이상)
+   → 바닥가×대량 발행량으로 부풀려진 값으로 보고 전체 순위와 합계에서 제외한다.
+   체인 목록에는 표시 시총 순서 그대로 두되 '시총 이상치 제외' 표시를 붙인다. */
+function isOutlier(d){
+  var volRatioPct=d[F.mcapN]>0?d[F.volN]/(d[F.mcapN]*10):0;
+  return d[F.mcapN]>=10&&volRatioPct<0.0005&&
+    ((d[F.supply]!=null&&d[F.supply]>=10000)||d[F.mcapN]>=100);
 }
-function fmtFloor(u){
- if(u==null||!isFinite(u))return "—";
- if(u>=1000)return "$"+Math.round(u).toLocaleString("en-US");
- if(u>=1)return "$"+u.toFixed(2);
- return "$"+u.toFixed(4);
+/* 순위는 저장된 값이 아니라 표시 시가총액(mcapN) 내림차순으로 다시 계산한다. */
+var CHAIN_RANK={},OVERALL_RANK={};
+(function computeRanks(){
+  var byMcapDesc=function(a,b){return DATA[b][F.mcapN]-DATA[a][F.mcapN];};
+  CHAIN_ORDER.slice(1).forEach(function(chainKey){
+    DATA.map(function(d,i){return i;})
+      .filter(function(i){return DATA[i][F.chain]===chainKey;})
+      .sort(byMcapDesc)
+      .forEach(function(idx,pos){CHAIN_RANK[idx]=pos+1;});
+  });
+  DATA.map(function(d,i){return i;})
+    .filter(function(i){return !isOutlier(DATA[i]);})
+    .sort(byMcapDesc)
+    .forEach(function(idx,pos){OVERALL_RANK[idx]=pos+1;});
+})();
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function fmtInt(n){return n.toLocaleString("en-US")}
+function fmtMcap(m){return m>=1000?"$"+(m/1000).toFixed(2)+"B":"$"+m.toFixed(1)+"M"}
+function fmtVol(k){return k>=1000?"$"+(k/1000).toFixed(1)+"M":"$"+k.toFixed(1)+"K"}
+function pct(v){
+  var cls=v>0?"nftx-up":(v<0?"nftx-down":"");
+  var sign=v>0?"+":"";
+  return '<span class="'+cls+'">'+sign+v.toFixed(1)+"%</span>";
 }
-function paint(rows,live,dateStr){
- if(!rows||!rows.length){listEl.innerHTML='<div class="nftempty">NFT 순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';return}
- var h="";
- rows.forEach(function(r,i){
-  var plat=PLAT[r.platform]||r.platform||"";
-  var who=esc(r.name)+(r.symbol?" <small>":"");
-  var sub=(r.symbol?esc(r.symbol)+" · ":"")+esc(plat);
-  var chg=r.floorChg;
-  var chgHtml='<span class="nftchg">—</span>';
-  if(chg!=null&&isFinite(chg))chgHtml='<span class="nftchg '+(chg>0?"up":chg<0?"dn":"")+'">'+(chg>0?"+":chg<0?"−":"")+Math.abs(chg).toFixed(1)+'%</span>';
-  h+='<div class="nftrow"><span class="nftrk">'+(i+1)+'</span>'
-    +'<span class="nftimgw">'+(r.img?'<img class="nftimg" src="'+esc(r.img)+'" alt="" loading="lazy">':"")+'</span>'
-    +'<span class="nftwho"><b>'+esc(r.name)+'</b><small>'+sub+'</small></span>'
-    +'<span class="nftnum"><b>'+fmtBig(r.mcapUsd)+'</b><small>시가총액</small></span>'
-    +'<span class="nftnum"><b>'+fmtFloor(r.floorUsd)+'</b><small>바닥가</small></span>'
-    +'<span class="nftnum nftvol"><b>'+fmtBig(r.volUsd)+'</b><small>24시간 거래량</small></span>'
-    +chgHtml+'</div>';
- });
- listEl.innerHTML=h;
- listEl.querySelectorAll(".nftimg").forEach(function(im){im.addEventListener("error",function(){im.style.display="none"})});
- dateEl.textContent=(live?"실시간 조회":"스냅샷")+" · "+dateStr;
- if(srcEl)srcEl.textContent=live?"값은 코인게코 NFT 공개 API 실시간 조회예요. 시가총액은 바닥가 × 총 발행 수량 기준이라 컬렉션마다 계산 방식이 조금 다를 수 있어요.":
-  "값은 "+dateStr+" 코인게코 NFT 공개 API로 조회한 스냅샷이에요. 실시간 조회가 되면 자동으로 갈아끼워요. 시가총액은 바닥가 × 총 발행 수량 기준이라 컬렉션마다 계산 방식이 조금 다를 수 있어요.";
+function badge(chainKey){
+  var c=CHAINS[chainKey];
+  return '<span class="nftx-badge" style="background:'+c.badgeBg+';color:'+c.badgeTx+'">'+esc(c.label)+"</span>";
 }
-var rows=NFT_SNAP.rows,stamp=NFT_SNAP.date;
+function applyTheme(chainKey){
+  var c=CHAINS[chainKey];
+  box.style.setProperty("--nftac",c.accent);
+  box.style.setProperty("--nftacink",c.ink);
+  box.style.setProperty("--nftac2",c.accent2);
+}
+function marketLinks(chainKey,cls){
+  return CHAINS[chainKey].markets.map(function(mk){
+    return '<a class="'+cls+'" href="'+esc(mk[1])+'" target="_blank" rel="noopener noreferrer">'+esc(mk[0])+'<span class="nftx-ext">↗</span></a>';
+  }).join("");
+}
+function hideBroken(scope){
+  scope.querySelectorAll("img").forEach(function(im){
+    im.addEventListener("error",function(){im.style.visibility="hidden"});
+    if(im.complete&&im.naturalWidth===0&&im.src)im.style.visibility="hidden";
+  });
+}
+function renderFilters(){
+  el("nftx-filters").innerHTML=CHAIN_ORDER.map(function(k){
+    var c=CHAINS[k];
+    var dot=k==="solana"?"linear-gradient(135deg,#9945FF 50%,#14F195 50%)":c.accent;
+    var cnt=k==="all"?30:DATA.filter(function(d){return d[F.chain]===k;}).length;
+    return '<button type="button" class="nftx-chip" data-chain="'+k+'" aria-pressed="'+(state.chain===k)+'">'+
+      '<span class="nftx-dot" style="background:'+dot+'"></span>'+esc(c.label)+
+      '<span class="nftx-num" style="opacity:.65;font-size:12.5px">'+cnt+"</span></button>";
+  }).join("");
+  var chips=box.querySelectorAll("#nftx-filters .nftx-chip");
+  for(var i=0;i<chips.length;i++){
+    chips[i].addEventListener("click",function(){setChain(this.getAttribute("data-chain"));});
+  }
+}
+function filtered(){
+  var out=[];
+  DATA.forEach(function(d,i){
+    if(state.chain==="all"){
+      if(OVERALL_RANK[i]&&OVERALL_RANK[i]<=30)out.push({d:d,idx:i,rank:OVERALL_RANK[i]});
+    }else if(d[F.chain]===state.chain){
+      out.push({d:d,idx:i,rank:CHAIN_RANK[i]});
+    }
+  });
+  out.sort(function(a,b){return b.d[F.mcapN]-a.d[F.mcapN];});
+  return out;
+}
+function renderList(){
+  var items=filtered();
+  var mcapSum=0,volSum=0,outlierCount=0;
+  items.forEach(function(it){
+    if(isOutlier(it.d)){outlierCount++;return;}
+    mcapSum+=it.d[F.mcapN];volSum+=it.d[F.volN];
+  });
+  var c=CHAINS[state.chain];
+  el("nftx-summcaplabel").textContent=(state.chain==="all"?"전체":c.label)+" 시가총액";
+  el("nftx-summcap").textContent=fmtMcap(mcapSum);
+  el("nftx-sumcount").innerHTML=items.length+"<small>개</small>";
+  el("nftx-sumvol").textContent=fmtVol(volSum);
+  el("nftx-sumnote").textContent=
+    (state.chain==="all"?"전체 시가총액 상위 30개 합산 (시총 이상치 제외)"
+      :outlierCount>0
+        ?c.label+" 시가총액 상위 "+items.length+"개 중 시총 이상치 "+outlierCount+"개를 뺀 "+(items.length-outlierCount)+"개 합산"
+        :c.label+" 시가총액 상위 "+items.length+"개 합산"+
+          (state.chain==="hyperevm"?" (CoinGecko 등록 컬렉션 전부)":""))+
+    " · 2026-12-09 CoinGecko 실측";
+  var mk=el("nftx-markets");
+  if(c.markets.length){
+    mk.hidden=false;
+    mk.innerHTML='<span class="nftx-mtitle"><b>'+esc(state.chain==="all"?"대표":c.label)+'</b> 마켓플레이스</span>'+marketLinks(state.chain,"nftx-mlink");
+  }else{
+    mk.hidden=true;
+    mk.innerHTML="";
+  }
+  el("nftx-rows").innerHTML=items.map(function(it){
+    var d=it.d;
+    var holders=d[F.holders]==null?"—":fmtInt(d[F.holders]);
+    return '<button type="button" class="nftx-row" data-idx="'+it.idx+'"'+(it.rank<=4?' data-top="1"':"")+' aria-label="'+esc(d[F.name])+' 상세 보기">'+
+      '<span class="nftx-rank nftx-num">'+it.rank+"</span>"+
+      '<span class="nftx-main"><span class="nftx-thumbw">'+(d[F.img]?'<img class="nftx-thumb" src="'+esc(d[F.img])+'" alt="'+esc(d[F.name])+'" loading="lazy">':"")+'</span>'+
+        '<span style="min-width:0"><span class="nftx-nameline"><span class="nftx-cname">'+esc(d[F.name])+"</span>"+
+        (d[F.sym]?'<span class="nftx-csym">'+esc(d[F.sym])+"</span>":"")+"</span><br>"+badge(d[F.chain])+
+        (isOutlier(d)?'<span class="nftx-badge nftx-badge-outlier">시총 이상치 제외</span>':"")+"</span></span>"+
+      '<span class="nftx-r"><span class="nftx-cellnum nftx-num">'+esc(d[F.mcap])+"</span></span>"+
+      '<span class="nftx-r nftx-colfloor"><span class="nftx-cellnum nftx-num">'+esc(d[F.floor])+'</span><div class="nftx-cellsub nftx-num">'+esc(d[F.native])+"</div></span>"+
+      '<span class="nftx-r nftx-colvol"><span class="nftx-cellnum nftx-num">'+esc(d[F.vol])+"</span></span>"+
+      '<span class="nftx-r nftx-colholders"><span class="nftx-cellnum nftx-num">'+holders+"</span></span>"+
+      '<span class="nftx-mmeta"><span>바닥가 <b class="nftx-num">'+esc(d[F.floor])+'</b> <span class="nftx-num">('+esc(d[F.native])+')</span></span>'+
+        '<span class="nftx-sep">|</span><span>24h 거래량 <b class="nftx-num">'+esc(d[F.vol])+"</b></span>"+
+        '<span class="nftx-sep">|</span><span>보유자 <b class="nftx-num">'+holders+"</b></span></span>"+
+    "</button>";
+  }).join("");
+  var rows=box.querySelectorAll("#nftx-rows .nftx-row");
+  for(var i=0;i<rows.length;i++){
+    rows[i].addEventListener("click",function(){openDetail(parseInt(this.getAttribute("data-idx"),10),true);});
+  }
+  hideBroken(el("nftx-rows"));
+}
+function setChain(k){
+  state.chain=k;
+  applyTheme(k);
+  renderFilters();
+  renderList();
+}
+function statCell(label,valueHtml,sub){
+  return '<div class="nftx-stat"><div class="nftx-slabel2">'+label+'</div><div class="nftx-svalue2 nftx-num">'+valueHtml+"</div>"+
+    (sub?'<div class="nftx-ssub nftx-num">'+sub+"</div>":"")+"</div>";
+}
+function openDetail(idx,push){
+  var d=DATA[idx];
+  if(!d)return;
+  var chainKey=d[F.chain];
+  var c=CHAINS[chainKey];
+  if(detailIdx<0)state.scrollY=window.scrollY||window.pageYOffset||0;
+  detailIdx=idx;
+  applyTheme(chainKey);
+  var stats="";
+  stats+=statCell("시가총액",esc(d[F.mcap]));
+  stats+=statCell("바닥가",esc(d[F.floor]),esc(d[F.native]));
+  stats+=statCell("24시간 거래량",esc(d[F.vol]));
+  if(d[F.holders]!=null)stats+=statCell("보유자 수",fmtInt(d[F.holders]));
+  if(d[F.supply]!=null)stats+=statCell("총 발행량",fmtInt(d[F.supply]));
+  if(d[F.c24]!=null)stats+=statCell("바닥가 24h 변동",pct(d[F.c24]));
+  if(d[F.c7]!=null)stats+=statCell("바닥가 7일 변동",pct(d[F.c7]));
+  if(d[F.ath])stats+=statCell("역대 최고 바닥가 (ATH)",esc(d[F.ath]),esc(d[F.athDate]));
+  var links="";
+  if(d[F.home])links+='<a class="nftx-linkbtn" href="'+esc(d[F.home])+'" target="_blank" rel="noopener noreferrer">공식 홈페이지<span class="nftx-ext">↗</span></a>';
+  if(d[F.x])links+='<a class="nftx-linkbtn" href="'+esc(d[F.x])+'" target="_blank" rel="noopener noreferrer">X (트위터)<span class="nftx-ext">↗</span></a>';
+  if(d[F.discord])links+='<a class="nftx-linkbtn" href="'+esc(d[F.discord])+'" target="_blank" rel="noopener noreferrer">디스코드<span class="nftx-ext">↗</span></a>';
+  var info="";
+  if(d[F.creator])info+='<div class="nftx-inforow"><span class="nftx-k">만든 곳</span><span class="nftx-v">'+esc(d[F.creator])+"</span></div>";
+  if(d[F.launch])info+='<div class="nftx-inforow"><span class="nftx-k">출시 시기</span><span class="nftx-v">'+esc(d[F.launch])+"</span></div>";
+  info+='<div class="nftx-inforow"><span class="nftx-k">체인</span><span class="nftx-v">'+esc(c.label)+"</span></div>";
+  if(chainKey==="ordinals"){
+    info+='<div class="nftx-inforow"><span class="nftx-k">형태</span><span class="nftx-v">비트코인 오디널스 인스크립션 컬렉션</span></div>';
+  }else if(d[F.contract]){
+    info+='<div class="nftx-inforow"><span class="nftx-k">컨트랙트</span><span class="nftx-v nftx-mono">'+esc(d[F.contract])+"</span></div>";
+  }
+  var marketPanel="";
+  if(c.markets.length){
+    marketPanel='<section class="nftx-card nftx-panel" style="margin-top:14px"><h3><span class="nftx-tick">●</span>'+esc(c.label)+' 마켓플레이스</h3>'+
+      '<div class="nftx-linkrow" style="margin-top:0">'+marketLinks(chainKey,"nftx-linkbtn")+"</div></section>";
+  }
+  var descPanel=d[F.desc]
+    ?'<section class="nftx-card nftx-panel"><h3><span class="nftx-tick">●</span>소개</h3><p class="nftx-desc" lang="en">'+esc(d[F.desc])+"</p></section>"
+    :"";
+  el("nftx-detail").innerHTML=
+    '<button type="button" class="nftx-back" id="nftx-backbtn">← 목록으로</button>'+
+    '<section class="nftx-card nftx-hero">'+
+      '<span class="nftx-dimgw">'+(d[F.img]?'<img class="nftx-dimg" src="'+esc(d[F.img])+'" alt="'+esc(d[F.name])+'">':"")+"</span>"+
+      '<div class="nftx-dhead">'+
+        "<h2>"+esc(d[F.name])+(d[F.sym]?' <span class="nftx-dsym">'+esc(d[F.sym])+"</span>":"")+"</h2>"+
+        badge(chainKey)+
+        '<div class="nftx-drank">'+esc(c.label)+' 시가총액 순위 <b class="nftx-num">'+CHAIN_RANK[idx]+"위</b>"+
+          (isOutlier(d)
+            ?' · 시총 이상치로 전체 순위와 합계에서 제외'
+            :' · 전체 순위 <b class="nftx-num">'+OVERALL_RANK[idx]+"위</b>")+"</div>"+
+        (links?'<div class="nftx-linkrow">'+links+"</div>":"")+
+      "</div>"+
+    "</section>"+
+    '<section class="nftx-card nftx-stats" aria-label="컬렉션 통계">'+stats+"</section>"+
+    '<div class="nftx-cols">'+descPanel+
+      '<section class="nftx-card nftx-panel"><h3><span class="nftx-tick">●</span>컬렉션 정보</h3><div class="nftx-inforows">'+info+"</div></section>"+
+    "</div>"+
+    marketPanel+
+    '<p class="nftx-foot">데이터: 2026-12-09 CoinGecko NFT 공개 API 실측 스냅샷 · 소개는 CoinGecko 설명 원문</p>';
+  el("nftx-list").hidden=true;
+  el("nftx-detail").hidden=false;
+  hideBroken(el("nftx-detail"));
+  el("nftx-backbtn").addEventListener("click",function(){
+    if(pushed){try{history.back();return}catch(e){}}
+    closeDetail();
+  });
+  if(push){try{history.pushState(null,"","#/crypto?cx=nft&nft="+idx);pushed=true}catch(e){}}
+  try{window.scrollTo(0,0)}catch(e){}
+}
+function closeDetail(){
+  if(detailIdx<0)return;
+  detailIdx=-1;pushed=false;
+  el("nftx-detail").hidden=true;
+  el("nftx-list").hidden=false;
+  applyTheme(state.chain);
+  try{window.scrollTo(0,state.scrollY)}catch(e){}
+}
+function syncDetailFromHash(){
+  var m=/[?&]nft=(\d+)/.exec(location.hash||"");
+  if(m){
+    var idx=parseInt(m[1],10);
+    if(DATA[idx]&&detailIdx!==idx)openDetail(idx,false);
+  }else if(detailIdx>=0){
+    closeDetail();
+  }
+}
+window.addEventListener("popstate",function(){setTimeout(syncDetailFromHash,0)});
+window.addEventListener("hashchange",function(){setTimeout(syncDetailFromHash,0)});
 try{
- var c=JSON.parse(localStorage.getItem(LSKEY)||"null");
- if(c&&c.rows&&c.rows.length>=10){rows=c.rows;stamp=c.date}
+  new MutationObserver(function(){if(!box.hidden)syncDetailFromHash()}).observe(box,{attributes:true,attributeFilter:["hidden"]});
 }catch(e){}
-paint(rows,false,stamp);
-var lastTry=0,trying=false;
-function todayStr(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
-function getJson(url){
- return new Promise(function(res,rej){
-  var ctl=("AbortController" in window)?new AbortController():null;
-  var to=setTimeout(function(){if(ctl)ctl.abort();rej(new Error("timeout"))},9000);
-  fetch(url,{signal:ctl?ctl.signal:undefined}).then(function(r){
-   clearTimeout(to);
-   if(!r.ok){rej(new Error("http "+r.status));return}
-   r.json().then(res,rej);
-  },function(e){clearTimeout(to);rej(e)});
- });
-}
-function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
-function refresh(){
- var now=Date.now();
- if(trying||now-lastTry<10*60*1000)return;
- trying=true;lastTry=now;
- (async function(){
-  try{
-   var list=await getJson("https://api.coingecko.com/api/v3/nfts/list?order=market_cap_usd_desc&per_page=20&page=1");
-   if(!Array.isArray(list)||!list.length)throw new Error("empty list");
-   var out=[];
-   for(var i=0;i<list.length;i++){
-    try{
-     var d=await getJson("https://api.coingecko.com/api/v3/nfts/"+encodeURIComponent(list[i].id));
-     if(d&&d.market_cap&&d.market_cap.usd!=null){
-      out.push({name:d.name||list[i].name,symbol:(d.symbol||list[i].symbol||"").toUpperCase(),platform:d.asset_platform_id||"",
-       img:(d.image&&d.image.small)||"",floorUsd:d.floor_price?d.floor_price.usd:null,mcapUsd:d.market_cap.usd,
-       volUsd:d.volume_24h?d.volume_24h.usd:null,floorChg:d.floor_price_in_usd_24h_percentage_change});
-     }
-    }catch(e2){}
-    if(i<list.length-1)await sleep(1100);
-   }
-   if(out.length>=10){
-    rows=out;stamp=todayStr();
-    paint(rows,true,stamp);
-    try{localStorage.setItem(LSKEY,JSON.stringify({date:stamp,rows:rows}))}catch(e3){}
-   }
-  }catch(e){}
-  trying=false;
- })();
-}
-try{
- new MutationObserver(function(){if(!box.hidden)refresh()}).observe(box,{attributes:true,attributeFilter:["hidden"]});
-}catch(e){}
-if(!box.hidden)refresh();
+applyTheme("all");
+renderFilters();
+renderList();
+syncDetailFromHash();
 })();
 </script>
+
 <script>
 /* ===== LP 화면: 거래소 스테이킹 이자 (사용자 지시) =====
    거래소별 작은 칸 두 개(바이낸스·OKX)에 코인 4개(BTC·ETH·USDT·USDC)의
@@ -10833,6 +11120,10 @@ if(!sec.hidden&&!S.started){S.started=true;loadData()}
 #p-kridx .k5row[data-ind]:hover{background:var(--sf2)}
 #p-kridx .k5row[data-ind] .k5rn::after{content:" ›";color:var(--mut);font-weight:400}
 #p-kridx .kindvcard .spd-kv b{white-space:normal}
+#p-kridx .indx-relh{color:var(--mut);font-size:12.5px;padding:6px 0 2px;border-top:1px solid var(--bd)}
+#p-kridx .indx-rel{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+#p-kridx .indx-rel button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+#p-kridx .indx-rel button small{color:var(--mut);font-weight:600;margin-left:5px}
 </style>
 <div id="kindv" hidden>
 <button type="button" class="spd-back" id="kindv-back"><span aria-hidden="true">←</span><span>국내지표</span></button>
@@ -10852,6 +11143,7 @@ if(!sec.hidden&&!S.started){S.started=true;loadData()}
 <div class="spd-stats" id="kindv-stats"></div>
 </div>
 <p class="k5note" id="kindv-note"></p>
+<div id="kindv-extra" hidden></div>
 </div>
 </div>
 <style>
@@ -11675,8 +11967,231 @@ el("kindv-chg").textContent=chg;
 el("kindv-meta").textContent=meta;
 var d=DATA[key];
 if(d){el("kindv-note").textContent="차트·통계 출처: "+d.src+". "+(d.note?d.note+" ":"")+"2026년 12월 9일 조회 기준 스냅샷이라 카드 값과 기준일이 다를 수 있습니다."}
-else{el("kindv-note").textContent="이 지표는 공개 시계열(FRED)에서 과거 데이터를 확인할 수 없어 차트 없이 카드 값과 설명만 표시합니다. 값은 카드 기준입니다."}
+else{el("kindv-note").textContent="이 지표는 공개 시계열(FRED)에서 과거 데이터를 확인할 수 없어 차트 없이 카드 값과 설명, 아래 해석·관련 정보를 표시합니다. 값은 카드 기준입니다."}
+enrich(row,key);
 }
+/* ===== 상세 보강 (2026-12-09): 해석 · 파생 값 · 관련 지표 · 다음 발표 =====
+   해석은 지표의 일반적인 읽는 법만 적는다. 파생 값은 카드에 이미 있는 값끼리만
+   계산하고(지어낸 수치 없음), 관련 지표는 같은 카드·같은 섹션의 실제 행에서만
+   고르며, 다음 발표는 이 페이지의 '다가오는 발표 일정' 표에 있을 때만 보여준다 */
+var INTERP={
+"kr-exp":"수출은 한국 경제의 가장 큰 성장 엔진이라 이 숫자가 흔들리면 GDP와 환율, 기업 실적이 함께 움직입니다. 전월·전년 대비 방향과 함께 특정 품목 쏠림이 심해지는지도 같이 봐야 합니다.",
+"kr-imp":"수입은 내수 수요와 원자재·에너지 가격을 함께 반영합니다. 수출보다 수입이 더 빨리 늘면 무역수지 흑자가 줄어드는 신호로 읽습니다.",
+"kr-trade":"수출에서 수입을 뺀 값으로, 플러스가 클수록 달러가 국내로 들어오는 힘이 세다는 뜻입니다. 경상수지 흑자의 대부분이 여기서 나옵니다.",
+"kr-expdaily":"조업일수가 다른 달끼리도 비교할 수 있게 하루 단위로 나눈 수출입니다. 월말까지 기다리지 않고 수출 흐름의 방향을 가늠할 때 봅니다.",
+"kr-expcum":"연초부터 쌓인 수출 총액으로, 연간 목표와 역대 기록 비교의 기준이 됩니다. 남은 기간에 월평균 페이스가 유지되는지가 관전 포인트입니다.",
+"kr-semi":"한국 수출의 최대 품목이라 이 숫자 하나로 전체 수출의 방향이 갈립니다. AI·데이터센터 투자 사이클과 메모리 가격이 좌우합니다.",
+"kr-semishare":"전체 수출에서 반도체가 차지하는 비중입니다. 절반을 넘으면 한국 수출이 사실상 반도체 한 품목에 기대는 구조라는 뜻이라, 높을수록 호황엔 유리하고 불황엔 취약합니다.",
+"kr-exsemi":"반도체 호황이 전체 수출을 얼마나 부풀리는지 걸러 보는 지표입니다. 이 값까지 좋으면 수출 호조가 특정 품목만의 일이 아니라는 뜻입니다.",
+"kr-computer":"서버·PC 등 컴퓨터 수출로, AI 데이터센터 투자와 직결됩니다. 증가율이 품목 중 가장 크면 AI 인프라 수요가 그만큼 강하다는 신호입니다.",
+"kr-auto":"자동차는 반도체 다음가는 주력 수출 품목입니다. 주요 품목 중 드물게 줄었다면 관세·현지생산 전환 같은 구조 요인을 함께 봐야 합니다.",
+"kr-indtot":"생산·소비·투자를 합친 전 산업의 활동 수준입니다. 2020년 평균을 100으로 둔 지수라, 100보다 클수록 그만큼 활동이 늘어난 상태입니다.",
+"kr-indmfg":"공장 생산의 전월 대비 증감으로, 산업활동의 중심 지표입니다. 반도체·자동차 두 업종이 전체 방향을 좌우하는 경우가 많습니다.",
+"kr-indsemi":"메모리반도체 생산 증감입니다. 수출 지표보다 실제 공장 가동을 보여줘서 반도체 업황의 실물 신호로 읽습니다.",
+"kr-indsvc":"도소매·금융·전문서비스 등 서비스업 생산입니다. 내수 체감과 가장 가까운 생산 지표라 소비 흐름과 함께 봅니다.",
+"kr-capu":"공장이 설비 능력 대비 실제로 돌아간 비율입니다. 너무 낮으면 공급 과잉, 높게 유지되면 증설·투자 압력이 커지는 신호입니다.",
+"kr-retail":"실제 소비가 얼마나 줄고 늘었는지 보는 가장 빠른 소비 지표입니다. 전월비 변동이 큰 편이라 한 달 수치보다 흐름으로 읽는 게 좋습니다.",
+"kr-equip":"기업이 기계·운송장비에 쓴 투자 증감입니다. 줄면 기업이 미래 수요를 보수적으로 본다는 뜻으로 읽습니다.",
+"kr-constdone":"실제로 시공된 건설 실적이라 수주와 달리 지금의 건설 경기를 보여줍니다. 건축과 토목 중 어디가 움직이는지 나눠 봅니다.",
+"kr-constord":"앞으로 지을 공사의 계약 금액이라 건설 경기의 선행 지표입니다. 계절성이 커서 전년비로 봅니다.",
+"kr-machord":"공장이 주문한 기계 규모로, 설비투자가 늘지 줄지를 미리 보여주는 선행 지표입니다. 공공보다 민간 주문의 방향이 중요합니다.",
+"kr-gdp":"경제 전체의 성장 속도입니다. 속보치에서 잠정치로 오며 수치가 다듬어지고, 전기비와 전년비를 함께 봐야 방향이 보입니다.",
+"kr-gdpcons":"가계 소비가 분기에 얼마나 늘었는지입니다. 마이너스면 성장해도 가계 체감은 나빠지는 국면으로 읽습니다.",
+"kr-gdpgov":"정부 지출의 증감입니다. 민간이 위축될 때 정부가 성장을 떠받치는지 보여주는 항목입니다.",
+"kr-gdpequip":"기업 설비투자의 분기 증감으로, 반도체 공장·데이터센터 같은 대형 투자가 좌우합니다. 기업의 미래 수요 전망이 담긴 숫자입니다.",
+"kr-gdpdom":"소비·투자 등 내수가 성장률 몇 %p를 만들었는지 분해한 값입니다. 수출 기여도와 비교하면 그 분기 성장의 질이 보입니다.",
+"kr-gdpexp":"수출이 성장률에 기여한 몫입니다. 내수 기여도보다 크면 그 분기 성장은 수출이 끌었다는 뜻입니다.",
+"kr-gdi":"물량 기준 GDP에 교역조건으로 얻은 실질 이익까지 더한, 나라 전체의 실제 구매력입니다. GDP보다 빠르게 늘면 수출 가격 조건이 좋아졌다는 뜻입니다.",
+"kr-tradegain":"수출가격이 수입가격보다 올라 생긴 실질소득의 이익입니다. 반도체 수출 단가가 오를 때 크게 늘어나는 항목입니다.",
+"kr-tot":"수출가격을 수입가격으로 나눈 지수(2020년=100)입니다. 100보다 크고 오를수록 같은 양을 팔아 더 많이 벌어들이는 구조입니다.",
+"kr-gdpexptot":"재화·서비스 수출 전체의 분기 증감입니다. 통관 수출(상품)과 달리 서비스까지 포함하는 GDP 기준 수출입니다.",
+"kr-ipinv":"연구개발·소프트웨어 같은 무형자산 투자입니다. 반도체 R&D와 데이터센터 투자가 늘면 함께 커지는 항목입니다.",
+"kr-cpi":"가계가 사는 물건·서비스 가격의 종합 지수입니다. 한국은행의 물가안정목표는 소비자물가 상승률 기준 연 2%라, 전년비가 이 선에서 얼마나 떨어져 있는지가 금리 판단의 출발점입니다.",
+"kr-corecpi":"변동이 큰 식료품·에너지를 빼서 물가 기조만 본 값입니다. headline 물가보다 이 흐름이 금리 결정에 더 오래 영향을 줍니다.",
+"kr-ppi":"기업이 물건을 팔 때 받는 가격이라 소비자물가보다 먼저 움직이는 선행 지표입니다. 오름세가 이어지면 시차를 두고 소비자물가에 전가될 수 있습니다.",
+"kr-supplyprice":"생산자물가에 수입물가까지 더해 공급 단계 전체의 가격 압력을 봅니다. 수입물가 영향이 크면 환율이 물가 변수라는 뜻입니다.",
+"kr-emp":"일하는 사람 전체의 규모입니다. 증감 폭과 함께 봐야 하고, 역대 최대 경신 여부는 고용 시장의 총량을 보여줍니다.",
+"kr-empchg":"1년 전보다 일자리가 얼마나 늘었는지를 보는 값입니다. 플러스가 이어져도 폭이 줄면 고용 회복의 힘이 약해지는 신호입니다.",
+"kr-unrate":"일할 의사와 능력이 있는데 일자리를 못 구한 비율입니다. 낮을수록 고용이 탄탄하지만, 참가율이 떨어져 낮아지는 경우도 있어 고용률과 함께 봅니다.",
+"kr-emprate":"15세 이상 인구 중 실제로 일하는 사람의 비율이라, 인구 구조 변화의 영향을 실업률보다 덜 왜곡해서 보여줍니다.",
+"kr-youthrate":"청년층(15~29세) 고용률로, 하락이 길어지면 신규 채용 시장이 얼어붙었다는 신호로 읽습니다.",
+"kr-leading":"앞으로 몇 달의 경기 방향을 예고하는 지수입니다. 수준보다 방향이 중요해서, 몇 달 연속 하락하면 경기 정점이 가까워졌다는 신호로 읽습니다.",
+"kr-coincident":"지금 경기가 어느 국면인지 보여주는 지수입니다. 선행지수와 방향이 갈리면 경기 전환점에 가까워졌다는 뜻으로 해석합니다.",
+"kr-ccsi":"소비자가 느끼는 경기 체감 지수로, 100보다 크면 낙관, 작으면 비관이 우세하다는 뜻입니다. 실제 소비보다 먼저 움직이는 경향이 있습니다.",
+"kr-cbsi":"기업이 느끼는 체감경기 합성지수입니다. 100을 넘으면 경기를 좋게 보는 기업이 더 많다는 뜻입니다.",
+"kr-cbsimfg":"제조업체만 따로 본 체감경기입니다. 수출기업과 내수기업 수치가 갈리면 수출·내수 중 어디가 나은지 보입니다.",
+"kr-esi":"기업 심리와 소비자 심리를 합친 종합 심리 지수입니다. 100 아래로 내려가면 경제 주체 전반의 심리가 위축됐다는 뜻입니다.",
+"kr-nsi":"경제 기사 문장의 긍정·부정을 AI로 점수화한 실험 통계입니다. 다른 심리 지표보다 빠르게 변해서 단기 분위기 파악에 씁니다.",
+"kr-ca":"상품·서비스·소득을 모두 합친 대외 거래 성적표입니다. 흑자가 쌓이면 외환보유액이 늘고 원화의 안전판이 두꺼워집니다.",
+"kr-goodsbal":"상품 수출입의 차이로 경상수지 흑자의 본체입니다. 반도체 수출이 좋으면 이 흑자가 커지는 구조입니다.",
+"kr-cacum":"연초부터 쌓인 경상수지 흑자입니다. 연간 전망 대비 달성률로 보면 올해 대외 성적표가 어느 정도 왔는지 가늠할 수 있습니다.",
+"kr-reserves":"한국은행이 가진 외화 안전판의 규모입니다. 경상수지 흑자가 쌓이면 늘고, 환율 방어에 나서면 줄어드는 항목입니다.",
+"kr-baserate":"한국은행이 정하는 정책금리로, 모든 시장금리와 대출금리의 출발점입니다. 인상·인하 여부만큼 결정 배경 설명이 시장에 영향을 줄 때가 많습니다.",
+"kr-ktb3":"정부 3년 만기 채권 금리로, 기준금리 기대를 가장 직접 반영하는 시장금리입니다. 기준금리와 벌어진 폭이 시장의 추가 인상·인하 기대를 보여줍니다.",
+"kr-ktb10":"장기 금리의 기준입니다. 주택담보대출 같은 장기 대출금리와 연동되고, 성장·물가 기대가 함께 담깁니다.",
+"kr-spread103":"10년 금리에서 3년 금리를 뺀 값입니다. 플러스 폭이 클수록 시장이 먼 미래의 성장·금리를 높게 본다는 뜻이고, 마이너스로 뒤집히면 침체 신호로 읽습니다.",
+"kr-usdkrw":"원화의 대외 가격입니다. 오르면(원화 약세) 수출 기업엔 유리하지만 수입 물가를 밀어 올리고, 외국인 자금 흐름과 함께 봐야 합니다.",
+"kr-dxy":"주요 6개 통화 대비 달러의 종합 가치입니다. 달러인덱스가 오르면 원화를 포함한 신흥국 통화에 약세 압력이 커지는 경향이 있습니다.",
+"kr-creditspread":"우량 회사채 금리에서 국고채 금리를 뺀 값으로, 기업 신용위험의 가격입니다. 벌어질수록 시장에서 돈을 빌리기 어려워지는 신용 경색 신호입니다.",
+"kr-ratekrus":"한국과 미국 기준금리의 차이입니다. 마이너스 폭이 커지면 금리 역전으로 외국인 자금 유출과 원화 약세 압력이 커진다고 봅니다.",
+"kr-rate10diff":"한미 10년 국채 금리의 차이입니다. 미국이 크게 높으면 장기 자금이 미국으로 기울기 쉬워 환율과 함께 보는 지표입니다.",
+"kr-nextmtg":"다음 기준금리 결정 회의 일정입니다. 결정 자체보다 회의 전 시장이 인상·동결 중 어디에 무게를 두는지가 환율과 금리를 먼저 움직입니다.",
+"kr-lastmtg":"가장 최근의 기준금리 결정 결과입니다. 동결 뒤 인상처럼 방향이 바뀐 결정은 시장의 금리 경로 기대를 다시 그리게 합니다.",
+"kr-hhcredit":"가계대출에 카드 외상(판매신용)까지 더한 가계 빚 전체 규모입니다. 증가 속도가 소득보다 빠르면 소비 여력과 금융 안정이 함께 압박받습니다.",
+"kr-hhloan":"금융권 전체 가계대출 잔액입니다. 잔액 자체보다 분기 증가폭이 줄고 있는지가 부동산·소비 흐름의 선행 신호입니다.",
+"kr-hhhouse":"주택담보·전세 관련 대출입니다. 가계대출의 큰 덩어리라 부동산 거래량과 규제 변화에 가장 민감하게 반응합니다.",
+"kr-hhother":"신용대출 등 기타대출입니다. 빚내서 투자하는 흐름이 강해지면 늘고, 시장이 조정받으면 줄어드는 경향이 있습니다.",
+"kr-hhsales":"신용카드 이용 등 외상 거래 잔액입니다. 소비 활동이 활발하면 늘어나서 소비 흐름을 비추는 거울로도 봅니다."
+};
+var SCHEDMAP={
+"kr-gdp":"국민소득","kr-gdpcons":"국민소득","kr-gdpgov":"국민소득","kr-gdpequip":"국민소득","kr-gdpdom":"국민소득","kr-gdpexp":"국민소득","kr-gdi":"국민소득","kr-gdpexptot":"국민소득","kr-ipinv":"국민소득",
+"kr-indtot":"산업활동동향","kr-indmfg":"산업활동동향","kr-indsemi":"산업활동동향","kr-indsvc":"산업활동동향","kr-capu":"산업활동동향","kr-retail":"산업활동동향","kr-equip":"산업활동동향","kr-constdone":"산업활동동향","kr-constord":"산업활동동향","kr-machord":"산업활동동향",
+"kr-baserate":"금통위","kr-ca":"국제수지","kr-goodsbal":"국제수지"
+};
+function fmtN(v,d){var s=v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});return s.charAt(0)==="-"?"−"+s.slice(1):s}
+function pctFmt(v){if(v===0)return "0.0%";return (v>0?"+":"−")+fmtN(Math.abs(v),1)+"%"}
+function parseMoney(s){
+if(!s)return null;
+var m=/([\d,]+\.?\d*)\s*조\s*([\d,]+\.?\d*)?\s*억\s*(달러|원)?/.exec(s);
+if(m)return{v:parseFloat(m[1].replace(/,/g,""))*10000+(m[2]?parseFloat(m[2].replace(/,/g,"")):0),unit:"억"+(m[3]||"")};
+m=/([+\-−]?[\d,]+\.?\d*)\s*(억달러|억원|만달러|조원|만명|만건|만호)/.exec(s);
+if(m)return{v:parseFloat(m[1].replace(/,/g,"").replace("−","-")),unit:m[2]};
+return null;
+}
+function fmtMoney(mn){
+if(!mn)return "";
+if(mn.unit.indexOf("억")===0){
+var suf=mn.unit.slice(1);
+if(mn.v>=10000){var jo=Math.floor(mn.v/10000),rest=mn.v-jo*10000;
+return jo.toLocaleString("en-US")+"조"+(rest>=0.05?" "+fmtN(rest,1)+"억"+suf:"억"+suf)}
+return fmtN(mn.v,1)+"억"+suf;
+}
+return fmtN(mn.v,1)+mn.unit;
+}
+function derivedLines(key){
+var out=[];
+var name=el("kindv-name").textContent,val=el("kindv-val").textContent,valsub=el("kindv-valsub").textContent,chg=el("kindv-chg").textContent,desc=el("kindv-desc").textContent,meta=el("kindv-meta").textContent;
+var vm=parseMoney(val);
+if(name.indexOf("누적")>=0&&vm){
+var mm=/1~(\d+)월/.exec(name+" "+meta);
+if(mm){
+var months=parseInt(mm[1],10);
+if(months>1)out.push("월평균 "+fmtMoney({v:vm.v/months,unit:vm.unit}));
+var pm=/1~(\d+)월/.exec(valsub);
+if(pm&&parseInt(pm[1],10)===months-1){
+var pv=parseMoney(valsub);
+if(pv&&pv.unit===vm.unit&&vm.v>pv.v)out.push(months+"월 한 달 "+fmtMoney({v:vm.v-pv.v,unit:vm.unit}));
+}
+if(/전년 동기/.test(valsub)){
+var yv=parseMoney(valsub);
+if(yv&&yv.unit===vm.unit&&yv.v>0&&vm.v>0)out.push("전년 동기 누적 "+fmtMoney(yv)+"의 약 "+fmtN(vm.v/yv.v,1)+"배");
+}
+}
+}
+var bz=/(20\d\d)년?=100/.exec(desc+" "+meta);
+if(bz&&/^\s*[+\-−]?[\d,]+\.?\d*\s*$/.test(val)){
+var iv=parseFloat(val.replace(/,/g,"").replace("−","-"));
+if(isFinite(iv)){
+var d=iv-100;
+out.push(d===0?"기준 시점("+bz[1]+"년=100)과 같은 수준입니다":"기준 시점("+bz[1]+"년=100)보다 "+(d>0?"+":"−")+fmtN(Math.abs(d),1)+"% "+(d>0?"높은":"낮은")+" 수준입니다");
+}
+}
+if(vm&&vm.v>0&&chg.indexOf("%")<0&&name.indexOf("누적")<0){
+var labM=/(이전|전년 동월|전년 동기)/.exec(valsub);
+if(labM){
+var pv2=parseMoney(valsub.slice(labM.index));
+if(pv2&&pv2.unit===vm.unit&&pv2.v>0){
+var pc=(vm.v-pv2.v)/pv2.v*100;
+if(Math.abs(pc)<500)out.push((labM[1]==="이전"?"이전값 ":"전년 같은 기간 ")+fmtMoney(pv2)+" 대비 "+pctFmt(pc));
+}
+}
+}
+if(key==="kr-hhcredit"&&vm){
+var lr=sec.querySelector(".k5row[data-ind='kr-hhloan']"),sr=sec.querySelector(".k5row[data-ind='kr-hhsales']");
+if(lr&&sr){
+var lv=parseMoney(txt(lr.querySelector(".k5vv"))),sv=parseMoney(txt(sr.querySelector(".k5vv")));
+if(lv&&sv&&lv.unit===vm.unit&&sv.unit===vm.unit&&Math.abs(lv.v+sv.v-vm.v)<=0.3){
+out.push("구성 — 가계대출 "+fmtMoney(lv)+" ("+fmtN(lv.v/vm.v*100,1)+"%) · 판매신용 "+fmtMoney(sv)+" ("+fmtN(sv.v/vm.v*100,1)+"%)");
+}
+}
+}
+return out;
+}
+function nextSched(key){
+var kw=SCHEDMAP[key];if(!kw)return "";
+var cards=sec.querySelectorAll(".k5card"),tbl=null;
+for(var i=0;i<cards.length;i++){var h=cards[i].querySelector("h3");if(h&&txt(h)==="다가오는 발표 일정"){tbl=cards[i].querySelector("table");break}}
+if(!tbl)return "";
+var now=new Date();function pd(n){return String(n).padStart(2,"0")}
+var tstr=now.getFullYear()+"-"+pd(now.getMonth()+1)+"-"+pd(now.getDate());
+var rows=tbl.querySelectorAll("tbody tr");
+for(var j=0;j<rows.length;j++){
+var nm=rows[j].querySelector("td.nm");if(!nm)continue;
+if(txt(nm).indexOf(kw)<0)continue;
+var dd=rows[j].querySelector("[data-k5d]");if(!dd)continue;
+if(dd.getAttribute("data-k5d")<tstr)continue;
+var nmTxt=nm.firstChild?txt(nm.firstChild):txt(nm);
+return txt(rows[j].querySelector("td"))+" · "+nmTxt;
+}
+return "";
+}
+var secRowsCache=null;
+function sectionRowGroups(){
+if(secRowsCache)return secRowsCache;
+var groups=[],cur=[];
+var nodes=sec.querySelectorAll(".k5sec, .k5row[data-ind]");
+for(var i=0;i<nodes.length;i++){
+if(nodes[i].classList.contains("k5sec")){cur=[];groups.push(cur)}
+else cur.push(nodes[i]);
+}
+secRowsCache=groups;return groups;
+}
+function relatedRows(row){
+var out=[];
+function push(r){if(r&&r!==row&&out.indexOf(r)<0&&out.length<3)out.push(r)}
+var card=row&&row.closest?row.closest(".k5card"):null;
+if(card){var rs=card.querySelectorAll(".k5row[data-ind]");for(var i=0;i<rs.length;i++)push(rs[i])}
+if(out.length<3){
+var groups=sectionRowGroups();
+for(var g=0;g<groups.length&&out.length<3;g++){
+if(groups[g].indexOf(row)>=0){for(var j=0;j<groups[g].length;j++)push(groups[g][j])}
+}
+}
+return out;
+}
+function kvRow(label,text){
+var d=document.createElement("div");d.className="spd-kv";
+var s=document.createElement("span");s.textContent=label;
+var b=document.createElement("b");b.textContent=text;
+d.appendChild(s);d.appendChild(b);return d;
+}
+function enrich(row,key){
+var box=el("kindv-extra");if(!box)return;
+box.innerHTML="";
+var has=false;
+var itp=INTERP[key];
+if(itp){box.appendChild(kvRow("이 지표 해석",itp));has=true}
+var dl=derivedLines(key);
+if(dl.length){box.appendChild(kvRow("숫자로 더 보기",dl.join(" · ")));has=true}
+var sc=nextSched(key);
+if(sc){box.appendChild(kvRow("다음 발표 일정",sc));has=true}
+var rel=relatedRows(row);
+if(rel.length){
+var lab=document.createElement("div");lab.className="indx-relh";lab.textContent="같이 보면 좋은 지표";
+var chips=document.createElement("div");chips.className="indx-rel";
+rel.forEach(function(r){
+var b=document.createElement("button");b.type="button";
+b.textContent=txt(r.querySelector(".k5rn"));
+var vv=r.querySelector(".k5vv b");
+if(vv){var sm=document.createElement("small");sm.textContent=txt(vv);b.appendChild(sm)}
+b.addEventListener("click",function(){open(r,r.getAttribute("data-ind"),true)});
+chips.appendChild(b);
+});
+box.appendChild(lab);box.appendChild(chips);has=true;
+}
+box.hidden=!has;
+}
+
 function open(row,key,push){
 if(!row)return;
 cur=key;rg="y5";isOpen=true;lastRow=row;
@@ -12238,6 +12753,10 @@ if(m&&SPDINFO[m[1]])open(m[1],false);
 #p-usidx .u5row[data-ind]:hover{background:var(--sf2)}
 #p-usidx .u5row[data-ind] .u5rn::after{content:" ›";color:var(--mut);font-weight:400}
 #p-usidx .uindvcard .spd-kv b{white-space:normal}
+#p-usidx .indx-relh{color:var(--mut);font-size:12.5px;padding:6px 0 2px;border-top:1px solid var(--bd)}
+#p-usidx .indx-rel{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+#p-usidx .indx-rel button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+#p-usidx .indx-rel button small{color:var(--mut);font-weight:600;margin-left:5px}
 </style>
 <div id="uindv" hidden>
 <button type="button" class="spd-back" id="uindv-back"><span aria-hidden="true">←</span><span>해외지표</span></button>
@@ -12257,6 +12776,7 @@ if(m&&SPDINFO[m[1]])open(m[1],false);
 <div class="spd-stats" id="uindv-stats"></div>
 </div>
 <p class="u5note" id="uindv-note"></p>
+<div id="uindv-extra" hidden></div>
 </div>
 </div>
 <script>
@@ -12357,8 +12877,208 @@ el("uindv-chg").textContent=chg;
 el("uindv-meta").textContent=meta;
 var d=DATA[key];
 if(d){el("uindv-note").textContent="차트·통계 출처: "+d.src+". "+(d.note?d.note+" ":"")+"2026년 12월 9일 조회 기준 스냅샷이라 카드 값과 기준일이 다를 수 있습니다."}
-else{el("uindv-note").textContent="이 지표는 공개 시계열(FRED)에서 과거 데이터를 확인할 수 없어 차트 없이 카드 값과 설명만 표시합니다. 값은 카드 기준입니다."}
+else{el("uindv-note").textContent="이 지표는 공개 시계열(FRED)에서 과거 데이터를 확인할 수 없어 차트 없이 카드 값과 설명, 아래 해석·관련 정보를 표시합니다. 값은 카드 기준입니다."}
+enrich(row,key);
 }
+/* ===== 상세 보강 (2026-12-09): 해석 · 파생 값 · 관련 지표 · 다음 발표 =====
+   해석은 지표의 일반적인 읽는 법만 적는다. 파생 값은 카드에 이미 있는 값끼리만
+   계산하고(지어낸 수치 없음), 관련 지표는 같은 카드·같은 섹션의 실제 행에서만
+   고르며, 다음 발표는 이 페이지의 '다가오는 발표 일정' 표에 있을 때만 보여준다 */
+var INTERP={
+"us-nfp":"한 달간 늘어난 일자리 수로, 미국 고용의 가장 중요한 월간 지표입니다. 예상과 크게 어긋나면 금리 기대가 흔들려 발표 직후 시장 변동이 커집니다.",
+"us-unrate":"실업률은 낮을수록 고용이 탄탄하다는 뜻이지만, 참가율이 떨어져 낮아지는 경우도 있어 참가율과 함께 봅니다. 연준이 금리 결정에서 물가와 함께 보는 두 축 중 하나입니다.",
+"us-wage":"임금이 빠르게 오르면 서비스 물가 압력으로 이어질 수 있어 연준이 주시합니다. 상승세가 둔화하면 물가 걱정이 줄어드는 신호입니다.",
+"us-part":"일할 수 있는 인구 중 실제로 경제활동에 참여한 비율입니다. 떨어지면 실업률이 낮아 보여도 고용의 질은 나빠질 수 있습니다.",
+"us-jolts":"기업이 뽑으려고 내놓은 일자리 수입니다. 구인이 줄면 고용 시장이 식어가는 초기 신호로 읽습니다.",
+"us-hires":"실제로 채용이 이뤄진 건수입니다. 구인은 많은데 채용이 줄면 기업이 채용에 신중해졌다는 뜻입니다.",
+"us-claims":"매주 발표되는 가장 빠른 고용 신호입니다. 낮게 안정되면 해고가 적다는 뜻이고, 몇 주 연속 늘면 고용 둔화 경고로 읽습니다.",
+"us-cpi":"도시 가계가 사는 품목 가격을 묶은 종합 지수입니다. 지수 자체보다 전월비·전년비 상승률이 금리 기대를 움직입니다.",
+"us-cpiyoy":"물가가 1년 전보다 얼마나 올랐는지입니다. 연준 목표 2%에서 얼마나 떨어져 있는지가 인하·인상 기대를 가릅니다.",
+"us-corecpim":"음식·에너지를 뺀 월간 물가 흐름입니다. 한 달 수치로 기조가 바뀌었다고 보긴 어렵고, 몇 달 평균으로 읽습니다.",
+"us-corecpiy":"기조 물가의 1년 상승률입니다. 주거비 비중이 커서 주거비 둔화 속도가 전체 방향을 좌우합니다.",
+"us-pceyoy":"연준이 물가 목표로 삼는 PCE 기준 상승률입니다. CPI보다 낮게 나오는 경향이 있어 두 지표의 차이를 함께 봅니다.",
+"us-corepcey":"연준이 기조로 보는 물가 지표로, 목표 2%와의 거리가 금리 경로를 결정합니다. 다시 오르면 인하 기대가 밀리는 신호입니다.",
+"us-ppiyoy":"기업이 받는 가격의 전년비로, 소비자물가보다 먼저 움직입니다. 높은 수준이 이어지면 소비자물가에도 압력이 남았다고 읽습니다.",
+"us-expinf":"시장이 보는 향후 10년 평균 물가 전망입니다. 연준 목표 2% 근처에 고정돼 있으면 장기 물가 기대가 안정됐다는 뜻입니다.",
+"us-gdp":"미국 경제 성장 속도를 물가 영향을 빼고 본 값(전기비 연율)입니다. 속보, 잠정(2차), 확정(3차)으로 세 번 다듬어지며 발표됩니다.",
+"us-ngdp":"물가까지 포함한 미국 경제 전체의 규모입니다. 세계 경제에서 미국이 차지하는 무게를 가늠하는 기준입니다.",
+"us-pce":"가계가 실제로 쓴 돈의 증감으로, 미국 성장의 핵심 엔진입니다. 명목이 늘어도 물가만큼만 늘면 실질 소비는 제자리입니다.",
+"us-pi":"가계 소득의 증감입니다. 소득이 소비보다 빠르게 늘어야 소비 여력이 쌓이는 구조입니다.",
+"us-retail":"소매점 매출로 소비를 가장 빨리 보여주는 신호입니다. 다만 상품 위주라 서비스 소비가 큰 미국 경제의 일부만 비춥니다.",
+"us-indpro":"공장·광산·전력 생산을 묶은 지수입니다. 제조업 비중이 줄었다고 해도 경기 변곡점에서 방향을 잘 보여줍니다.",
+"us-capu":"공장 설비가 얼마나 돌아가는지입니다. 너무 높으면 물가 압력, 낮으면 경기 둔화 신호로 읽는 고전적인 지표입니다.",
+"us-durables":"기계·항공기 등 오래 쓰는 제품의 신규 주문으로, 기업 투자의 선행 신호입니다. 항공기 주문 때문에 월별 변동이 큰 편입니다.",
+"us-trade":"상품 수출에서 수입을 뺀 값입니다. 적자 자체보다 적자 폭이 GDP 성장률을 얼마나 깎는지가 관전 포인트입니다.",
+"us-exports":"미국 상품 수출액입니다. 달러 강세와 세계 경기 둔화가 겹치면 먼저 둔해지는 항목입니다.",
+"us-imports":"미국 상품 수입액으로, 내수 수요가 살아 있는지를 반영합니다. 수입 급증은 무역 적자를 키워 GDP를 깎는 방향으로 작용합니다.",
+"us-pmim":"제조업 구매관리자 설문으로, 50 위면 확장, 아래면 위축입니다. 공식 통계보다 빨리 나와 경기 방향의 첫 신호로 씁니다.",
+"us-pmis":"경제의 3분의 2를 차지하는 서비스업 설문입니다. 50 위 확장이 이어지면 침체 우려가 낮다고 읽습니다.",
+"us-pmisnew":"서비스업 신규주문은 앞으로의 서비스 수요를 보여주는 선행 항목입니다. 본지수보다 먼저 꺾이는지 봅니다.",
+"us-pmisemp":"서비스업 고용 의향 지수입니다. 50 아래로 내려가면 서비스 부문이 채용을 줄이기 시작했다는 신호입니다.",
+"us-michigan":"가계가 느끼는 경기 체감 지수입니다. 잠정치는 월말 확정치에서 다듬어지고, 함께 발표되는 물가 기대 항목도 주목받습니다.",
+"us-confb":"가계의 현재 상황과 기대를 묻는 설문입니다. 100 아래면 낙관이 우세한 수준은 아니라고 읽는 경우가 많습니다.",
+"us-starts":"실제로 공사를 시작한 주택 수(연율 환산)입니다. 금리 수준에 민감해서 주택 경기의 온도를 가장 직접 보여줍니다.",
+"us-permits":"앞으로 지을 주택의 허가 건수로 착공보다 먼저 움직입니다. 몇 달 연속 줄면 주택 공급과 건설 경기가 식는 신호입니다.",
+"us-starts1f":"주택 건설의 중심인 단독주택 착공입니다. 다세대보다 실수요와 금리에 민감하게 반응합니다.",
+"us-permit1f":"단독주택 건축허가로, 건설 경기의 핵심 선행 신호입니다. 최저 수준 경신 여부가 주택 시장 바닥 판단에 쓰입니다.",
+"us-exist":"이미 지어진 집의 거래량(연율 환산)입니다. 주택 거래 대부분이 기존주택이라 주택 시장의 실제 온도는 이 숫자가 보여줍니다.",
+"us-newsales":"새로 지은 집의 판매량입니다. 건설사의 분양 상황과 신규 공급 여력을 보여줍니다.",
+"us-medprice":"거래된 기존주택 가격의 중간값입니다. 평균과 달리 비싼 거래 한두 건에 덜 휘둘려 실제 거래 가격대 파악에 씁니다.",
+"us-cs":"주요 도시 집값의 전년 대비 변화입니다. 발표 시차가 두 달이라 현재보다는 집값 추세 확인용으로 봅니다.",
+"us-fedrate":"FOMC가 정하는 정책금리 목표 범위입니다. 결정 자체보다 점도표와 의장 발언이 금리 경로 기대를 바꾸는 경우가 많습니다.",
+"us-ust2":"정책금리 기대를 가장 민감하게 반영하는 금리입니다. FOMC를 앞두고 가장 먼저 움직이는 온도계로 봅니다.",
+"us-ust10":"주택담보·기업 대출금리의 기준이 되는 금리입니다. 오르면 금융 여건이 조여져 성장주 밸류에이션에 부담이 됩니다.",
+"us-ust30":"가장 긴 만기의 국채 금리로, 장기 물가 기대와 재정 부담이 함께 담깁니다.",
+"us-t10y2y":"10년 금리에서 2년 금리를 뺀 값입니다. 마이너스로 뒤집힌 뒤 회복하는 과정이 침체 신호로 읽혀 온 고전적인 스프레드입니다.",
+"us-dxy":"주요 6개 통화 대비 달러의 종합 가치입니다. 오르면 신흥국 통화와 원자재 가격에 약세 압력이 커지는 경향이 있습니다.",
+"us-eurusd":"달러인덱스에서 가장 큰 비중을 차지하는 환율입니다. 유로존 금리 결정과 경기 흐름에 따라 움직입니다.",
+"us-usdjpy":"위험 회피 국면에서 엔화 강세가 나타나는 환율입니다. 일본은행 정책 변화에 크게 흔들리는 편입니다.",
+"us-gold":"대표적인 안전자산 가격입니다. 실질금리가 내리거나 불안이 커지면 오르는 경향이 있어, 달러와 반대로 움직이는 경우가 많습니다.",
+"us-vix":"S&P 500 옵션으로 본 시장의 불안 수준입니다. 20을 넘으면 불안, 30을 넘으면 공포 국면으로 읽는 경우가 많습니다."
+};
+var SCHEDMAP={
+"us-fedrate":"FOMC","us-exist":"기존주택판매",
+"us-cpi":"소비자물가","us-cpiyoy":"소비자물가","us-corecpim":"소비자물가","us-corecpiy":"소비자물가",
+"us-claims":"실업수당",
+"us-starts":"주택착공","us-permits":"주택착공","us-starts1f":"주택착공","us-permit1f":"주택착공",
+"us-gdp":"GDP","us-ngdp":"GDP",
+"us-trade":"무역수지","us-exports":"무역수지","us-imports":"무역수지"
+};
+function fmtN(v,d){var s=v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});return s.charAt(0)==="-"?"−"+s.slice(1):s}
+function pctFmt(v){if(v===0)return "0.0%";return (v>0?"+":"−")+fmtN(Math.abs(v),1)+"%"}
+function parseMoney(s){
+if(!s)return null;
+var m=/([\d,]+\.?\d*)\s*조\s*([\d,]+\.?\d*)?\s*억\s*(달러|원)?/.exec(s);
+if(m)return{v:parseFloat(m[1].replace(/,/g,""))*10000+(m[2]?parseFloat(m[2].replace(/,/g,"")):0),unit:"억"+(m[3]||"")};
+m=/([+\-−]?[\d,]+\.?\d*)\s*(억달러|억원|만달러|조원|만명|만건|만호)/.exec(s);
+if(m)return{v:parseFloat(m[1].replace(/,/g,"").replace("−","-")),unit:m[2]};
+return null;
+}
+function fmtMoney(mn){
+if(!mn)return "";
+if(mn.unit.indexOf("억")===0){
+var suf=mn.unit.slice(1);
+if(mn.v>=10000){var jo=Math.floor(mn.v/10000),rest=mn.v-jo*10000;
+return jo.toLocaleString("en-US")+"조"+(rest>=0.05?" "+fmtN(rest,1)+"억"+suf:"억"+suf)}
+return fmtN(mn.v,1)+"억"+suf;
+}
+return fmtN(mn.v,1)+mn.unit;
+}
+function derivedLines(key){
+var out=[];
+var name=el("uindv-name").textContent,val=el("uindv-val").textContent,valsub=el("uindv-valsub").textContent,chg=el("uindv-chg").textContent,desc=el("uindv-desc").textContent,meta=el("uindv-meta").textContent;
+var vm=parseMoney(val);
+if(name.indexOf("누적")>=0&&vm){
+var mm=/1~(\d+)월/.exec(name+" "+meta);
+if(mm){
+var months=parseInt(mm[1],10);
+if(months>1)out.push("월평균 "+fmtMoney({v:vm.v/months,unit:vm.unit}));
+var pm=/1~(\d+)월/.exec(valsub);
+if(pm&&parseInt(pm[1],10)===months-1){
+var pv=parseMoney(valsub);
+if(pv&&pv.unit===vm.unit&&vm.v>pv.v)out.push(months+"월 한 달 "+fmtMoney({v:vm.v-pv.v,unit:vm.unit}));
+}
+if(/전년 동기/.test(valsub)){
+var yv=parseMoney(valsub);
+if(yv&&yv.unit===vm.unit&&yv.v>0&&vm.v>0)out.push("전년 동기 누적 "+fmtMoney(yv)+"의 약 "+fmtN(vm.v/yv.v,1)+"배");
+}
+}
+}
+var bz=/(20\d\d)년?=100/.exec(desc+" "+meta);
+if(bz&&/^\s*[+\-−]?[\d,]+\.?\d*\s*$/.test(val)){
+var iv=parseFloat(val.replace(/,/g,"").replace("−","-"));
+if(isFinite(iv)){
+var d=iv-100;
+out.push(d===0?"기준 시점("+bz[1]+"년=100)과 같은 수준입니다":"기준 시점("+bz[1]+"년=100)보다 "+(d>0?"+":"−")+fmtN(Math.abs(d),1)+"% "+(d>0?"높은":"낮은")+" 수준입니다");
+}
+}
+if(vm&&vm.v>0&&chg.indexOf("%")<0&&name.indexOf("누적")<0){
+var labM=/(이전|전년 동월|전년 동기)/.exec(valsub);
+if(labM){
+var pv2=parseMoney(valsub.slice(labM.index));
+if(pv2&&pv2.unit===vm.unit&&pv2.v>0){
+var pc=(vm.v-pv2.v)/pv2.v*100;
+if(Math.abs(pc)<500)out.push((labM[1]==="이전"?"이전값 ":"전년 같은 기간 ")+fmtMoney(pv2)+" 대비 "+pctFmt(pc));
+}
+}
+}
+return out;
+}
+function nextSched(key){
+var kw=SCHEDMAP[key];if(!kw)return "";
+var cards=sec.querySelectorAll(".u5card"),tbl=null;
+for(var i=0;i<cards.length;i++){var h=cards[i].querySelector("h3");if(h&&txt(h)==="다가오는 발표 일정"){tbl=cards[i].querySelector("table");break}}
+if(!tbl)return "";
+var now=new Date();function pd(n){return String(n).padStart(2,"0")}
+var tstr=now.getFullYear()+"-"+pd(now.getMonth()+1)+"-"+pd(now.getDate());
+var rows=tbl.querySelectorAll("tbody tr");
+for(var j=0;j<rows.length;j++){
+var nm=rows[j].querySelector("td.nm");if(!nm)continue;
+if(txt(nm).indexOf(kw)<0)continue;
+var dd=rows[j].querySelector("[data-u5d]");if(!dd)continue;
+if(dd.getAttribute("data-u5d")<tstr)continue;
+var nmTxt=nm.firstChild?txt(nm.firstChild):txt(nm);
+return txt(rows[j].querySelector("td"))+" · "+nmTxt;
+}
+return "";
+}
+var secRowsCache=null;
+function sectionRowGroups(){
+if(secRowsCache)return secRowsCache;
+var groups=[],cur=[];
+var nodes=sec.querySelectorAll(".u5sec, .u5row[data-ind]");
+for(var i=0;i<nodes.length;i++){
+if(nodes[i].classList.contains("u5sec")){cur=[];groups.push(cur)}
+else cur.push(nodes[i]);
+}
+secRowsCache=groups;return groups;
+}
+function relatedRows(row){
+var out=[];
+function push(r){if(r&&r!==row&&out.indexOf(r)<0&&out.length<3)out.push(r)}
+var card=row&&row.closest?row.closest(".u5card"):null;
+if(card){var rs=card.querySelectorAll(".u5row[data-ind]");for(var i=0;i<rs.length;i++)push(rs[i])}
+if(out.length<3){
+var groups=sectionRowGroups();
+for(var g=0;g<groups.length&&out.length<3;g++){
+if(groups[g].indexOf(row)>=0){for(var j=0;j<groups[g].length;j++)push(groups[g][j])}
+}
+}
+return out;
+}
+function kvRow(label,text){
+var d=document.createElement("div");d.className="spd-kv";
+var s=document.createElement("span");s.textContent=label;
+var b=document.createElement("b");b.textContent=text;
+d.appendChild(s);d.appendChild(b);return d;
+}
+function enrich(row,key){
+var box=el("uindv-extra");if(!box)return;
+box.innerHTML="";
+var has=false;
+var itp=INTERP[key];
+if(itp){box.appendChild(kvRow("이 지표 해석",itp));has=true}
+var dl=derivedLines(key);
+if(dl.length){box.appendChild(kvRow("숫자로 더 보기",dl.join(" · ")));has=true}
+var sc=nextSched(key);
+if(sc){box.appendChild(kvRow("다음 발표 일정",sc));has=true}
+var rel=relatedRows(row);
+if(rel.length){
+var lab=document.createElement("div");lab.className="indx-relh";lab.textContent="같이 보면 좋은 지표";
+var chips=document.createElement("div");chips.className="indx-rel";
+rel.forEach(function(r){
+var b=document.createElement("button");b.type="button";
+b.textContent=txt(r.querySelector(".u5rn"));
+var vv=r.querySelector(".u5vv b");
+if(vv){var sm=document.createElement("small");sm.textContent=txt(vv);b.appendChild(sm)}
+b.addEventListener("click",function(){open(r,r.getAttribute("data-ind"),true)});
+chips.appendChild(b);
+});
+box.appendChild(lab);box.appendChild(chips);has=true;
+}
+box.hidden=!has;
+}
+
 function open(row,key,push){
 if(!row)return;
 cur=key;rg="y5";isOpen=true;lastRow=row;
