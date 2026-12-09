@@ -10854,6 +10854,507 @@ if(!sec.hidden&&!S.started){S.started=true;loadData()}
 <p class="k5note" id="kindv-note"></p>
 </div>
 </div>
+<style>
+/* ===== 상세 차트 공용 (김프원 지표 상세 차트 시안 형태, 2026-12-09) ===== */
+#kindv .spd-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+#kindv .spd-chips button{border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#kindv .spd-chips button[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+#kindv .spd-chart svg{display:block;width:100%;height:auto}
+#kindv .spd-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+#kindv .spd-stats>div{background:var(--sf2);border-radius:10px;padding:9px 11px;min-width:0}
+#kindv .spd-stats small{display:block;color:var(--mut);font-size:11px;font-weight:600}
+#kindv .spd-stats b{display:block;font-size:15px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+@media(max-width:720px){#kindv .spd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpc-rangebar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
+.kpc-range{font-size:13.5px;font-weight:800;letter-spacing:-.01em;color:var(--tx)}
+.kpc-range .kpc-zm{color:var(--ac)}
+.kpc-hint{margin-left:auto;font-size:11.5px;color:var(--mut)}
+.kpc-custom{display:none;border:1px solid var(--bd);background:var(--sf2);border-radius:12px;padding:12px;margin:0 0 10px}
+.kpc-custom.open{display:block}
+.kpc-custom .kpc-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.kpc-custom .kpc-grp{display:flex;gap:8px;align-items:center}
+.kpc-custom label{font-size:12.5px;font-weight:700;color:var(--mut)}
+.kpc-custom select{border:1px solid var(--bd);background:var(--sf);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;color:var(--tx);min-height:38px}
+.kpc-custom .kpc-tilde{color:var(--mut);font-weight:700}
+.kpc-custom .kpc-apply{border:0;background:var(--ac);color:#fff;border-radius:999px;padding:7px 18px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;min-height:38px}
+.kpc-custom .kpc-apply:disabled{background:var(--mut);opacity:.55;cursor:not-allowed}
+.kpc-custom .kpc-msg{font-size:12px;color:var(--mut);margin:8px 0 0;line-height:1.5}
+.kpc-custom .kpc-msg.err{color:#d02a38;font-weight:700}
+button.kpc-cbtn{margin-left:auto;border-style:dashed}
+button.kpc-cbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff;border-style:solid}
+.kpc-chartbox{position:relative;user-select:none;-webkit-user-select:none}
+.kpc-chartbox svg{display:block;width:100%}
+.kpc-hit{touch-action:none;cursor:crosshair}
+.kpc-hit.dragging{cursor:grabbing}
+.kpc-tip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.45;white-space:nowrap;opacity:0;transform:translate(-50%,calc(-100% - 12px));transition:opacity .08s;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.kpc-tip.on{opacity:1}
+.kpc-tip .d{opacity:.6;font-weight:600}
+.kpc-tip .v{font-size:14px;font-weight:800}
+@media(max-width:720px){.kpc-hint{display:none}button.kpc-cbtn{margin-left:0}}
+</style>
+<script>
+/* ===== 상세 차트 공용 엔진: 시안 '김프원 지표 상세 차트 시안'의 차트 형태
+   (Y축 값·X축 날짜 라벨, 격자, 구간 라벨, 크로스헤어 툴팁, 휠·핀치·드래그
+   확대, 기간 칩 + 직접 설정)를 국내·해외 지표 상세와 스프레드 상세가 공유한다.
+   데이터와 수치는 기존 상세 데이터(DATA·SPDDATA)를 그대로 쓴다. */
+window.__kpChartN=0;
+window.__kpChart=function(cfg){
+"use strict";
+var DAY=86400000;
+var UID=++window.__kpChartN;
+var chips=cfg.chips,chartEl=cfg.chart,statsEl=cfg.stats;
+if(!chips||!chartEl||!statsEl||!chips.parentNode)return null;
+function parseD(s){var p=String(s).split("-");return Date.UTC(+p[0],+p[1]-1,+p[2])}
+function ymd(t){var d=new Date(t);return [d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()]}
+function fmtYM(t){var a=ymd(t);return a[0]+"년 "+a[1]+"월"}
+function fmtYMD(t){var a=ymd(t);return a[0]+"년 "+a[1]+"월 "+a[2]+"일"}
+/* --- DOM: 직접 설정 버튼·패널·구간 라벨·툴팁을 기존 마크업에 얹는다 --- */
+var cbtn=document.createElement("button");
+cbtn.type="button";cbtn.className="kpc-cbtn";cbtn.textContent="직접 설정";
+cbtn.setAttribute("aria-pressed","false");cbtn.setAttribute("aria-expanded","false");
+chips.appendChild(cbtn);
+var panel=document.createElement("div");
+panel.className="kpc-custom";
+panel.innerHTML='<div class="kpc-row">'
++'<span class="kpc-grp"><label>시작</label><select class="csY" aria-label="시작 연도"></select><select class="csM" aria-label="시작 월"></select></span>'
++'<span class="kpc-tilde" aria-hidden="true">~</span>'
++'<span class="kpc-grp"><label>종료</label><select class="ceY" aria-label="종료 연도"></select><select class="ceM" aria-label="종료 월"></select>'
++'<button type="button" class="kpc-apply">적용</button></span></div>'
++'<p class="kpc-msg"></p>';
+var rangebar=document.createElement("div");
+rangebar.className="kpc-rangebar";
+rangebar.innerHTML='<span class="kpc-range"></span><span class="kpc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화</span>';
+chips.parentNode.insertBefore(panel,chips.nextSibling);
+chips.parentNode.insertBefore(rangebar,panel.nextSibling);
+chartEl.classList.add("kpc-chartbox");
+var plot=document.createElement("div");
+chartEl.appendChild(plot);
+var tip=document.createElement("div");
+tip.className="kpc-tip";
+tip.innerHTML='<span class="d"></span><br><span class="v"></span>';
+chartEl.appendChild(tip);
+function qs(c){return panel.querySelector(c)}
+var csY=qs(".csY"),csM=qs(".csM"),ceY=qs(".ceY"),ceM=qs(".ceM"),applyBtn=qs(".kpc-apply"),cmsg=qs(".kpc-msg");
+var rangeEl=rangebar.querySelector(".kpc-range");
+/* --- 상태 --- */
+var S=null,unit=null,freq="",rg="y5",base=null,view=null,geom=null,crossIdx=-1,crossT=null;
+function isStrUnit(){return typeof unit==="string"}
+function fmtVal(v){
+  if(isStrUnit()){
+    if(unit==="bp"){var r=Math.round(v);return (r>0?"+":"")+String(r).replace("-","−")+"bp"}
+    if(unit==="usd"){return (v<0?"−$":"$")+Math.abs(v).toFixed(2)}
+    return v.toFixed(1)+"온스";
+  }
+  var sp=unit||{},neg=v<0,a=Math.abs(v),s=a.toFixed(sp.dec||0);
+  if(sp.comma)s=Number(s).toLocaleString("en-US",{minimumFractionDigits:sp.dec||0,maximumFractionDigits:sp.dec||0});
+  if(sp.sign)s=(neg?"−":(v>0?"+":""))+s;else if(neg)s="−"+s;
+  return (sp.pre||"")+s+(sp.suf||"");
+}
+function fmtAxis(v,step){
+  if(isStrUnit()){
+    if(unit==="bp"){var r=Math.round(v);return (r>0?"+":"")+String(r).replace("-","−")+"bp"}
+    if(unit==="usd"){var dd=step>=10?0:(step>=1?1:2);return (v<0?"−$":"$")+Math.abs(v).toFixed(dd)}
+    return v.toFixed(1)+"온스";
+  }
+  var sp=unit||{};
+  var dec=step>=10?0:(step>=1?0:(step>=0.1?1:2));
+  if(sp.dec!=null&&step<1)dec=Math.max(dec,sp.dec);
+  var neg=v<0,s=Math.abs(v).toFixed(dec);
+  if(sp.comma)s=Number(s).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  if(sp.sign)s=(neg?"−":(v>0?"+":""))+s;else if(neg)s="−"+s;
+  return (sp.pre||"")+s+(sp.suf||"");
+}
+function tipDate(t){return (freq==="월별"||freq==="분기")?fmtYM(t):fmtYMD(t)}
+function presetRange(key){
+  var st=S.stats[key];
+  if(st&&st.from)return {t0:parseD(st.from),t1:S.lastT,preset:true};
+  return {t0:S.firstT,t1:S.lastT,preset:true};
+}
+function setBase(b){base={t0:b.t0,t1:b.t1,preset:!!b.preset};view={t0:b.t0,t1:b.t1};crossIdx=-1;crossT=null}
+function isZoomed(){return view&&base&&(Math.abs(view.t0-base.t0)>DAY/2||Math.abs(view.t1-base.t1)>DAY/2)}
+function visiblePts(){
+  var pts=S.pts,out=[];
+  for(var i=0;i<pts.length;i++){if(pts[i][0]>=view.t0-DAY/2&&pts[i][0]<=view.t1+DAY/2)out.push(pts[i])}
+  if(out.length<2){
+    var before=null,after=null;
+    for(var j=0;j<pts.length;j++){
+      if(pts[j][0]<view.t0)before=pts[j];
+      if(pts[j][0]>view.t1&&!after)after=pts[j];
+    }
+    if(before&&out.indexOf(before)<0)out.unshift(before);
+    if(after&&out.indexOf(after)<0)out.push(after);
+    if(out.length<2)out=pts.slice(0,2);
+  }
+  return out;
+}
+function niceStep(raw){
+  var mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  var n=raw/mag;
+  var s=n<1.5?1:(n<3?2:(n<7?5:10));
+  return s*mag;
+}
+function xTicks(t0,t1,maxTicks){
+  var spanMonths=(t1-t0)/(DAY*30.44);
+  var ladder=[1,2,3,6,12,24,60,120,240,600];
+  var step=ladder[ladder.length-1];
+  for(var i=0;i<ladder.length;i++){if(spanMonths/ladder[i]<=maxTicks*1.2){step=ladder[i];break}}
+  var a=ymd(t0),ticks=[];
+  var y=a[0],m=a[1];
+  if(step>=12){m=1;y=Math.ceil(y/(step/12))*(step/12)}
+  else{m=Math.floor((m-1)/step)*step+1}
+  var guard=0;
+  while(guard++<200){
+    var t=Date.UTC(y,m-1,1);
+    if(t>t1)break;
+    if(t>=t0-DAY)ticks.push({t:t,step:step});
+    m+=step;while(m>12){m-=12;y++}
+  }
+  return ticks;
+}
+function xLabel(t,step){
+  var a=ymd(t);
+  if(step>=12)return String(a[0]);
+  if(a[1]===1)return a[0]+"년";
+  return a[1]+"월";
+}
+function draw(){
+  if(!S)return;
+  var W=chartEl.clientWidth||320;
+  var H=W<560?300:340;
+  var pts=visiblePts();
+  var mn=Infinity,mx=-Infinity,hiP=pts[0],loP=pts[0];
+  pts.forEach(function(p){
+    if(p[1]<mn){mn=p[1];loP=p}
+    if(p[1]>mx){mx=p[1];hiP=p}
+  });
+  if(mx===mn){mx+=1;mn-=1}
+  var step=niceStep((mx-mn)/4);
+  var yLo=Math.floor(mn/step)*step, yHi=Math.ceil(mx/step)*step;
+  if(yHi===yLo)yHi+=step;
+  var labels=[],v;
+  for(v=yLo;v<=yHi+step*0.001;v+=step)labels.push(v);
+  var maxLab=0;
+  labels.forEach(function(val){maxLab=Math.max(maxLab,fmtAxis(val,step).length)});
+  var PL=Math.min(96,Math.max(44,maxLab*6.4+14)),PR=12,PT=24,PB=28;
+  var pw=W-PL-PR,ph=H-PT-PB;
+  function X(t){return PL+pw*(t-view.t0)/(view.t1-view.t0)}
+  function Y(val){return PT+ph*(1-(val-yLo)/(yHi-yLo))}
+  geom={W:W,H:H,PL:PL,PR:PR,PT:PT,PB:PB,pw:pw,ph:ph,X:X,Y:Y,pts:pts};
+  var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="과거 차트, '+fmtYM(view.t0)+"부터 "+fmtYM(view.t1)+'까지">';
+  s+='<defs><linearGradient id="kpf'+UID+'" x1="0" y1="0" x2="0" y2="1">'
+    +'<stop offset="0" stop-color="var(--ac)" stop-opacity=".16"/>'
+    +'<stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></linearGradient>'
+    +'<clipPath id="kpc'+UID+'"><rect x="'+PL+'" y="'+(PT-8)+'" width="'+pw+'" height="'+(ph+16)+'"/></clipPath></defs>';
+  labels.forEach(function(val){
+    var yy=Y(val),zero=Math.abs(val)<step*0.001;
+    s+='<line x1="'+PL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+yy.toFixed(1)
+      +'" stroke="'+(zero?"var(--mut)":"var(--bd)")+'" stroke-width="1"'+(zero?' stroke-dasharray="3 3"':"")+"/>";
+    s+='<text x="'+(PL-7)+'" y="'+(yy+3.5).toFixed(1)+'" font-size="11" fill="var(--mut)" text-anchor="end">'
+      +fmtAxis(val,step)+"</text>";
+  });
+  var maxTicks=Math.max(4,Math.floor(pw/50));
+  xTicks(view.t0,view.t1,maxTicks).forEach(function(tk){
+    var xx=X(tk.t);
+    if(xx<PL-2||xx>W-PR+2)return;
+    var anchor=xx<PL+18?"start":(xx>W-PR-18?"end":"middle");
+    s+='<text x="'+xx.toFixed(1)+'" y="'+(H-8)+'" font-size="11" fill="var(--mut)" text-anchor="'+anchor+'">'
+      +xLabel(tk.t,tk.step)+"</text>";
+  });
+  s+='<line x1="'+PL+'" y1="'+(PT+ph)+'" x2="'+(W-PR)+'" y2="'+(PT+ph)+'" stroke="var(--bd)" stroke-width="1"/>';
+  var line=pts.map(function(p,i){return (i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+  var baseY=Y(Math.max(yLo,Math.min(yHi,0)));
+  if(yLo>0)baseY=PT+ph;
+  s+='<g clip-path="url(#kpc'+UID+')">';
+  s+='<path d="'+line+" L"+X(pts[pts.length-1][0]).toFixed(1)+","+baseY.toFixed(1)
+    +" L"+X(pts[0][0]).toFixed(1)+","+baseY.toFixed(1)+' Z" fill="url(#kpf'+UID+')"/>';
+  s+='<path d="'+line+'" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s+="</g>";
+  function marker(p,label,above){
+    var xx=X(p[0]),yy=Y(p[1]);
+    var text=label+" "+fmtVal(p[1])+" · "+tipDate(p[0]);
+    var tw=text.length*6.1+12;
+    var tx=Math.max(PL+2,Math.min(W-PR-tw-2,xx-tw/2));
+    var ty=above?Math.max(2,yy-26):Math.min(H-PB-18,yy+8);
+    return '<circle cx="'+xx.toFixed(1)+'" cy="'+yy.toFixed(1)+'" r="3.5" fill="var(--sf)" stroke="var(--ac)" stroke-width="2"/>'
+      +'<rect x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" width="'+tw.toFixed(1)+'" height="17" rx="8.5" fill="var(--sf)" stroke="var(--bd)"/>'
+      +'<text x="'+(tx+tw/2).toFixed(1)+'" y="'+(ty+12).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--tx)" text-anchor="middle">'+text+"</text>";
+  }
+  if(hiP!==loP){s+=marker(hiP,"최고",true);s+=marker(loP,"최저",false)}
+  else s+=marker(hiP,"최고",true);
+  var lastP=pts[pts.length-1];
+  s+='<circle cx="'+X(lastP[0]).toFixed(1)+'" cy="'+Y(lastP[1]).toFixed(1)+'" r="3.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="1.5"/>';
+  s+='<g id="kcross'+UID+'" style="display:none">'
+    +'<line class="cv" y1="'+PT+'" y2="'+(PT+ph)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/>'
+    +'<line class="ch" x1="'+PL+'" x2="'+(W-PR)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>'
+    +'<circle class="cd" r="4.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="2"/></g>';
+  s+='<rect class="kpc-hit" x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
+  s+="</svg>";
+  plot.innerHTML=s;
+  bindHit();
+  updateRangeLabel(pts);
+  updateStats(pts);
+  if(crossT!=null){var ci=-1;for(var k=0;k<pts.length;k++){if(pts[k][0]===crossT){ci=k;break}}
+    if(ci>=0)showCross(ci);else hideCross();}
+}
+function updateRangeLabel(pts){
+  var spanDays=(view.t1-view.t0)/DAY;
+  var txt=spanDays<62
+    ? fmtYMD(view.t0)+" ~ "+fmtYMD(view.t1)
+    : fmtYM(view.t0)+" ~ "+fmtYM(view.t1);
+  rangeEl.innerHTML=isZoomed()?txt+' <span class="kpc-zm">· 확대 중</span>':txt;
+}
+function updateStats(pts){
+  var hi,lo,avg,n,nlabel;
+  if(base.preset&&!isZoomed()&&S.stats[rg]){
+    var st=S.stats[rg];
+    hi=st.hi;lo=st.lo;avg=st.avg;n=st.n;
+    nlabel=(freq?freq+" ":"")+n+"개";
+  }else{
+    hi=-Infinity;lo=Infinity;var sum=0;
+    pts.forEach(function(p){if(p[1]>hi)hi=p[1];if(p[1]<lo)lo=p[1];sum+=p[1]});
+    avg=sum/pts.length;n=pts.length;nlabel=n+"개";
+  }
+  function cell(l,v){return "<div><small>"+l+"</small><b>"+v+"</b></div>"}
+  statsEl.innerHTML=cell("기간 최고",fmtVal(hi))+cell("기간 최저",fmtVal(lo))
+    +cell("기간 평균",fmtVal(avg))+cell("표본",nlabel);
+}
+/* --- 크로스헤어 --- */
+function nearestIdx(x){
+  if(!geom)return -1;
+  var t=view.t0+(x-geom.PL)/geom.pw*(view.t1-view.t0);
+  var pts=geom.pts,best=0,bd=Infinity;
+  for(var i=0;i<pts.length;i++){var d=Math.abs(pts[i][0]-t);if(d<bd){bd=d;best=i}}
+  return best;
+}
+function showCross(i){
+  if(!geom||i<0||i>=geom.pts.length)return;
+  crossIdx=i;crossT=geom.pts[i][0];
+  var p=geom.pts[i],x=geom.X(p[0]),y=geom.Y(p[1]);
+  var g=plot.querySelector("#kcross"+UID);if(!g)return;
+  g.style.display="";
+  var v=g.querySelector(".cv"),h=g.querySelector(".ch"),dot=g.querySelector(".cd");
+  v.setAttribute("x1",x);v.setAttribute("x2",x);
+  h.setAttribute("y1",y);h.setAttribute("y2",y);
+  dot.setAttribute("cx",x);dot.setAttribute("cy",y);
+  tip.querySelector(".d").textContent=tipDate(p[0]);
+  tip.querySelector(".v").textContent=fmtVal(p[1]);
+  var W=geom.W,tw=tip.offsetWidth||90;
+  var tx=Math.max(tw/2+2,Math.min(W-tw/2-2,x));
+  tip.style.left=tx+"px";
+  tip.style.top=Math.max(52,y)+"px";
+  tip.className="kpc-tip on";
+}
+function hideCross(){
+  crossIdx=-1;crossT=null;
+  var g=plot.querySelector("#kcross"+UID);if(g)g.style.display="none";
+  tip.className="kpc-tip";
+}
+/* --- 제스처 --- */
+function clampView(){
+  var full0=S.firstT,full1=S.lastT;
+  var minSpan=Math.max(45*DAY,(full1-full0)/240);
+  var span=view.t1-view.t0;
+  if(span<minSpan){
+    var mid=(view.t0+view.t1)/2;
+    view.t0=mid-minSpan/2;view.t1=mid+minSpan/2;span=minSpan;
+  }
+  if(span>=full1-full0){view.t0=full0;view.t1=full1;return}
+  if(view.t0<full0){view.t1+=full0-view.t0;view.t0=full0}
+  if(view.t1>full1){view.t0-=view.t1-full1;view.t1=full1}
+  if(view.t0<full0)view.t0=full0;
+}
+function zoomAt(factor,cx){
+  var tAt=view.t0+(cx-geom.PL)/geom.pw*(view.t1-view.t0);
+  var span=(view.t1-view.t0)*factor;
+  var frac=(tAt-view.t0)/(view.t1-view.t0);
+  view.t0=tAt-span*frac;view.t1=view.t0+span;
+  clampView();draw();
+}
+function panBy(dxPx){
+  var dt=-dxPx/geom.pw*(view.t1-view.t0);
+  view.t0+=dt;view.t1+=dt;
+  clampView();draw();
+}
+function resetView(){
+  view={t0:base.t0,t1:base.t1};crossIdx=-1;crossT=null;draw();
+}
+var pointers={},pinchDist=0,dragMode=null,lastX=0,lastY=0,startX=0,startY=0,moved=0,lastTap=0;
+function evPos(e){var r=chartEl.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function bindHit(){
+  var hit=plot.querySelector(".kpc-hit");if(!hit)return;
+  hit.addEventListener("pointerdown",function(e){
+    try{hit.setPointerCapture(e.pointerId)}catch(err){}
+    pointers[e.pointerId]={x:evPos(e).x,y:evPos(e).y,type:e.pointerType};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      pinchDist=Math.hypot(a.x-b.x,a.y-b.y);
+      dragMode="pinch";hideCross();
+    }else if(ids.length===1){
+      dragMode="maybe";startX=lastX=evPos(e).x;startY=lastY=evPos(e).y;moved=0;
+      if(e.pointerType==="mouse")showCross(nearestIdx(evPos(e).x));
+    }
+  });
+  hit.addEventListener("pointermove",function(e){
+    var p=pointers[e.pointerId];
+    if(!p){
+      if(e.pointerType==="mouse")showCross(nearestIdx(evPos(e).x));
+      return;
+    }
+    var dx=evPos(e).x-p.x,dy=evPos(e).y-p.y;
+    p.x=evPos(e).x;p.y=evPos(e).y;
+    var ids=Object.keys(pointers);
+    if(dragMode==="pinch"&&ids.length>=2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      var d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(pinchDist>0&&d>0)zoomAt(pinchDist/d,(a.x+b.x)/2);
+      pinchDist=d;moved+=Math.abs(dx)+Math.abs(dy);
+      return;
+    }
+    moved+=Math.abs(evPos(e).x-lastX)+Math.abs(evPos(e).y-lastY);
+    if(dragMode==="maybe"){
+      var adx=Math.abs(evPos(e).x-startX),ady=Math.abs(evPos(e).y-startY);
+      if(Math.max(adx,ady)>8){
+        if(e.pointerType!=="mouse"&&ady>adx*1.4){dragMode="scroll"}
+        else{dragMode="pan";hit.setAttribute("class","kpc-hit dragging");hideCross()}
+      }else if(e.pointerType!=="mouse"){
+        showCross(nearestIdx(evPos(e).x));
+      }
+    }
+    if(dragMode==="pan"){
+      panBy(evPos(e).x-lastX);
+    }else if(dragMode==="scroll"){
+      window.scrollBy(0,-(evPos(e).y-lastY));
+    }else if(e.pointerType==="mouse"&&dragMode==="maybe"){
+      showCross(nearestIdx(evPos(e).x));
+    }
+    lastX=evPos(e).x;lastY=evPos(e).y;
+  });
+  function up(e){
+    var wasPinch=dragMode==="pinch";
+    delete pointers[e.pointerId];
+    var ids=Object.keys(pointers);
+    if(ids.length===1){
+      var p=pointers[ids[0]];
+      dragMode="maybe";startX=lastX=p.x;startY=lastY=p.y;moved=99;
+      return;
+    }
+    if(ids.length>0)return;
+    hit.setAttribute("class","kpc-hit");
+    var now=Date.now();
+    if(!wasPinch&&moved<10&&dragMode==="maybe"){
+      if(now-lastTap<350){resetView();lastTap=0;dragMode=null;return}
+      lastTap=now;
+      if(e.pointerType!=="mouse")showCross(nearestIdx(evPos(e).x));
+    }
+    dragMode=null;
+  }
+  hit.addEventListener("pointerup",up);
+  hit.addEventListener("pointercancel",function(e){
+    delete pointers[e.pointerId];
+    if(Object.keys(pointers).length===0){dragMode=null;hit.setAttribute("class","kpc-hit")}
+  });
+  hit.addEventListener("pointerleave",function(e){
+    if(e.pointerType==="mouse"&&!pointers[e.pointerId])hideCross();
+  });
+  hit.addEventListener("wheel",function(e){
+    e.preventDefault();
+    var factor=e.deltaY>0?1.18:1/1.18;
+    if(e.deltaMode===1)factor=e.deltaY>0?1.35:1/1.35;
+    zoomAt(factor,evPos(e).x);
+  },{passive:false});
+  hit.addEventListener("dblclick",function(e){e.preventDefault();resetView()});
+}
+/* --- 기간 칩 + 직접 설정 --- */
+function syncChips(){
+  Array.prototype.forEach.call(chips.querySelectorAll("button[data-rg]"),function(b){
+    b.setAttribute("aria-pressed",String(!!(base&&base.preset&&b.getAttribute("data-rg")===rg)));
+  });
+  cbtn.setAttribute("aria-pressed",String(!!(base&&!base.preset)));
+}
+Array.prototype.forEach.call(chips.querySelectorAll("button[data-rg]"),function(b){
+  b.addEventListener("click",function(){
+    if(!S)return;
+    rg=b.getAttribute("data-rg");
+    setBase(presetRange(rg));
+    closeCustom();syncChips();draw();
+  });
+});
+function buildCustomOptions(){
+  var y0=ymd(S.firstT)[0],y1=ymd(S.lastT)[0],yh="",mh="",y,m;
+  for(y=y0;y<=y1;y++)yh+='<option value="'+y+'">'+y+"년</option>";
+  for(m=1;m<=12;m++)mh+='<option value="'+m+'">'+m+"월</option>";
+  csY.innerHTML=yh;ceY.innerHTML=yh;csM.innerHTML=mh;ceM.innerHTML=mh;
+  syncCustomInputs();
+  cmsg.textContent="데이터 범위: "+fmtYM(S.firstT)+" ~ "+fmtYM(S.lastT)+" · 범위 밖은 데이터 범위로 잘라서 보여줘요.";
+  cmsg.className="kpc-msg";
+}
+function syncCustomInputs(){
+  var a=ymd(view.t0),b=ymd(view.t1);
+  csY.value=String(a[0]);csM.value=String(a[1]);
+  ceY.value=String(b[0]);ceM.value=String(b[1]);
+  validateCustom();
+}
+function customTimes(){
+  var t0=Date.UTC(+csY.value,+csM.value-1,1);
+  var t1=Date.UTC(+ceY.value,+ceM.value-1,1);
+  return {t0:t0,t1:t1};
+}
+function validateCustom(){
+  var c=customTimes(),bad=c.t0>c.t1;
+  applyBtn.disabled=bad;
+  if(bad){cmsg.textContent="시작이 종료보다 뒤예요. 시작 연월을 종료보다 앞으로 골라주세요.";cmsg.className="kpc-msg err"}
+  else{
+    cmsg.textContent="데이터 범위: "+fmtYM(S.firstT)+" ~ "+fmtYM(S.lastT)+" · 범위 밖은 데이터 범위로 잘라서 보여줘요.";
+    cmsg.className="kpc-msg";
+  }
+  return !bad;
+}
+[csY,csM,ceY,ceM].forEach(function(el){el.addEventListener("change",validateCustom)});
+function closeCustom(){
+  panel.className="kpc-custom";
+  cbtn.setAttribute("aria-expanded","false");
+}
+cbtn.addEventListener("click",function(){
+  if(!S)return;
+  var open=panel.className.indexOf("open")>=0;
+  if(open){closeCustom();return}
+  panel.className="kpc-custom open";
+  cbtn.setAttribute("aria-expanded","true");
+  syncCustomInputs();
+});
+applyBtn.addEventListener("click",function(){
+  if(!S||!validateCustom())return;
+  var c=customTimes();
+  var t0=Math.max(c.t0,S.firstT);
+  var e=ymd(c.t1),endOfMonth=Date.UTC(e[0],e[1],0);
+  var t1=Math.min(endOfMonth,S.lastT);
+  if(t1<=t0){
+    var pts=S.pts;
+    for(var i=0;i<pts.length;i++){if(pts[i][0]>t0){t1=pts[i][0];break}}
+    if(t1<=t0)t0=pts[pts.length-2][0];
+  }
+  setBase({t0:t0,t1:t1,preset:false});
+  syncChips();draw();
+});
+/* --- 공개 API --- */
+function show(d,u,f){
+  if(!d||!d.series||d.series.length<2){plot.innerHTML="";statsEl.innerHTML="";S=null;return}
+  unit=u;freq=f||"";
+  S={pts:d.series.map(function(p){return [parseD(p[0]),p[1]]}),stats:d.stats||{}};
+  S.firstT=S.pts[0][0];S.lastT=S.pts[S.pts.length-1][0];
+  rg="y5";
+  setBase(presetRange("y5"));
+  buildCustomOptions();syncChips();draw();
+}
+var rzT=null;
+window.addEventListener("resize",function(){
+  clearTimeout(rzT);rzT=setTimeout(function(){if(S&&chartEl.clientWidth>0)draw()},120);
+});
+return {show:show};
+};
+</script>
+
 <script>
 (function(){
 var DATA={"kr-exp":{"series":[["1957-01-01",0.0394],["1957-02-01",0.0159],["1957-03-01",0.0195],["1957-04-01",0.0196],["1957-05-01",0.0189],["1957-06-01",0.0192],["1957-07-01",0.0187],["1957-08-01",0.0189],["1957-09-01",0.0186],["1957-10-01",0.019],["1957-11-01",0.0103],["1957-12-01",0.0143],["1958-01-01",0.0136],["1958-02-01",0.0151],["1958-03-01",0.0102],["1958-04-01",0.0096],["1958-05-01",0.0096],["1958-06-01",0.0095],["1958-07-01",0.0094],["1958-08-01",0.0094],["1958-09-01",0.0094],["1958-10-01",0.0191],["1958-11-01",0.0104],["1958-12-01",0.0139],["1959-01-01",0.0138],["1959-02-01",0.0145],["1959-03-01",0.0106],["1959-04-01",0.0277],["1959-05-01",0.02],["1959-06-01",0.0186],["1959-07-01",0.0193],["1959-08-01",0.0187],["1959-09-01",0.0191],["1959-10-01",0.0094],["1959-11-01",0.0106],["1959-12-01",0.0136],["1960-01-01",0.0136],["1960-02-01",0.0289],["1960-03-01",0.0105],["1960-04-01",0.0289],["1960-05-01",0.0285],["1960-06-01",0.0292],["1960-07-01",0.0184],["1960-08-01",0.0199],["1960-09-01",0.0361],["1960-10-01",0.0206],["1960-11-01",0.0388],["1960-12-01",0.0373],["1961-01-01",0.0366],["1961-02-01",0.0315],["1961-03-01",0.029],["1961-04-01",0.0317],["1961-05-01",0.0346],["1961-06-01",0.0314],["1961-07-01",0.0343],["1961-08-01",0.0319],["1961-09-01",0.034],["1961-10-01",0.033],["1961-11-01",0.0374],["1961-12-01",0.0385],["1962-01-01",0.0355],["1962-02-01",0.0313],["1962-03-01",0.0391],["1962-04-01",0.0411],["1962-05-01",0.0272],["1962-06-01",0.0767],["1962-07-01",0.038],["1962-08-01",0.038],["1962-09-01",0.0385],["1962-10-01",0.078],["1962-11-01",0.0432],["1962-12-01",0.0548],["1963-01-01",0.0531],["1963-02-01",0.0549],["1963-03-01",0.0863],["1963-04-01",0.0766],["1963-05-01",0.0667],["1963-06-01",0.0729],["1963-07-01",0.0681],["1963-08-01",0.1055],["1963-09-01",0.0735],["1963-10-01",0.0742],["1963-11-01",0.0689],["1963-12-01",0.0626],["1964-01-01",0.0821],["1964-02-01",0.0748],["1964-03-01",0.0687],["1964-04-01",0.0741],["1964-05-01",0.0956],["1964-06-01",0.1341],["1964-07-01",0.0861],["1964-08-01",0.1056],["1964-09-01",0.1025],["1964-10-01",0.0936],["1964-11-01",0.1354],["1964-12-01",0.1027],["1965-01-01",0.1024],["1965-02-01",0.1203],["1965-03-01",0.1061],["1965-04-01",0.1187],["1965-05-01",0.147],["1965-06-01",0.1363],["1965-07-01",0.1401],["1965-08-01",0.1688],["1965-09-01",0.1628],["1965-10-01",0.1554],["1965-11-01",0.1675],["1965-12-01",0.1706],["1966-01-01",0.1889],["1966-02-01",0.2128],["1966-03-01",0.2185],["1966-04-01",0.2072],["1966-05-01",0.1951],["1966-06-01",0.2154],["1966-07-01",0.1899],["1966-08-01",0.1925],["1966-09-01",0.2279],["1966-10-01",0.1894],["1966-11-01",0.2089],["1966-12-01",0.2372],["1967-01-01",0.2278],["1967-02-01",0.2476],["1967-03-01",0.2507],["1967-04-01",0.2334],["1967-05-01",0.2477],["1967-06-01",0.2499],["1967-07-01",0.2426],["1967-08-01",0.27],["1967-09-01",0.2509],["1967-10-01",0.3205],["1967-11-01",0.3202],["1967-12-01",0.3017],["1968-01-01",0.3367],["1968-02-01",0.3295],["1968-03-01",0.341],["1968-04-01",0.3818],["1968-05-01",0.3457],["1968-06-01",0.3729],["1968-07-01",0.3763],["1968-08-01",0.3779],["1968-09-01",0.4005],["1968-10-01",0.3975],["1968-11-01",0.413],["1968-12-01",0.4428],["1969-01-01",0.4363],["1969-02-01",0.4071],["1969-03-01",0.4374],["1969-04-01",0.4711],["1969-05-01",0.5262],["1969-06-01",0.5528],["1969-07-01",0.5347],["1969-08-01",0.5252],["1969-09-01",0.4925],["1969-10-01",0.5167],["1969-11-01",0.5746],["1969-12-01",0.6489],["1970-01-01",0.6382],["1970-02-01",0.6108],["1970-03-01",0.6669],["1970-04-01",0.6686],["1970-05-01",0.6423],["1970-06-01",0.6599],["1970-07-01",0.759],["1970-08-01",0.7122],["1970-09-01",0.6857],["1970-10-01",0.756],["1970-11-01",0.7017],["1970-12-01",0.7704],["1971-01-01",0.7748],["1971-02-01",0.7477],["1971-03-01",0.7916],["1971-04-01",0.8028],["1971-05-01",0.8468],["1971-06-01",0.9182],["1971-07-01",0.9063],["1971-08-01",0.8541],["1971-09-01",0.9086],["1971-10-01",0.9545],["1971-11-01",1.0758],["1971-12-01",0.9813],["1972-01-01",0.9941],["1972-02-01",1.2264],["1972-03-01",1.063],["1972-04-01",1.1238],["1972-05-01",1.2228],["1972-06-01",1.2696],["1972-07-01",1.3422],["1972-08-01",1.5004],["1972-09-01",1.5526],["1972-10-01",1.4212],["1972-11-01",1.5595],["1972-12-01",1.7728],["1973-01-01",1.8292],["1973-02-01",1.9981],["1973-03-01",2.2631],["1973-04-01",2.2363],["1973-05-01",2.428],["1973-06-01",2.2693],["1973-07-01",2.4173],["1973-08-01",2.9115],["1973-09-01",3.0865],["1973-10-01",3.5159],["1973-11-01",3.5123],["1973-12-01",3.3304],["1974-01-01",3.7419],["1974-02-01",3.7905],["1974-03-01",3.9084],["1974-04-01",3.9771],["1974-05-01",3.9532],["1974-06-01",4.105],["1974-07-01",3.8576],["1974-08-01",3.6087],["1974-09-01",3.7854],["1974-10-01",3.3435],["1974-11-01",3.3749],["1974-12-01",3.1545],["1975-01-01",3.2021],["1975-02-01",3.5635],["1975-03-01",3.343],["1975-04-01",3.3998],["1975-05-01",3.8572],["1975-06-01",3.8648],["1975-07-01",4.1224],["1975-08-01",4.3717],["1975-09-01",4.391],["1975-10-01",4.6558],["1975-11-01",4.7454],["1975-12-01",5.2664],["1976-01-01",5.3886],["1976-02-01",5.2683],["1976-03-01",5.6175],["1976-04-01",6.0701],["1976-05-01",6.3493],["1976-06-01",6.766],["1976-07-01",7.1292],["1976-08-01",6.788],["1976-09-01",6.4907],["1976-10-01",6.8475],["1976-11-01",6.9295],["1976-12-01",6.923],["1977-01-01",7.9167],["1977-02-01",7.626],["1977-03-01",7.8013],["1977-04-01",7.9841],["1977-05-01",7.6991],["1977-06-01",8.1521],["1977-07-01",8.2644],["1977-08-01",8.4297],["1977-09-01",8.6922],["1977-10-01",6.7963],["1977-11-01",9.2985],["1977-12-01",10.8326],["1978-01-01",9.9351],["1978-02-01",9.6724],["1978-03-01",10.4097],["1978-04-01",10.2464],["1978-05-01",9.9139],["1978-06-01",9.8472],["1978-07-01",10.2535],["1978-08-01",10.4246],["1978-09-01",11.2382],["1978-10-01",11.83],["1978-11-01",11.5071],["1978-12-01",11.4049],["1979-01-01",10.6509],["1979-02-01",11.7931],["1979-03-01",12.3664],["1979-04-01",11.6813],["1979-05-01",12.2729],["1979-06-01",12.0709],["1979-07-01",12.5104],["1979-08-01",13.4409],["1979-09-01",13.6116],["1979-10-01",13.2833],["1979-11-01",13.3795],["1979-12-01",12.9055],["1980-01-01",13.2129],["1980-02-01",14.7067],["1980-03-01",14.4533],["1980-04-01",13.7019],["1980-05-01",13.6822],["1980-06-01",13.7884],["1980-07-01",14.5059],["1980-08-01",15.0813],["1980-09-01",14.9529],["1980-10-01",15.7893],["1980-11-01",15.6959],["1980-12-01",15.2065],["1981-01-01",17.4517],["1981-02-01",17.7514],["1981-03-01",17.0428],["1981-04-01",18.1444],["1981-05-01",17.4048],["1981-06-01",18.0876],["1981-07-01",19.0358],["1981-08-01",17.9429],["1981-09-01",18.2832],["1981-10-01",18.6425],["1981-11-01",16.3063],["1981-12-01",16.4505],["1982-01-01",18.7059],["1982-02-01",18.6034],["1982-03-01",17.8311],["1982-04-01",18.685],["1982-05-01",18.7958],["1982-06-01",17.4185],["1982-07-01",18.0427],["1982-08-01",18.6609],["1982-09-01",20.1209],["1982-10-01",20.8522],["1982-11-01",14.5499],["1982-12-01",16.0973],["1983-01-01",16.7401],["1983-02-01",18.3771],["1983-03-01",19.2863],["1983-04-01",19.23],["1983-05-01",19.7629],["1983-06-01",21.188],["1983-07-01",21.1196],["1983-08-01",20.8185],["1983-09-01",22.0001],["1983-10-01",23.6627],["1983-11-01",19.8234],["1983-12-01",20.6798],["1984-01-01",25.3895],["1984-02-01",23.5615],["1984-03-01",23.0102],["1984-04-01",23.7347],["1984-05-01",24.397],["1984-06-01",25.38],["1984-07-01",24.7762],["1984-08-01",23.4963],["1984-09-01",22.8434],["1984-10-01",24.8968],["1984-11-01",25.4045],["1984-12-01",24.6139],["1985-01-01",20.9151],["1985-02-01",21.0807],["1985-03-01",23.8039],["1985-04-01",24.2798],["1985-05-01",24.2652],["1985-06-01",24.7888],["1985-07-01",24.4556],["1985-08-01",24.4221],["1985-09-01",25.1657],["1985-10-01",24.907],["1985-11-01",30.2045],["1985-12-01",31.3982],["1986-01-01",25.6953],["1986-02-01",26.7704],["1986-03-01",26.0648],["1986-04-01",26.2774],["1986-05-01",29.4272],["1986-06-01",29.4843],["1986-07-01",29.0092],["1986-08-01",30.6686],["1986-09-01",30.6931],["1986-10-01",31.3024],["1986-11-01",31.0917],["1986-12-01",29.9565],["1987-01-01",34.176],["1987-02-01",34.8398],["1987-03-01",35.8734],["1987-04-01",38.6849],["1987-05-01",38.7845],["1987-06-01",40.4515],["1987-07-01",40.5239],["1987-08-01",37.4103],["1987-09-01",41.5191],["1987-10-01",39.8702],["1987-11-01",41.5943],["1987-12-01",45.0937],["1988-01-01",47.8974],["1988-02-01",48.7601],["1988-03-01",47.4819],["1988-04-01",48.0342],["1988-05-01",47.0127],["1988-06-01",47.3128],["1988-07-01",51.5045],["1988-08-01",55.1347],["1988-09-01",51.907],["1988-10-01",51.0575],["1988-11-01",54.9238],["1988-12-01",54.7079],["1989-01-01",53.1516],["1989-02-01",51.3643],["1989-03-01",52.393],["1989-04-01",49.7607],["1989-05-01",48.9305],["1989-06-01",50.8576],["1989-07-01",52.2742],["1989-08-01",54.4624],["1989-09-01",53.1104],["1989-10-01",51.0267],["1989-11-01",53.9556],["1989-12-01",52.2236],["1990-01-01",48.8648],["1990-02-01",53.9826],["1990-03-01",52.5913],["1990-04-01",50.8039],["1990-05-01",51.6472],["1990-06-01",53.4668],["1990-07-01",54.6583],["1990-08-01",56.062],["1990-09-01",58.4743],["1990-10-01",51.7748],["1990-11-01",56.5825],["1990-12-01",60.0857],["1991-01-01",56.362],["1991-02-01",56.336],["1991-03-01",57.0104],["1991-04-01",59.0084],["1991-05-01",61.7351],["1991-06-01",61.0025],["1991-07-01",57.3933],["1991-08-01",58.6647],["1991-09-01",56.9886],["1991-10-01",62.4714],["1991-11-01",64.3551],["1991-12-01",65.7515],["1992-01-01",65.1466],["1992-02-01",59.6789],["1992-03-01",63.24],["1992-04-01",64.3498],["1992-05-01",62.9701],["1992-06-01",65.4266],["1992-07-01",65.0929],["1992-08-01",64.195],["1992-09-01",65.8004],["1992-10-01",67.5551],["1992-11-01",63.5481],["1992-12-01",60.7265],["1993-01-01",64.186],["1993-02-01",68.0659],["1993-03-01",68.0616],["1993-04-01",67.8048],["1993-05-01",66.7888],["1993-06-01",67.6123],["1993-07-01",68.2026],["1993-08-01",68.6134],["1993-09-01",71.1739],["1993-10-01",71.3165],["1993-11-01",70.0833],["1993-12-01",71.2122],["1994-01-01",72.1506],["1994-02-01",71.2411],["1994-03-01",74.1842],["1994-04-01",77.0593],["1994-05-01",77.3574],["1994-06-01",77.8243],["1994-07-01",78.1944],["1994-08-01",79.7758],["1994-09-01",82.909],["1994-10-01",84.1949],["1994-11-01",88.6165],["1994-12-01",94.0157],["1995-01-01",92.6206],["1995-02-01",95.3174],["1995-03-01",97.7527],["1995-04-01",101.354],["1995-05-01",104.7925],["1995-06-01",105.5542],["1995-07-01",108.0091],["1995-08-01",111.7506],["1995-09-01",109.7402],["1995-10-01",110.3266],["1995-11-01",108.3954],["1995-12-01",106.49],["1996-01-01",114.9746],["1996-02-01",113.3635],["1996-03-01",111.8468],["1996-04-01",107.4515],["1996-05-01",109.4918],["1996-06-01",106.6919],["1996-07-01",102.3491],["1996-08-01",101.447],["1996-09-01",101.7307],["1996-10-01",111.4503],["1996-11-01",110.0152],["1996-12-01",109.2061],["1997-01-01",106.3717],["1997-02-01",104.8092],["1997-03-01",109.6898],["1997-04-01",113.499],["1997-05-01",115.2251],["1997-06-01",117.1939],["1997-07-01",121.8267],["1997-08-01",116.1407],["1997-09-01",115.2901],["1997-10-01",117.4008],["1997-11-01",114.8818],["1997-12-01",110.365],["1998-01-01",107.409],["1998-02-01",121.8932],["1998-03-01",118.7176],["1998-04-01",117.8442],["1998-05-01",112.6201],["1998-06-01",108.3909],["1998-07-01",103.6964],["1998-08-01",102.8286],["1998-09-01",107.5561],["1998-10-01",102.8003],["1998-11-01",110.5034],["1998-12-01",114.1213],["1999-01-01",106.0928],["1999-02-01",103.9607],["1999-03-01",112.4412],["1999-04-01",114.4593],["1999-05-01",113.031],["1999-06-01",121.5843],["1999-07-01",121.9531],["1999-08-01",119.0954],["1999-09-01",120.9914],["1999-10-01",128.7298],["1999-11-01",135.7188],["1999-12-01",138.1278],["2000-01-01",137.7963],["2000-02-01",140.2171],["2000-03-01",138.9258],["2000-04-01",135.9843],["2000-05-01",143.5788],["2000-06-01",146.8061],["2000-07-01",149.2172],["2000-08-01",154.8607],["2000-09-01",152.0915],["2000-10-01",146.6376],["2000-11-01",143.3008],["2000-12-01",140.3123],["2001-01-01",140.9668],["2001-02-01",147.2008],["2001-03-01",135.5928],["2001-04-01",122.4268],["2001-05-01",129.8577],["2001-06-01",125.9129],["2001-07-01",117.0864],["2001-08-01",123.7829],["2001-09-01",123.77],["2001-10-01",117.9634],["2001-11-01",116.5823],["2001-12-01",114.9304],["2002-01-01",122.8943],["2002-02-01",123.3162],["2002-03-01",125.829],["2002-04-01",133.6484],["2002-05-01",137.3904],["2002-06-01",127.3424],["2002-07-01",136.7522],["2002-08-01",146.3762],["2002-09-01",139.4638],["2002-10-01",145.6414],["2002-11-01",145.2888],["2002-12-01",144.3466],["2003-01-01",154.6877],["2003-02-01",146.8772],["2003-03-01",148.7783],["2003-04-01",155.3863],["2003-05-01",146.0532],["2003-06-01",152.1267],["2003-07-01",159.2344],["2003-08-01",160.3214],["2003-09-01",172.3423],["2003-10-01",181.2742],["2003-11-01",176.763],["2003-12-01",188.2005],["2004-01-01",205.9826],["2004-02-01",208.2968],["2004-03-01",206.091],["2004-04-01",211.4898],["2004-05-01",207.1128],["2004-06-01",210.9888],["2004-07-01",214.8576],["2004-08-01",207.6652],["2004-09-01",209.4012],["2004-10-01",220.1462],["2004-11-01",220.5005],["2004-12-01",226.3721],["2005-01-01",238.8357],["2005-02-01",226.4311],["2005-03-01",229.4743],["2005-04-01",228.2422],["2005-05-01",227.1645],["2005-06-01",231.9279],["2005-07-01",236.1126],["2005-08-01",244.1953],["2005-09-01",246.5182],["2005-10-01",246.3543],["2005-11-01",248.0211],["2005-12-01",249.3003],["2006-01-01",250.7627],["2006-02-01",261.5852],["2006-03-01",259.4743],["2006-04-01",254.3343],["2006-05-01",273.847],["2006-06-01",272.9278],["2006-07-01",259.8515],["2006-08-01",286.7793],["2006-09-01",294.5123],["2006-10-01",277.4206],["2006-11-01",288.571],["2006-12-01",286.4608],["2007-01-01",299.1176],["2007-02-01",292.1255],["2007-03-01",292.9436],["2007-04-01",295.8604],["2007-05-01",305.9493],["2007-06-01",308.6461],["2007-07-01",306.4224],["2007-08-01",319.2206],["2007-09-01",299.1475],["2007-10-01",333.6749],["2007-11-01",344.357],["2007-12-01",325.9588],["2008-01-01",348.3086],["2008-02-01",346.2521],["2008-03-01",346.9083],["2008-04-01",375.091],["2008-05-01",381.7777],["2008-06-01",367.6152],["2008-07-01",399.8873],["2008-08-01",388.4647],["2008-09-01",372.6997],["2008-10-01",364.856],["2008-11-01",279.0759],["2008-12-01",262.9606],["2009-01-01",236.1157],["2009-02-01",272.2911],["2009-03-01",278.74],["2009-04-01",288.9133],["2009-05-01",280.3307],["2009-06-01",307.5183],["2009-07-01",317.1632],["2009-08-01",303.8645],["2009-09-01",340.2928],["2009-10-01",331.3293],["2009-11-01",332.7516],["2009-12-01",349.5509],["2010-01-01",339.042],["2010-02-01",358.3307],["2010-03-01",367.4469],["2010-04-01",378.6649],["2010-05-01",388.3781],["2010-06-01",403.9895],["2010-07-01",401.3016],["2010-08-01",382.1393],["2010-09-01",397.2033],["2010-10-01",422.7087],["2010-11-01",403.0053],["2010-12-01",437.1215],["2011-01-01",473.6689],["2011-02-01",429.5319],["2011-03-01",459.7859],["2011-04-01",478.6349],["2011-05-01",464.137],["2011-06-01",457.3171],["2011-07-01",481.1766],["2011-08-01",481.2638],["2011-09-01",468.3686],["2011-10-01",452.7029],["2011-11-01",456.0574],["2011-12-01",462.291],["2012-01-01",451.0108],["2012-02-01",498.8069],["2012-03-01",465.7681],["2012-04-01",446.308],["2012-05-01",467.966],["2012-06-01",456.9816],["2012-07-01",443.1311],["2012-08-01",451.2349],["2012-09-01",454.0522],["2012-10-01",463.0636],["2012-11-01",463.4093],["2012-12-01",447.9673],["2013-01-01",481.2041],["2013-02-01",470.8674],["2013-03-01",454.053],["2013-04-01",455.2501],["2013-05-01",479.0096],["2013-06-01",454.6807],["2013-07-01",456.9204],["2013-08-01",478.7385],["2013-09-01",453.6735],["2013-10-01",485.8301],["2013-11-01",474.5044],["2013-12-01",468.8632],["2014-01-01",487.2805],["2014-02-01",471.9004],["2014-03-01",476.7262],["2014-04-01",489.8307],["2014-05-01",478.8272],["2014-06-01",463.6699],["2014-07-01",479.5181],["2014-08-01",477.8244],["2014-09-01",479.0228],["2014-10-01",497.2936],["2014-11-01",463.566],["2014-12-01",479.8434],["2015-01-01",484.7399],["2015-02-01",455.747],["2015-03-01",455.3355],["2015-04-01",449.7372],["2015-05-01",428.5629],["2015-06-01",452.0058],["2015-07-01",449.0154],["2015-08-01",411.8238],["2015-09-01",427.5208],["2015-10-01",428.65],["2015-11-01",432.2219],["2015-12-01",415.9571],["2016-01-01",387.5124],["2016-02-01",396.8591],["2016-03-01",416.6631],["2016-04-01",399.342],["2016-05-01",406.4812],["2016-06-01",432.8344],["2016-07-01",409.0083],["2016-08-01",412.9985],["2016-09-01",406.8975],["2016-10-01",411.9034],["2016-11-01",448.0647],["2016-12-01",437.079],["2017-01-01",435.369],["2017-02-01",470.0896],["2017-03-01",478.3716],["2017-04-01",488.6361],["2017-05-01",462.1146],["2017-06-01",494.9669],["2017-07-01",480.733],["2017-08-01",494.9311],["2017-09-01",528.7075],["2017-10-01",456.0484],["2017-11-01",476.7694],["2017-12-01",491.6869],["2018-01-01",512.2079],["2018-02-01",502.4981],["2018-03-01",490.0813],["2018-04-01",493.3546],["2018-05-01",510.5098],["2018-06-01",501.1057],["2018-07-01",511.5902],["2018-08-01",525.7032],["2018-09-01",499.4553],["2018-10-01",540.3843],["2018-11-01",508.2899],["2018-12-01",472.9282],["2019-01-01",484.9085],["2019-02-01",442.1243],["2019-03-01",451.9144],["2019-04-01",481.0284],["2019-05-01",461.7334],["2019-06-01",434.301],["2019-07-01",453.7126],["2019-08-01",452.9962],["2019-09-01",439.2412],["2019-10-01",458.9801],["2019-11-01",440.0503],["2019-12-01",440.0035],["2020-01-01",459.3934],["2020-02-01",449.3941],["2020-03-01",449.3903],["2020-04-01",354.6631],["2020-05-01",354.7081],["2020-06-01",387.3439],["2020-07-01",417.8725],["2020-08-01",412.737],["2020-09-01",460.4767],["2020-10-01",451.7406],["2020-11-01",451.7536],["2020-12-01",497.9659],["2021-01-01",506.4843],["2021-02-01",495.4684],["2021-03-01",514.5396],["2021-04-01",509.5443],["2021-05-01",511.7422],["2021-06-01",540.5506],["2021-07-01",545.7473],["2021-08-01",548.9384],["2021-09-01",542.7214],["2021-10-01",561.47],["2021-11-01",596.0289],["2021-12-01",589.2085],["2022-01-01",585.0708],["2022-02-01",601.4518],["2022-03-01",604.6842],["2022-04-01",586.9013],["2022-05-01",608.6446],["2022-06-01",577.4032],["2022-07-01",587.3813],["2022-08-01",585.0511],["2022-09-01",554.2774],["2022-10-01",526.3652],["2022-11-01",519.5404],["2022-12-01",520.8889],["2023-01-01",501.4072],["2023-02-01",541.8187],["2023-03-01",532.5057],["2023-04-01",493.2528],["2023-05-01",525.0856],["2023-06-01",531.0284],["2023-07-01",503.2514],["2023-08-01",527.9874],["2023-09-01",533.0922],["2023-10-01",550.8931],["2023-11-01",555.8403],["2023-12-01",550.0772],["2024-01-01",585.934],["2024-02-01",569.6489],["2024-03-01",546.4973],["2024-04-01",563.0962],["2024-05-01",582.121],["2024-06-01",564.1554],["2024-07-01",571.0701],["2024-08-01",584.6501],["2024-09-01",571.9675],["2024-10-01",571.1539],["2024-11-01",572.6088],["2024-12-01",572.0597],["2025-01-01",539.4815],["2025-02-01",562.3344],["2025-03-01",569.7367],["2025-04-01",576.6791],["2025-05-01",578.0268],["2025-06-01",589.1945],["2025-07-01",599.0489],["2025-08-01",598.5702],["2025-09-01",632.1165],["2025-10-01",601.1995],["2025-11-01",610.2153],["2025-12-01",654.4051],["2026-01-01",713.7653],["2026-02-01",735.8363],["2026-03-01",849.6204],["2026-04-01",856.8265],["2026-05-01",881.7188],["2026-06-01",1003.5],["2026-07-01",982.3396],["2026-08-01",1005.121],["2026-09-01",1167.795]],"stats":{"y1":{"from":"2025-09-01","to":"2026-09-01","n":13,"hi":1167.795,"lo":601.1995,"avg":822.6507,"last":1167.795},"y3":{"from":"2023-09-01","to":"2026-09-01","n":37,"hi":1167.795,"lo":533.0922,"avg":658.1729,"last":1167.795},"y5":{"from":"2021-09-01","to":"2026-09-01","n":61,"hi":1167.795,"lo":493.2528,"avg":617.3086,"last":1167.795},"all":{"from":"1957-01-01","to":"2026-09-01","n":837,"hi":1167.795,"lo":0.0094,"avg":171.3339,"last":1167.795}},"freq":"월별","unit":{"suf":"억달러","dec":1,"comma":1},"src":"FRED · XTEXVA01KRM667S (OECD, 미 달러 기준)","note":"","latest":{"date":"2026-09-01","value":1167.795},"first":"1957-01-01","nfull":837},"kr-imp":{"series":[["1957-01-01",0.1504],["1957-02-01",0.2966],["1957-03-01",0.295],["1957-04-01",0.5386],["1957-05-01",0.3945],["1957-06-01",0.5029],["1957-07-01",0.5942],["1957-08-01",0.459],["1957-09-01",0.2914],["1957-10-01",0.2706],["1957-11-01",0.3154],["1957-12-01",0.2789],["1958-01-01",0.3387],["1958-02-01",0.3518],["1958-03-01",0.3614],["1958-04-01",0.2932],["1958-05-01",0.3626],["1958-06-01",0.3227],["1958-07-01",0.288],["1958-08-01",0.2897],["1958-09-01",0.2859],["1958-10-01",0.282],["1958-11-01",0.2999],["1958-12-01",0.2811],["1959-01-01",0.3369],["1959-02-01",0.1987],["1959-03-01",0.1966],["1959-04-01",0.1836],["1959-05-01",0.2173],["1959-06-01",0.205],["1959-07-01",0.1959],["1959-08-01",0.2158],["1959-09-01",0.4233],["1959-10-01",0.2607],["1959-11-01",0.2726],["1959-12-01",0.3206],["1960-01-01",0.2467],["1960-02-01",0.3092],["1960-03-01",0.2676],["1960-04-01",0.3091],["1960-05-01",0.2875],["1960-06-01",0.2987],["1960-07-01",0.2464],["1960-08-01",0.3241],["1960-09-01",0.2757],["1960-10-01",0.2747],["1960-11-01",0.2669],["1960-12-01",0.3094],["1961-01-01",0.2233],["1961-02-01",0.258],["1961-03-01",0.2687],["1961-04-01",0.2874],["1961-05-01",0.3191],["1961-06-01",0.3281],["1961-07-01",0.2349],["1961-08-01",0.235],["1961-09-01",0.2273],["1961-10-01",0.2532],["1961-11-01",0.2548],["1961-12-01",0.2554],["1962-01-01",0.3246],["1962-02-01",0.295],["1962-03-01",0.3321],["1962-04-01",0.3303],["1962-05-01",0.3017],["1962-06-01",0.2877],["1962-07-01",0.459],["1962-08-01",0.3615],["1962-09-01",0.3307],["1962-10-01",0.4656],["1962-11-01",0.4116],["1962-12-01",0.3479],["1963-01-01",0.4032],["1963-02-01",0.39],["1963-03-01",0.4184],["1963-04-01",0.4188],["1963-05-01",0.5136],["1963-06-01",0.5587],["1963-07-01",0.4791],["1963-08-01",0.5173],["1963-09-01",0.5498],["1963-10-01",0.5607],["1963-11-01",0.5033],["1963-12-01",0.3308],["1964-01-01",0.3383],["1964-02-01",0.2816],["1964-03-01",0.3944],["1964-04-01",0.3176],["1964-05-01",0.2774],["1964-06-01",0.3603],["1964-07-01",0.1927],["1964-08-01",0.3041],["1964-09-01",0.496],["1964-10-01",0.3447],["1964-11-01",0.4158],["1964-12-01",0.3143],["1965-01-01",0.1924],["1965-02-01",0.2903],["1965-03-01",0.3916],["1965-04-01",0.3464],["1965-05-01",0.3538],["1965-06-01",0.3441],["1965-07-01",0.4115],["1965-08-01",0.4465],["1965-09-01",0.4115],["1965-10-01",0.4617],["1965-11-01",0.3866],["1965-12-01",0.5516],["1966-01-01",0.3988],["1966-02-01",0.5445],["1966-03-01",0.4266],["1966-04-01",0.554],["1966-05-01",0.5148],["1966-06-01",0.5578],["1966-07-01",0.522],["1966-08-01",0.5741],["1966-09-01",0.5271],["1966-10-01",0.639],["1966-11-01",0.5309],["1966-12-01",1.2188],["1967-01-01",0.7065],["1967-02-01",0.7192],["1967-03-01",0.6569],["1967-04-01",0.7916],["1967-05-01",0.6316],["1967-06-01",0.5999],["1967-07-01",0.831],["1967-08-01",0.7888],["1967-09-01",0.878],["1967-10-01",1.0543],["1967-11-01",0.9605],["1967-12-01",1.2749],["1968-01-01",1.0663],["1968-02-01",0.9355],["1968-03-01",1.0672],["1968-04-01",1.0678],["1968-05-01",1.1701],["1968-06-01",1.1495],["1968-07-01",1.0864],["1968-08-01",1.251],["1968-09-01",1.2266],["1968-10-01",1.2024],["1968-11-01",1.3872],["1968-12-01",1.8199],["1969-01-01",1.2241],["1969-02-01",1.2048],["1969-03-01",1.2283],["1969-04-01",1.3754],["1969-05-01",1.4906],["1969-06-01",1.3573],["1969-07-01",1.4884],["1969-08-01",2.1588],["1969-09-01",1.6792],["1969-10-01",1.3896],["1969-11-01",1.8825],["1969-12-01",1.6672],["1970-01-01",1.5434],["1970-02-01",1.4513],["1970-03-01",1.4929],["1970-04-01",1.4652],["1970-05-01",1.464],["1970-06-01",1.3891],["1970-07-01",1.5511],["1970-08-01",1.6044],["1970-09-01",1.5753],["1970-10-01",2.0504],["1970-11-01",1.7866],["1970-12-01",2.3082],["1971-01-01",1.3929],["1971-02-01",2.3331],["1971-03-01",1.7341],["1971-04-01",1.9991],["1971-05-01",2.0135],["1971-06-01",2.3029],["1971-07-01",2.3454],["1971-08-01",2.1241],["1971-09-01",1.9985],["1971-10-01",1.9381],["1971-11-01",1.9582],["1971-12-01",1.8058],["1972-01-01",1.3889],["1972-02-01",1.9395],["1972-03-01",2.0568],["1972-04-01",2.0202],["1972-05-01",2.1816],["1972-06-01",2.0945],["1972-07-01",1.9757],["1972-08-01",2.076],["1972-09-01",2.5514],["1972-10-01",2.2936],["1972-11-01",2.0287],["1972-12-01",2.5699],["1973-01-01",2.5533],["1973-02-01",2.2492],["1973-03-01",3.2574],["1973-04-01",3.5359],["1973-05-01",3.7432],["1973-06-01",3.3987],["1973-07-01",3.7028],["1973-08-01",3.6236],["1973-09-01",3.8464],["1973-10-01",4.1344],["1973-11-01",4.0009],["1973-12-01",3.929],["1974-01-01",5.0402],["1974-02-01",4.8242],["1974-03-01",5.3121],["1974-04-01",5.3588],["1974-05-01",5.8017],["1974-06-01",6.4516],["1974-07-01",6.1677],["1974-08-01",6.3005],["1974-09-01",5.6845],["1974-10-01",6.1521],["1974-11-01",6.0564],["1974-12-01",5.2483],["1975-01-01",5.9211],["1975-02-01",7.1119],["1975-03-01",6.943],["1975-04-01",6.7065],["1975-05-01",6.0115],["1975-06-01",6.0337],["1975-07-01",4.589],["1975-08-01",5.1822],["1975-09-01",5.246],["1975-10-01",5.6366],["1975-11-01",7.5114],["1975-12-01",5.9355],["1976-01-01",6.3198],["1976-02-01",6.5611],["1976-03-01",6.2387],["1976-04-01",6.8302],["1976-05-01",7.42],["1976-06-01",6.8466],["1976-07-01",8.8613],["1976-08-01",7.5429],["1976-09-01",8.5079],["1976-10-01",7.1705],["1976-11-01",7.8254],["1976-12-01",7.3507],["1977-01-01",7.9027],["1977-02-01",7.6689],["1977-03-01",8.6194],["1977-04-01",8.9044],["1977-05-01",8.6382],["1977-06-01",10.282],["1977-07-01",8.2108],["1977-08-01",9.0539],["1977-09-01",9.1599],["1977-10-01",9.8755],["1977-11-01",9.7251],["1977-12-01",9.8079],["1978-01-01",10.1731],["1978-02-01",10.372],["1978-03-01",10.6068],["1978-04-01",10.9455],["1978-05-01",11.1849],["1978-06-01",11.5542],["1978-07-01",12.24],["1978-08-01",13.1763],["1978-09-01",13.5991],["1978-10-01",15.0463],["1978-11-01",15.5905],["1978-12-01",15.0164],["1979-01-01",13.6487],["1979-02-01",15.6809],["1979-03-01",15.8129],["1979-04-01",15.4169],["1979-05-01",18.0674],["1979-06-01",18.1536],["1979-07-01",16.2932],["1979-08-01",18.3169],["1979-09-01",18.1833],["1979-10-01",16.5788],["1979-11-01",17.7948],["1979-12-01",18.7969],["1980-01-01",17.0892],["1980-02-01",19.9449],["1980-03-01",19.3034],["1980-04-01",18.4963],["1980-05-01",18.0518],["1980-06-01",16.9324],["1980-07-01",19.6367],["1980-08-01",18.656],["1980-09-01",16.3587],["1980-10-01",20.1673],["1980-11-01",17.8514],["1980-12-01",19.9656],["1981-01-01",19.9849],["1981-02-01",22.0458],["1981-03-01",21.5137],["1981-04-01",22.5925],["1981-05-01",21.6864],["1981-06-01",21.1932],["1981-07-01",23.4315],["1981-08-01",21.6969],["1981-09-01",20.6225],["1981-10-01",20.8262],["1981-11-01",20.3938],["1981-12-01",24.4041],["1982-01-01",20.7021],["1982-02-01",19.3892],["1982-03-01",20.3029],["1982-04-01",21.509],["1982-05-01",17.3467],["1982-06-01",20.4137],["1982-07-01",18.8722],["1982-08-01",20.4789],["1982-09-01",22.2396],["1982-10-01",19.9786],["1982-11-01",21.5402],["1982-12-01",19.6943],["1983-01-01",19.3718],["1983-02-01",22.6273],["1983-03-01",21.505],["1983-04-01",17.7865],["1983-05-01",20.3956],["1983-06-01",21.3694],["1983-07-01",20.9351],["1983-08-01",19.1553],["1983-09-01",23.0829],["1983-10-01",26.4554],["1983-11-01",23.5698],["1983-12-01",25.706],["1984-01-01",26.6051],["1984-02-01",24.0164],["1984-03-01",25.2302],["1984-04-01",25.9899],["1984-05-01",26.9228],["1984-06-01",27.5858],["1984-07-01",26.1331],["1984-08-01",26.8179],["1984-09-01",25.8343],["1984-10-01",24.5216],["1984-11-01",23.6447],["1984-12-01",23.4712],["1985-01-01",25.5026],["1985-02-01",22.4435],["1985-03-01",22.7385],["1985-04-01",24.4901],["1985-05-01",26.0176],["1985-06-01",24.5325],["1985-07-01",23.7783],["1985-08-01",24.6205],["1985-09-01",25.2203],["1985-10-01",26.1408],["1985-11-01",31.5717],["1985-12-01",33.2424],["1986-01-01",29.0554],["1986-02-01",28.6444],["1986-03-01",25.5114],["1986-04-01",25.6002],["1986-05-01",25.4702],["1986-06-01",25.2598],["1986-07-01",26.211],["1986-08-01",26.3606],["1986-09-01",26.0108],["1986-10-01",25.6868],["1986-11-01",26.503],["1986-12-01",29.3087],["1987-01-01",24.9929],["1987-02-01",29.7669],["1987-03-01",30.6985],["1987-04-01",32.7929],["1987-05-01",35.737],["1987-06-01",34.3868],["1987-07-01",35.3349],["1987-08-01",35.8793],["1987-09-01",37.6254],["1987-10-01",34.5163],["1987-11-01",38.6669],["1987-12-01",38.5508],["1988-01-01",40.6454],["1988-02-01",39.0091],["1988-03-01",40.2628],["1988-04-01",42.1054],["1988-05-01",40.8723],["1988-06-01",41.766],["1988-07-01",45.5134],["1988-08-01",47.843],["1988-09-01",44.3107],["1988-10-01",46.0629],["1988-11-01",45.2649],["1988-12-01",45.0218],["1989-01-01",47.5976],["1989-02-01",46.3358],["1989-03-01",50.4691],["1989-04-01",49.0041],["1989-05-01",47.7676],["1989-06-01",51.8898],["1989-07-01",52.2888],["1989-08-01",57.3466],["1989-09-01",51.7735],["1989-10-01",54.0859],["1989-11-01",53.6424],["1989-12-01",53.1042],["1990-01-01",48.6652],["1990-02-01",56.4835],["1990-03-01",57.4859],["1990-04-01",53.3525],["1990-05-01",56.541],["1990-06-01",54.4448],["1990-07-01",53.9973],["1990-08-01",56.3235],["1990-09-01",65.3646],["1990-10-01",60.8069],["1990-11-01",73.3238],["1990-12-01",61.7981],["1991-01-01",63.1741],["1991-02-01",71.8316],["1991-03-01",67.1384],["1991-04-01",67.9002],["1991-05-01",68.1187],["1991-06-01",66.8308],["1991-07-01",69.7592],["1991-08-01",66.9833],["1991-09-01",67.4707],["1991-10-01",69.6565],["1991-11-01",73.161],["1991-12-01",64.2785],["1992-01-01",76.1361],["1992-02-01",69.1146],["1992-03-01",69.3389],["1992-04-01",67.0959],["1992-05-01",69.0124],["1992-06-01",70.8657],["1992-07-01",70.0735],["1992-08-01",63.6786],["1992-09-01",63.109],["1992-10-01",72.3336],["1992-11-01",63.7528],["1992-12-01",63.7959],["1993-01-01",67.5956],["1993-02-01",69.4734],["1993-03-01",67.7177],["1993-04-01",67.2152],["1993-05-01",69.365],["1993-06-01",73.7228],["1993-07-01",71.8542],["1993-08-01",67.6746],["1993-09-01",72.2912],["1993-10-01",71.2355],["1993-11-01",70.8993],["1993-12-01",69.4003],["1994-01-01",80.4533],["1994-02-01",71.8059],["1994-03-01",78.3533],["1994-04-01",80.5191],["1994-05-01",83.0584],["1994-06-01",81.3174],["1994-07-01",85.0858],["1994-08-01",86.6101],["1994-09-01",90.6857],["1994-10-01",92.2911],["1994-11-01",93.4897],["1994-12-01",100.6621],["1995-01-01",93.6985],["1995-02-01",105.8293],["1995-03-01",109.7753],["1995-04-01",112.7548],["1995-05-01",114.1855],["1995-06-01",116.4391],["1995-07-01",115.6353],["1995-08-01",116.3609],["1995-09-01",121.9606],["1995-10-01",116.6378],["1995-11-01",115.8341],["1995-12-01",114.2077],["1996-01-01",123.0165],["1996-02-01",122.0905],["1996-03-01",118.6],["1996-04-01",123.9456],["1996-05-01",123.0188],["1996-06-01",120.3109],["1996-07-01",125.5588],["1996-08-01",133.4893],["1996-09-01",119.8347],["1996-10-01",131.8427],["1996-11-01",132.6004],["1996-12-01",128.8929],["1997-01-01",127.1899],["1997-02-01",122.6503],["1997-03-01",127.4374],["1997-04-01",125.224],["1997-05-01",121.874],["1997-06-01",123.9622],["1997-07-01",125.0347],["1997-08-01",120.9284],["1997-09-01",118.9692],["1997-10-01",122.4543],["1997-11-01",118.3464],["1997-12-01",94.9567],["1998-01-01",77.215],["1998-02-01",84.0657],["1998-03-01",79.2624],["1998-04-01",80.3042],["1998-05-01",77.0385],["1998-06-01",76.8108],["1998-07-01",70.2848],["1998-08-01",74.9501],["1998-09-01",74.633],["1998-10-01",75.8079],["1998-11-01",82.4834],["1998-12-01",80.6865],["1999-01-01",90.2901],["1999-02-01",81.3371],["1999-03-01",87.1651],["1999-04-01",89.0749],["1999-05-01",96.2925],["1999-06-01",101.3944],["1999-07-01",98.7701],["1999-08-01",101.8231],["1999-09-01",103.9151],["1999-10-01",114.6467],["1999-11-01",113.9886],["1999-12-01",117.7856],["2000-01-01",131.3936],["2000-02-01",127.2088],["2000-03-01",133.0127],["2000-04-01",135.7861],["2000-05-01",130.5701],["2000-06-01",131.308],["2000-07-01",140.6383],["2000-08-01",136.1719],["2000-09-01",138.493],["2000-10-01",139.6119],["2000-11-01",137.5902],["2000-12-01",128.6207],["2001-01-01",124.6531],["2001-02-01",135.2377],["2001-03-01",123.4876],["2001-04-01",111.9657],["2001-05-01",113.8571],["2001-06-01",119.3358],["2001-07-01",112.0412],["2001-08-01",114.7911],["2001-09-01",123.9888],["2001-10-01",111.8031],["2001-11-01",112.1271],["2001-12-01",110.6209],["2002-01-01",113.3713],["2002-02-01",111.2028],["2002-03-01",116.4473],["2002-04-01",122.9013],["2002-05-01",125.2977],["2002-06-01",124.2207],["2002-07-01",128.798],["2002-08-01",132.6413],["2002-09-01",134.8157],["2002-10-01",134.2694],["2002-11-01",138.7594],["2002-12-01",138.9861],["2003-01-01",144.7826],["2003-02-01",147.104],["2003-03-01",154.0401],["2003-04-01",144.2299],["2003-05-01",136.1545],["2003-06-01",137.3953],["2003-07-01",147.073],["2003-08-01",142.3139],["2003-09-01",147.9278],["2003-10-01",160.7735],["2003-11-01",159.4906],["2003-12-01",166.5621],["2004-01-01",164.8127],["2004-02-01",188.0758],["2004-03-01",178.7948],["2004-04-01",183.8136],["2004-05-01",183.5806],["2004-06-01",186.1881],["2004-07-01",184.7478],["2004-08-01",186.4216],["2004-09-01",184.9449],["2004-10-01",206.424],["2004-11-01",197.9735],["2004-12-01",198.5916],["2005-01-01",201.2373],["2005-02-01",195.9559],["2005-03-01",213.5125],["2005-04-01",211.385],["2005-05-01",212.8212],["2005-06-01",213.7376],["2005-07-01",219.7927],["2005-08-01",221.3244],["2005-09-01",230.3375],["2005-10-01",229.7254],["2005-11-01",232.5859],["2005-12-01",233.9428],["2006-01-01",233.8648],["2006-02-01",251.0295],["2006-03-01",243.9477],["2006-04-01",248.3406],["2006-05-01",258.427],["2006-06-01",261.2269],["2006-07-01",260.5184],["2006-08-01",271.0564],["2006-09-01",285.0639],["2006-10-01",255.5585],["2006-11-01",261.105],["2006-12-01",271.7386],["2007-01-01",273.0173],["2007-02-01",272.0693],["2007-03-01",281.6206],["2007-04-01",294.5017],["2007-05-01",294.4173],["2007-06-01",291.7791],["2007-07-01",291.6301],["2007-08-01",296.4013],["2007-09-01",285.7457],["2007-10-01",320.8548],["2007-11-01",330.9301],["2007-12-01",335.2374],["2008-01-01",358.693],["2008-02-01",348.3055],["2008-03-01",364.7089],["2008-04-01",373.7313],["2008-05-01",389.2791],["2008-06-01",387.2017],["2008-07-01",419.4888],["2008-08-01",418.9238],["2008-09-01",398.7421],["2008-10-01",354.02],["2008-11-01",292.4617],["2008-12-01",253.1665],["2009-01-01",250.0489],["2009-02-01",242.915],["2009-03-01",231.1901],["2009-04-01",243.2081],["2009-05-01",240.3411],["2009-06-01",258.0864],["2009-07-01",270.3017],["2009-08-01",283.9635],["2009-09-01",299.8658],["2009-10-01",303.6542],["2009-11-01",294.5179],["2009-12-01",313.5779],["2010-01-01",321.8077],["2010-02-01",333.6467],["2010-03-01",337.182],["2010-04-01",347.1644],["2010-05-01",357.7028],["2010-06-01",354.152],["2010-07-01",352.6793],["2010-08-01",358.6953],["2010-09-01",352.7134],["2010-10-01",376.7828],["2010-11-01",379.5201],["2010-12-01",381.8377],["2011-01-01",427.3761],["2011-02-01",391.2679],["2011-03-01",431.697],["2011-04-01",440.1901],["2011-05-01",455.9576],["2011-06-01",450.2137],["2011-07-01",449.4643],["2011-08-01",452.8341],["2011-09-01",455.7846],["2011-10-01",434.6949],["2011-11-01",422.9025],["2011-12-01",441.6945],["2012-01-01",434.1709],["2012-02-01",481.8093],["2012-03-01",435.378],["2012-04-01",438.2092],["2012-05-01",440.0605],["2012-06-01",430.1805],["2012-07-01",417.7299],["2012-08-01",410.3568],["2012-09-01",444.8523],["2012-10-01",424.3723],["2012-11-01",426.7474],["2012-12-01",425.9029],["2013-01-01",442.7304],["2013-02-01",435.1238],["2013-03-01",433.2898],["2013-04-01",427.2346],["2013-05-01",420.2295],["2013-06-01",425.3865],["2013-07-01",423.1187],["2013-08-01",422.7546],["2013-09-01",421.0333],["2013-10-01",445.4271],["2013-11-01",432.2794],["2013-12-01",429.6625],["2014-01-01",437.1301],["2014-02-01",453.4446],["2014-03-01",449.2299],["2014-04-01",449.482],["2014-05-01",431.2132],["2014-06-01",435.3093],["2014-07-01",446.6113],["2014-08-01",442.6583],["2014-09-01",444.4109],["2014-10-01",430.302],["2014-11-01",422.5568],["2014-12-01",416.6059],["2015-01-01",390.9547],["2015-02-01",367.4783],["2015-03-01",372.5659],["2015-04-01",371.4584],["2015-05-01",372.1809],["2015-06-01",367.9507],["2015-07-01",376.0764],["2015-08-01",359.2842],["2015-09-01",347.6183],["2015-10-01",365.7067],["2015-11-01",341.4544],["2015-12-01",335.9646],["2016-01-01",317.2393],["2016-02-01",313.7393],["2016-03-01",316.618],["2016-04-01",324.2134],["2016-05-01",334.8443],["2016-06-01",340.7685],["2016-07-01",337.6793],["2016-08-01",348.9157],["2016-09-01",342.3252],["2016-10-01",356.0889],["2016-11-01",366.5221],["2016-12-01",369.4852],["2017-01-01",372.9356],["2017-02-01",391.366],["2017-03-01",403.8569],["2017-04-01",387.335],["2017-05-01",391.0208],["2017-06-01",407.9374],["2017-07-01",390.845],["2017-08-01",403.1089],["2017-09-01",428.3174],["2017-10-01",377.9788],["2017-11-01",413.8542],["2017-12-01",427.7012],["2018-01-01",443.8762],["2018-02-01",451.0421],["2018-03-01",433.9877],["2018-04-01",437.2026],["2018-05-01",442.7633],["2018-06-01",462.1688],["2018-07-01",445.8701],["2018-08-01",440.7271],["2018-09-01",430.1453],["2018-10-01",474.7454],["2018-11-01",461.5989],["2018-12-01",432.2018],["2019-01-01",436.4393],["2019-02-01",396.3725],["2019-03-01",413.5903],["2019-04-01",442.1027],["2019-05-01",434.7504],["2019-06-01",420.964],["2019-07-01",425.9665],["2019-08-01",429.8279],["2019-09-01",398.4626],["2019-10-01",405.5764],["2019-11-01",410.0975],["2019-12-01",420.2452],["2020-01-01",412.1826],["2020-02-01",404.9587],["2020-03-01",403.3877],["2020-04-01",372.2708],["2020-05-01",359.1661],["2020-06-01",362.3396],["2020-07-01",378.0542],["2020-08-01",369.6987],["2020-09-01",397.2893],["2020-10-01",390.8737],["2020-11-01",403.195],["2020-12-01",421.2908],["2021-01-01",445.4284],["2021-02-01",457.6283],["2021-03-01",470.619],["2021-04-01",499.3074],["2021-05-01",496.1087],["2021-06-01",510.9057],["2021-07-01",532.1646],["2021-08-01",521.4703],["2021-09-01",520.0059],["2021-10-01",548.7779],["2021-11-01",569.1446],["2021-12-01",577.5578],["2022-01-01",607.541],["2022-02-01",577.063],["2022-03-01",603.8591],["2022-04-01",602.6804],["2022-05-01",641.2373],["2022-06-01",609.8549],["2022-07-01",659.8425],["2022-08-01",653.71],["2022-09-01",613.0552],["2022-10-01",602.5235],["2022-11-01",584.7848],["2022-12-01",573.8632],["2023-01-01",581.2863],["2023-02-01",596.9906],["2023-03-01",564.6151],["2023-04-01",530.1563],["2023-05-01",540.5378],["2023-06-01",538.147],["2023-07-01",493.6142],["2023-08-01",504.5949],["2023-09-01",520.7915],["2023-10-01",533.5703],["2023-11-01",517.3981],["2023-12-01",520.9487],["2024-01-01",526.9492],["2024-02-01",517.0213],["2024-03-01",512.8646],["2024-04-01",538.1565],["2024-05-01",529.7058],["2024-06-01",517.6082],["2024-07-01",524.9109],["2024-08-01",544.523],["2024-09-01",531.0061],["2024-10-01",532.0961],["2024-11-01",514.8579],["2024-12-01",527.4589],["2025-01-01",495.8524],["2025-02-01",521.155],["2025-03-01",525.0414],["2025-04-01",522.5716],["2025-05-01",512.049],["2025-06-01",525.7988],["2025-07-01",528.5422],["2025-08-01",532.348],["2025-09-01",562.9763],["2025-10-01",524.2854],["2025-11-01",530.8178],["2025-12-01",540.8636],["2026-01-01",565.5938],["2026-02-01",562.1062],["2026-03-01",588.037],["2026-04-01",609.8217],["2026-05-01",630.0263],["2026-06-01",670.3597],["2026-07-01",668.267],["2026-08-01",651.7612],["2026-09-01",708.9964]],"stats":{"y1":{"from":"2025-09-01","to":"2026-09-01","n":13,"hi":708.9964,"lo":524.2854,"avg":601.0702,"last":708.9964},"y3":{"from":"2023-09-01","to":"2026-09-01","n":37,"hi":708.9964,"lo":495.8524,"avg":551.0037,"last":708.9964},"y5":{"from":"2021-09-01","to":"2026-09-01","n":61,"hi":708.9964,"lo":493.6142,"avg":562.0095,"last":708.9964},"all":{"from":"1957-01-01","to":"2026-09-01","n":837,"hi":708.9964,"lo":0.1504,"avg":157.8122,"last":708.9964}},"freq":"월별","unit":{"suf":"억달러","dec":1,"comma":1},"src":"FRED · XTIMVA01KRM667S (OECD, 미 달러 기준)","note":"","latest":{"date":"2026-09-01","value":708.9964},"first":"1957-01-01","nfull":837},"kr-trade":{"series":[["1957-01-01",-0.1111],["1957-02-01",-0.2807],["1957-03-01",-0.2755],["1957-04-01",-0.5191],["1957-05-01",-0.3756],["1957-06-01",-0.4837],["1957-07-01",-0.5755],["1957-08-01",-0.4401],["1957-09-01",-0.2727],["1957-10-01",-0.2515],["1957-11-01",-0.3051],["1957-12-01",-0.2646],["1958-01-01",-0.325],["1958-02-01",-0.3367],["1958-03-01",-0.3512],["1958-04-01",-0.2836],["1958-05-01",-0.3529],["1958-06-01",-0.3131],["1958-07-01",-0.2786],["1958-08-01",-0.2802],["1958-09-01",-0.2766],["1958-10-01",-0.263],["1958-11-01",-0.2896],["1958-12-01",-0.2671],["1959-01-01",-0.3232],["1959-02-01",-0.1842],["1959-03-01",-0.186],["1959-04-01",-0.1559],["1959-05-01",-0.1974],["1959-06-01",-0.1864],["1959-07-01",-0.1766],["1959-08-01",-0.1971],["1959-09-01",-0.4041],["1959-10-01",-0.2513],["1959-11-01",-0.2621],["1959-12-01",-0.3071],["1960-01-01",-0.2331],["1960-02-01",-0.2803],["1960-03-01",-0.2572],["1960-04-01",-0.2802],["1960-05-01",-0.259],["1960-06-01",-0.2695],["1960-07-01",-0.2281],["1960-08-01",-0.3042],["1960-09-01",-0.2397],["1960-10-01",-0.2542],["1960-11-01",-0.2281],["1960-12-01",-0.2721],["1961-01-01",-0.1867],["1961-02-01",-0.2265],["1961-03-01",-0.2397],["1961-04-01",-0.2557],["1961-05-01",-0.2845],["1961-06-01",-0.2967],["1961-07-01",-0.2006],["1961-08-01",-0.203],["1961-09-01",-0.1933],["1961-10-01",-0.2202],["1961-11-01",-0.2174],["1961-12-01",-0.2169],["1962-01-01",-0.289],["1962-02-01",-0.2636],["1962-03-01",-0.293],["1962-04-01",-0.2892],["1962-05-01",-0.2745],["1962-06-01",-0.211],["1962-07-01",-0.4211],["1962-08-01",-0.3235],["1962-09-01",-0.2922],["1962-10-01",-0.3876],["1962-11-01",-0.3684],["1962-12-01",-0.2931],["1963-01-01",-0.3501],["1963-02-01",-0.3351],["1963-03-01",-0.3321],["1963-04-01",-0.3421],["1963-05-01",-0.4469],["1963-06-01",-0.4858],["1963-07-01",-0.411],["1963-08-01",-0.4118],["1963-09-01",-0.4763],["1963-10-01",-0.4865],["1963-11-01",-0.4344],["1963-12-01",-0.2682],["1964-01-01",-0.2562],["1964-02-01",-0.2068],["1964-03-01",-0.3257],["1964-04-01",-0.2435],["1964-05-01",-0.1818],["1964-06-01",-0.2262],["1964-07-01",-0.1067],["1964-08-01",-0.1985],["1964-09-01",-0.3935],["1964-10-01",-0.2511],["1964-11-01",-0.2804],["1964-12-01",-0.2116],["1965-01-01",-0.09],["1965-02-01",-0.1699],["1965-03-01",-0.2855],["1965-04-01",-0.2278],["1965-05-01",-0.2068],["1965-06-01",-0.2078],["1965-07-01",-0.2714],["1965-08-01",-0.2778],["1965-09-01",-0.2487],["1965-10-01",-0.3063],["1965-11-01",-0.2192],["1965-12-01",-0.3809],["1966-01-01",-0.2099],["1966-02-01",-0.3317],["1966-03-01",-0.2081],["1966-04-01",-0.3468],["1966-05-01",-0.3196],["1966-06-01",-0.3424],["1966-07-01",-0.3321],["1966-08-01",-0.3815],["1966-09-01",-0.2991],["1966-10-01",-0.4496],["1966-11-01",-0.3221],["1966-12-01",-0.9816],["1967-01-01",-0.4787],["1967-02-01",-0.4716],["1967-03-01",-0.4062],["1967-04-01",-0.5582],["1967-05-01",-0.3839],["1967-06-01",-0.35],["1967-07-01",-0.5884],["1967-08-01",-0.5189],["1967-09-01",-0.627],["1967-10-01",-0.7338],["1967-11-01",-0.6403],["1967-12-01",-0.9732],["1968-01-01",-0.7296],["1968-02-01",-0.606],["1968-03-01",-0.7261],["1968-04-01",-0.686],["1968-05-01",-0.8244],["1968-06-01",-0.7766],["1968-07-01",-0.7102],["1968-08-01",-0.8731],["1968-09-01",-0.8261],["1968-10-01",-0.805],["1968-11-01",-0.9742],["1968-12-01",-1.3771],["1969-01-01",-0.7879],["1969-02-01",-0.7978],["1969-03-01",-0.7909],["1969-04-01",-0.9043],["1969-05-01",-0.9644],["1969-06-01",-0.8045],["1969-07-01",-0.9536],["1969-08-01",-1.6336],["1969-09-01",-1.1867],["1969-10-01",-0.8729],["1969-11-01",-1.3078],["1969-12-01",-1.0184],["1970-01-01",-0.9052],["1970-02-01",-0.8405],["1970-03-01",-0.826],["1970-04-01",-0.7966],["1970-05-01",-0.8217],["1970-06-01",-0.7291],["1970-07-01",-0.7921],["1970-08-01",-0.8922],["1970-09-01",-0.8896],["1970-10-01",-1.2944],["1970-11-01",-1.085],["1970-12-01",-1.5378],["1971-01-01",-0.6181],["1971-02-01",-1.5854],["1971-03-01",-0.9425],["1971-04-01",-1.1963],["1971-05-01",-1.1668],["1971-06-01",-1.3846],["1971-07-01",-1.4391],["1971-08-01",-1.2701],["1971-09-01",-1.09],["1971-10-01",-0.9837],["1971-11-01",-0.8824],["1971-12-01",-0.8245],["1972-01-01",-0.3948],["1972-02-01",-0.7132],["1972-03-01",-0.9937],["1972-04-01",-0.8964],["1972-05-01",-0.9589],["1972-06-01",-0.8249],["1972-07-01",-0.6335],["1972-08-01",-0.5756],["1972-09-01",-0.9988],["1972-10-01",-0.8725],["1972-11-01",-0.4692],["1972-12-01",-0.7971],["1973-01-01",-0.724],["1973-02-01",-0.2511],["1973-03-01",-0.9943],["1973-04-01",-1.2996],["1973-05-01",-1.3153],["1973-06-01",-1.1294],["1973-07-01",-1.2855],["1973-08-01",-0.712],["1973-09-01",-0.7599],["1973-10-01",-0.6185],["1973-11-01",-0.4886],["1973-12-01",-0.5985],["1974-01-01",-1.2983],["1974-02-01",-1.0337],["1974-03-01",-1.4036],["1974-04-01",-1.3817],["1974-05-01",-1.8485],["1974-06-01",-2.3466],["1974-07-01",-2.3101],["1974-08-01",-2.6918],["1974-09-01",-1.8991],["1974-10-01",-2.8086],["1974-11-01",-2.6815],["1974-12-01",-2.0938],["1975-01-01",-2.719],["1975-02-01",-3.5484],["1975-03-01",-3.6],["1975-04-01",-3.3067],["1975-05-01",-2.1543],["1975-06-01",-2.1689],["1975-07-01",-0.4666],["1975-08-01",-0.8105],["1975-09-01",-0.855],["1975-10-01",-0.9808],["1975-11-01",-2.766],["1975-12-01",-0.6691],["1976-01-01",-0.9312],["1976-02-01",-1.2928],["1976-03-01",-0.6212],["1976-04-01",-0.76],["1976-05-01",-1.0707],["1976-06-01",-0.0806],["1976-07-01",-1.7322],["1976-08-01",-0.7549],["1976-09-01",-2.0172],["1976-10-01",-0.323],["1976-11-01",-0.8959],["1976-12-01",-0.4277],["1977-01-01",0.014],["1977-02-01",-0.0429],["1977-03-01",-0.8182],["1977-04-01",-0.9203],["1977-05-01",-0.9391],["1977-06-01",-2.13],["1977-07-01",0.0536],["1977-08-01",-0.6242],["1977-09-01",-0.4677],["1977-10-01",-3.0792],["1977-11-01",-0.4266],["1977-12-01",1.0247],["1978-01-01",-0.238],["1978-02-01",-0.6996],["1978-03-01",-0.1972],["1978-04-01",-0.6991],["1978-05-01",-1.2711],["1978-06-01",-1.707],["1978-07-01",-1.9865],["1978-08-01",-2.7517],["1978-09-01",-2.3609],["1978-10-01",-3.2163],["1978-11-01",-4.0834],["1978-12-01",-3.6116],["1979-01-01",-2.9978],["1979-02-01",-3.8879],["1979-03-01",-3.4466],["1979-04-01",-3.7357],["1979-05-01",-5.7944],["1979-06-01",-6.0827],["1979-07-01",-3.7828],["1979-08-01",-4.876],["1979-09-01",-4.5716],["1979-10-01",-3.2955],["1979-11-01",-4.4153],["1979-12-01",-5.8915],["1980-01-01",-3.8763],["1980-02-01",-5.2381],["1980-03-01",-4.85],["1980-04-01",-4.7944],["1980-05-01",-4.3696],["1980-06-01",-3.144],["1980-07-01",-5.1308],["1980-08-01",-3.5747],["1980-09-01",-1.4058],["1980-10-01",-4.378],["1980-11-01",-2.1555],["1980-12-01",-4.7591],["1981-01-01",-2.5332],["1981-02-01",-4.2944],["1981-03-01",-4.4708],["1981-04-01",-4.4482],["1981-05-01",-4.2817],["1981-06-01",-3.1055],["1981-07-01",-4.3956],["1981-08-01",-3.754],["1981-09-01",-2.3393],["1981-10-01",-2.1837],["1981-11-01",-4.0875],["1981-12-01",-7.9537],["1982-01-01",-1.9962],["1982-02-01",-0.7857],["1982-03-01",-2.4718],["1982-04-01",-2.824],["1982-05-01",1.449],["1982-06-01",-2.9952],["1982-07-01",-0.8295],["1982-08-01",-1.8179],["1982-09-01",-2.1187],["1982-10-01",0.8737],["1982-11-01",-6.9903],["1982-12-01",-3.597],["1983-01-01",-2.6317],["1983-02-01",-4.2502],["1983-03-01",-2.2187],["1983-04-01",1.4435],["1983-05-01",-0.6327],["1983-06-01",-0.1814],["1983-07-01",0.1845],["1983-08-01",1.6632],["1983-09-01",-1.0828],["1983-10-01",-2.7927],["1983-11-01",-3.7464],["1983-12-01",-5.0262],["1984-01-01",-1.2157],["1984-02-01",-0.4549],["1984-03-01",-2.2199],["1984-04-01",-2.2552],["1984-05-01",-2.5258],["1984-06-01",-2.2059],["1984-07-01",-1.3569],["1984-08-01",-3.3216],["1984-09-01",-2.991],["1984-10-01",0.3753],["1984-11-01",1.7598],["1984-12-01",1.1426],["1985-01-01",-4.5875],["1985-02-01",-1.3628],["1985-03-01",1.0655],["1985-04-01",-0.2103],["1985-05-01",-1.7524],["1985-06-01",0.2563],["1985-07-01",0.6773],["1985-08-01",-0.1984],["1985-09-01",-0.0546],["1985-10-01",-1.2338],["1985-11-01",-1.3672],["1985-12-01",-1.8442],["1986-01-01",-3.3601],["1986-02-01",-1.874],["1986-03-01",0.5534],["1986-04-01",0.6772],["1986-05-01",3.957],["1986-06-01",4.2245],["1986-07-01",2.7981],["1986-08-01",4.308],["1986-09-01",4.6824],["1986-10-01",5.6155],["1986-11-01",4.5887],["1986-12-01",0.6479],["1987-01-01",9.1831],["1987-02-01",5.073],["1987-03-01",5.1749],["1987-04-01",5.892],["1987-05-01",3.0475],["1987-06-01",6.0647],["1987-07-01",5.189],["1987-08-01",1.531],["1987-09-01",3.8938],["1987-10-01",5.354],["1987-11-01",2.9274],["1987-12-01",6.5428],["1988-01-01",7.252],["1988-02-01",9.7509],["1988-03-01",7.2191],["1988-04-01",5.9289],["1988-05-01",6.1404],["1988-06-01",5.5468],["1988-07-01",5.9911],["1988-08-01",7.2917],["1988-09-01",7.5963],["1988-10-01",4.9946],["1988-11-01",9.6589],["1988-12-01",9.686],["1989-01-01",5.5539],["1989-02-01",5.0285],["1989-03-01",1.9239],["1989-04-01",0.7566],["1989-05-01",1.1629],["1989-06-01",-1.0321],["1989-07-01",-0.0145],["1989-08-01",-2.8842],["1989-09-01",1.3369],["1989-10-01",-3.0592],["1989-11-01",0.3132],["1989-12-01",-0.8807],["1990-01-01",0.1996],["1990-02-01",-2.5009],["1990-03-01",-4.8947],["1990-04-01",-2.5486],["1990-05-01",-4.8939],["1990-06-01",-0.978],["1990-07-01",0.661],["1990-08-01",-0.2614],["1990-09-01",-6.8903],["1990-10-01",-9.0321],["1990-11-01",-16.7414],["1990-12-01",-1.7124],["1991-01-01",-6.8121],["1991-02-01",-15.4956],["1991-03-01",-10.128],["1991-04-01",-8.8919],["1991-05-01",-6.3836],["1991-06-01",-5.8283],["1991-07-01",-12.366],["1991-08-01",-8.3186],["1991-09-01",-10.4822],["1991-10-01",-7.1851],["1991-11-01",-8.8058],["1991-12-01",1.473],["1992-01-01",-10.9896],["1992-02-01",-9.4357],["1992-03-01",-6.0989],["1992-04-01",-2.7461],["1992-05-01",-6.0423],["1992-06-01",-5.439],["1992-07-01",-4.9807],["1992-08-01",0.5164],["1992-09-01",2.6914],["1992-10-01",-4.7785],["1992-11-01",-0.2046],["1992-12-01",-3.0694],["1993-01-01",-3.4096],["1993-02-01",-1.4076],["1993-03-01",0.3438],["1993-04-01",0.5897],["1993-05-01",-2.5762],["1993-06-01",-6.1105],["1993-07-01",-3.6515],["1993-08-01",0.9388],["1993-09-01",-1.1173],["1993-10-01",0.081],["1993-11-01",-0.816],["1993-12-01",1.812],["1994-01-01",-8.3027],["1994-02-01",-0.5648],["1994-03-01",-4.1691],["1994-04-01",-3.4598],["1994-05-01",-5.701],["1994-06-01",-3.4931],["1994-07-01",-6.8914],["1994-08-01",-6.8343],["1994-09-01",-7.7767],["1994-10-01",-8.0961],["1994-11-01",-4.8732],["1994-12-01",-6.6464],["1995-01-01",-1.0779],["1995-02-01",-10.5119],["1995-03-01",-12.0226],["1995-04-01",-11.4008],["1995-05-01",-9.393],["1995-06-01",-10.8849],["1995-07-01",-7.6262],["1995-08-01",-4.6103],["1995-09-01",-12.2204],["1995-10-01",-6.3112],["1995-11-01",-7.4387],["1995-12-01",-7.7177],["1996-01-01",-8.0419],["1996-02-01",-8.727],["1996-03-01",-6.7532],["1996-04-01",-16.4941],["1996-05-01",-13.527],["1996-06-01",-13.619],["1996-07-01",-23.2097],["1996-08-01",-32.0423],["1996-09-01",-18.104],["1996-10-01",-20.3924],["1996-11-01",-22.5852],["1996-12-01",-19.6868],["1997-01-01",-20.8182],["1997-02-01",-17.8411],["1997-03-01",-17.7476],["1997-04-01",-11.725],["1997-05-01",-6.6489],["1997-06-01",-6.7683],["1997-07-01",-3.208],["1997-08-01",-4.7877],["1997-09-01",-3.6791],["1997-10-01",-5.0535],["1997-11-01",-3.4646],["1997-12-01",15.4083],["1998-01-01",30.194],["1998-02-01",37.8275],["1998-03-01",39.4552],["1998-04-01",37.54],["1998-05-01",35.5816],["1998-06-01",31.5801],["1998-07-01",33.4116],["1998-08-01",27.8786],["1998-09-01",32.9231],["1998-10-01",26.9924],["1998-11-01",28.02],["1998-12-01",33.4348],["1999-01-01",15.8027],["1999-02-01",22.6236],["1999-03-01",25.2761],["1999-04-01",25.3844],["1999-05-01",16.7385],["1999-06-01",20.1899],["1999-07-01",23.183],["1999-08-01",17.2723],["1999-09-01",17.0763],["1999-10-01",14.0831],["1999-11-01",21.7302],["1999-12-01",20.3422],["2000-01-01",6.4027],["2000-02-01",13.0083],["2000-03-01",5.9131],["2000-04-01",0.1982],["2000-05-01",13.0087],["2000-06-01",15.4981],["2000-07-01",8.5789],["2000-08-01",18.6888],["2000-09-01",13.5985],["2000-10-01",7.0257],["2000-11-01",5.7106],["2000-12-01",11.6916],["2001-01-01",16.3137],["2001-02-01",11.9631],["2001-03-01",12.1052],["2001-04-01",10.4611],["2001-05-01",16.0006],["2001-06-01",6.5771],["2001-07-01",5.0452],["2001-08-01",8.9918],["2001-09-01",-0.2188],["2001-10-01",6.1603],["2001-11-01",4.4552],["2001-12-01",4.3095],["2002-01-01",9.523],["2002-02-01",12.1134],["2002-03-01",9.3817],["2002-04-01",10.7471],["2002-05-01",12.0927],["2002-06-01",3.1217],["2002-07-01",7.9542],["2002-08-01",13.7349],["2002-09-01",4.6481],["2002-10-01",11.372],["2002-11-01",6.5294],["2002-12-01",5.3605],["2003-01-01",9.9051],["2003-02-01",-0.2268],["2003-03-01",-5.2618],["2003-04-01",11.1564],["2003-05-01",9.8987],["2003-06-01",14.7314],["2003-07-01",12.1614],["2003-08-01",18.0075],["2003-09-01",24.4145],["2003-10-01",20.5007],["2003-11-01",17.2724],["2003-12-01",21.6384],["2004-01-01",41.1699],["2004-02-01",20.221],["2004-03-01",27.2962],["2004-04-01",27.6762],["2004-05-01",23.5322],["2004-06-01",24.8007],["2004-07-01",30.1098],["2004-08-01",21.2436],["2004-09-01",24.4563],["2004-10-01",13.7222],["2004-11-01",22.527],["2004-12-01",27.7805],["2005-01-01",37.5984],["2005-02-01",30.4752],["2005-03-01",15.9618],["2005-04-01",16.8572],["2005-05-01",14.3433],["2005-06-01",18.1903],["2005-07-01",16.3199],["2005-08-01",22.8709],["2005-09-01",16.1807],["2005-10-01",16.6289],["2005-11-01",15.4352],["2005-12-01",15.3575],["2006-01-01",16.8979],["2006-02-01",10.5557],["2006-03-01",15.5266],["2006-04-01",5.9937],["2006-05-01",15.42],["2006-06-01",11.7009],["2006-07-01",-0.6669],["2006-08-01",15.7229],["2006-09-01",9.4484],["2006-10-01",21.8621],["2006-11-01",27.466],["2006-12-01",14.7222],["2007-01-01",26.1003],["2007-02-01",20.0562],["2007-03-01",11.323],["2007-04-01",1.3587],["2007-05-01",11.532],["2007-06-01",16.867],["2007-07-01",14.7923],["2007-08-01",22.8193],["2007-09-01",13.4018],["2007-10-01",12.8201],["2007-11-01",13.4269],["2007-12-01",-9.2786],["2008-01-01",-10.3844],["2008-02-01",-2.0534],["2008-03-01",-17.8006],["2008-04-01",1.3597],["2008-05-01",-7.5014],["2008-06-01",-19.5865],["2008-07-01",-19.6015],["2008-08-01",-30.4591],["2008-09-01",-26.0424],["2008-10-01",10.836],["2008-11-01",-13.3858],["2008-12-01",9.7941],["2009-01-01",-13.9332],["2009-02-01",29.3761],["2009-03-01",47.5499],["2009-04-01",45.7052],["2009-05-01",39.9896],["2009-06-01",49.4319],["2009-07-01",46.8615],["2009-08-01",19.901],["2009-09-01",40.427],["2009-10-01",27.6751],["2009-11-01",38.2337],["2009-12-01",35.973],["2010-01-01",17.2343],["2010-02-01",24.684],["2010-03-01",30.2649],["2010-04-01",31.5005],["2010-05-01",30.6753],["2010-06-01",49.8375],["2010-07-01",48.6223],["2010-08-01",23.444],["2010-09-01",44.4899],["2010-10-01",45.9259],["2010-11-01",23.4852],["2010-12-01",55.2838],["2011-01-01",46.2928],["2011-02-01",38.264],["2011-03-01",28.0889],["2011-04-01",38.4448],["2011-05-01",8.1794],["2011-06-01",7.1034],["2011-07-01",31.7123],["2011-08-01",28.4297],["2011-09-01",12.584],["2011-10-01",18.008],["2011-11-01",33.1549],["2011-12-01",20.5965],["2012-01-01",16.8399],["2012-02-01",16.9976],["2012-03-01",30.3901],["2012-04-01",8.0988],["2012-05-01",27.9055],["2012-06-01",26.8011],["2012-07-01",25.4012],["2012-08-01",40.8781],["2012-09-01",9.1999],["2012-10-01",38.6913],["2012-11-01",36.6619],["2012-12-01",22.0644],["2013-01-01",38.4737],["2013-02-01",35.7436],["2013-03-01",20.7632],["2013-04-01",28.0155],["2013-05-01",58.7801],["2013-06-01",29.2942],["2013-07-01",33.8017],["2013-08-01",55.9839],["2013-09-01",32.6402],["2013-10-01",40.403],["2013-11-01",42.225],["2013-12-01",39.2007],["2014-01-01",50.1504],["2014-02-01",18.4558],["2014-03-01",27.4963],["2014-04-01",40.3487],["2014-05-01",47.614],["2014-06-01",28.3606],["2014-07-01",32.9068],["2014-08-01",35.1661],["2014-09-01",34.6119],["2014-10-01",66.9916],["2014-11-01",41.0092],["2014-12-01",63.2375],["2015-01-01",93.7852],["2015-02-01",88.2687],["2015-03-01",82.7696],["2015-04-01",78.2788],["2015-05-01",56.382],["2015-06-01",84.0551],["2015-07-01",72.939],["2015-08-01",52.5396],["2015-09-01",79.9025],["2015-10-01",62.9433],["2015-11-01",90.7675],["2015-12-01",79.9925],["2016-01-01",70.2731],["2016-02-01",83.1198],["2016-03-01",100.0451],["2016-04-01",75.1286],["2016-05-01",71.6369],["2016-06-01",92.0659],["2016-07-01",71.329],["2016-08-01",64.0828],["2016-09-01",64.5723],["2016-10-01",55.8145],["2016-11-01",81.5426],["2016-12-01",67.5938],["2017-01-01",62.4334],["2017-02-01",78.7236],["2017-03-01",74.5147],["2017-04-01",101.3011],["2017-05-01",71.0938],["2017-06-01",87.0295],["2017-07-01",89.888],["2017-08-01",91.8222],["2017-09-01",100.3901],["2017-10-01",78.0696],["2017-11-01",62.9152],["2017-12-01",63.9857],["2018-01-01",68.3317],["2018-02-01",51.456],["2018-03-01",56.0936],["2018-04-01",56.152],["2018-05-01",67.7465],["2018-06-01",38.9369],["2018-07-01",65.7201],["2018-08-01",84.9761],["2018-09-01",69.31],["2018-10-01",65.6389],["2018-11-01",46.691],["2018-12-01",40.7264],["2019-01-01",48.4692],["2019-02-01",45.7518],["2019-03-01",38.3241],["2019-04-01",38.9257],["2019-05-01",26.983],["2019-06-01",13.337],["2019-07-01",27.7461],["2019-08-01",23.1683],["2019-09-01",40.7786],["2019-10-01",53.4037],["2019-11-01",29.9528],["2019-12-01",19.7583],["2020-01-01",47.2108],["2020-02-01",44.4354],["2020-03-01",46.0026],["2020-04-01",-17.6077],["2020-05-01",-4.458],["2020-06-01",25.0043],["2020-07-01",39.8183],["2020-08-01",43.0383],["2020-09-01",63.1874],["2020-10-01",60.8669],["2020-11-01",48.5586],["2020-12-01",76.6751],["2021-01-01",61.0559],["2021-02-01",37.8401],["2021-03-01",43.9206],["2021-04-01",10.2369],["2021-05-01",15.6335],["2021-06-01",29.6449],["2021-07-01",13.5827],["2021-08-01",27.4681],["2021-09-01",22.7155],["2021-10-01",12.6921],["2021-11-01",26.8843],["2021-12-01",11.6507],["2022-01-01",-22.4702],["2022-02-01",24.3888],["2022-03-01",0.8251],["2022-04-01",-15.7791],["2022-05-01",-32.5927],["2022-06-01",-32.4517],["2022-07-01",-72.4612],["2022-08-01",-68.6589],["2022-09-01",-58.7778],["2022-10-01",-76.1583],["2022-11-01",-65.2444],["2022-12-01",-52.9743],["2023-01-01",-79.8791],["2023-02-01",-55.1719],["2023-03-01",-32.1094],["2023-04-01",-36.9035],["2023-05-01",-15.4522],["2023-06-01",-7.1186],["2023-07-01",9.6372],["2023-08-01",23.3925],["2023-09-01",12.3007],["2023-10-01",17.3228],["2023-11-01",38.4422],["2023-12-01",29.1285],["2024-01-01",58.9848],["2024-02-01",52.6276],["2024-03-01",33.6327],["2024-04-01",24.9397],["2024-05-01",52.4152],["2024-06-01",46.5472],["2024-07-01",46.1592],["2024-08-01",40.1271],["2024-09-01",40.9614],["2024-10-01",39.0578],["2024-11-01",57.7509],["2024-12-01",44.6008],["2025-01-01",43.6291],["2025-02-01",41.1794],["2025-03-01",44.6953],["2025-04-01",54.1075],["2025-05-01",65.9778],["2025-06-01",63.3957],["2025-07-01",70.5067],["2025-08-01",66.2222],["2025-09-01",69.1402],["2025-10-01",76.9141],["2025-11-01",79.3975],["2025-12-01",113.5415],["2026-01-01",148.1715],["2026-02-01",173.7301],["2026-03-01",261.5834],["2026-04-01",247.0048],["2026-05-01",251.6925],["2026-06-01",333.1403],["2026-07-01",314.0726],["2026-08-01",353.3598],["2026-09-01",458.7986]],"stats":{"y1":{"from":"2025-09-01","to":"2026-09-01","n":13,"hi":458.7986,"lo":69.1402,"avg":221.5805,"last":458.7986},"y3":{"from":"2023-09-01","to":"2026-09-01","n":37,"hi":458.7986,"lo":12.3007,"avg":107.1692,"last":458.7986},"y5":{"from":"2021-09-01","to":"2026-09-01","n":61,"hi":458.7986,"lo":-79.8791,"avg":55.2991,"last":458.7986},"all":{"from":"1957-01-01","to":"2026-09-01","n":837,"hi":458.7986,"lo":-79.8791,"avg":13.5217,"last":458.7986}},"freq":"월별","unit":{"suf":"억달러","dec":1,"comma":1,"sign":1},"src":"FRED · 수출−수입 계산 (OECD)","note":"","latest":{"date":"2026-09-01","value":458.7986},"first":"1957-01-01","nfull":837},"kr-reserves":{"series":[["1950-12-01",0.253],["1951-12-01",0.368],["1952-12-01",0.814],["1953-12-01",1.073],["1954-12-01",1.055],["1955-12-01",0.948],["1956-12-01",0.972],["1957-01-01",0.989],["1957-02-01",1.014],["1957-03-01",1.029],["1957-04-01",1.037],["1957-05-01",1.038],["1957-06-01",1.049],["1957-07-01",1.047],["1957-08-01",1.05],["1957-09-01",1.043],["1957-10-01",1.079],["1957-11-01",1.107],["1957-12-01",1.141],["1958-01-01",1.18],["1958-02-01",1.189],["1958-03-01",1.2],["1958-04-01",1.226],["1958-05-01",1.149],["1958-06-01",1.169],["1958-07-01",1.202],["1958-08-01",1.24],["1958-09-01",1.267],["1958-10-01",1.3],["1958-11-01",1.344],["1958-12-01",1.449],["1959-01-01",1.462],["1959-02-01",1.454],["1959-03-01",1.478],["1959-04-01",1.491],["1959-05-01",1.431],["1959-06-01",1.451],["1959-07-01",1.469],["1959-08-01",1.484],["1959-09-01",1.49],["1959-10-01",1.499],["1959-11-01",1.451],["1959-12-01",1.455],["1960-01-01",1.441],["1960-02-01",1.42],["1960-03-01",1.393],["1960-04-01",1.391],["1960-05-01",1.34],["1960-06-01",1.373],["1960-07-01",1.39],["1960-08-01",1.428],["1960-09-01",1.476],["1960-10-01",1.516],["1960-11-01",1.53],["1960-12-01",1.552],["1961-01-01",1.553],["1961-02-01",1.532],["1961-03-01",1.679],["1961-04-01",1.709],["1961-05-01",1.743],["1961-06-01",1.775],["1961-07-01",1.815],["1961-08-01",1.939],["1961-09-01",1.968],["1961-10-01",2.008],["1961-11-01",2.056],["1961-12-01",2.052],["1962-01-01",2.084],["1962-02-01",2.121],["1962-03-01",2.118],["1962-04-01",2.062],["1962-05-01",1.98],["1962-06-01",1.924],["1962-07-01",1.845],["1962-08-01",1.772],["1962-09-01",1.723],["1962-10-01",1.685],["1962-11-01",1.648],["1962-12-01",1.668],["1963-01-01",1.525],["1963-02-01",1.398],["1963-03-01",1.37],["1963-04-01",1.293],["1963-05-01",1.208],["1963-06-01",1.095],["1963-07-01",1.058],["1963-08-01",1.067],["1963-09-01",1.054],["1963-10-01",1.062],["1963-11-01",1.196],["1963-12-01",1.296],["1964-01-01",1.341],["1964-02-01",1.338],["1964-03-01",1.333],["1964-04-01",1.308],["1964-05-01",1.316],["1964-06-01",1.3228],["1964-07-01",1.2888],["1964-08-01",1.2488],["1964-09-01",1.2568],["1964-10-01",1.3148],["1964-11-01",1.2868],["1964-12-01",1.3358],["1965-01-01",1.3618],["1965-02-01",1.3398],["1965-03-01",1.2168],["1965-04-01",1.1959],["1965-05-01",1.1729],["1965-06-01",1.1469],["1965-07-01",1.1469],["1965-08-01",1.1829],["1965-09-01",1.2349],["1965-10-01",1.2829],["1965-11-01",1.3459],["1965-12-01",1.4299],["1966-01-01",1.4699],["1966-02-01",1.493],["1966-03-01",1.548],["1966-04-01",1.601],["1966-05-01",1.558],["1966-06-01",1.669],["1966-07-01",1.75],["1966-08-01",1.86],["1966-09-01",1.968],["1966-10-01",2.1],["1966-11-01",2.234],["1966-12-01",2.4181],["1967-01-01",2.52],["1967-02-01",2.68],["1967-03-01",2.711],["1967-04-01",2.94],["1967-05-01",3.12],["1967-06-01",3.028],["1967-07-01",3.097],["1967-08-01",3.0922],["1967-09-01",3.0132],["1967-10-01",3.1482],["1967-11-01",3.3022],["1967-12-01",3.5322],["1968-01-01",3.5782],["1968-02-01",3.5982],["1968-03-01",3.7422],["1968-04-01",3.8652],["1968-05-01",3.8652],["1968-06-01",3.7622],["1968-07-01",3.8052],["1968-08-01",3.5002],["1968-09-01",3.5882],["1968-10-01",3.6732],["1968-11-01",3.5502],["1968-12-01",3.8772],["1969-01-01",3.8292],["1969-02-01",3.7742],["1969-03-01",3.7312],["1969-04-01",3.7222],["1969-05-01",3.8932],["1969-06-01",4.0882],["1969-07-01",4.4322],["1969-08-01",4.7122],["1969-09-01",5.2912],["1969-10-01",5.2262],["1969-11-01",5.2432],["1969-12-01",5.4952],["1970-01-01",5.3792],["1970-02-01",5.4246],["1970-03-01",5.5091],["1970-04-01",5.5169],["1970-05-01",5.5779],["1970-06-01",5.9859],["1970-07-01",5.9999],["1970-08-01",6.1439],["1970-09-01",6.1479],["1970-10-01",5.8491],["1970-11-01",5.8691],["1970-12-01",6.0631],["1971-01-01",5.905],["1971-02-01",5.631],["1971-03-01",5.667],["1971-04-01",5.6693],["1971-05-01",5.7043],["1971-06-01",5.7803],["1971-07-01",5.7553],["1971-08-01",5.7193],["1971-09-01",5.6863],["1971-10-01",5.5313],["1971-11-01",5.6833],["1971-12-01",4.3351],["1972-01-01",4.3153],["1972-02-01",4.0463],["1972-03-01",3.7553],["1972-04-01",3.729],["1972-05-01",3.807],["1972-06-01",4.156],["1972-07-01",4.576],["1972-08-01",4.911],["1972-09-01",5.219],["1972-10-01",5.451],["1972-11-01",5.481],["1972-12-01",5.23],["1973-01-01",5.691],["1973-02-01",5.7245],["1973-03-01",5.1425],["1973-04-01",5.3458],["1973-05-01",5.7448],["1973-06-01",6.0238],["1973-07-01",6.2228],["1973-08-01",7.0268],["1973-09-01",7.9258],["1973-10-01",8.1988],["1973-11-01",8.8491],["1973-12-01",8.8481],["1974-01-01",8.8181],["1974-02-01",8.2981],["1974-03-01",7.6301],["1974-04-01",6.8567],["1974-05-01",6.0744],["1974-06-01",5.6904],["1974-07-01",4.4398],["1974-08-01",3.9455],["1974-09-01",2.9949],["1974-10-01",2.303],["1974-11-01",2.0533],["1974-12-01",2.7719],["1975-01-01",2.8385],["1975-02-01",3.2199],["1975-03-01",3.0092],["1975-04-01",4.412],["1975-05-01",4.3425],["1975-06-01",4.9323],["1975-07-01",5.4837],["1975-08-01",6.4415],["1975-09-01",7.1999],["1975-10-01",8.2105],["1975-11-01",8.3542],["1975-12-01",7.8132],["1976-01-01",7.8602],["1976-02-01",8.8736],["1976-03-01",9.6226],["1976-04-01",10.3848],["1976-05-01",11.0487],["1976-06-01",11.7825],["1976-07-01",13.2426],["1976-08-01",14.2955],["1976-09-01",15.4488],["1976-10-01",17.436],["1976-11-01",17.5168],["1976-12-01",19.7001],["1977-01-01",19.7355],["1977-02-01",19.5361],["1977-03-01",20.8753],["1977-04-01",21.3832],["1977-05-01",23.2571],["1977-06-01",23.8461],["1977-07-01",26.3215],["1977-08-01",27.257],["1977-09-01",29.0961],["1977-10-01",29.5721],["1977-11-01",28.876],["1977-12-01",29.671],["1978-01-01",29.786],["1978-02-01",28.8442],["1978-03-01",26.4452],["1978-04-01",23.3168],["1978-05-01",23.3439],["1978-06-01",24.3552],["1978-07-01",25.4462],["1978-08-01",25.8376],["1978-09-01",26.1239],["1978-10-01",25.0812],["1978-11-01",24.4851],["1978-12-01",27.6391],["1979-01-01",27.4614],["1979-02-01",26.827],["1979-03-01",27.3124],["1979-04-01",26.6589],["1979-05-01",26.9444],["1979-06-01",25.1389],["1979-07-01",25.8779],["1979-08-01",26.3498],["1979-09-01",27.9468],["1979-10-01",30.7269],["1979-11-01",29.518],["1979-12-01",29.5916],["1980-01-01",27.9568],["1980-02-01",27.3807],["1980-03-01",26.966],["1980-04-01",25.1299],["1980-05-01",25.5151],["1980-06-01",25.2117],["1980-07-01",31.3971],["1980-08-01",33.2814],["1980-09-01",37.138],["1980-10-01",34.4844],["1980-11-01",32.9652],["1980-12-01",29.2486],["1981-01-01",26.9305],["1981-02-01",27.6962],["1981-03-01",28.5786],["1981-04-01",29.4195],["1981-05-01",27.3237],["1981-06-01",24.3838],["1981-07-01",23.3709],["1981-08-01",24.7321],["1981-09-01",26.0775],["1981-10-01",26.641],["1981-11-01",27.3146],["1981-12-01",26.8169],["1982-01-01",28.1835],["1982-02-01",28.2131],["1982-03-01",28.2893],["1982-04-01",30.3731],["1982-05-01",28.5159],["1982-06-01",25.5542],["1982-07-01",21.6441],["1982-08-01",23.3262],["1982-09-01",25.9223],["1982-10-01",27.016],["1982-11-01",27.9711],["1982-12-01",28.0732],["1983-01-01",25.908],["1983-02-01",23.7778],["1983-03-01",22.6872],["1983-04-01",18.8252],["1983-05-01",22.4934],["1983-06-01",20.079],["1983-07-01",23.0628],["1983-08-01",21.8942],["1983-09-01",22.1694],["1983-10-01",20.8264],["1983-11-01",22.9638],["1983-12-01",23.467],["1984-01-01",19.5149],["1984-02-01",19.0463],["1984-03-01",19.3284],["1984-04-01",20.3272],["1984-05-01",20.3555],["1984-06-01",20.7481],["1984-07-01",21.2631],["1984-08-01",24.5141],["1984-09-01",25.5755],["1984-10-01",26.4728],["1984-11-01",27.5747],["1984-12-01",27.5361],["1985-01-01",24.7857],["1985-02-01",25.4215],["1985-03-01",21.961],["1985-04-01",21.2619],["1985-05-01",19.0777],["1985-06-01",19.7292],["1985-07-01",21.4689],["1985-08-01",23.5897],["1985-09-01",26.2362],["1985-10-01",30.554],["1985-11-01",30.6373],["1985-12-01",28.6932],["1986-01-01",22.6118],["1986-02-01",25.8074],["1986-03-01",26.1661],["1986-04-01",28.0203],["1986-05-01",26.7172],["1986-06-01",27.1429],["1986-07-01",35.8934],["1986-08-01",36.1173],["1986-09-01",38.2713],["1986-10-01",38.2455],["1986-11-01",36.9379],["1986-12-01",33.1958],["1987-01-01",37.9265],["1987-02-01",40.3457],["1987-03-01",35.0772],["1987-04-01",34.481],["1987-05-01",33.5944],["1987-06-01",33.2701],["1987-07-01",32.9486],["1987-08-01",34.1013],["1987-09-01",35.0665],["1987-10-01",35.9823],["1987-11-01",44.8753],["1987-12-01",35.8368],["1988-01-01",46.7028],["1988-02-01",56.4381],["1988-03-01",69.6436],["1988-04-01",76.439],["1988-05-01",82.3294],["1988-06-01",89.8419],["1988-07-01",95.6074],["1988-08-01",106.8433],["1988-09-01",117.268],["1988-10-01",126.577],["1988-11-01",137.427],["1988-12-01",123.4669],["1989-01-01",133.7342],["1989-02-01",134.6244],["1989-03-01",140.9056],["1989-04-01",148.8235],["1989-05-01",156.965],["1989-06-01",157.7142],["1989-07-01",146.8278],["1989-08-01",166.25],["1989-09-01",170.4523],["1989-10-01",173.9343],["1989-11-01",173.6582],["1989-12-01",152.1357],["1990-01-01",139.2091],["1990-02-01",137.1206],["1990-03-01",138.6131],["1990-04-01",144.1702],["1990-05-01",148.349],["1990-06-01",146.4215],["1990-07-01",155.9841],["1990-08-01",158.136],["1990-09-01",158.8797],["1990-10-01",161.2202],["1990-11-01",161.1593],["1990-12-01",147.93],["1991-01-01",144.8427],["1991-02-01",141.0616],["1991-03-01",129.8186],["1991-04-01",131.885],["1991-05-01",136.0543],["1991-06-01",133.8396],["1991-07-01",136.9509],["1991-08-01",133.4802],["1991-09-01",138.5831],["1991-10-01",135.4756],["1991-11-01",135.8344],["1991-12-01",137.011],["1992-01-01",139.9072],["1992-02-01",144.8049],["1992-03-01",144.264],["1992-04-01",150.2858],["1992-05-01",152.9587],["1992-06-01",145.2343],["1992-07-01",152.0109],["1992-08-01",159.7884],["1992-09-01",153.9077],["1992-10-01",156.7055],["1992-11-01",167.7344],["1992-12-01",171.2062],["1993-01-01",178.1972],["1993-02-01",180.4374],["1993-03-01",186.4316],["1993-04-01",191.6929],["1993-05-01",191.2625],["1993-06-01",188.9448],["1993-07-01",187.6257],["1993-08-01",189.2026],["1993-09-01",196.6714],["1993-10-01",199.6199],["1993-11-01",214.304],["1993-12-01",202.2816],["1994-01-01",205.1046],["1994-02-01",207.1156],["1994-03-01",207.2185],["1994-04-01",209.8043],["1994-05-01",213.7022],["1994-06-01",216.8475],["1994-07-01",215.1278],["1994-08-01",219.9622],["1994-09-01",223.4333],["1994-10-01",236.8071],["1994-11-01",239.8906],["1994-12-01",256.3926],["1995-01-01",262.4858],["1995-02-01",263.6634],["1995-03-01",265.3551],["1995-04-01",272.6054],["1995-05-01",270.4891],["1995-06-01",283.5152],["1995-07-01",309.1838],["1995-08-01",311.4359],["1995-09-01",311.5511],["1995-10-01",321.3286],["1995-11-01",331.8855],["1995-12-01",326.7774],["1996-01-01",332.2831],["1996-02-01",350.7801],["1996-03-01",334.1841],["1996-04-01",358.9372],["1996-05-01",362.0374],["1996-06-01",365.2717],["1996-07-01",350.2987],["1996-08-01",335.2254],["1996-09-01",328.291],["1996-10-01",330.3131],["1996-11-01",331.2162],["1996-12-01",340.3712],["1997-01-01",317.4263],["1997-02-01",305.1204],["1997-03-01",298.9308],["1997-04-01",306.6657],["1997-05-01",326.5614],["1997-06-01",340.6986],["1997-07-01",334.1025],["1997-08-01",311.0462],["1997-09-01",303.8921],["1997-10-01",304.7313],["1997-11-01",243.6749],["1997-12-01",203.6791],["1998-01-01",234.7845],["1998-02-01",266.7557],["1998-03-01",296.834],["1998-04-01",354.7854],["1998-05-01",386.9574],["1998-06-01",408.3508],["1998-07-01",429.5637],["1998-08-01",450.2907],["1998-09-01",469.1199],["1998-10-01",487.685],["1998-11-01",499.4895],["1998-12-01",519.7452],["1999-01-01",535.3143],["1999-02-01",553.9055],["1999-03-01",573.8517],["1999-04-01",591.972],["1999-05-01",613.42],["1999-06-01",619.2038],["1999-07-01",648.7784],["1999-08-01",647.1753],["1999-09-01",654.1515],["1999-10-01",661.4722],["1999-11-01",696.1371],["1999-12-01",739.8729],["2000-01-01",767.2113],["2000-02-01",796.5973],["2000-03-01",835.8133],["2000-04-01",845.4548],["2000-05-01",867.5069],["2000-06-01",901.1181],["2000-07-01",902.8584],["2000-08-01",913.6764],["2000-09-01",924.6727],["2000-10-01",926.2799],["2000-11-01",932.7562],["2000-12-01",961.3046],["2001-01-01",953.5149],["2001-02-01",952.697],["2001-03-01",943.7946],["2001-04-01",934.0974],["2001-05-01",935.6613],["2001-06-01",941.8788],["2001-07-01",969.9169],["2001-08-01",989.5843],["2001-09-01",1000.1584],["2001-10-01",1004.0583],["2001-11-01",1015.8456],["2001-12-01",1027.5328],["2002-01-01",1042.3358],["2002-02-01",1050.2397],["2002-03-01",1060.2349],["2002-04-01",1075.8645],["2002-05-01",1095.6149],["2002-06-01",1123.7002],["2002-07-01",1154.2481],["2002-08-01",1164.7041],["2002-09-01",1166.222],["2002-10-01",1169.2646],["2002-11-01",1182.6173],["2002-12-01",1213.4525],["2003-01-01",1228.3493],["2003-02-01",1239.1709],["2003-03-01",1237.5865],["2003-04-01",1235.5271],["2003-05-01",1282.7326],["2003-06-01",1315.8936],["2003-07-01",1328.3148],["2003-08-01",1361.237],["2003-09-01",1414.7219],["2003-10-01",1432.4549],["2003-11-01",1502.7283],["2003-12-01",1552.8424],["2004-01-01",1573.7451],["2004-02-01",1629.3508],["2004-03-01",1634.8781],["2004-04-01",1635.6879],["2004-05-01",1664.713],["2004-06-01",1669.5773],["2004-07-01",1679.3549],["2004-08-01",1704.2119],["2004-09-01",1743.7615],["2004-10-01",1783.1875],["2004-11-01",1925.3221],["2004-12-01",1989.9656],["2005-01-01",1996.2568],["2005-02-01",2020.9307],["2005-03-01",2053.7503],["2005-04-01",2063.0469],["2005-05-01",2060.2195],["2005-06-01",2049.1131],["2005-07-01",2056.1184],["2005-08-01",2066.3852],["2005-09-01",2066.5702],["2005-10-01",2072.3074],["2005-11-01",2081.5572],["2005-12-01",2103.1718],["2006-01-01",2168.5972],["2006-02-01",2158.7637],["2006-03-01",2172.7053],["2006-04-01",2228.1782],["2006-05-01",2246.1595],["2006-06-01",2256.4186],["2006-07-01",2256.4288],["2006-08-01",2269.5108],["2006-09-01",2281.4938],["2006-10-01",2293.8568],["2006-11-01",2341.833],["2006-12-01",2388.8231],["2007-01-01",2401.5412],["2007-02-01",2427.3758],["2007-03-01",2438.4032],["2007-04-01",2471.8505],["2007-05-01",2506.6709],["2007-06-01",2506.2771],["2007-07-01",2547.6445],["2007-08-01",2552.2802],["2007-09-01",2572.199],["2007-10-01",2600.6484],["2007-11-01",2618.5374],["2007-12-01",2621.5015],["2008-01-01",2617.9732],["2008-02-01",2622.9229],["2008-03-01",2641.7098],["2008-04-01",2604.0783],["2008-05-01",2581.2392],["2008-06-01",2580.2401],["2008-07-01",2474.4778],["2008-08-01",2431.2474],["2008-09-01",2395.9702],["2008-10-01",2121.7389],["2008-11-01",2004.2829],["2008-12-01",2011.4448],["2009-01-01",2016.5992],["2009-02-01",2014.5805],["2009-03-01",2062.6696],["2009-04-01",2124.0204],["2009-05-01",2266.977],["2009-06-01",2316.5779],["2009-07-01",2374.3302],["2009-08-01",2453.867],["2009-09-01",2541.8966],["2009-10-01",2641.1729],["2009-11-01",2708.1358],["2009-12-01",2699.3293],["2010-01-01",2736.0734],["2010-02-01",2705.9056],["2010-03-01",2722.482],["2010-04-01",2788.0285],["2010-05-01",2701.4215],["2010-06-01",2741.5084],["2010-07-01",2858.6955],["2010-08-01",2852.7359],["2010-09-01",2897.0695],["2010-10-01",2932.7454],["2010-11-01",2901.346],["2010-12-01",2914.9112],["2011-01-01",2958.6925],["2011-02-01",2975.9833],["2011-03-01",2985.5592],["2011-04-01",3071.2275],["2011-05-01",3050.31],["2011-06-01",3044.1577],["2011-07-01",3097.0092],["2011-08-01",3108.7749],["2011-09-01",3020.4241],["2011-10-01",3096.1448],["2011-11-01",3064.5388],["2011-12-01",3042.5494],["2012-01-01",3091.8837],["2012-02-01",3136.4186],["2012-03-01",3138.0093],["2012-04-01",3146.7478],["2012-05-01",3086.9985],["2012-06-01",3102.3903],["2012-07-01",3113.6996],["2012-08-01",3139.1138],["2012-09-01",3190.4407],["2012-10-01",3204.907],["2012-11-01",3223.3135],["2012-12-01",3232.0708],["2013-01-01",3251.5148],["2013-02-01",3226.0302],["2013-03-01",3226.1879],["2013-04-01",3240.0416],["2013-05-01",3233.0871],["2013-06-01",3216.3109],["2013-07-01",3248.9396],["2013-08-01",3262.8033],["2013-09-01",3321.1777],["2013-10-01",3383.9436],["2013-11-01",3402.0194],["2013-12-01",3416.4968],["2014-01-01",3435.6836],["2014-02-01",3470.0515],["2014-03-01",3495.3844],["2014-04-01",3510.3188],["2014-05-01",3561.0159],["2014-06-01",3617.4251],["2014-07-01",3632.0925],["2014-08-01",3627.2514],["2014-09-01",3595.7947],["2014-10-01",3589.0485],["2014-11-01",3582.8615],["2014-12-01",3587.8497],["2015-01-01",3573.8058],["2015-02-01",3575.3684],["2015-03-01",3579.2833],["2015-04-01",3651.244],["2015-05-01",3666.9995],["2015-06-01",3699.5177],["2015-07-01",3660.1469],["2015-08-01",3631.14],["2015-09-01",3633.0113],["2015-10-01",3648.0475],["2015-11-01",3636.4991],["2015-12-01",3631.4933],["2016-01-01",3624.7838],["2016-02-01",3609.2772],["2016-03-01",3650.3771],["2016-04-01",3676.8394],["2016-05-01",3660.7877],["2016-06-01",3650.9027],["2016-07-01",3665.8486],["2016-08-01",3706.4617],["2016-09-01",3729.5396],["2016-10-01",3703.6491],["2016-11-01",3671.8275],["2016-12-01",3663.0795],["2017-01-01",3692.4325],["2017-02-01",3691.0437],["2017-03-01",3704.8332],["2017-04-01",3717.7129],["2017-05-01",3736.604],["2017-06-01",3757.6207],["2017-07-01",3789.3835],["2017-08-01",3799.9646],["2017-09-01",3798.543],["2017-10-01",3796.4174],["2017-11-01",3824.2205],["2017-12-01",3844.5315],["2018-01-01",3909.0869],["2018-02-01",3899.2769],["2018-03-01",3919.0171],["2018-04-01",3935.7053],["2018-05-01",3941.3811],["2018-06-01",3954.1876],["2018-07-01",3975.4345],["2018-08-01",3962.1761],["2018-09-01",3980.6384],["2018-10-01",3978.3932],["2018-11-01",3980.7893],["2018-12-01",3987.8033],["2019-01-01",4005.8706],["2019-02-01",3997.3529],["2019-03-01",4003.1475],["2019-04-01",3989.8628],["2019-05-01",3969.1959],["2019-06-01",3980.164],["2019-07-01",3980.5205],["2019-08-01",3964.1422],["2019-09-01",3982.5389],["2019-10-01",4012.8337],["2019-11-01",4023.9395],["2019-12-01",4037.0475],["2020-01-01",4045.4709],["2020-02-01",4040.3479],["2020-03-01",3950.3831],["2020-04-01",3985.108],["2020-05-01",4014.109],["2020-06-01",4047.9915],["2020-07-01",4105.934],["2020-08-01",4129.8445],["2020-09-01",4145.9061],["2020-10-01",4205.4483],["2020-11-01",4304.2454],["2020-12-01",4371.1259],["2021-01-01",4367.5416],["2021-02-01",4415.2992],["2021-03-01",4401.6289],["2021-04-01",4463.1803],["2021-05-01",4504.6974],["2021-06-01",4481.3129],["2021-07-01",4527.138],["2021-08-01",4579.8599],["2021-09-01",4579.4889],["2021-10-01",4632.7129],["2021-11-01",4579.9629],["2021-12-01",4571.6938],["2022-01-01",4555.8388],["2022-02-01",4558.3358],["2022-03-01",4518.6537],["2022-04-01",4434.6076],["2022-05-01",4418.1333],["2022-06-01",4323.1973],["2022-07-01",4328.2121],["2022-08-01",4305.2965],["2022-09-01",4109.8021],["2022-10-01",4081.287],["2022-11-01",4102.4031],["2022-12-01",4172.8009],["2023-01-01",4240.2649],["2023-02-01",4194.439],["2023-03-01",4199.7223],["2023-04-01",4205.318],["2023-05-01",4148.6012],["2023-06-01",4153.2376],["2023-07-01",4157.1895],["2023-08-01",4122.2874],["2023-09-01",4080.8536],["2023-10-01",4068.5447],["2023-11-01",4109.5949],["2023-12-01",4140.0446],["2024-01-01",4096.3096],["2024-02-01",4096.3339],["2024-03-01",4131.4185],["2024-04-01",4071.4632],["2024-05-01",4067.2736],["2024-06-01",4061.0932],["2024-07-01",4074.4038],["2024-08-01",4097.7069],["2024-09-01",4138.516],["2024-10-01",4096.1689],["2024-11-01",4093.0706],["2024-12-01",4094.5725],["2025-01-01",4048.3798],["2025-02-01",4029.8986],["2025-03-01",4035.2419],["2025-04-01",3984.6083],["2025-05-01",3984.2816],["2025-06-01",4039.996],["2025-07-01",4050.1445],["2025-08-01",4100.3789],["2025-09-01",4158.0127],["2025-10-01",4226.1644],["2025-11-01",4245.2476],["2025-12-01",4219.0541],["2026-01-01",4197.6285],["2026-02-01",4214.0405],["2026-03-01",4174.4596],["2026-04-01",4218.1405],["2026-05-01",4209.8115],["2026-06-01",4213.3507],["2026-07-01",4219.6856],["2026-08-01",4362.2327],["2026-09-01",4345.5465]],"stats":{"y1":{"from":"2025-09-01","to":"2026-09-01","n":13,"hi":4362.2327,"lo":4158.0127,"avg":4231.0288,"last":4345.5465},"y3":{"from":"2023-09-01","to":"2026-09-01","n":37,"hi":4362.2327,"lo":3984.2816,"avg":4129.5587,"last":4345.5465},"y5":{"from":"2021-09-01","to":"2026-09-01","n":61,"hi":4632.7129,"lo":3984.2816,"avg":4204.7075,"last":4345.5465},"all":{"from":"1950-12-01","to":"2026-09-01","n":844,"hi":4632.7129,"lo":0.253,"avg":1200.2244,"last":4345.5465}},"freq":"월별","unit":{"suf":"억달러","dec":1,"comma":1},"src":"FRED · TRESEGKRM052N (IMF, 총보유액)","note":"","latest":{"date":"2026-09-01","value":4345.5465},"first":"1950-12-01","nfull":844},"kr-ktb10":{"series":[["2000-10-01",8.25],["2000-11-01",7.86],["2000-12-01",7.18],["2001-01-01",6.65],["2001-02-01",6.41],["2001-03-01",7.0],["2001-04-01",7.74],["2001-05-01",7.58],["2001-06-01",7.14],["2001-07-01",6.83],["2001-08-01",6.29],["2001-09-01",6.19],["2001-10-01",6.54],["2001-11-01",6.88],["2001-12-01",7.01],["2002-01-01",7.1],["2002-02-01",7.0],["2002-03-01",7.17],["2002-04-01",7.3],["2002-05-01",7.09],["2002-06-01",6.76],["2002-07-01",6.54],["2002-08-01",6.24],["2002-09-01",6.16],["2002-10-01",6.11],["2002-11-01",5.8],["2002-12-01",5.77],["2003-01-01",5.43],["2003-02-01",5.15],["2003-03-01",5.2],["2003-04-01",5.03],["2003-05-01",4.68],["2003-06-01",4.46],["2003-07-01",4.95],["2003-08-01",5.26],["2003-09-01",4.77],["2003-10-01",4.87],["2003-11-01",5.35],["2003-12-01",5.43],["2004-01-01",5.42],["2004-02-01",5.43],["2004-03-01",5.26],["2004-04-01",5.25],["2004-05-01",5.16],["2004-06-01",5.01],["2004-07-01",4.88],["2004-08-01",4.33],["2004-09-01",4.14],["2004-10-01",4.05],["2004-11-01",3.96],["2004-12-01",3.85],["2005-01-01",4.42],["2005-02-01",4.88],["2005-03-01",4.77],["2005-04-01",4.69],["2005-05-01",4.42],["2005-06-01",4.46],["2005-07-01",4.89],["2005-08-01",5.08],["2005-09-01",5.15],["2005-10-01",5.36],["2005-11-01",5.68],["2005-12-01",5.6],["2006-01-01",5.58],["2006-02-01",5.28],["2006-03-01",5.42],["2006-04-01",5.45],["2006-05-01",5.2],["2006-06-01",5.25],["2006-07-01",5.16],["2006-08-01",4.94],["2006-09-01",4.89],["2006-10-01",4.79],["2006-11-01",4.91],["2006-12-01",4.95],["2007-01-01",5.04],["2007-02-01",5.01],["2007-03-01",4.94],["2007-04-01",5.07],["2007-05-01",5.22],["2007-06-01",5.48],["2007-07-01",5.52],["2007-08-01",5.42],["2007-09-01",5.52],["2007-10-01",5.56],["2007-11-01",5.61],["2007-12-01",5.82],["2008-01-01",5.56],["2008-02-01",5.28],["2008-03-01",5.36],["2008-04-01",5.17],["2008-05-01",5.5],["2008-06-01",5.89],["2008-07-01",6.03],["2008-08-01",5.91],["2008-09-01",5.99],["2008-10-01",5.53],["2008-11-01",5.73],["2008-12-01",4.87],["2009-01-01",4.42],["2009-02-01",5.24],["2009-03-01",4.97],["2009-04-01",4.9],["2009-05-01",5.05],["2009-06-01",5.26],["2009-07-01",5.18],["2009-08-01",5.44],["2009-09-01",5.38],["2009-10-01",5.45],["2009-11-01",5.39],["2009-12-01",5.31],["2010-01-01",5.35],["2010-02-01",5.3],["2010-03-01",4.92],["2010-04-01",4.91],["2010-05-01",4.95],["2010-06-01",4.93],["2010-07-01",4.91],["2010-08-01",4.68],["2010-09-01",4.28],["2010-10-01",4.11],["2010-11-01",4.48],["2010-12-01",4.46],["2011-01-01",4.69],["2011-02-01",4.76],["2011-03-01",4.51],["2011-04-01",4.48],["2011-05-01",4.34],["2011-06-01",4.24],["2011-07-01",4.23],["2011-08-01",3.96],["2011-09-01",3.75],["2011-10-01",3.86],["2011-11-01",3.8],["2011-12-01",3.81],["2012-01-01",3.8],["2012-02-01",3.81],["2012-03-01",3.95],["2012-04-01",3.9],["2012-05-01",3.75],["2012-06-01",3.63],["2012-07-01",3.3],["2012-08-01",3.09],["2012-09-01",3.05],["2012-10-01",2.97],["2012-11-01",2.99],["2012-12-01",3.13],["2013-01-01",3.05],["2013-02-01",3.04],["2013-03-01",2.91],["2013-04-01",2.84],["2013-05-01",2.9],["2013-06-01",3.31],["2013-07-01",3.47],["2013-08-01",3.61],["2013-09-01",3.53],["2013-10-01",3.44],["2013-11-01",3.584],["2013-12-01",3.653],["2014-01-01",3.647],["2014-02-01",3.522],["2014-03-01",3.543],["2014-04-01",3.54],["2014-05-01",3.402],["2014-06-01",3.286],["2014-07-01",3.056],["2014-08-01",3.086],["2014-09-01",3.012],["2014-10-01",2.769],["2014-11-01",2.692],["2014-12-01",2.681],["2015-01-01",2.415],["2015-02-01",2.346],["2015-03-01",2.276],["2015-04-01",2.177],["2015-05-01",2.49],["2015-06-01",2.468],["2015-07-01",2.45],["2015-08-01",2.308],["2015-09-01",2.216],["2015-10-01",2.088],["2015-11-01",2.254],["2015-12-01",2.181],["2016-01-01",2.025],["2016-02-01",1.826],["2016-03-01",1.854],["2016-04-01",1.81],["2016-05-01",1.787],["2016-06-01",1.617],["2016-07-01",1.401],["2016-08-01",1.417],["2016-09-01",1.512],["2016-10-01",1.596],["2016-11-01",1.965],["2016-12-01",2.159],["2017-01-01",2.111],["2017-02-01",2.163],["2017-03-01",2.221],["2017-04-01",2.182],["2017-05-01",2.257],["2017-06-01",2.165],["2017-07-01",2.252],["2017-08-01",2.287],["2017-09-01",2.286],["2017-10-01",2.455],["2017-11-01",2.54],["2017-12-01",2.472],["2018-01-01",2.626],["2018-02-01",2.77],["2018-03-01",2.708],["2018-04-01",2.655],["2018-05-01",2.757],["2018-06-01",2.656],["2018-07-01",2.549],["2018-08-01",2.458],["2018-09-01",2.315],["2018-10-01",2.338],["2018-11-01",2.209],["2018-12-01",1.992],["2019-01-01",1.991],["2019-02-01",1.988],["2019-03-01",1.953],["2019-04-01",1.889],["2019-05-01",1.828],["2019-06-01",1.618],["2019-07-01",1.506],["2019-08-01",1.254],["2019-09-01",1.42],["2019-10-01",1.577],["2019-11-01",1.75],["2019-12-01",1.653],["2020-01-01",1.656],["2020-02-01",1.54],["2020-03-01",1.485],["2020-04-01",1.504],["2020-05-01",1.394],["2020-06-01",1.392],["2020-07-01",1.36],["2020-08-01",1.373],["2020-09-01",1.5],["2020-10-01",1.507],["2020-11-01",1.61],["2020-12-01",1.675],["2021-01-01",1.731],["2021-02-01",1.845],["2021-03-01",2.04],["2021-04-01",2.041],["2021-05-01",2.131],["2021-06-01",2.103],["2021-07-01",1.976],["2021-08-01",1.905],["2021-09-01",2.061],["2021-10-01",2.399],["2021-11-01",2.355],["2021-12-01",2.187],["2022-01-01",2.492],["2022-02-01",2.69],["2022-03-01",2.784],["2022-04-01",3.219],["2022-05-01",3.295],["2022-06-01",3.64],["2022-07-01",3.3],["2022-08-01",3.322],["2022-09-01",3.897],["2022-10-01",4.267],["2022-11-01",3.915],["2022-12-01",3.541],["2023-01-01",3.411],["2023-02-01",3.45],["2023-03-01",3.448],["2023-04-01",3.319],["2023-05-01",3.402],["2023-06-01",3.611],["2023-07-01",3.681],["2023-08-01",3.86],["2023-09-01",3.949],["2023-10-01",4.272],["2023-11-01",3.89],["2023-12-01",3.415],["2024-01-01",3.353],["2024-02-01",3.429],["2024-03-01",3.39],["2024-04-01",3.567],["2024-05-01",3.527],["2024-06-01",3.337],["2024-07-01",3.171],["2024-08-01",2.999],["2024-09-01",3.011],["2024-10-01",3.07],["2024-11-01",3.006],["2024-12-01",2.771],["2025-01-01",2.821],["2025-02-01",2.83],["2025-03-01",2.795],["2025-04-01",2.658],["2025-05-01",2.71],["2025-06-01",2.842],["2025-07-01",2.84],["2025-08-01",2.815],["2025-09-01",2.849],["2025-10-01",2.933],["2025-11-01",3.248],["2025-12-01",3.366],["2026-01-01",3.485],["2026-02-01",3.612],["2026-03-01",3.728],["2026-04-01",3.737],["2026-05-01",4.075],["2026-06-01",4.181],["2026-07-01",4.286],["2026-08-01",4.286],["2026-09-01",4.454],["2026-10-01",4.21]],"stats":{"y1":{"from":"2025-10-01","to":"2026-10-01","n":13,"hi":4.454,"lo":2.933,"avg":3.8155,"last":4.21},"y3":{"from":"2023-10-01","to":"2026-10-01","n":37,"hi":4.454,"lo":2.658,"avg":3.3775,"last":4.21},"y5":{"from":"2021-10-01","to":"2026-10-01","n":61,"hi":4.454,"lo":2.187,"avg":3.3509,"last":4.21},"all":{"from":"2000-10-01","to":"2026-10-01","n":313,"hi":8.25,"lo":1.254,"avg":3.8643,"last":4.21}},"freq":"월별","unit":{"suf":"%","dec":2},"src":"FRED · IRLTLT01KRM156N (OECD, 국채 10년 월평균)","note":"카드 값은 실시간이고 차트는 OECD 월평균 기준이라 끝값이 다를 수 있습니다.","latest":{"date":"2026-10-01","value":4.21},"first":"2000-10-01","nfull":313},"kr-usdkrw":{"series":[["1981-04-13",675.4],["1981-05-01",679.6],["1981-06-01",684.4],["1981-07-01",683.2],["1981-08-03",687.25],["1981-09-01",687.85],["1981-10-01",681.25],["1981-11-02",688.25],["1981-12-01",689.9],["1982-01-04",701.25],["1982-02-01",708.55],["1982-03-01",712.15],["1982-04-01",718.15],["1982-05-03",721.95],["1982-06-01",731.75],["1982-07-01",741.3],["1982-08-02",743.8],["1982-09-01",744.9],["1982-10-01",743.05],["1982-11-01",745.05],["1982-12-01",745.65],["1983-01-03",747.85],["1983-02-01",751.15],["1983-03-01",752.25],["1983-04-01",763.55],["1983-05-02",767.15],["1983-06-01",772.25],["1983-07-01",777.35],["1983-08-01",784.25],["1983-09-01",790.35],["1983-10-03",790.95],["1983-11-01",794.05],["1983-12-01",797.25],["1984-01-03",800.15],["1984-02-01",800.7],["1984-03-01",795.3],["1984-04-02",793.8],["1984-05-01",800.6],["1984-06-01",800.5],["1984-07-02",805.5],["1984-08-01",814.1],["1984-09-04",811.9],["1984-10-01",817.3],["1984-11-01",818.5],["1984-12-03",824.2],["1985-01-02",829.5],["1985-02-01",833.3],["1985-03-01",845.0],["1985-04-01",852.5],["1985-05-01",867.7],["1985-06-03",873.1],["1985-07-01",876.0],["1985-08-01",878.3],["1985-09-03",891.1],["1985-10-01",894.0],["1985-11-01",894.2],["1985-12-02",891.4],["1986-01-02",892.5],["1986-02-03",890.6],["1986-03-03",886.6],["1986-04-01",887.1],["1986-05-01",887.9],["1986-06-02",892.1],["1986-07-01",888.4],["1986-08-01",888.4],["1986-09-02",883.3],["1986-10-01",881.0],["1986-11-03",877.5],["1986-12-01",868.9],["1987-01-02",865.2],["1987-02-02",861.8],["1987-03-02",858.7],["1987-04-01",850.8],["1987-05-01",838.0],["1987-06-01",826.5],["1987-07-01",812.7],["1987-08-03",811.7],["1987-09-01",811.3],["1987-10-01",809.5],["1987-11-02",805.1],["1987-12-01",799.7],["1988-01-04",795.1],["1988-02-01",785.2],["1988-03-01",764.3],["1988-04-01",748.1],["1988-05-02",743.4],["1988-06-01",736.3],["1988-07-01",731.4],["1988-08-01",726.7],["1988-09-01",725.0],["1988-10-03",721.9],["1988-11-01",702.7],["1988-12-01",689.8],["1989-01-03",686.9],["1989-02-01",683.5],["1989-03-01",675.8],["1989-04-03",673.7],["1989-05-01",669.0],["1989-06-01",669.3],["1989-07-03",669.9],["1989-08-01",670.0],["1989-09-01",672.2],["1989-10-04",672.9],["1989-11-01",674.4],["1989-12-01",675.3],["1990-01-03",683.5],["1990-02-01",689.5],["1990-03-02",696.7],["1990-04-02",704.9],["1990-05-01",709.2],["1990-06-01",714.1],["1990-07-02",718.8],["1990-08-01",716.9],["1990-09-04",716.2],["1990-10-01",715.7],["1990-11-01",716.4],["1990-12-03",715.8],["1991-01-03",719.5],["1991-02-01",721.5],["1991-03-04",727.0],["1991-04-01",727.5],["1991-05-01",727.3],["1991-06-03",725.4],["1991-07-01",725.9],["1991-08-01",728.7],["1991-09-03",740.2],["1991-10-01",746.0],["1991-11-01",756.4],["1991-12-02",759.0],["1992-01-02",765.3],["1992-02-03",766.8],["1992-03-02",772.4],["1992-04-01",779.6],["1992-05-01",783.0],["1992-06-01",788.2],["1992-07-01",793.2],["1992-08-03",790.3],["1992-09-01",788.9],["1992-10-01",788.3],["1992-11-02",785.5],["1992-12-01",787.8],["1993-01-04",789.7],["1993-02-01",797.1],["1993-03-01",798.0],["1993-04-01",797.1],["1993-05-03",799.1],["1993-06-01",805.4],["1993-07-01",806.4],["1993-08-02",809.8],["1993-09-01",811.3],["1993-10-01",812.0],["1993-11-01",811.4],["1993-12-01",811.0],["1994-01-03",810.4],["1994-02-01",812.0],["1994-03-01",811.2],["1994-04-01",810.4],["1994-05-02",810.7],["1994-06-01",809.3],["1994-07-01",808.3],["1994-08-01",805.8],["1994-09-01",803.3],["1994-10-03",801.3],["1994-11-01",800.2],["1994-12-01",797.6],["1995-01-03",791.8],["1995-02-01",789.8],["1995-03-01",789.1],["1995-04-03",774.4],["1995-05-01",764.8],["1995-06-01",762.0],["1995-07-03",761.0],["1995-08-01",760.1],["1995-09-01",773.2],["1995-10-02",768.4],["1995-11-01",766.1],["1995-12-01",770.0],["1996-01-02",775.8],["1996-02-01",784.8],["1996-03-01",782.8],["1996-04-01",781.7],["1996-05-01",778.3],["1996-06-03",785.8],["1996-07-01",809.9],["1996-08-01",813.2],["1996-09-03",818.9],["1996-10-01",821.0],["1996-11-01",827.0],["1996-12-02",832.0],["1997-01-02",857.5],["1997-02-03",869.0],["1997-03-03",864.5],["1997-04-01",898.0],["1997-05-01",895.0],["1997-06-02",893.5],["1997-07-01",890.0],["1997-08-01",891.5],["1997-09-02",905.6],["1997-10-01",915.0],["1997-11-03",976.0],["1997-12-01",1188.0],["1998-01-02",1695.0],["1998-02-02",1556.0],["1998-03-02",1553.0],["1998-04-01",1392.0],["1998-05-01",1338.0],["1998-06-01",1400.0],["1998-07-01",1373.0],["1998-08-03",1250.0],["1998-09-01",1356.0],["1998-10-01",1390.0],["1998-11-02",1320.0],["1998-12-01",1246.0],["1999-01-04",1187.5],["1999-02-01",1176.0],["1999-03-01",1222.0],["1999-04-01",1225.0],["1999-05-03",1191.0],["1999-06-01",1187.4],["1999-07-01",1165.0],["1999-08-02",1201.0],["1999-09-01",1185.0],["1999-10-01",1216.0],["1999-11-01",1196.0],["1999-12-01",1157.5],["2000-01-03",1128.0],["2000-02-01",1127.0],["2000-03-01",1128.5],["2000-04-03",1113.0],["2000-05-01",1110.0],["2000-06-01",1133.0],["2000-07-03",1113.9],["2000-08-01",1115.8],["2000-09-01",1105.7],["2000-10-02",1118.18],["2000-11-01",1138.3],["2000-12-01",1211.0],["2001-01-02",1279.0],["2001-02-01",1257.0],["2001-03-01",1253.1],["2001-04-02",1350.0],["2001-05-01",1319.0],["2001-06-01",1286.0],["2001-07-02",1303.0],["2001-08-01",1297.0],["2001-09-04",1281.0],["2001-10-01",1308.0],["2001-11-01",1296.0],["2001-12-03",1278.0],["2002-01-02",1317.4],["2002-02-01",1317.6],["2002-03-01",1323.8],["2002-04-01",1327.5],["2002-05-01",1294.0],["2002-06-03",1230.0],["2002-07-01",1201.3],["2002-08-01",1182.8],["2002-09-03",1200.5],["2002-10-01",1227.5],["2002-11-01",1225.8],["2002-12-02",1220.0],["2003-01-02",1190.0],["2003-02-03",1184.0],["2003-03-03",1184.6],["2003-04-01",1262.0],["2003-05-01",1213.0],["2003-06-02",1203.0],["2003-07-01",1192.0],["2003-08-01",1185.0],["2003-09-02",1178.0],["2003-10-01",1151.9],["2003-11-03",1186.0],["2003-12-01",1200.0],["2004-01-02",1195.1],["2004-02-02",1171.0],["2004-03-01",1179.0],["2004-04-01",1141.4],["2004-05-03",1173.0],["2004-06-01",1161.0],["2004-07-01",1153.0],["2004-08-02",1165.0],["2004-09-01",1149.0],["2004-10-01",1149.0],["2004-11-01",1119.0],["2004-12-01",1045.0],["2005-01-03",1038.0],["2005-02-01",1027.35],["2005-03-01",1003.85],["2005-04-01",1012.0],["2005-05-02",1001.0],["2005-06-01",1010.0],["2005-07-01",1033.0],["2005-08-01",1024.5],["2005-09-01",1030.75],["2005-10-03",1043.4],["2005-11-01",1042.4],["2005-12-01",1036.9],["2006-01-03",1002.9],["2006-02-01",962.0],["2006-03-01",970.5],["2006-04-03",970.4],["2006-05-01",942.7],["2006-06-01",946.9],["2006-07-03",944.5],["2006-08-01",955.7],["2006-09-01",960.3],["2006-10-02",947.6],["2006-11-01",939.1],["2006-12-01",928.3],["2007-01-02",925.4],["2007-02-01",937.0],["2007-03-01",941.4],["2007-04-02",937.0],["2007-05-01",930.7],["2007-06-01",928.1],["2007-07-02",921.3],["2007-08-01",924.9],["2007-09-03",938.1],["2007-10-01",914.5],["2007-11-01",907.0],["2007-12-03",923.8],["2008-01-02",936.6],["2008-02-01",944.5],["2008-03-03",947.1],["2008-04-01",979.0],["2008-05-01",1004.0],["2008-06-02",1022.3],["2008-07-01",1050.5],["2008-08-01",1015.75],["2008-09-02",1134.45],["2008-10-01",1194.85],["2008-11-03",1262.0],["2008-12-01",1439.4],["2009-01-02",1318.3],["2009-02-02",1390.0],["2009-03-02",1570.1],["2009-04-01",1378.25],["2009-05-01",1277.0],["2009-06-01",1232.7],["2009-07-01",1256.9],["2009-08-03",1214.0],["2009-09-01",1245.0],["2009-10-01",1173.35],["2009-11-02",1181.0],["2009-12-01",1154.0],["2010-01-04",1149.0],["2010-02-01",1165.75],["2010-03-01",1153.0],["2010-04-01",1126.3],["2010-05-03",1118.4],["2010-06-01",1216.0],["2010-07-01",1227.0],["2010-08-02",1172.5],["2010-09-01",1184.0],["2010-10-01",1130.25],["2010-11-01",1116.73],["2010-12-01",1149.0],["2011-01-03",1124.3],["2011-02-01",1113.6],["2011-03-01",1123.5],["2011-04-01",1086.7],["2011-05-02",1065.5],["2011-06-01",1076.2],["2011-07-01",1065.05],["2011-08-01",1051.3],["2011-09-01",1061.4],["2011-10-03",1180.0],["2011-11-01",1122.05],["2011-12-01",1126.55],["2012-01-03",1143.7],["2012-02-01",1126.35],["2012-03-01",1116.0],["2012-04-02",1125.75],["2012-05-01",1128.35],["2012-06-01",1182.0],["2012-07-02",1143.4],["2012-08-01",1126.56],["2012-09-04",1133.23],["2012-10-01",1112.29],["2012-11-01",1090.27],["2012-12-03",1082.65],["2013-01-02",1063.3],["2013-02-01",1094.79],["2013-03-01",1083.9],["2013-04-01",1114.38],["2013-05-01",1100.35],["2013-06-03",1127.18],["2013-07-01",1135.27],["2013-08-01",1122.99],["2013-09-03",1097.75],["2013-10-01",1072.9],["2013-11-01",1060.91],["2013-12-02",1058.0],["2014-01-02",1050.3],["2014-02-03",1084.25],["2014-03-03",1069.9],["2014-04-01",1058.3],["2014-05-01",1032.75],["2014-06-02",1024.0],["2014-07-01",1010.7],["2014-08-01",1036.85],["2014-09-02",1018.2],["2014-10-01",1062.7],["2014-11-03",1077.63],["2014-12-01",1108.36],["2015-01-02",1103.73],["2015-02-02",1099.61],["2015-03-02",1101.46],["2015-04-01",1098.1],["2015-05-01",1080.22],["2015-06-01",1115.61],["2015-07-01",1123.89],["2015-08-03",1168.63],["2015-09-01",1179.78],["2015-10-01",1180.04],["2015-11-02",1140.5],["2015-12-01",1149.39],["2016-01-04",1191.46],["2016-02-01",1203.19],["2016-03-01",1229.56],["2016-04-01",1147.15],["2016-05-02",1138.45],["2016-06-01",1192.09],["2016-07-01",1146.49],["2016-08-01",1106.15],["2016-09-01",1116.89],["2016-10-03",1104.79],["2016-11-01",1142.68],["2016-12-01",1167.31],["2017-01-03",1207.23],["2017-02-01",1154.45],["2017-03-01",1140.75],["2017-04-03",1117.65],["2017-05-01",1134.87],["2017-06-01",1120.85],["2017-07-03",1149.26],["2017-08-01",1121.09],["2017-09-01",1119.12],["2017-10-02",1146.18],["2017-11-01",1110.03],["2017-12-01",1082.36],["2018-01-02",1059.39],["2018-02-01",1069.33],["2018-03-01",1081.33],["2018-04-02",1056.03],["2018-05-01",1071.91],["2018-06-01",1071.27],["2018-07-02",1119.31],["2018-08-01",1118.15],["2018-09-04",1117.5],["2018-10-01",1112.53],["2018-11-01",1126.19],["2018-12-03",1110.2],["2019-01-02",1119.11],["2019-02-01",1118.31],["2019-03-01",1126.76],["2019-04-01",1133.0],["2019-05-01",1161.61],["2019-06-03",1180.97],["2019-07-01",1158.5],["2019-08-01",1187.0],["2019-09-03",1212.44],["2019-10-01",1198.96],["2019-11-01",1165.45],["2019-12-02",1182.84],["2020-01-02",1157.95],["2020-02-03",1194.8],["2020-03-02",1190.89],["2020-04-01",1229.65],["2020-05-01",1223.2],["2020-06-01",1224.79],["2020-07-01",1201.84],["2020-08-03",1194.31],["2020-09-01",1182.94],["2020-10-01",1163.05],["2020-11-02",1134.62],["2020-12-01",1107.33],["2021-01-04",1081.62],["2021-02-01",1116.48],["2021-03-01",1118.59],["2021-04-01",1131.63],["2021-05-03",1122.88],["2021-06-01",1106.43],["2021-07-01",1134.37],["2021-08-02",1150.72],["2021-09-01",1156.03],["2021-10-01",1187.24],["2021-11-01",1177.73],["2021-12-01",1187.45],["2021-12-06",1182.29],["2021-12-13",1184.19],["2021-12-20",1191.07],["2021-12-28",1188.15],["2022-01-05",1196.38],["2022-01-12",1187.34],["2022-01-20",1191.96],["2022-01-27",1202.65],["2022-02-03",1206.35],["2022-02-10",1196.31],["2022-02-17",1197.39],["2022-02-25",1201.93],["2022-03-04",1213.71],["2022-03-11",1231.47],["2022-03-18",1212.2],["2022-03-25",1218.77],["2022-04-01",1215.29],["2022-04-08",1225.13],["2022-04-15",1227.97],["2022-04-22",1239.66],["2022-04-29",1255.87],["2022-05-06",1272.58],["2022-05-13",1283.51],["2022-05-20",1267.87],["2022-05-27",1250.13],["2022-06-06",1253.52],["2022-06-13",1283.69],["2022-06-21",1293.25],["2022-06-28",1290.18],["2022-07-06",1307.1],["2022-07-13",1306.65],["2022-07-20",1313.1],["2022-07-27",1313.14],["2022-08-03",1310.69],["2022-08-10",1310.54],["2022-08-17",1310.16],["2022-08-24",1342.05],["2022-08-31",1338.66],["2022-09-08",1380.51],["2022-09-15",1393.93],["2022-09-22",1412.29],["2022-09-29",1439.15],["2022-10-06",1402.33],["2022-10-14",1428.06],["2022-10-21",1440.31],["2022-10-28",1421.67],["2022-11-04",1423.99],["2022-11-14",1327.38],["2022-11-21",1354.87],["2022-11-29",1327.24],["2022-12-06",1319.31],["2022-12-13",1301.47],["2022-12-20",1290.41],["2022-12-28",1267.54],["2023-01-05",1268.91],["2023-01-12",1246.26],["2023-01-20",1235.57],["2023-01-27",1231.53],["2023-02-03",1229.22],["2023-02-10",1264.15],["2023-02-17",1299.62],["2023-02-27",1322.45],["2023-03-06",1296.14],["2023-03-13",1300.46],["2023-03-20",1310.69],["2023-03-27",1301.01],["2023-04-03",1316.38],["2023-04-10",1319.09],["2023-04-17",1311.36],["2023-04-24",1334.94],["2023-05-01",1339.65],["2023-05-08",1320.49],["2023-05-15",1336.13],["2023-05-22",1317.77],["2023-05-30",1324.59],["2023-06-06",1297.93],["2023-06-13",1271.48],["2023-06-21",1291.78],["2023-06-28",1307.76],["2023-07-06",1300.85],["2023-07-13",1273.99],["2023-07-20",1269.26],["2023-07-27",1277.23],["2023-08-03",1298.54],["2023-08-10",1315.54],["2023-08-17",1341.13],["2023-08-24",1321.07],["2023-08-31",1322.43],["2023-09-08",1332.83],["2023-09-15",1325.89],["2023-09-22",1336.58],["2023-09-29",1347.86],["2023-10-06",1350.17],["2023-10-16",1353.67],["2023-10-23",1353.7],["2023-10-30",1350.98],["2023-11-06",1297.94],["2023-11-14",1328.74],["2023-11-21",1289.34],["2023-11-29",1292.74],["2023-12-06",1313.03],["2023-12-13",1319.76],["2023-12-20",1299.22],["2023-12-28",1288.45],["2024-01-05",1315.62],["2024-01-12",1313.41],["2024-01-22",1338.25],["2024-01-29",1335.5],["2024-02-05",1330.98],["2024-02-12",1331.37],["2024-02-20",1337.25],["2024-02-27",1330.86],["2024-03-05",1336.51],["2024-03-12",1310.82],["2024-03-19",1338.28],["2024-03-26",1344.0],["2024-04-02",1351.37],["2024-04-09",1354.8],["2024-04-16",1393.92],["2024-04-23",1379.27],["2024-04-30",1381.92],["2024-05-07",1359.45],["2024-05-14",1368.77],["2024-05-21",1363.54],["2024-05-29",1365.07],["2024-06-05",1372.58],["2024-06-12",1378.01],["2024-06-20",1384.38],["2024-06-27",1385.76],["2024-07-05",1379.87],["2024-07-12",1374.9],["2024-07-19",1389.29],["2024-07-26",1383.11],["2024-08-02",1359.38],["2024-08-09",1363.71],["2024-08-16",1354.34],["2024-08-23",1327.56],["2024-08-30",1336.0],["2024-09-09",1342.16],["2024-09-16",1320.59],["2024-09-23",1334.12],["2024-09-30",1314.94],["2024-10-07",1343.75],["2024-10-15",1365.17],["2024-10-22",1379.22],["2024-10-29",1382.2],["2024-11-05",1380.26],["2024-11-13",1404.24],["2024-11-20",1399.51],["2024-11-27",1391.14],["2024-12-05",1415.88],["2024-12-12",1429.47],["2024-12-19",1446.06],["2024-12-27",1470.4],["2025-01-06",1459.94],["2025-01-13",1466.87],["2025-01-21",1435.29],["2025-01-28",1446.42],["2025-02-04",1451.02],["2025-02-11",1452.31],["2025-02-19",1441.06],["2025-02-26",1433.2],["2025-03-05",1445.21],["2025-03-12",1451.7],["2025-03-19",1462.15],["2025-03-26",1467.25],["2025-04-02",1462.06],["2025-04-09",1472.75],["2025-04-16",1415.24],["2025-04-23",1425.88],["2025-04-30",1425.68],["2025-05-07",1391.86],["2025-05-14",1398.83],["2025-05-21",1371.64],["2025-05-29",1371.75],["2025-06-05",1355.97],["2025-06-12",1356.47],["2025-06-20",1372.45],["2025-06-27",1360.72],["2025-07-07",1369.6],["2025-07-14",1382.51],["2025-07-21",1381.22],["2025-07-28",1388.21],["2025-08-04",1385.71],["2025-08-11",1392.74],["2025-08-18",1387.34],["2025-08-25",1389.06],["2025-09-02",1394.76],["2025-09-09",1388.16],["2025-09-16",1381.49],["2025-09-23",1394.28],["2025-09-30",1404.63],["2025-10-07",1413.12],["2025-10-15",1423.12],["2025-10-22",1429.94],["2025-10-29",1420.83],["2025-11-05",1440.95],["2025-11-13",1465.32],["2025-11-20",1472.65],["2025-11-28",1467.65],["2025-12-05",1472.83],["2025-12-12",1477.72],["2025-12-19",1477.26],["2025-12-29",1433.88],["2026-01-06",1446.93],["2026-01-13",1475.78],["2026-01-21",1465.95],["2026-01-28",1436.06],["2026-02-04",1459.24],["2026-02-11",1446.96],["2026-02-19",1450.1],["2026-02-26",1433.32],["2026-03-05",1483.36],["2026-03-12",1491.81],["2026-03-19",1495.88],["2026-03-26",1504.57],["2026-04-02",1509.54],["2026-04-09",1472.92],["2026-04-16",1478.19],["2026-04-23",1479.19],["2026-04-30",1477.93],["2026-05-07",1453.85],["2026-05-14",1491.75],["2026-05-21",1508.47],["2026-05-29",1503.96],["2026-06-05",1555.96],["2026-06-12",1518.87],["2026-06-22",1537.86],["2026-06-29",1542.07],["2026-07-07",1514.43],["2026-07-14",1490.26],["2026-07-21",1479.77],["2026-07-28",1453.26],["2026-08-04",1427.48],["2026-08-11",1412.93],["2026-08-18",1411.6],["2026-08-25",1383.63],["2026-09-01",1371.76],["2026-09-09",1339.81],["2026-09-16",1367.65],["2026-09-23",1366.99],["2026-09-30",1355.91],["2026-10-07",1339.12],["2026-10-15",1343.31],["2026-10-22",1326.23],["2026-10-29",1339.03],["2026-11-05",1352.95],["2026-11-13",1336.58],["2026-11-20",1342.41],["2026-11-30",1326.2],["2026-12-04",1317.46]],"stats":{"y1":{"from":"2025-12-04","to":"2026-12-04","n":251,"hi":1555.96,"lo":1317.46,"avg":1439.5194,"last":1317.46},"y3":{"from":"2023-12-04","to":"2026-12-04","n":752,"hi":1555.96,"lo":1288.45,"avg":1404.0412,"last":1317.46},"y5":{"from":"2021-12-06","to":"2026-12-04","n":1250,"hi":1555.96,"lo":1173.59,"avg":1360.5638,"last":1317.46},"all":{"from":"1981-04-13","to":"2026-12-04","n":11409,"hi":1960.0,"lo":667.2,"avg":1037.488,"last":1317.46}},"freq":"일별","unit":{"suf":"원","dec":1,"comma":1},"src":"FRED · DEXKOUS (일별 기준)","note":"카드 값은 실시간이고 차트는 FRED 일별 기준이라 끝값이 다를 수 있습니다.","latest":{"date":"2026-12-04","value":1317.46},"first":"1981-04-13","nfull":11409},"kr-rate10diff":{"series":[["2000-10-01",251.1429],["2000-11-01",214.2857],["2000-12-01",193.95],["2001-01-01",148.9048],["2001-02-01",131.1053],["2001-03-01",211.4545],["2001-04-01",259.9],["2001-05-01",218.8636],["2001-06-01",185.5714],["2001-07-01",159.381],["2001-08-01",131.8696],["2001-09-01",145.8235],["2001-10-01",197.3182],["2001-11-01",222.85],["2001-12-01",192.25],["2002-01-01",206.4286],["2002-02-01",208.8421],["2002-03-01",188.6],["2002-04-01",208.9091],["2002-05-01",192.5455],["2002-06-01",183.35],["2002-07-01",188.6818],["2002-08-01",198.2727],["2002-09-01",229.0],["2002-10-01",216.9091],["2002-11-01",175.1579],["2002-12-01",173.7619],["2003-01-01",138.1429],["2003-02-01",124.7368],["2003-03-01",139.2857],["2003-04-01",107.1429],["2003-05-01",111.0952],["2003-06-01",112.5714],["2003-07-01",97.4545],["2003-08-01",81.4762],["2003-09-01",49.5714],["2003-10-01",57.9545],["2003-11-01",105.0],["2003-12-01",116.2273],["2004-01-01",126.95],["2004-02-01",134.5789],["2004-03-01",143.3478],["2004-04-01",90.2381],["2004-05-01",44.45],["2004-06-01",27.619],["2004-07-01",38.1905],["2004-08-01",4.8636],["2004-09-01",1.4286],["2004-10-01",-4.7],["2004-11-01",-23.4],["2004-12-01",-38.0909],["2005-01-01",19.85],["2005-02-01",71.4737],["2005-03-01",27.2273],["2005-04-01",34.9048],["2005-05-01",27.5714],["2005-06-01",46.1818],["2005-07-01",71.25],["2005-08-01",81.7391],["2005-09-01",95.0952],["2005-10-01",89.65],["2005-11-01",114.5],["2005-12-01",113.2857],["2006-01-01",116.4],["2006-02-01",71.1053],["2006-03-01",69.6087],["2006-04-01",45.9474],["2006-05-01",9.0],["2006-06-01",14.3636],["2006-07-01",7.25],["2006-08-01",6.3478],["2006-09-01",17.1],["2006-10-01",6.0952],["2006-11-01",31.4762],["2006-12-01",38.55],["2007-01-01",28.0476],["2007-02-01",28.7368],["2007-03-01",37.5455],["2007-04-01",37.619],["2007-05-01",47.3636],["2007-06-01",37.7143],["2007-07-01",51.5714],["2007-08-01",74.5217],["2007-09-01",99.8421],["2007-10-01",103.2273],["2007-11-01",146.15],["2007-12-01",172.25],["2008-01-01",181.5714],["2008-02-01",154.25],["2008-03-01",185.0],["2008-04-01",149.5],["2008-05-01",162.0],["2008-06-01",179.0476],["2008-07-01",202.2273],["2008-08-01",202.4286],["2008-09-01",230.381],["2008-10-01",171.5909],["2008-11-01",220.3333],["2008-12-01",245.3636],["2009-01-01",190.25],["2009-02-01",237.0],["2009-03-01",215.0455],["2009-04-01",197.2857],["2009-05-01",175.7],["2009-06-01",153.8182],["2009-07-01",161.7727],["2009-08-01",185.2857],["2009-09-01",197.8095],["2009-10-01",206.2381],["2009-11-01",198.7368],["2009-12-01",172.0],["2010-01-01",161.6842],["2010-02-01",160.8947],["2010-03-01",119.2609],["2010-04-01",106.3182],["2010-05-01",153.0],["2010-06-01",172.5909],["2010-07-01",189.8571],["2010-08-01",198.1364],["2010-09-01",163.2381],["2010-10-01",157.0],["2010-11-01",171.7],["2010-12-01",116.9091],["2011-01-01",129.6],["2011-02-01",118.3684],["2011-03-01",109.5652],["2011-04-01",102.5],["2011-05-01",117.1429],["2011-06-01",123.7727],["2011-07-01",122.7],["2011-08-01",165.6957],["2011-09-01",177.4762],["2011-10-01",170.8],["2011-11-01",178.65],["2011-12-01",183.1905],["2012-01-01",183.35],["2012-02-01",184.25],["2012-03-01",177.7273],["2012-04-01",184.7143],["2012-05-01",194.6818],["2012-06-01",200.7619],["2012-07-01",177.3333],["2012-08-01",141.1739],["2012-09-01",132.6842],["2012-10-01",122.381],["2012-11-01",133.6],["2012-12-01",141.1],["2013-01-01",113.5238],["2013-02-01",105.5789],["2013-03-01",95.25],["2013-04-01",108.0909],["2013-05-01",97.1818],["2013-06-01",101.0],["2013-07-01",88.7727],["2013-08-01",87.2727],["2013-09-01",72.05],["2013-10-01",82.4091],["2013-11-01",86.5579],["2013-12-01",75.1095],["2014-01-01",78.8905],["2014-02-01",81.2526],["2014-03-01",81.9667],["2014-04-01",83.4762],["2014-05-01",84.2952],["2014-06-01",68.7429],["2014-07-01",51.3727],["2014-08-01",66.6],["2014-09-01",47.7714],["2014-10-01",46.4909],["2014-11-01",36.6444],["2014-12-01",47.3727],["2015-01-01",53.35],["2015-02-01",37.0737],["2015-03-01",23.3273],["2015-04-01",24.2],["2015-05-01",29.25],["2015-06-01",10.4364],["2015-07-01",12.5455],["2015-08-01",14.0857],["2015-09-01",4.3143],["2015-10-01",1.8],["2015-11-01",-0.9158],["2015-12-01",-6.1727],["2016-01-01",-6.0263],["2016-02-01",4.65],["2016-03-01",-3.5091],["2016-04-01",0.4762],["2016-05-01",-1.919],["2016-06-01",-2.7091],["2016-07-01",-10.3],["2016-08-01",-13.9522],["2016-09-01",-11.8476],["2016-10-01",-16.85],["2016-11-01",-17.7],["2016-12-01",-33.2905],["2017-01-01",-32.15],["2017-02-01",-25.5947],["2017-03-01",-26.0739],["2017-04-01",-11.5368],["2017-05-01",-4.6636],["2017-06-01",-2.1818],["2017-07-01",-6.6],["2017-08-01",7.787],["2017-09-01",8.4],["2017-10-01",9.5],["2017-11-01",18.6667],["2017-12-01",6.95],["2018-01-01",4.219],["2018-02-01",-8.8947],["2018-03-01",-13.4381],["2018-04-01",-21.4048],["2018-05-01",-22.0727],["2018-06-01",-25.6381],["2018-07-01",-34.0048],["2018-08-01",-43.113],["2018-09-01",-68.9211],["2018-10-01",-81.4273],["2018-11-01",-90.8],["2018-12-01",-84.0632],["2019-01-01",-72.281],["2019-02-01",-68.8316],["2019-03-01",-61.7952],["2019-04-01",-64.3381],["2019-05-01",-56.7],["2019-06-01",-45.6],["2019-07-01",-55.3091],["2019-08-01",-37.2364],["2019-09-01",-27.95],["2019-10-01",-12.9818],["2019-11-01",-6.2105],["2019-12-01",-20.9857],["2020-01-01",-10.1619],["2020-02-01",3.5789],["2020-03-01",61.5],["2020-04-01",84.6381],["2020-05-01",72.0],["2020-06-01",66.3364],["2020-07-01",73.6364],["2020-08-01",72.3],["2020-09-01",82.0476],["2020-10-01",71.9857],["2020-11-01",74.0],["2020-12-01",74.1364],["2021-01-01",64.9947],["2021-02-01",58.7105],["2021-03-01",42.913],["2021-04-01",40.6],["2021-05-01",51.0],["2021-06-01",58.3909],["2021-07-01",65.7429],["2021-08-01",62.1818],["2021-09-01",68.6238],["2021-10-01",81.65],["2021-11-01",79.55],["2021-12-01",72.2],["2022-01-01",72.8],["2022-02-01",75.5789],["2022-03-01",65.6174],["2022-04-01",47.15],["2022-05-01",39.6905],["2022-06-01",49.6667],["2022-07-01",40.4],["2022-08-01",42.4174],["2022-09-01",37.7952],["2022-10-01",28.35],["2022-11-01",2.4],["2022-12-01",-7.519],["2023-01-01",-12.05],["2023-02-01",-29.6842],["2023-03-01",-21.5043],["2023-04-01",-14.1],["2023-05-01",-17.1636],["2023-06-01",-13.7095],["2023-07-01",-21.85],["2023-08-01",-30.7826],["2023-09-01",-43.0],["2023-10-01",-52.6095],["2023-11-01",-61.2857],["2023-12-01",-60.5],["2024-01-01",-70.5095],["2024-02-01",-77.85],["2024-03-01",-81.85],["2024-04-01",-97.2091],["2024-05-01",-95.5273],["2024-06-01",-96.8263],["2024-07-01",-107.7636],["2024-08-01",-87.1909],["2024-09-01",-71.25],["2024-10-01",-102.5455],["2024-11-01",-134.9789],["2024-12-01",-162.0429],["2025-01-01",-180.8048],["2025-02-01",-162.1053],["2025-03-01",-148.5476],["2025-04-01",-162.1048],["2025-05-01",-171.381],["2025-06-01",-154.15],["2025-07-01",-155.1818],["2025-08-01",-144.9762],["2025-09-01",-127.1476],["2025-10-01",-112.8818],["2025-11-01",-84.5889],["2025-12-01",-77.7182],["2026-01-01",-72.85],["2026-02-01",-51.3789],["2026-03-01",-51.7909],["2026-04-01",-58.2091],["2026-05-01",-40.9],["2026-06-01",-28.9476],["2026-07-01",-31.3545],["2026-08-01",-39.8286],["2026-09-01",-53.5048],["2026-10-01",-92.0952]],"stats":{"y1":{"from":"2025-10-01","to":"2026-10-01","n":13,"hi":-28.9476,"lo":-112.8818,"avg":-61.2345,"last":-92.0952},"y3":{"from":"2023-10-01","to":"2026-10-01","n":37,"hi":-28.9476,"lo":-180.8048,"avg":-96.2807,"last":-92.0952},"y5":{"from":"2021-10-01","to":"2026-10-01","n":61,"hi":81.65,"lo":-180.8048,"avg":-49.8112,"last":-92.0952},"all":{"from":"2000-10-01","to":"2026-10-01","n":313,"hi":259.9,"lo":-180.8048,"avg":58.5676,"last":-92.0952}},"freq":"월별","unit":{"suf":"bp","dec":0,"sign":1},"src":"FRED · 한국 10년(OECD) − 미국 10년 월평균 계산","note":"두 금리 모두 월평균 기준 계산이라 카드의 실시간 기준 값과 다를 수 있습니다.","latest":{"date":"2026-10-01","value":-92.0952},"first":"2000-10-01","nfull":313}};
@@ -10861,6 +11362,7 @@ var sec=document.getElementById("p-kridx");if(!sec)return;
 var view=document.getElementById("kindv");if(!view)return;
 function el(id){return document.getElementById(id)}
 var cur=null,rg="y5",isOpen=false,pushed=false,lastRow=null;
+var eng=window.__kpChart?__kpChart({chips:view.querySelector(".spd-chips"),chart:el("kindv-chart"),stats:el("kindv-stats")}):null;
 function txt(node){return node?String(node.textContent||"").replace(/\s+/g," ").trim():""}
 function leafJoin(node){
 if(!node)return"";
@@ -10928,7 +11430,7 @@ function render(){
 if(!cur)return;
 var d=DATA[cur];
 view.querySelectorAll(".spd-chips button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.rg===rg))});
-if(d){el("kindv-chartwrap").hidden=false;el("kindv-interp-row").hidden=false;el("kindv-interp").textContent=interpText();drawChart();drawStats()}
+if(d){el("kindv-chartwrap").hidden=false;el("kindv-interp-row").hidden=false;el("kindv-interp").textContent=interpText();if(eng)eng.show(d,d.unit,d.freq);else{drawChart();drawStats()}}
 else{el("kindv-chartwrap").hidden=true;el("kindv-interp-row").hidden=true}
 }
 function readRow(row,key){
@@ -10971,7 +11473,7 @@ view.hidden=true;
 if(lastRow){try{lastRow.scrollIntoView({block:"center"})}catch(e){}}
 }
 el("kindv-back").addEventListener("click",function(){if(pushed){try{history.back();return}catch(e){}}close()});
-view.querySelectorAll(".spd-chips button").forEach(function(b){b.addEventListener("click",function(){rg=b.dataset.rg;render()})});
+/* 기간 칩·직접 설정은 공용 차트 엔진(__kpChart)이 처리한다 */
 sec.addEventListener("click",function(e){
 var r=e.target.closest?e.target.closest(".k5row[data-ind]"):null;
 if(r)open(r,r.getAttribute("data-ind"),true);
@@ -11413,6 +11915,7 @@ var sec=document.getElementById("p-usidx");if(!sec)return;
 var view=document.getElementById("spdview");if(!view)return;
 function el(id){return document.getElementById(id)}
 var cur=null,rg="y5",isOpen=false,pushed=false;
+var eng=window.__kpChart?__kpChart({chips:view.querySelector(".spd-chips"),chart:el("spd-chart"),stats:el("spd-stats")}):null;
 function fmt(unit,v){
 if(unit==="bp"){var r=Math.round(v);return (r>0?"+":"")+String(r).replace("-","−")+"bp"}
 if(unit==="usd"){return (v<0?"−$":"$")+Math.abs(v).toFixed(2)}
@@ -11466,7 +11969,7 @@ el("spd-interp").textContent=inf.interp;
 el("spd-factor").textContent=inf.factor;
 el("spd-note").textContent=inf.note;
 view.querySelectorAll(".spd-chips button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.rg===rg))});
-drawChart();drawStats();
+if(eng)eng.show(SPDDATA[cur],SPDINFO[cur].unit,"일별");else{drawChart();drawStats()}
 }
 function open(key,push){
 if(!SPDINFO[key]||!SPDDATA[key])return;
@@ -11486,7 +11989,7 @@ var card=sec.querySelector(".u5spd");
 if(card){try{card.scrollIntoView({block:"start"})}catch(e){}}
 }
 el("spd-back").addEventListener("click",function(){if(pushed){try{history.back();return}catch(e){}}close()});
-view.querySelectorAll(".spd-chips button").forEach(function(b){b.addEventListener("click",function(){rg=b.dataset.rg;render()})});
+/* 기간 칩·직접 설정은 공용 차트 엔진(__kpChart)이 처리한다 */
 sec.addEventListener("click",function(e){
 var r=e.target.closest?e.target.closest(".u5spd .u5row[data-spd]"):null;
 if(r)open(r.getAttribute("data-spd"),true);
@@ -11541,6 +12044,7 @@ var sec=document.getElementById("p-usidx");if(!sec)return;
 var view=document.getElementById("uindv");if(!view)return;
 function el(id){return document.getElementById(id)}
 var cur=null,rg="y5",isOpen=false,pushed=false,lastRow=null;
+var eng=window.__kpChart?__kpChart({chips:view.querySelector(".spd-chips"),chart:el("uindv-chart"),stats:el("uindv-stats")}):null;
 function txt(node){return node?String(node.textContent||"").replace(/\s+/g," ").trim():""}
 function leafJoin(node){
 if(!node)return"";
@@ -11608,7 +12112,7 @@ function render(){
 if(!cur)return;
 var d=DATA[cur];
 view.querySelectorAll(".spd-chips button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.rg===rg))});
-if(d){el("uindv-chartwrap").hidden=false;el("uindv-interp-row").hidden=false;el("uindv-interp").textContent=interpText();drawChart();drawStats()}
+if(d){el("uindv-chartwrap").hidden=false;el("uindv-interp-row").hidden=false;el("uindv-interp").textContent=interpText();if(eng)eng.show(d,d.unit,d.freq);else{drawChart();drawStats()}}
 else{el("uindv-chartwrap").hidden=true;el("uindv-interp-row").hidden=true}
 }
 function readRow(row,key){
@@ -11651,7 +12155,7 @@ view.hidden=true;
 if(lastRow){try{lastRow.scrollIntoView({block:"center"})}catch(e){}}
 }
 el("uindv-back").addEventListener("click",function(){if(pushed){try{history.back();return}catch(e){}}close()});
-view.querySelectorAll(".spd-chips button").forEach(function(b){b.addEventListener("click",function(){rg=b.dataset.rg;render()})});
+/* 기간 칩·직접 설정은 공용 차트 엔진(__kpChart)이 처리한다 */
 sec.addEventListener("click",function(e){
 var r=e.target.closest?e.target.closest(".u5row[data-ind]"):null;
 if(r)open(r,r.getAttribute("data-ind"),true);
@@ -11685,6 +12189,26 @@ if(m){var row0=sec.querySelector(".u5row[data-ind='"+m[1]+"']");if(row0)open(row
 .estc-now b{color:var(--tx);font-size:16px}
 .estc-chart{width:100%;height:auto;display:block}
 .estc-src{font-size:11.5px;color:var(--mut);line-height:1.6;margin-top:8px}
+.estc-cbtn{margin-left:2px;border:1px dashed var(--bd);background:var(--sf);color:var(--mut);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.estc-custom{border:1px solid var(--bd);background:var(--sf2);border-radius:12px;padding:12px;margin:0 0 10px}
+.estc-custom[hidden]{display:none}
+.estc-crow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.estc-cgrp{display:flex;gap:8px;align-items:center}
+.estc-custom label{font-size:12.5px;font-weight:700;color:var(--mut)}
+.estc-custom select{border:1px solid var(--bd);background:var(--sf);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;color:var(--tx);min-height:38px}
+.estc-tilde{color:var(--mut);font-weight:700}
+.estc-apply{border:0;background:var(--ac);color:#fff;border-radius:999px;padding:7px 18px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;min-height:38px}
+.estc-apply:disabled{background:var(--mut);opacity:.55;cursor:not-allowed}
+.estc-cmsg{font-size:12px;color:var(--mut);margin:8px 0 0;line-height:1.5}
+.estc-cmsg.err{color:#d02a38;font-weight:700}
+.estc-range{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 2px;font-size:13.5px;font-weight:800;letter-spacing:-.01em;color:var(--tx)}
+.estc-range .estc-zm{color:var(--ac)}
+.estc-hint{margin-left:auto;font-size:11.5px;color:var(--mut);font-weight:400;letter-spacing:0}
+.estc-wrap{position:relative;user-select:none;-webkit-user-select:none}
+.estc-tip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.45;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.estc-tip-d{opacity:.6;font-weight:600}
+.estc-tip-v{font-size:14px;font-weight:800}
+@media(max-width:720px){.estc-hint{display:none}}
 </style>
 
 <section id="p-estate" hidden><div class="est-wrap">
@@ -11953,63 +12477,229 @@ var META={
  eu:{name:"유로지역 주택가격지수",src:"BIS 명목 주택가격지수 (FRED QXMN628BIS, 2010=100) · 1975~2026년 · 2026-12-09 조회 스냅샷"}
 };
 var period="all";
+var eview=null,elastKey=null,elastPeriod=null,epanelOpen=false;
+/* 제스처 상태는 draw()가 다시 그려져도 이어지도록 바깥에 둔다 */
+var eptrs={},epinchD=0,edmode=null,elx=0,ely=0,esx0=0,esy0=0,emoved=0,elastTap=0;
 function curCountry(){
  var on=sec.querySelector(".est-tab.on");
  return on?(on.getAttribute("data-pn")||"kr"):"kr";
 }
-function ymToNum(ym){return ym} /* YYYYMM 숫자 그대로 비교 */
+function miOf(ym){return Math.floor(ym/100)*12+(ym%100)-1}
+function ymTxt(mi){return Math.floor(mi/12)+"년 "+(mi%12+1)+"월"}
+function niceStep(raw){var mag=Math.pow(10,Math.floor(Math.log10(raw)));var n=raw/mag;var s=n<1.5?1:(n<3?2:(n<7?5:10));return s*mag}
 function draw(){
  var slot=document.getElementById("estc-slot");if(!slot)return;
  var key=curCountry(),meta=META[key],data=SERIES[key];
  if(!meta||!data){slot.innerHTML="";return}
- var pts=data.pts;
+ var all=data.pts,pts=all;
  if(period!=="all"){
-  var last=pts[pts.length-1][0];
+  var last=all[all.length-1][0];
   var ly=Math.floor(last/100),lm=last%100;
   var yrs=period==="5y"?5:10;
   var cut=(ly-yrs)*100+lm;
-  pts=pts.filter(function(p){return p[0]>=cut});
+  pts=all.filter(function(p){return p[0]>=cut});
  }
  if(pts.length<2){slot.innerHTML="";return}
- var W=720,H=250,PL=8,PR=52,PT=12,PB=22,pw=W-PL-PR,ph=H-PT-PB;
- var mn=Infinity,mx=-Infinity;
- pts.forEach(function(p){if(p[1]<mn)mn=p[1];if(p[1]>mx)mx=p[1]});
- var pad=(mx-mn)*0.06||1;mn-=pad;mx+=pad;
- var t0=pts[0][0],t1=pts[pts.length-1][0];
- function tx(ym){
-  var y=Math.floor(ym/100),m=ym%100;
-  var ty=Math.floor(t0/100),tm=t0%100,ey=Math.floor(t1/100),em=t1%100;
-  var a=(y-ty)*12+(m-tm),b=(ey-ty)*12+(em-tm);
-  return PL+pw*(b?a/b:0);
+ if(elastKey!==key||elastPeriod!==period){eview=null;elastKey=key;elastPeriod=period}
+ var fmi=miOf(pts[0][0]),lmi=miOf(pts[pts.length-1][0]);
+ if(!eview||eview.a==null)eview={a:fmi,b:lmi};
+ if(eview.a<fmi)eview.a=fmi;
+ if(eview.b>lmi)eview.b=lmi;
+ if(eview.b-eview.a<3){var midm=(eview.a+eview.b)/2;eview.a=Math.max(fmi,Math.floor(midm-1.5));eview.b=Math.min(lmi,eview.a+3)}
+ var vis=pts.filter(function(p){var m=miOf(p[0]);return m>=eview.a-3&&m<=eview.b+3});
+ var core=pts.filter(function(p){var m=miOf(p[0]);return m>=eview.a&&m<=eview.b});
+ if(core.length<2)core=vis.slice();
+ var W=720,H=280,PL=48,PR=14,PT=16,PB=26,pw=W-PL-PR,ph=H-PT-PB;
+ var mn=Infinity,mx=-Infinity,hiP=null,loP=null;
+ core.forEach(function(p){if(p[1]<mn){mn=p[1];loP=p}if(p[1]>mx){mx=p[1];hiP=p}});
+ if(mx===mn){mx+=1;mn-=1}
+ var step=niceStep((mx-mn)/4);
+ var yLo=Math.floor(mn/step)*step,yHi=Math.ceil(mx/step)*step;
+ if(yHi===yLo)yHi+=step;
+ function X(m){return PL+pw*(m-eview.a)/(eview.b-eview.a)}
+ function Y(v){return PT+ph*(1-(v-yLo)/(yHi-yLo))}
+ var s="";
+ for(var v=yLo;v<=yHi+step*0.001;v+=step){
+  var yy=Y(v),zero=Math.abs(v)<step*0.001;
+  s+='<line x1="'+PL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+yy.toFixed(1)+'" stroke="'+(zero?"var(--mut)":"var(--bd)")+'" stroke-width="1"'+(zero?' stroke-dasharray="3 3"':"")+"/>";
+  s+='<text x="'+(PL-7)+'" y="'+(yy+3.5).toFixed(1)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+(Math.round(v*100)/100)+"</text>";
  }
- function vy(v){return PT+ph*(1-(v-mn)/(mx-mn))}
- var line=pts.map(function(p,i){return (i?'L':'M')+tx(p[0]).toFixed(1)+' '+vy(p[1]).toFixed(1)}).join(' ');
- var area=line+' L'+tx(t1).toFixed(1)+' '+(PT+ph)+' L'+tx(t0).toFixed(1)+' '+(PT+ph)+' Z';
- var lastP=pts[pts.length-1],firstP=pts[0];
+ var spanY=(eview.b-eview.a)/12,ystep=spanY>40?10:(spanY>18?5:(spanY>8?2:1));
+ var yStart=Math.ceil(eview.a/12);
+ for(var yv=yStart;yv*12<=eview.b;yv+=ystep){
+  var xx=X(yv*12);if(xx<PL-2||xx>W-PR+2)continue;
+  var anch=xx<PL+18?"start":(xx>W-PR-18?"end":"middle");
+  s+='<text x="'+xx.toFixed(1)+'" y="'+(H-8)+'" font-size="11" fill="var(--mut)" text-anchor="'+anch+'">'+yv+"년</text>";
+ }
+ s+='<line x1="'+PL+'" y1="'+(PT+ph)+'" x2="'+(W-PR)+'" y2="'+(PT+ph)+'" stroke="var(--bd)" stroke-width="1"/>';
+ var line=vis.map(function(p,i){return (i?"L":"M")+X(miOf(p[0])).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+ var baseY=yLo>0?(PT+ph):Y(Math.max(yLo,Math.min(yHi,0)));
+ s+='<clipPath id="estcclip"><rect x="'+PL+'" y="'+(PT-8)+'" width="'+pw+'" height="'+(ph+16)+'"/></clipPath>';
+ s+='<g clip-path="url(#estcclip)"><path d="'+line+" L"+X(miOf(vis[vis.length-1][0])).toFixed(1)+","+baseY.toFixed(1)+" L"+X(miOf(vis[0][0])).toFixed(1)+","+baseY.toFixed(1)+' Z" fill="var(--ac)" opacity="0.10"/>';
+ s+='<path d="'+line+'" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>';
+ function marker(p,label,above){
+  var mxp=X(miOf(p[0])),myp=Y(p[1]);
+  var text=label+" "+p[1].toLocaleString("ko-KR")+" · "+ymTxt(miOf(p[0]));
+  var tw=text.length*6.1+12;
+  var tx=Math.max(PL+2,Math.min(W-PR-tw-2,mxp-tw/2));
+  var ty=above?Math.max(2,myp-26):Math.min(H-PB-18,myp+8);
+  return '<circle cx="'+mxp.toFixed(1)+'" cy="'+myp.toFixed(1)+'" r="3.5" fill="var(--sf)" stroke="var(--ac)" stroke-width="2"/>'
+   +'<rect x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" width="'+tw.toFixed(1)+'" height="17" rx="8.5" fill="var(--sf)" stroke="var(--bd)"/>'
+   +'<text x="'+(tx+tw/2).toFixed(1)+'" y="'+(ty+12).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--tx)" text-anchor="middle">'+text+"</text>";
+ }
+ if(hiP&&loP&&hiP!==loP){s+=marker(hiP,"최고",true);s+=marker(loP,"최저",false)}
+ else if(hiP){s+=marker(hiP,"최고",true)}
+ var firstP=core[0],lastP=core[core.length-1];
+ s+='<circle cx="'+X(miOf(lastP[0])).toFixed(1)+'" cy="'+Y(lastP[1]).toFixed(1)+'" r="3.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="1.5"/>';
+ s+='<g id="estccross" style="display:none"><line id="estccrossV" y1="'+PT+'" y2="'+(PT+ph)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/><line id="estccrossH" x1="'+PL+'" x2="'+(W-PR)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/><circle id="estccrossDot" r="4.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="2"/></g>';
+ s+='<rect id="estchit" x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:none;cursor:crosshair"/>';
  var chg=(lastP[1]/firstP[1]-1)*100;
- var grid='';
- [0,0.5,1].forEach(function(f){
-  var v=mn+(mx-mn)*f,y=vy(v);
-  grid+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(PL+pw)+'" y2="'+y.toFixed(1)+'" stroke="var(--bd)" stroke-width="1"/>'+
-  '<text x="'+(PL+pw+6)+'" y="'+(y+4).toFixed(1)+'" font-size="11" fill="var(--mut)">'+v.toFixed(v>=100?0:1)+'</text>';
- });
- function yrLab(ym){return Math.floor(ym/100)+'년'}
- slot.innerHTML='<div class="estc-card"><div class="estc-hd"><span class="estc-ti">집값 장기 차트</span><span class="estc-sub">'+meta.name+'</span></div>'+
- '<div class="estc-controls"><div class="estc-seg" data-estc-seg>'+
- '<button type="button" data-p="5y"'+(period==="5y"?' class="on"':'')+'>5년</button>'+
- '<button type="button" data-p="10y"'+(period==="10y"?' class="on"':'')+'>10년</button>'+
- '<button type="button" data-p="all"'+(period==="all"?' class="on"':'')+'>전체</button></div>'+
- '<span class="estc-now">최신 <b>'+lastP[1].toLocaleString("ko-KR")+'</b> · 기간 변동 <b style="color:'+(chg>=0?'var(--up)':'var(--dn)')+'">'+(chg>=0?'+':'')+chg.toFixed(1)+'%</b></span></div>'+
- '<svg class="estc-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+meta.name+' 장기 차트">'+grid+
- '<path d="'+area+'" fill="var(--ac)" opacity="0.10"/>'+
- '<path d="'+line+'" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round"/>'+
- '<circle cx="'+tx(lastP[0]).toFixed(1)+'" cy="'+vy(lastP[1]).toFixed(1)+'" r="3.5" fill="var(--ac)"/>'+
- '<text x="'+PL+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+yrLab(firstP[0])+'</text>'+
- '<text x="'+(PL+pw)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+yrLab(lastP[0])+'</text></svg>'+
- '<p class="estc-src">출처: '+meta.src+(key==="kr"?'<br>서울·수도권·경기·부산 등 지역별 장기 선은 한국부동산원 데이터 연결 후 추가돼요.':'')+'</p></div>';
+ var zoomed=eview.a>fmi||eview.b<lmi;
+ var fy=Math.floor(pts[0][0]/100),ty2=Math.floor(pts[pts.length-1][0]/100),optsY="",optsM="",oi,om;
+ for(oi=fy;oi<=ty2;oi++)optsY+='<option value="'+oi+'">'+oi+"년</option>";
+ for(om=1;om<=12;om++)optsM+='<option value="'+om+'">'+om+"월</option>";
+ var csA={y:Math.floor(eview.a/12),m:eview.a%12+1},csB={y:Math.floor(eview.b/12),m:eview.b%12+1};
+ function sel(id,val,opts){return '<select id="'+id+'" aria-label="'+id+'">'+opts+"</select>"}
+ slot.innerHTML='<div class="estc-card"><div class="estc-hd"><span class="estc-ti">집값 장기 차트</span><span class="estc-sub">'+meta.name+'</span></div>'
+ +'<div class="estc-controls"><div class="estc-seg" data-estc-seg>'
+ +'<button type="button" data-p="5y"'+(period==="5y"?' class="on"':'')+'>5년</button>'
+ +'<button type="button" data-p="10y"'+(period==="10y"?' class="on"':'')+'>10년</button>'
+ +'<button type="button" data-p="all"'+(period==="all"?' class="on"':'')+'>전체</button></div>'
+ +'<button type="button" class="estc-cbtn" data-estc-cbtn aria-expanded="'+(epanelOpen?"true":"false")+'">직접 설정</button>'
+ +'<span class="estc-now">최신 <b>'+all[all.length-1][1].toLocaleString("ko-KR")+'</b> · 구간 최고 <b>'+mx.toLocaleString("ko-KR")+'</b> · 최저 <b>'+mn.toLocaleString("ko-KR")+'</b> · 구간 변동 <b style="color:'+(chg>=0?"var(--up)":"var(--dn)")+'">'+(chg>=0?"+":"")+chg.toFixed(1)+'%</b></span></div>'
+ +'<div class="estc-custom" data-estc-panel'+(epanelOpen?"":" hidden")+'><div class="estc-crow">'
+ +'<span class="estc-cgrp"><label>시작</label>'+sel("estc-csY",csA.y,optsY)+sel("estc-csM",csA.m,optsM)+'</span>'
+ +'<span class="estc-tilde" aria-hidden="true">~</span>'
+ +'<span class="estc-cgrp"><label>종료</label>'+sel("estc-ceY",csB.y,optsY)+sel("estc-ceM",csB.m,optsM)
+ +'<button type="button" class="estc-apply" data-estc-apply>적용</button></span></div>'
+ +'<p class="estc-cmsg" data-estc-cmsg></p></div>'
+ +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화</span></div>'
+ +'<div class="estc-wrap"><svg class="estc-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+meta.name+' 장기 차트">'+s+'</svg><div class="estc-tip" data-estc-tip hidden></div></div>'
+ +'<p class="estc-src">출처: '+meta.src+(key==="kr"?'<br>서울·수도권·경기·부산 등 지역별 장기 선은 한국부동산원 데이터 연결 후 추가돼요.':"")+'</p></div>';
+ /* 직접 설정 선택값 반영 */
+ var q=function(selq){return slot.querySelector(selq)};
+ q("#estc-csY").value=String(csA.y);q("#estc-csM").value=String(csA.m);
+ q("#estc-ceY").value=String(csB.y);q("#estc-ceM").value=String(csB.m);
+ var cmsg=q("[data-estc-cmsg]"),applyB=q("[data-estc-apply]");
+ function rangeMsg(){return "데이터 범위: "+ymTxt(fmi)+" ~ "+ymTxt(lmi)+" · 범위 밖은 데이터 범위로 잘라서 보여줘요."}
+ function validC(){
+  var t0=(+q("#estc-csY").value)*12+(+q("#estc-csM").value)-1;
+  var t1=(+q("#estc-ceY").value)*12+(+q("#estc-ceM").value)-1;
+  var bad=t0>t1;
+  applyB.disabled=bad;
+  if(bad){cmsg.textContent="시작이 종료보다 뒤예요. 시작 연월을 종료보다 앞으로 골라주세요.";cmsg.className="estc-cmsg err"}
+  else{cmsg.textContent=rangeMsg();cmsg.className="estc-cmsg"}
+  return !bad;
+ }
+ validC();
+ ["#estc-csY","#estc-csM","#estc-ceY","#estc-ceM"].forEach(function(id){q(id).addEventListener("change",validC)});
  slot.querySelectorAll("[data-estc-seg] button").forEach(function(b){
-  b.addEventListener("click",function(){period=b.getAttribute("data-p");draw()});
+  b.addEventListener("click",function(){period=b.getAttribute("data-p");eview=null;draw()});
  });
+ q("[data-estc-cbtn]").addEventListener("click",function(){
+  epanelOpen=!epanelOpen;
+  var p=q("[data-estc-panel]");if(p)p.hidden=!epanelOpen;
+  this.setAttribute("aria-expanded",String(epanelOpen));
+ });
+ applyB.addEventListener("click",function(){
+  if(!validC())return;
+  var t0=(+q("#estc-csY").value)*12+(+q("#estc-csM").value)-1;
+  var t1=(+q("#estc-ceY").value)*12+(+q("#estc-ceM").value)-1;
+  t0=Math.max(t0,fmi);t1=Math.min(t1,lmi);
+  if(t1-t0<3){t1=Math.min(lmi,t0+3);if(t1-t0<3)t0=Math.max(fmi,t1-3)}
+  eview={a:t0,b:t1};draw();
+ });
+ /* --- 차트 상호작용 (휠·핀치·드래그·크로스헤어) --- */
+ var svg=slot.querySelector(".estc-chart"),hit=slot.querySelector("#estchit"),tip=q("[data-estc-tip]");
+ var cross=slot.querySelector("#estccross"),crossV=slot.querySelector("#estccrossV"),crossH=slot.querySelector("#estccrossH"),crossDot=slot.querySelector("#estccrossDot");
+ var geom={X:X,Y:Y,vis:vis,fmi:fmi,lmi:lmi};
+ function toVB(e){var r=svg.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+ function clampE(){
+  var span=eview.b-eview.a,minSpan=Math.min(12,geom.lmi-geom.fmi);
+  if(span<minSpan){var mid=(eview.a+eview.b)/2;eview.a=Math.round(mid-minSpan/2);eview.b=eview.a+minSpan;span=minSpan}
+  if(span>=geom.lmi-geom.fmi){eview.a=geom.fmi;eview.b=geom.lmi;return}
+  if(eview.a<geom.fmi){eview.b+=geom.fmi-eview.a;eview.a=geom.fmi}
+  if(eview.b>geom.lmi){eview.a-=eview.b-geom.lmi;eview.b=geom.lmi}
+  if(eview.a<geom.fmi)eview.a=geom.fmi;
+ }
+ function zoomAtE(f,cxVB){
+  var mAt=eview.a+(cxVB-PL)/pw*(eview.b-eview.a);
+  var span=(eview.b-eview.a)*f,frac=(mAt-eview.a)/(eview.b-eview.a);
+  eview.a=Math.round(mAt-span*frac);eview.b=eview.a+Math.round(span);
+  clampE();draw();
+ }
+ function showCrossE(p){
+  var xx=X(miOf(p[0])),yy=Y(p[1]);
+  cross.style.display="";
+  crossV.setAttribute("x1",xx);crossV.setAttribute("x2",xx);
+  crossH.setAttribute("y1",yy);crossH.setAttribute("y2",yy);
+  crossDot.setAttribute("cx",xx);crossDot.setAttribute("cy",yy);
+  tip.innerHTML='<span class="estc-tip-d">'+ymTxt(miOf(p[0]))+'</span><br><span class="estc-tip-v">'+p[1].toLocaleString("ko-KR")+"</span>";
+  tip.hidden=false;
+  var r=svg.getBoundingClientRect(),sx=r.width/W;
+  tip.style.left=Math.max(46,Math.min(r.width-46,xx*sx))+"px";
+  tip.style.top=Math.max(46,yy*(r.height/H))+"px";
+ }
+ function hideCrossE(){cross.style.display="none";tip.hidden=true}
+ function nearestE(cxVB){
+  var m=eview.a+(cxVB-PL)/pw*(eview.b-eview.a),best=null,bd=Infinity;
+  vis.forEach(function(p){var d=Math.abs(miOf(p[0])-m);if(d<bd){bd=d;best=p}});
+  return best;
+ }
+ if(hit&&svg){
+  hit.addEventListener("pointerdown",function(e){
+   try{hit.setPointerCapture(e.pointerId)}catch(err){}
+   var pos=toVB(e);eptrs[e.pointerId]={x:pos.x,y:pos.y,type:e.pointerType};
+   var ids=Object.keys(eptrs);
+   if(ids.length===2){var a=eptrs[ids[0]],b=eptrs[ids[1]];epinchD=Math.hypot(a.x-b.x,a.y-b.y);edmode="pinch";hideCrossE()}
+   else if(ids.length===1){edmode="maybe";esx0=elx=pos.x;esy0=ely=pos.y;emoved=0;if(e.pointerType==="mouse"){var bp=nearestE(pos.x);if(bp)showCrossE(bp)}}
+  });
+  hit.addEventListener("pointermove",function(e){
+   var pos=toVB(e),p=eptrs[e.pointerId];
+   if(!p){if(e.pointerType==="mouse"){var bp=nearestE(pos.x);if(bp)showCrossE(bp)}return}
+   p.x=pos.x;p.y=pos.y;
+   var ids=Object.keys(eptrs);
+   if(edmode==="pinch"&&ids.length>=2){
+    var a=eptrs[ids[0]],b=eptrs[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(epinchD>0&&d>0)zoomAtE(epinchD/d,(a.x+b.x)/2);
+    epinchD=d;return;
+   }
+   emoved+=Math.abs(pos.x-elx)+Math.abs(pos.y-ely);
+   if(edmode==="maybe"){
+    var adx=Math.abs(pos.x-esx0),ady=Math.abs(pos.y-esy0);
+    if(Math.max(adx,ady)>6){
+     if(e.pointerType!=="mouse"&&ady>adx*1.4)edmode="scroll";
+     else{edmode="pan";hideCrossE()}
+    }else if(e.pointerType!=="mouse"){var bp2=nearestE(pos.x);if(bp2)showCrossE(bp2)}
+   }
+   if(edmode==="pan"){
+    var dm=-(pos.x-elx)/pw*(eview.b-eview.a);
+    eview.a+=Math.round(dm);eview.b+=Math.round(dm);clampE();draw();return;
+   }else if(edmode==="scroll"){
+    var r2=svg.getBoundingClientRect();window.scrollBy(0,-(pos.y-ely)*(r2.height/H));
+   }else if(e.pointerType==="mouse"&&edmode==="maybe"){var bp3=nearestE(pos.x);if(bp3)showCrossE(bp3)}
+   elx=pos.x;ely=pos.y;
+  });
+  function upE(e){
+   var wasPinch=edmode==="pinch";
+   delete eptrs[e.pointerId];
+   var ids=Object.keys(eptrs);
+   if(ids.length===1){var p=eptrs[ids[0]];edmode="maybe";esx0=elx=p.x;esy0=ely=p.y;emoved=99;return}
+   if(ids.length>0)return;
+   var now=Date.now();
+   if(!wasPinch&&emoved<8&&edmode==="maybe"){
+    if(now-elastTap<350){eview={a:geom.fmi,b:geom.lmi};elastTap=0;edmode=null;draw();return}
+    elastTap=now;
+    if(e.pointerType!=="mouse"){var bp=nearestE(toVB(e).x);if(bp)showCrossE(bp)}
+   }
+   edmode=null;
+  }
+  hit.addEventListener("pointerup",upE);
+  hit.addEventListener("pointercancel",function(e){delete eptrs[e.pointerId];if(Object.keys(eptrs).length===0)edmode=null});
+  hit.addEventListener("pointerleave",function(e){if(e.pointerType==="mouse"&&!eptrs[e.pointerId])hideCrossE()});
+  hit.addEventListener("wheel",function(e){e.preventDefault();var f=e.deltaY>0?1.2:1/1.2;if(e.deltaMode===1)f=e.deltaY>0?1.4:1/1.4;zoomAtE(f,toVB(e).x)},{passive:false});
+  hit.addEventListener("dblclick",function(e){e.preventDefault();eview={a:geom.fmi,b:geom.lmi};draw()});
+ }
 }
 if(window.MutationObserver)new MutationObserver(function(){draw()}).observe(sec.querySelector("#est-body"),{childList:true});
 draw();
@@ -18249,10 +18939,14 @@ document.querySelectorAll("#fxsec>*:not(.fxhd)").forEach(function(el){el.hidden=
 });
 /* --- 차트 (계단형 SVG, 기간 전환) --- */
 var box=gel("fxchart"),tip=gel("fxtip");
+var rglab=document.createElement("div");
+rglab.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin:0 0 4px";
+if(box&&box.parentNode)box.parentNode.insertBefore(rglab,box);
 var curPts=[],curX=null,curY=null;
 function drawChart(from){
 if(!box)return;
 var start=from+"-01-01",t0=tms(start),t1=tms(END);
+if(rglab)rglab.textContent="차트 구간: "+from+"년 1월 ~ 2026년 11월 · 연방기금금리 목표 (상단 기준)";
 /* 구간 시작 시점에 적용 중이던 금리를 시작점으로 넣어 계단이 끊기지 않게 한다 */
 var pts=[],carry=null;
 FOMC_CH.forEach(function(p){if(p[0]<start)carry=p;else pts.push(p)});
@@ -18389,10 +19083,14 @@ document.querySelectorAll("#kfxsec>*:not(.fxhd)").forEach(function(el){el.hidden
 });
 /* --- 차트 (계단형 SVG, 기간 전환) --- */
 var box=gel("kfxchart"),tip=gel("kfxtip");
+var rglab=document.createElement("div");
+rglab.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin:0 0 4px";
+if(box&&box.parentNode)box.parentNode.insertBefore(rglab,box);
 var curPts=[],curX=null,curY=null;
 function drawChart(from){
 if(!box)return;
 var start=from+"-01-01",t0=tms(start),t1=tms(END);
+if(rglab)rglab.textContent="차트 구간: "+from+"년 1월 ~ 2026년 11월 · 연방기금금리 목표 (상단 기준)";
 /* 구간 시작 시점에 적용 중이던 금리를 시작점으로 넣어 계단이 끊기지 않게 한다 */
 var pts=[],carry=null;
 FOMC_CH.forEach(function(p){if(p[0]<start)carry=p;else pts.push(p)});
