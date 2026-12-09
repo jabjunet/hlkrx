@@ -4303,6 +4303,113 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 .lqm-cumarea{position:absolute;pointer-events:none}
 .lqm-cumseg{position:absolute;height:2.4px;border-radius:2px;transform-origin:0 50%;pointer-events:none}
 </style>
+<style>
+/* ===== 거래소 보유량 (홈 개요·국내거래소·거래소 상세 공용, 2026-12-09 스냅샷) ===== */
+.exhwrap{grid-column:1/-1;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px;color:var(--tx)}
+.exhwrap[hidden]{display:none}
+.exh-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.exh-ti{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.exh-sub{font-size:11.5px;color:var(--mut)}
+.exh-hint{font-size:12px;color:var(--mut);margin:3px 0 4px}
+.exh-note{font-size:11.5px;color:var(--mut);margin:10px 0 0;line-height:1.55}
+.exh-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--bd)}
+.exh-row:last-of-type{border-bottom:none}
+button.exh-row{width:100%;background:none;border:0;border-bottom:1px solid var(--bd);font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.exh-row:hover{background:var(--sf2)}
+.exh-rank{width:18px;flex:none;text-align:center;color:var(--mut);font-size:12.5px;font-weight:700}
+.exh-av{width:28px;height:28px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800}
+.exh-nm{font-weight:700;font-size:14px;white-space:nowrap}
+.exh-src{font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;white-space:nowrap;background:var(--sf2);color:var(--mut);border:1px solid var(--bd)}
+.exh-src.ark{color:#9a86d8}
+.exh-bar{flex:1 1 60px;height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;min-width:40px}
+.exh-bar i{display:block;height:100%;border-radius:4px;background:var(--ac);min-width:3px}
+.exh-bar i.ark{background:#9a86d8}
+.exh-tot{font-weight:800;font-size:14.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.exh-flow{font-size:11.5px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.exh-flow .pos{color:var(--up);font-weight:700}
+.exh-flow .neg{color:var(--dn);font-weight:700}
+.exh-arrow{color:var(--mut);font-weight:700;flex:none}
+@media(max-width:720px){.exh-row{flex-wrap:wrap;row-gap:4px}.exh-bar{order:5;flex:1 1 100%}.exh-flow{order:4;margin-left:auto}}
+.exh-det{margin-top:14px;border-radius:14px;box-shadow:var(--ptl-sh)}
+.exh-exblk{margin-top:14px}
+.exh-exblk:first-of-type{margin-top:4px}
+.exh-top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--bd)}
+.exh-dname{display:flex;align-items:center;gap:10px}
+.exh-dname .exh-av{width:34px;height:34px;border-radius:10px;font-size:13px}
+.exh-dname .nm{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.exh-basis{font-size:12px;color:var(--mut);margin-top:1px}
+.exh-dtot{text-align:right}
+.exh-dtot .lab{font-size:11px;color:var(--mut);font-weight:600}
+.exh-dtot .val{font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+.exh-dtot .kr{font-size:12px;color:var(--mut)}
+.exh-flows{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.exh-fchip{border:1px solid var(--bd);border-radius:8px;padding:5px 10px;font-size:12px;color:var(--mut);background:var(--sf2);display:inline-flex;gap:6px;align-items:baseline}
+.exh-fchip b{font-size:13.5px;color:var(--tx);font-variant-numeric:tabular-nums}
+.exh-fchip .pos{color:var(--up);font-weight:700}
+.exh-fchip .neg{color:var(--dn);font-weight:700}
+.exh-flownone{font-size:12.5px;color:var(--mut);margin:10px 0 2px}
+.exh-chead,.exh-crow{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(130px,1.2fr) 100px minmax(110px,1fr);gap:10px;align-items:center}
+.exh-chead{font-size:11.5px;color:var(--mut);font-weight:600;padding:10px 2px 6px;border-bottom:1px solid var(--bd)}
+.exh-chead .r,.exh-crow .r{text-align:right}
+.exh-crow{padding:8px 2px;border-bottom:1px solid var(--bd)}
+.exh-crow:last-of-type{border-bottom:none}
+.exh-coin{display:flex;align-items:center;gap:8px;min-width:0}
+.exh-cic{width:24px;height:24px;border-radius:50%;flex:none;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.exh-sym{font-weight:800;font-size:13.5px}
+.exh-full{color:var(--mut);font-size:11.5px;margin-left:5px}
+.exh-qty{text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}
+.exh-qty .conv{color:var(--mut);font-size:11px}
+.exh-qty.unknown,.exh-usd.unknown{color:var(--mut)}
+.exh-usd{text-align:right;font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums}
+.exh-share{text-align:right}
+.exh-share .pct{font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
+.exh-strack{display:block;height:4px;background:var(--sf2);border-radius:2px;margin-top:4px;overflow:hidden}
+.exh-sfill{display:block;height:100%;background:var(--ac);border-radius:2px}
+.exh-sfill.rest{background:#c3ced6}
+.exh-own{margin-top:10px;border:1px dashed var(--bd);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:var(--sf2)}
+.exh-own .tag{font-size:10.5px;font-weight:800;color:var(--ac);background:var(--sf);border:1px solid var(--bd);border-radius:4px;padding:1px 6px}
+.exh-own .desc{font-size:12px;color:var(--mut)}
+.exh-own .amt{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.exh-src-line{font-size:11.5px;color:var(--mut);margin:10px 0 0;line-height:1.55}
+@media(max-width:720px){.exh-chead{display:none}.exh-crow{grid-template-columns:1fr auto;grid-template-areas:"coin usd" "qty share";row-gap:2px}.exh-crow .exh-coin{grid-area:coin}.exh-crow .exh-usd{grid-area:usd}.exh-crow .exh-qty{grid-area:qty;text-align:left;padding-left:32px;color:var(--mut);font-size:11.5px}.exh-crow .exh-share{grid-area:share;min-width:84px}.exh-dtot{text-align:left}}
+</style>
+<div class="exhwrap" id="exh-home">
+<div class="exh-hd"><span class="exh-ti">거래소 총 보유 규모</span><span class="exh-sub">거래소 지갑에 잡힌 자산 총액 순 · 2026-12-09 스냅샷</span></div>
+<p class="exh-hint">거래소를 누르면 그 거래소 화면에서 코인별 보유량을 자세히 볼 수 있어요. 상세 화면이 없는 거래소는 총액만 표시합니다.</p>
+<div class="exh-rows">
+<button type="button" class="exh-row" data-exhgo="list:bn"><span class="exh-rank">1</span><span class="exh-av" style="background:#c9a227" aria-hidden="true">바</span><span class="exh-nm">바이낸스</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:100%"></i></span><span class="exh-tot">$98.18B</span><span class="exh-flow">24시간 <span class="pos">+$93.1M</span> · 7일 <span class="pos">+$1,140.7M</span></span><span class="exh-arrow" aria-hidden="true">›</span></button>
+<div class="exh-row"><span class="exh-rank">2</span><span class="exh-av" style="background:#2775ca" aria-hidden="true">코</span><span class="exh-nm">코인베이스</span><span class="exh-src ark">Arkham</span><span class="exh-bar"><i class="ark" style="width:66.7%"></i></span><span class="exh-tot">$65.46B</span><span class="exh-flow">순유입 데이터 없음</span></div>
+<button type="button" class="exh-row" data-exhgo="list:okx"><span class="exh-rank">3</span><span class="exh-av" style="background:#1c1c1e" aria-hidden="true">OK</span><span class="exh-nm">OKX</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:24.7%"></i></span><span class="exh-tot">$24.30B</span><span class="exh-flow">24시간 <span class="neg">−$21.3M</span> · 7일 <span class="pos">+$598.5M</span></span><span class="exh-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="exh-row" data-exhgo="krex"><span class="exh-rank">4</span><span class="exh-av" style="background:#0d9488" aria-hidden="true">업</span><span class="exh-nm">업비트</span><span class="exh-src ark">Arkham</span><span class="exh-bar"><i class="ark" style="width:15.7%"></i></span><span class="exh-tot">$15.45B</span><span class="exh-flow">순유입 데이터 없음</span><span class="exh-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="exh-row" data-exhgo="list:by"><span class="exh-rank">5</span><span class="exh-av" style="background:#d9a400" aria-hidden="true">바</span><span class="exh-nm">바이비트</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:12.7%"></i></span><span class="exh-tot">$12.47B</span><span class="exh-flow">24시간 <span class="pos">+$26.8M</span> · 7일 <span class="pos">+$490.8M</span></span><span class="exh-arrow" aria-hidden="true">›</span></button>
+<div class="exh-row"><span class="exh-rank">6</span><span class="exh-av" style="background:#0aa5a0" aria-hidden="true">비</span><span class="exh-nm">비트겟</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:4.9%"></i></span><span class="exh-tot">$4.79B</span><span class="exh-flow">24시간 <span class="neg">−$172.4M</span> · 7일 <span class="neg">−$296.0M</span></div>
+<div class="exh-row"><span class="exh-rank">7</span><span class="exh-av" style="background:#2f6fd0" aria-hidden="true">게</span><span class="exh-nm">게이트</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:4.7%"></i></span><span class="exh-tot">$4.66B</span><span class="exh-flow">24시간 <span class="neg">−$14.3M</span> · 7일 <span class="neg">−$18.2M</span></div>
+<button type="button" class="exh-row" data-exhgo="krex"><span class="exh-rank">8</span><span class="exh-av" style="background:#e07b24" aria-hidden="true">빗</span><span class="exh-nm">빗썸</span><span class="exh-src ark">Arkham</span><span class="exh-bar"><i class="ark" style="width:3.8%"></i></span><span class="exh-tot">$3.75B</span><span class="exh-flow">순유입 데이터 없음</span><span class="exh-arrow" aria-hidden="true">›</span></button>
+<div class="exh-row"><span class="exh-rank">9</span><span class="exh-av" style="background:#2b5ea7" aria-hidden="true">HT</span><span class="exh-nm">HTX</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:3.0%"></i></span><span class="exh-tot">$2.90B</span><span class="exh-flow">24시간 <span class="pos">+$5.6M</span> · 7일 <span class="pos">+$29.9M</span></div>
+<div class="exh-row"><span class="exh-rank">10</span><span class="exh-av" style="background:#1a9e75" aria-hidden="true">쿠</span><span class="exh-nm">쿠코인</span><span class="exh-src">DefiLlama</span><span class="exh-bar"><i style="width:2.3%"></i></span><span class="exh-tot">$2.27B</span><span class="exh-flow">24시간 <span class="neg">−$13.9M</span> · 7일 <span class="neg">−$53.4M</span></div>
+</div>
+<p class="exh-note">출처: DefiLlama CEX 투명성 데이터 / Arkham 라벨 지갑 (2026-12-09 조회 스냅샷). 거래소 지갑에 잡힌 고객 자산+자체 자산 기준이며, 소스마다 지갑 추적 방식이 달라 수치가 다를 수 있습니다. 순유입은 해당 기간 거래소 지갑으로 들어온 금액에서 나간 금액을 뺀 값입니다.</p>
+</div>
+<script>
+/* ===== 거래소 총 보유 규모 (홈 개요): 누르면 그 거래소 화면으로 이동 =====
+   이동은 사이트 기존 창구를 그대로 쓴다 — 해외거래소 상세는
+   __cxOpenList(전체보기 창구), 국내거래소는 __cxGo("krex") */
+(function(){
+var box=document.getElementById("exh-home");if(!box)return;
+box.addEventListener("click",function(e){
+ var b=(e.target&&e.target.closest)?e.target.closest("[data-exhgo]"):null;if(!b)return;
+ var v=b.getAttribute("data-exhgo")||"";
+ if(v==="krex"){
+  if(typeof window.__cxGo==="function")window.__cxGo("krex");
+  else{try{history.pushState(null,"","#/crypto?cx=krex")}catch(err){}}
+  return;
+ }
+ var m=v.match(/^list:([a-z]+)$/);if(!m)return;
+ if(typeof window.__cxOpenList==="function")window.__cxOpenList(m[1],"all");
+ else{try{history.pushState(null,"","#/crypto?cx=list&ex="+m[1])}catch(err){}}
+});
+})();
+</script>
 <div class="lqmwrap" id="lqm-wrap">
 <div class="lqm-hd"><span class="lqm-ti">청산 자석 지도</span><span class="lqm-sub">청산 히트맵 · 원화 이중축 · 벽 규모는 추정</span></div>
 <div class="lqm-exch-lab">거래소 선택 — 누르면 지도·벽·자석 판정이 그 거래소 기준으로 바뀌어요 · 막대는 위(빨강)/아래(파랑) 자석 비중</div>
@@ -5933,7 +6040,7 @@ syncDetail();
 <div class="cxview" id="cxv-kweth" data-cxview="kweth" hidden><div class="dvpage"><button type="button" class="dv-back" data-kwback><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="kw-box"><span class="kw-ti">이더리움 물량 · 베스팅 · 기관 보유</span><span class="kw-sub">수량 기준 12/5</span><div class="kw-coin open"><div class="kw-chead" style="cursor:default"><span><span class="cn">이더리움</span><div class="cs">ETH · 총공급 122,270,000 (상한 없음)</div></span><span class="cr"><span class="cl">스테이킹 잠금</span><br><span class="cv">44,600,000 ETH</span></span></div><div class="kw-cbody"><div class="kw-bar"><i class="bu" style="width:63.5%"></i><i class="bl" style="width:36.5%"></i></div><div class="kw-legend"><span>■ 유통 중 <b>122,270,000 ETH · 100%</b></span><span>■ 스테이킹 잠금 <b>44,600,000 ETH · 36.5%</b></span></div><div class="kw-more"><p class="kw-note2">ETH는 팀·투자자 베스팅이 끝나 남은 베스팅 물량이 없습니다. 대신 전체의 36.5%가 검증자 스테이킹에 잠겨 있어 출금 대기열을 거쳐야 시장에 나옵니다.</p><div class="kw-kv"><span>다음 일정</span><b>스테이킹 출금 대기열 순차 처리 (상시)</b></div><div style="font-size:13px;font-weight:800;margin:12px 0 2px;color:var(--tx)">기관·큰손 보유량</div><div class="kw-kv"><span>BitMine Immersion (BMNR)</span><b>6,093,204 ETH<span class="pc">4.98%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">기업 최대 · 2026-11-30 공시</div><div class="kw-kv"><span>미국 현물 ETH ETF 합계 (11개)</span><b>5,448,861 ETH<span class="pc">4.46%</span></b></div><div class="kw-kv"><span>└ 블랙록 ETHA</span><b>2,502,878 ETH<span class="pc">2.05%</span></b></div><div class="kw-kv"><span>SharpLink (SBET)</span><b>888,938 ETH<span class="pc">0.73%</span></b></div><div class="kw-kv"><span>스테이킹 잠금 합계</span><b>44,600,000 ETH<span class="pc">36.5%</span></b></div></div></div></div></div></div></div>
 <div class="cxview" id="cxv-kwxrp" data-cxview="kwxrp" hidden><div class="dvpage"><button type="button" class="dv-back" data-kwback><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="kw-box"><span class="kw-ti">리플 물량 · 베스팅 · 기관 보유</span><span class="kw-sub">수량 기준 12/5</span><div class="kw-coin open"><div class="kw-chead" style="cursor:default"><span><span class="cn">리플</span><div class="cs">XRP · 총량 1,000억 개 (전량 발행 완료)</div></span><span class="cr"><span class="cl">남은 베스팅 (에스크로)</span><br><span class="cv">30,800,000,000 XRP</span></span></div><div class="kw-cbody"><div class="kw-bar"><i class="bu" style="width:64.1%"></i><i class="bl" style="width:35.9%"></i></div><div class="kw-legend"><span>■ 유통 중 <b>약 64,100,000,000 XRP · 64.1%</b></span><span>■ 에스크로+리플 지갑 <b>35,900,000,000 XRP · 35.9%</b></span></div><div class="kw-more"><p class="kw-note2">리플이 2017년에 묶은 에스크로가 매달 1일에 10억 개씩 풀리고, 안 쓴 분량(약 7억 개)은 다시 뒤로 잠그는 방식입니다. 순유출은 월 약 3억 개 수준이라 지금 속도로는 2035년 무렵까지 이어집니다.</p><div class="kw-kv"><span>다음 해제</span><b>2027-01-01 · 10억 XRP (재잠금 후 순 3억 수준)</b></div><div style="font-size:13px;font-weight:800;margin:12px 0 2px;color:var(--tx)">기관·큰손 보유량</div><div class="kw-kv"><span>리플 (회사 총보유)</span><b>36,810,000,000 XRP<span class="pc">36.81%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2026-09-30 공시</div><div class="kw-kv"><span>└ 에스크로 잠금분</span><b>30,800,000,000 XRP<span class="pc">30.8%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2026-12-01 해제 후 · 계약 97개</div><div class="kw-kv"><span>└ 리플 지갑 보유분</span><b>약 5,110,000,000 XRP<span class="pc">5.11%</span></b></div></div></div></div></div></div></div>
 <div class="cxview" id="cxv-kwsol" data-cxview="kwsol" hidden><div class="dvpage"><button type="button" class="dv-back" data-kwback><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="kw-box"><span class="kw-ti">솔라나 물량 · 베스팅 · 기관 보유</span><span class="kw-sub">수량 기준 12/5</span><div class="kw-coin open"><div class="kw-chead" style="cursor:default"><span><span class="cn">솔라나</span><div class="cs">SOL · 총공급 638,831,554 (상한 없음)</div></span><span class="cr"><span class="cl">남은 베스팅 (잠금)</span><br><span class="cv">108,080,000 SOL</span></span></div><div class="kw-cbody"><div class="kw-stats"><div class="kw-stat"><div class="sl">총공급</div><div class="sv">638,831,554</div></div><div class="kw-stat"><div class="sl">유통 중</div><div class="sv">593,111,755</div></div><div class="kw-stat"><div class="sl">잠금 (언락 기준)</div><div class="sv">108,080,000</div></div></div><div class="kw-more"><p class="kw-note2">팀·초기 투자자 베스팅은 대부분 끝났고, 남은 잠금의 큰 덩어리는 FTX 파산 재단이 2024년에 판 물량의 월별 해제분과 재단 예비분입니다. 여기에 스테이킹 보상 신규 발행이 연 약 5% 안팎으로 더해집니다.</p><div class="kw-kv"><span>다음 언락</span><b>2026-12-11 · 637,390 SOL (FTX 재단 물량, 매월 11일)</b></div><div style="font-size:13px;font-weight:800;margin:12px 0 2px;color:var(--tx)">기관·큰손 보유량</div><div class="kw-kv"><span>솔라나 재단 예비분</span><b>약 29,600,000 SOL<span class="pc">4.6%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">해제 일정 없는 잠금</div><div class="kw-kv"><span>날짜 지정 잠금 합계</span><b>약 16,400,000 SOL<span class="pc">2.6%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2028-09까지 순차 해제</div><div class="kw-kv"><span>FTX 재단 매각분 (해제 중)</span><b>월 약 847,000 SOL<span class="pc">—</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">매월 7일·11일 · 2028-01까지</div></div></div></div></div></div></div>
-<div class="cxview" id="cxv-krex" data-cxview="krex" hidden><div class="cxview-body" id="cxbody-krex"><div class="kr1"><div class="kr1-top"><div class="cxexbox kr1-card"><div class="kr1-lb">평균 김프 (BTC)</div><div class="kr1-big" id="kr1-kp">—</div><div class="kr1-sub" id="kr1-kp-sub">불러오는 중…</div></div><div class="cxexbox kr1-card"><div class="kr1-lb">국내 총 거래대금 24H</div><div class="kr1-big" id="kr1-vol">—</div><div class="kr1-sub">국내 5개 거래소 합계 기준</div></div><div class="cxexbox kr1-card"><div class="kr1-lb">USDT 프리미엄</div><div class="kr1-big" id="kr1-usdt">—</div><div class="kr1-sub" id="kr1-usdt-sub">불러오는 중…</div></div></div><div class="kr1-row"><div class="kr1-rail"><div class="cxexbox kr1-card"><div class="cxttl"><span class="cxttl-t">거래소 점유율</span></div><div id="kr1-share"><div class="kshrow">불러오는 중…</div></div></div><div class="cxexbox kr1-card"><div class="cxttl"><span class="cxttl-t">거래소 회사 비상장 주가</span></div><div class="kshrow"><span class="kshnm">두나무</span><span style="flex:1 1 auto;color:var(--mut);font-size:11.5px">업비트 운영사 · 12/3 기준</span><span class="kshpc" style="width:auto">194,000원</span></div><div class="kshrow"><span class="kshnm">빗썸</span><span style="flex:1 1 auto;color:var(--mut);font-size:11.5px">빗썸 운영사 · 11/24 기준</span><span class="kshpc" style="width:auto">100,000원</span></div><div class="kr1-sub">Npay 비상장 기준 · 단위 원</div></div></div><div class="kr1-main"><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">업비트 · 빗썸 시세</span><span class="cxttl-s">거래대금 합산순 · 60초 갱신</span></div><div class="cxexwrap"><table class="cxtab"><thead><tr><th>코인</th><th>업비트</th><th>빗썸</th><th>가격 차이</th><th>김프</th><th>24h 거래대금</th></tr></thead><tbody id="kr1-tbody"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div></div></div><div class="kr1-two"><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">김치 프리미엄 실시간 추이</span><span class="cxttl-s">BTC 기준 · 이 기기에 쌓인 표본</span></div><div id="krx-kp-body"><div class="kshrow">불러오는 중…</div></div></div><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">스테이블코인 거래량</span><span class="cxttl-s">업비트+빗썸 24시간</span></div><div id="krx-stable-body"><div class="kshrow">불러오는 중…</div></div></div><div class="cxexbox" style="grid-column:1/-1"><div class="cxttl"><span class="cxttl-t">단독 상장 요약</span></div><div id="kr1-only-sum"><div class="kshrow">불러오는 중…</div></div></div></div><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">신규 상장 및 공지 모음</span><span class="cxttl-s">업비트·빗썸·코인원 공식 공지</span></div><div class="kr1-ntf" id="krx-ntf"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="업비트">업비트</button><button type="button" data-f="빗썸">빗썸</button></div><div id="krx-notice-body"><div class="cxnewsmsg">불러오는 중…</div></div></div></div></div></div>
+<div class="cxview" id="cxv-krex" data-cxview="krex" hidden><div class="cxview-body" id="cxbody-krex"><div class="kr1"><div class="kr1-top"><div class="cxexbox kr1-card"><div class="kr1-lb">평균 김프 (BTC)</div><div class="kr1-big" id="kr1-kp">—</div><div class="kr1-sub" id="kr1-kp-sub">불러오는 중…</div></div><div class="cxexbox kr1-card"><div class="kr1-lb">국내 총 거래대금 24H</div><div class="kr1-big" id="kr1-vol">—</div><div class="kr1-sub">국내 5개 거래소 합계 기준</div></div><div class="cxexbox kr1-card"><div class="kr1-lb">USDT 프리미엄</div><div class="kr1-big" id="kr1-usdt">—</div><div class="kr1-sub" id="kr1-usdt-sub">불러오는 중…</div></div></div><div class="kr1-row"><div class="kr1-rail"><div class="cxexbox kr1-card"><div class="cxttl"><span class="cxttl-t">거래소 점유율</span></div><div id="kr1-share"><div class="kshrow">불러오는 중…</div></div></div><div class="cxexbox kr1-card"><div class="cxttl"><span class="cxttl-t">거래소 회사 비상장 주가</span></div><div class="kshrow"><span class="kshnm">두나무</span><span style="flex:1 1 auto;color:var(--mut);font-size:11.5px">업비트 운영사 · 12/3 기준</span><span class="kshpc" style="width:auto">194,000원</span></div><div class="kshrow"><span class="kshnm">빗썸</span><span style="flex:1 1 auto;color:var(--mut);font-size:11.5px">빗썸 운영사 · 11/24 기준</span><span class="kshpc" style="width:auto">100,000원</span></div><div class="kr1-sub">Npay 비상장 기준 · 단위 원</div></div></div><div class="kr1-main"><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">업비트 · 빗썸 시세</span><span class="cxttl-s">거래대금 합산순 · 60초 갱신</span></div><div class="cxexwrap"><table class="cxtab"><thead><tr><th>코인</th><th>업비트</th><th>빗썸</th><th>가격 차이</th><th>김프</th><th>24h 거래대금</th></tr></thead><tbody id="kr1-tbody"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div></div></div><div class="kr1-two"><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">김치 프리미엄 실시간 추이</span><span class="cxttl-s">BTC 기준 · 이 기기에 쌓인 표본</span></div><div id="krx-kp-body"><div class="kshrow">불러오는 중…</div></div></div><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">스테이블코인 거래량</span><span class="cxttl-s">업비트+빗썸 24시간</span></div><div id="krx-stable-body"><div class="kshrow">불러오는 중…</div></div></div><div class="cxexbox" style="grid-column:1/-1"><div class="cxttl"><span class="cxttl-t">단독 상장 요약</span></div><div id="kr1-only-sum"><div class="kshrow">불러오는 중…</div></div></div></div><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">신규 상장 및 공지 모음</span><span class="cxttl-s">업비트·빗썸·코인원 공식 공지</span></div><div class="kr1-ntf" id="krx-ntf"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="업비트">업비트</button><button type="button" data-f="빗썸">빗썸</button></div><div id="krx-notice-body"><div class="cxnewsmsg">불러오는 중…</div></div></div><div class="cxexbox"><div class="cxttl"><span class="cxttl-t">거래소 보유량</span><span class="cxttl-s">업비트·빗썸 지갑 기준 · 2026-12-09 스냅샷</span></div><div class="exh-exblk"><div class="exh-top"><div class="exh-dname"><span class="exh-av" style="background:#0d9488" aria-hidden="true">업</span><div><div class="nm">업비트</div><div class="exh-basis">Arkham 라벨 지갑 기준</div></div></div><div class="exh-dtot"><div class="lab">총 보유 규모</div><div class="val">$15.45B</div><div class="kr">약 154.5억 달러</div></div></div><div class="exh-chead" aria-hidden="true"><span>코인</span><span class="r">보유량</span><span class="r">달러 가치</span><span class="r">비중</span></div><div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#f7931a" aria-hidden="true">B</span><span><span class="exh-sym">BTC</span><span class="exh-full">비트코인</span></span></span><span class="exh-qty">200,872.57 개</span><span class="exh-usd">$9.75B</span><span class="exh-share"><span class="pct">63.1%</span><span class="exh-strack"><span class="exh-sfill" style="width:63.1%"></span></span></span></div><div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#627eea" aria-hidden="true">E</span><span><span class="exh-sym">ETH</span><span class="exh-full">이더리움</span></span></span><span class="exh-qty">1,663,769.4 개</span><span class="exh-usd">$2.41B</span><span class="exh-share"><span class="pct">15.6%</span><span class="exh-strack"><span class="exh-sfill" style="width:15.6%"></span></span></span></div><div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#c3ced6" aria-hidden="true">?</span><span><span class="exh-sym">그 외 코인</span></span></span><span class="exh-qty unknown">공개 요약 범위 밖 — 확인 불가</span><span class="exh-usd unknown">—</span><span class="exh-share"><span class="pct">—</span></span></div></div><div class="exh-exblk"><div class="exh-top"><div class="exh-dname"><span class="exh-av" style="background:#e07b24" aria-hidden="true">빗</span><div><div class="nm">빗썸</div><div class="exh-basis">Arkham 라벨 지갑 기준</div></div></div><div class="exh-dtot"><div class="lab">총 보유 규모</div><div class="val">$3.75B</div><div class="kr">약 37.5억 달러</div></div></div><div class="exh-chead" aria-hidden="true"><span>코인</span><span class="r">보유량</span><span class="r">달러 가치</span><span class="r">비중</span></div><div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#f7931a" aria-hidden="true">B</span><span><span class="exh-sym">BTC</span><span class="exh-full">비트코인</span></span></span><span class="exh-qty">49,468.86 개</span><span class="exh-usd">$2.41B</span><span class="exh-share"><span class="pct">64.3%</span><span class="exh-strack"><span class="exh-sfill" style="width:64.3%"></span></span></span></div><div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#627eea" aria-hidden="true">E</span><span><span class="exh-sym">ETH</span><span class="exh-full">이더리움</span></span></span><span class="exh-qty">190,840.89 개</span><span class="exh-usd">$0.28B</span><span class="exh-share"><span class="pct">7.4%</span><span class="exh-strack"><span class="exh-sfill" style="width:7.4%"></span></span></span></div><div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#c3ced6" aria-hidden="true">?</span><span><span class="exh-sym">그 외 코인</span></span></span><span class="exh-qty unknown">공개 요약 범위 밖 — 확인 불가</span><span class="exh-usd unknown">—</span><span class="exh-share"><span class="pct">—</span></span></div></div><p class="exh-src-line">업비트·빗썸은 준비금 공시(PoR)가 없어 Arkham이 라벨링한 지갑 기준으로 표시합니다. 위 BTC·ETH 수량은 Arkham 공개 요약에서 확인되는 값이고, 그 외 코인은 공개 요약 범위 밖이라 확인 불가입니다. 출처: Arkham 라벨 지갑 요약 (2026-12-09 조회).</p></div></div></div></div>
 <div class="cxview" id="cxv-stock" data-cxview="stock" hidden><div class="cxview-body" id="cxbody-stock"><div class="stkhd" id="stk-hd">미국 장 상태 불러오는 중…</div><div class="pasplit"><div class="paleft pabox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">한국 주식</span><button type="button" class="pabox-tg" data-patg aria-expanded="true" aria-label="한국 주식 칸 접기·펼치기"><span class="pabox-arr" aria-hidden="true">▾</span></button></div><div class="segrow"><div class="pair" id="mk"><button data-m="kr" aria-pressed="true">한국 주식</button></div><span class="xselw xcsw"><button type="button" class="xsel" id="xcsel" aria-haspopup="listbox" aria-expanded="false" aria-label="비교 거래소"><span class="xnm" id="xcnm">Hyperliquid</span><span class="xca" aria-hidden="true">▾</span></button><div class="xmenu" id="xcmenu" role="listbox" aria-label="비교 거래소" hidden><button type="button" role="option" data-x="hl" aria-selected="true">Hyperliquid</button><button type="button" role="option" data-x="bn" aria-selected="false">Binance</button><button type="button" role="option" data-x="okx" aria-selected="false">OKX</button><button type="button" role="option" data-x="by" aria-selected="false">Bybit</button></div></span></div>
 <input id="fx" type="hidden" value="1,354.84">
 <input type="hidden" id="qk">
@@ -6086,6 +6193,122 @@ syncDetail();
 <p class="lqm-walls-sub">규모가 크고 현재가와 가까운 순이에요. 눌러보면 지도에 그 가격선이 표시돼요. ‘도달 시 김프’는 업비트 원화 가격이 지금 그대로일 때를 가정한 값이라, 실제로는 원화 가격도 같이 움직여요. 벽 규모는 추정치입니다.</p>
 <div class="lqm-walls" id="lqd-walls"></div>
 </div>
+<div class="exhwrap exh-det" id="exhd-wrap" hidden>
+<div class="exh-hd"><span class="exh-ti">거래소 보유량</span><span class="exh-sub" id="exhd-sub"></span></div>
+<div id="exhd-body"></div>
+</div>
+<script>
+/* ===== 거래소 보유량 — 거래소 상세(전체 목록) 화면 전용 =====
+   그 화면의 거래소가 바이낸스·OKX·바이비트일 때만 칸을 보이고,
+   DefiLlama 토큰 구성 기준 2026-12-09 스냅샷을 정적으로 그린다.
+   실시간 불러오기와 무관한 정적 칸이라 다른 칸 동작에 영향을 주지
+   않으며, 대상이 아닌 화면(하이퍼리퀴드·라이터·아스터·Variational)
+   에서는 칸 자체를 숨긴다. 열림·거래소 전환은 청산 자석 지도 상세
+   인스턴스와 같은 방식 — hidden 속성과 제목(cxl-ti) 변화를 관찰한다 */
+(function(){
+var wrap=document.getElementById("exhd-wrap");if(!wrap)return;
+var body=document.getElementById("exhd-body"),sub=document.getElementById("exhd-sub");
+var pa=document.getElementById("pa"),lv=document.getElementById("cxlistview");
+var TITLE2EX={"바이낸스":"binance","OKX":"okx","바이비트":"bybit"};
+var CC={BTC:"#f7931a",ETH:"#627eea",USDT:"#26a17b",USDC:"#2775ca",XRP:"#4b5563",SOL:"#7c5cd6",DOGE:"#b8a33a",USDG:"#3a7ca5",USDe:"#2f6f6a",RLUSD:"#1f8a70",BNB:"#c9a227",OKB:"#444444",MNT:"#3d7a6e"};
+var CN={BTC:"비트코인",ETH:"이더리움",USDT:"테더",USDC:"USD코인",XRP:"리플",SOL:"솔라나",DOGE:"도지코인",USDG:"USDG",USDe:"USDe",RLUSD:"RLUSD"};
+var SRC_LL="출처: DefiLlama CEX 투명성 데이터 토큰 구성 (2026-12-09 조회). 수량 ‘환산’은 달러 가치를 기준 가격(BTC $48,652 · ETH $1,446.7)으로 나눈 근사값입니다.";
+var DATA={
+binance:{name:"바이낸스",initial:"바",color:"#c9a227",total:98.4,totalLabel:"$98.4B",totalKr:"약 984억 달러 · 고객 자산 기준",basis:"DefiLlama 토큰 구성 · 고객 자산 기준",
+flows:{h24:93.1,d7:1140.7,d30:800.6},
+coins:[
+{sym:"USDT",qty:null,usd:32.66,share:33.2},
+{sym:"BTC",qty:"약 644,200",conv:true,usd:31.34,share:31.9},
+{sym:"ETH",qty:"약 6,975,000",conv:true,usd:10.09,share:10.3},
+{sym:"USDC",qty:null,usd:6.25,share:6.4},
+{sym:"XRP",qty:null,usd:1.75,share:1.8},
+{sym:"SOL",qty:null,usd:1.43,share:1.5},
+{sym:"DOGE",qty:null,usd:0.83,share:0.8}],
+ownToken:{sym:"BNB",usdLabel:"$32.79B"},source:SRC_LL},
+okx:{name:"OKX",initial:"OK",color:"#1c1c1e",total:24.30,totalLabel:"$24.30B",totalKr:"약 243억 달러 · 자체 토큰 제외",basis:"DefiLlama 토큰 구성 · 자체 토큰 제외",
+flows:{h24:-21.3,d7:598.5,d30:3128.0},
+coins:[
+{sym:"BTC",qty:"약 177,500",conv:true,usd:8.64,share:35.5},
+{sym:"USDT",qty:null,usd:8.25,share:33.9},
+{sym:"ETH",qty:null,usd:2.81,share:11.6},
+{sym:"USDC",qty:null,usd:1.30,share:5.4},
+{sym:"USDG",qty:null,usd:0.97,share:4.0},
+{sym:"SOL",qty:null,usd:0.30,share:null},
+{sym:"DOGE",qty:null,usd:0.29,share:null},
+{sym:"XRP",qty:null,usd:0.21,share:null}],
+ownToken:{sym:"OKB",usdLabel:"$3.16B"},source:SRC_LL},
+bybit:{name:"바이비트",initial:"바",color:"#d9a400",total:12.47,totalLabel:"$12.47B",totalKr:"약 124.7억 달러",basis:"DefiLlama 토큰 구성",
+flows:{h24:26.8,d7:490.8,d30:1130.2},
+coins:[
+{sym:"BTC",qty:"약 74,250",conv:true,usd:3.61,share:null},
+{sym:"USDT",qty:null,usd:3.11,share:null},
+{sym:"ETH",qty:null,usd:0.94,share:null},
+{sym:"USDC",qty:null,usd:0.84,share:null},
+{sym:"USDe",qty:null,usd:0.75,share:null},
+{sym:"RLUSD",qty:null,usd:0.64,share:null},
+{sym:"SOL",qty:null,usd:0.26,share:null},
+{sym:"XRP",qty:null,usd:0.23,share:null}],
+ownToken:{sym:"MNT",usdLabel:"$0.56B"},
+source:"출처: DefiLlama CEX 투명성 데이터 토큰 구성 (2026-12-09 조회). 비중은 총 보유액 기준 계산값, 수량 ‘환산’은 달러 가치를 기준 가격으로 나눈 근사값입니다."}
+};
+function fmtFlow(m){var s=m>=0?"+":"−";return s+"$"+Math.abs(m).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})+"M"}
+function coinRow(c,total){
+ var share=(c.share!==null&&c.share!==undefined)?c.share:(c.usd/total*100);
+ var qty=c.qty?c.qty+" 개"+(c.conv?' <span class="conv">(환산)</span>':''):"—";
+ return '<div class="exh-crow">'+
+ '<span class="exh-coin"><span class="exh-cic" style="background:'+(CC[c.sym]||"#8a99a8")+'" aria-hidden="true">'+c.sym.slice(0,1)+'</span><span><span class="exh-sym">'+c.sym+'</span><span class="exh-full">'+(CN[c.sym]||"")+'</span></span></span>'+
+ '<span class="exh-qty'+(c.qty?"":" unknown")+'">'+qty+'</span>'+
+ '<span class="exh-usd">$'+c.usd.toFixed(2)+'B</span>'+
+ '<span class="exh-share"><span class="pct">'+share.toFixed(1)+'%</span><span class="exh-strack"><span class="exh-sfill" style="width:'+Math.min(share,100).toFixed(1)+'%"></span></span></span></div>';
+}
+function render(key){
+ var d=DATA[key];if(!d)return;
+ if(sub)sub.textContent=d.basis+" · 2026-12-09 스냅샷";
+ var html='<div class="exh-top"><div class="exh-dname"><span class="exh-av" style="background:'+d.color+'" aria-hidden="true">'+d.initial+'</span><div><div class="nm">'+d.name+'</div><div class="exh-basis">'+d.basis+'</div></div></div>'+
+ '<div class="exh-dtot"><div class="lab">총 보유 규모</div><div class="val">'+d.totalLabel+'</div><div class="kr">'+d.totalKr+'</div></div></div>';
+ if(d.flows){
+  var items=[["24시간",d.flows.h24],["7일",d.flows.d7],["30일",d.flows.d30]];
+  html+='<div class="exh-flows">'+items.map(function(it){
+   var pos=it[1]>=0;
+   return '<span class="exh-fchip"><span>'+it[0]+'</span><b>'+fmtFlow(it[1])+'</b><span class="'+(pos?"pos":"neg")+'">'+(pos?"순유입":"순유출")+'</span></span>';
+  }).join("")+'</div>';
+ }
+ html+='<div class="exh-chead" aria-hidden="true"><span>코인</span><span class="r">보유량</span><span class="r">달러 가치</span><span class="r">비중</span></div>';
+ html+=d.coins.map(function(c){return coinRow(c,d.total)}).join("");
+ var listed=d.coins.reduce(function(s,c){return s+c.usd},0);
+ var rest=d.total-listed;
+ if(rest>0.005){
+  var rs=rest/d.total*100;
+  html+='<div class="exh-crow"><span class="exh-coin"><span class="exh-cic" style="background:#c3ced6" aria-hidden="true">+</span><span><span class="exh-sym">나머지 코인 합계</span></span></span><span class="exh-qty unknown">—</span><span class="exh-usd">$'+rest.toFixed(2)+'B</span><span class="exh-share"><span class="pct">'+rs.toFixed(1)+'%</span><span class="exh-strack"><span class="exh-sfill rest" style="width:'+rs.toFixed(1)+'%"></span></span></span></div>';
+ }
+ if(d.ownToken){
+  html+='<div class="exh-own"><span class="exh-cic" style="background:'+(CC[d.ownToken.sym]||"#8a99a8")+'" aria-hidden="true">'+d.ownToken.sym.slice(0,1)+'</span><span class="exh-sym">'+d.ownToken.sym+'</span><span class="tag">자체 토큰 (고객 자산과 별도)</span><span class="desc">위 총 보유 규모에 포함되지 않은 거래소 자체 보유분</span><span class="amt">'+d.ownToken.usdLabel+'</span></div>';
+ }
+ html+='<p class="exh-src-line">'+d.source+'</p>';
+ body.innerHTML=html;
+}
+function curEx(){
+ if(!lv||lv.hidden||!pa||pa.hidden)return null;
+ var t=document.getElementById("cxl-ti");if(!t)return null;
+ return TITLE2EX[(t.textContent||"").trim()]||null;
+}
+var cur=null;
+function sync(){
+ var k=curEx();
+ if(k===cur){if(k)wrap.hidden=false;return}
+ cur=k;
+ if(!k){wrap.hidden=true;return}
+ render(k);wrap.hidden=false;
+}
+if(window.MutationObserver){
+ if(lv)new MutationObserver(function(){sync()}).observe(lv,{attributes:true,attributeFilter:["hidden"]});
+ var tiO=document.getElementById("cxl-ti");
+ if(tiO)new MutationObserver(function(){sync()}).observe(tiO,{childList:true,characterData:true});
+ if(pa)new MutationObserver(function(){sync()}).observe(pa,{attributes:true,attributeFilter:["hidden"]});
+}
+sync();
+})();
+</script>
 <p class="cxd-note">펀딩비·미결제약정·호가는 각 거래소 공개 API로 이 화면을 열고 있는 동안 60초마다 다시 불러옵니다. 거래소가 공개 API로 제공하지 않는 항목은 지어내지 않고 그 사유를 칸 안에 표시합니다. 레버리지·수수료는 2026-12-01 기준 각 거래소 공개 요율표 기준이며, 실제 적용 요율은 계정 등급·종목에 따라 다를 수 있습니다.</p></div></div>
 <div class="cxview hmview" id="hmview" hidden><div class="dvpage"><button type="button" class="dv-back" id="hm-back"><span aria-hidden="true">←</span><span>전체 목록</span></button><h2 class="dvpage-ti"><span id="hm-ti">거래소</span> 히트맵 <span class="cxexn" id="hm-n"></span></h2><div class="hmctl"><div class="pair" role="group" aria-label="타일 크기 기준"><button type="button" data-hmmode="cap" aria-pressed="true">시총순</button><button type="button" data-hmmode="vol" aria-pressed="false">거래량순</button></div><span class="hmhint">휠·드래그로 확대·이동</span><div class="hmzoom"><button type="button" id="hm-zout" aria-label="축소">−</button><span class="hmzpct" id="hm-zpct">100%</span><button type="button" id="hm-zin" aria-label="확대">+</button><button type="button" id="hm-zreset">초기화</button></div></div><div class="hmstage" id="hm-stage"><div class="hmcanvas" id="hm-canvas"></div><div class="cxhm-msg" id="hm-msg" hidden>불러오는 중…</div></div><p class="hmnote" id="hm-note" hidden></p></div></div>
 </section>
