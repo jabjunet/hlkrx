@@ -4267,6 +4267,10 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 .lqm-walls{grid-template-columns:1fr}
 .lqmwrap input[type=range]{width:84px}
 }
+.lqm-gband{position:absolute;left:0;right:0;pointer-events:none}
+.lqm-map{cursor:grab}
+.lqm-map.grabbing{cursor:grabbing}
+.lqmwrap-det{margin-top:14px}
 </style>
 <div class="lqmwrap" id="lqm-wrap">
 <div class="lqm-hd"><span class="lqm-ti">청산 자석 지도</span><span class="lqm-sub">청산 히트맵 · 원화 이중축 · 벽 규모는 추정</span></div>
@@ -4285,7 +4289,7 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 </div>
 <div class="lqm-strip lqm-num" id="lqm-strip"><div><div class="lab">불러오는 중…</div><div class="val">—</div></div></div>
 <div class="lqm-mapbox" id="lqm-mapbox"><div class="lqm-map" id="lqm-map"><div class="lqm-empty">불러오는 중…</div></div><div class="lqm-wall-line" id="lqm-wallLine"><span id="lqm-wallLab"></span></div><div class="lqm-cross-v" id="lqm-crossV"></div><div class="lqm-cross-h" id="lqm-crossH"></div><div class="lqm-tooltip" id="lqm-tip"></div></div>
-<div class="lqm-legend"><span><span class="sw lqm-sw-red"></span>숏 청산 구간 (가격이 오르면 터짐)</span><span><span class="sw lqm-sw-blue"></span>롱 청산 구간 (가격이 내리면 터짐)</span><span>밝을수록 규모가 큼 · 지도에 손가락/마우스를 올리면 그 가격대 정보가 떠요</span></div>
+<div class="lqm-legend"><span><span class="sw lqm-sw-red"></span>숏 청산 구간 (가격이 오르면 터짐)</span><span><span class="sw lqm-sw-blue"></span>롱 청산 구간 (가격이 내리면 터짐)</span><span>밝을수록 규모가 큼 · 지도에 손가락/마우스를 올리면 그 가격대 정보가 떠요 · 휠·핀치로 확대, 드래그로 이동, 두 번 누르면 원래대로</span></div>
 <p class="lqm-note">가격·미결제약정·펀딩비는 각 거래소 공개 API 실측이고, 원화·김프는 업비트 실측 기준이에요. <b>청산 벽(구간·규모)은 실측이 아니라</b> 미결제약정과 레버리지 분포, 최근 가격 흐름으로 계산한 <b>추정치</b>예요. 전체 합산은 네 거래소의 미결제약정 합계이고 가격 경로는 하이퍼리퀴드 기준입니다.</p>
 <div class="lqm-magnet"><div class="top"><div class="verdict" id="lqm-verdict">자석 판정: 불러오는 중…</div><div class="score lqm-num" id="lqm-magnetScore"></div></div><div class="lqm-gauge"><div class="gu" id="lqm-gaugeUp"></div><div class="gd" id="lqm-gaugeDown"></div></div><div class="lqm-gauge-lab lqm-num"><span id="lqm-gaugeUpLab"></span><span id="lqm-gaugeDownLab"></span></div></div>
 <div class="lqm-walls-hd">가장 당기는 벽 4곳 <span id="lqm-wallsExch" style="color:#ffc94d;font-size:13.5px"></span></div>
@@ -4310,7 +4314,7 @@ var EXDEF={
 };
 var ORDER=["all","binance","hl","okx","bybit"];
 var COINS=["BTC","ETH"];
-var state={coin:"BTC",exch:"hl",period:"24h",side:"all",strength:1.1,selected:null};
+var state={coin:"BTC",exch:"hl",period:"24h",side:"all",strength:1.1,selected:null,zoom:null,yzoom:null};
 var D={}; /* D[exch][coin]={cur,oiUsd,funding,funding8h,c15:{t0,step,p},c1h:{...},full:bool,ts} */
 var KRW={BTC:0,ETH:0,USDT:1345};
 var geom=null;
@@ -4539,12 +4543,17 @@ function draw(){
  if(!v){mapEl.innerHTML='<div class="lqm-empty">불러오는 중…</div>';wallLine.style.display="none";return}
  var s=seriesOf(v);
  if(!s){mapEl.innerHTML='<div class="lqm-empty">가격 흐름을 불러오는 중…</div>';wallLine.style.display="none";return}
- var pts=s.pts,yr=yRange(v,pts);
+ var fullN=s.pts.length;
+ var f0=0,f1=fullN-1;
+ if(state.zoom){f0=Math.max(0,Math.min(state.zoom[0],fullN-2));f1=Math.max(f0+2,Math.min(state.zoom[1],fullN-1))}
+ var ai=Math.floor(f0),bi=Math.ceil(f1);
+ var pts=s.pts.slice(ai,bi+1);
+ var yr=state.yzoom?[state.yzoom[0],state.yzoom[1]]:yRange(v,pts);
  var W=mapbox.clientWidth||1000,H=mapbox.clientHeight||520;
  var L=W<560?58:68,R=W<560?56:66,T=32,B=30;
  var pw=W-L-R,ph=H-T-B;
- geom={L:L,R:R,T:T,B:B,pw:pw,ph:ph,W:W,H:H,mn:yr[0],mx:yr[1],s:s,v:v};
- var X=function(i){return L+pw*i/(pts.length-1)};
+ geom={L:L,R:R,T:T,B:B,pw:pw,ph:ph,W:W,H:H,mn:yr[0],mx:yr[1],s:s,v:v,f0:f0,f1:f1,ai:ai,fullN:fullN};
+ var X=function(i){return L+pw*((ai+i)-f0)/((f1-f0)||1)};
  var Y=function(p){return T+ph*(1-(p-yr[0])/(yr[1]-yr[0]))};
  geom.X=X;geom.Y=Y;
  hideHover();
@@ -4553,26 +4562,30 @@ function draw(){
  var maxAmt=0;v.clusters.forEach(function(c){if(c[2]>maxAmt)maxAmt=c[2]});
  var out=['<div class="lqm-plotclip" style="left:'+L+'px;top:'+T+'px;width:'+pw+'px;height:'+ph+'px">'];
  var sorted=v.clusters.map(function(c,ci){return {c:c,ci:ci}}).sort(function(a,b){return a.c[2]-b.c[2]});
- var segStep=Math.max(1,Math.round(pts.length/48));
  sorted.forEach(function(item){
   var c=item.c;
   if(state.side!=="all"&&state.side!==c[1])return;
   var cy=Y(c[0]);
   if(cy<T-bandHalf||cy>T+ph+bandHalf)return;
-  var core=c[1]==="short"?"#ffd76a":"#cdefff";
-  for(var i=0;i<pts.length;i+=segStep){
-   var t=s.t0+i*s.step;
+  var isS=c[1]==="short";
+  var base=isS?"255,112,52":"64,164,240";
+  var coreC=isS?"255,215,106":"205,239,255";
+  var K=26,stops=[],cstops=[],any=false;
+  for(var k=0;k<=K;k++){
+   var tf=f0+(f1-f0)*k/K;
+   var t=s.t0+tf*s.step;
    var val=clusterIntensity(c,c[0],t,sigma,item.ci);
    var tt=Math.pow(Math.min(1,val/(maxAmt*1.16)),0.5)*state.strength;
-   if(tt<0.04)continue;
-   var op=Math.min(1,0.18+0.82*tt).toFixed(3);
-   var x0=X(i)-pw/(pts.length-1)*segStep/2-L;
-   var wSeg=pw/(pts.length-1)*segStep+0.6;
-   out.push('<div class="lqm-band '+c[1]+'" style="left:'+x0.toFixed(1)+'px;top:'+(cy-bandHalf-T).toFixed(1)+'px;width:'+wSeg.toFixed(1)+'px;height:'+(bandHalf*2).toFixed(1)+'px;opacity:'+op+'"></div>');
-   if(tt>0.45){
-    out.push('<div class="lqm-core" style="left:'+x0.toFixed(1)+'px;top:'+(cy-sigmaPx*0.32-T).toFixed(1)+'px;width:'+wSeg.toFixed(1)+'px;height:'+Math.max(2,sigmaPx*0.64).toFixed(1)+'px;background:'+core+';opacity:'+((tt-0.45)*0.9).toFixed(3)+'"></div>');
-   }
+   var a=tt<0.04?0:Math.min(1,0.18+0.82*tt);
+   if(a>0.01)any=true;
+   var pct=(k/K*100).toFixed(1)+"%";
+   stops.push("rgba("+base+","+a.toFixed(3)+") "+pct);
+   cstops.push("rgba("+coreC+","+Math.max(0,(tt-0.45)*0.9).toFixed(3)+") "+pct);
   }
+  if(!any)return;
+  var mask="linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,1) 34%,rgba(0,0,0,1) 66%,rgba(0,0,0,0) 100%)";
+  out.push('<div class="lqm-gband" style="top:'+(cy-bandHalf-T).toFixed(1)+'px;height:'+(bandHalf*2).toFixed(1)+'px;background:linear-gradient(to right,'+stops.join(",")+');-webkit-mask-image:'+mask+';mask-image:'+mask+'"></div>');
+  out.push('<div class="lqm-gband" style="top:'+(cy-sigmaPx*0.32-T).toFixed(1)+'px;height:'+Math.max(2,sigmaPx*0.64).toFixed(1)+'px;background:linear-gradient(to right,'+cstops.join(",")+')"></div>');
  });
  out.push('<div class="lqm-curline" style="left:0;right:0;top:'+(Y(v.cur)-T).toFixed(1)+'px"></div>');
  ["lqm-pglow","lqm-pline"].forEach(function(cls){
@@ -4583,7 +4596,6 @@ function draw(){
    out.push('<div class="'+cls+'" style="left:'+x1.toFixed(1)+'px;top:'+y1.toFixed(1)+'px;width:'+len.toFixed(1)+'px;transform:rotate('+ang.toFixed(2)+'deg)"></div>');
   }
  });
- out.push('<div class="lqm-enddot" style="left:'+(X(pts.length-1)-L).toFixed(1)+'px;top:'+(Y(pts[pts.length-1])-T).toFixed(1)+'px"></div>');
  out.push('</div>');
  for(var gI=0;gI<=5;gI++){
   var p=yr[0]+(yr[1]-yr[0])*gI/5,y=Y(p);
@@ -4596,7 +4608,7 @@ function draw(){
  var ticks=W<560?4:6;
  for(var ti=0;ti<=ticks;ti++){
   var idx=Math.round((pts.length-1)*ti/ticks);
-  var dt=new Date(s.t0+idx*s.step);
+  var dt=new Date(s.t0+(ai+idx)*s.step);
   var lab=state.period==="24h"?("0"+dt.getHours()).slice(-2)+":00":(dt.getMonth()+1)+"/"+dt.getDate();
   out.push('<div class="lqm-tmlab lqm-num" style="left:'+X(idx).toFixed(1)+'px">'+lab+'</div>');
  }
@@ -4630,7 +4642,7 @@ function renderExch(){
  }).join("");
  Array.prototype.forEach.call(wrap.querySelectorAll("#lqm-exch button"),function(b){
   b.addEventListener("click",function(){
-   state.exch=b.getAttribute("data-exch");state.selected=null;hideHover();
+   state.exch=b.getAttribute("data-exch");state.selected=null;state.zoom=null;state.yzoom=null;hideHover();
    renderAll();ensureFull();
   });
  });
@@ -4702,26 +4714,111 @@ function bindSeg(id,key,after){
   b.addEventListener("click",function(){state[key]=b.getAttribute("data-"+key);syncSeg(id,key);after()});
  });
 }
-bindSeg("lqm-coinSeg","coin",function(){state.selected=null;renderAll();ensureFull()});
-bindSeg("lqm-periodSeg","period",function(){draw()});
+bindSeg("lqm-coinSeg","coin",function(){state.selected=null;state.zoom=null;state.yzoom=null;renderAll();ensureFull()});
+bindSeg("lqm-periodSeg","period",function(){state.zoom=null;state.yzoom=null;draw()});
 bindSeg("lqm-sideSeg","side",function(){draw()});
 $("lqm-strength").addEventListener("input",function(e){state.strength=e.target.value/100;draw()});
+/* ---------- 확대·이동: 버튼 없이 제스처로만 (트레이딩뷰식) ----------
+   PC: 휠=커서 중심 확대·축소, 드래그=시간 이동, 가격축 드래그=가격 범위
+   조절, 더블클릭=원래대로. 폰: 핀치 확대·축소, 한 손가락 가로 드래그=
+   시간 이동, 세로 드래그는 페이지 스크롤 그대로(touch-action:pan-y),
+   더블탭=원래대로. 움직임 중에는 rAF로 다시 그려 부드럽게 따라간다 */
+var gst=null,rafPend=false;
+function requestDraw(){if(rafPend)return;rafPend=true;requestAnimationFrame(function(){rafPend=false;try{draw()}catch(e){}})}
+function fullLen(){if(geom&&geom.fullN)return geom.fullN;var v=viewFull(state.exch);if(!v)return 0;var s=seriesOf(v);return s?s.pts.length:0}
+function applyZoom(f0,f1){
+ var n=fullLen();if(!n)return;
+ var len=f1-f0;
+ if(len>=n-1){if(state.zoom){state.zoom=null;requestDraw()}return}
+ var minLen=Math.min(8,n-1);
+ if(len<minLen){var c=(f0+f1)/2;f0=c-minLen/2;f1=f0+minLen;len=minLen}
+ if(f0<0){f1-=f0;f0=0}
+ if(f1>n-1){f0-=f1-(n-1);f1=n-1}
+ if(f0<0)f0=0;
+ state.zoom=[f0,f1];requestDraw();
+}
+function resetView(){if(state.zoom||state.yzoom){state.zoom=null;state.yzoom=null;draw()}}
+mapbox.addEventListener("wheel",function(e){
+ if(!geom||!geom.fullN)return;
+ var rect=mapbox.getBoundingClientRect();var x=e.clientX-rect.left;
+ if(x<geom.L||x>geom.L+geom.pw)return;
+ e.preventDefault();
+ var fidx=geom.f0+(x-geom.L)/geom.pw*((geom.f1-geom.f0)||1);
+ var len=(geom.f1-geom.f0)*Math.exp(Math.max(-0.7,Math.min(0.7,e.deltaY*0.0016)));
+ var n=geom.fullN;len=Math.max(Math.min(8,n-1),Math.min(n-1,len));
+ var f0=fidx-(x-geom.L)/geom.pw*len;
+ applyZoom(f0,f0+len);
+},{passive:false});
+var ptrs={},lastTap=0;
+mapbox.addEventListener("pointerdown",function(e){
+ ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+ var cnt=Object.keys(ptrs).length;
+ if(cnt===2&&geom){
+  var ps=Object.keys(ptrs).map(function(k){return ptrs[k]});
+  var dx=ps[0].x-ps[1].x,dy=ps[0].y-ps[1].y;
+  var rect=mapbox.getBoundingClientRect();
+  var midX=(ps[0].x+ps[1].x)/2;
+  gst={mode:"pinch",dist:Math.max(24,Math.sqrt(dx*dx+dy*dy)),len:geom.f1-geom.f0,cIdx:geom.f0+((midX-rect.left)-geom.L)/geom.pw*((geom.f1-geom.f0)||1)};
+  mapEl.style.touchAction="none";hideHover();
+ }else if(cnt===1&&geom){
+  var rect2=mapbox.getBoundingClientRect();var lx=e.clientX-rect2.left;
+  if(lx<geom.L-2||lx>geom.L+geom.pw+2)gst={mode:"yscale",y0:e.clientY,mn:geom.mn,mx:geom.mx};
+  else gst={mode:"pan",x0:e.clientX,f0:geom.f0,f1:geom.f1,moved:false};
+ }
+});
+mapbox.addEventListener("pointermove",function(e){
+ if(!gst||!ptrs[e.pointerId])return;
+ ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+ if(gst.mode==="pinch"){
+  var ps=Object.keys(ptrs).map(function(k){return ptrs[k]});if(ps.length<2||!geom)return;
+  var dx=ps[0].x-ps[1].x,dy=ps[0].y-ps[1].y;
+  var dist=Math.max(24,Math.sqrt(dx*dx+dy*dy));
+  var midX=(ps[0].x+ps[1].x)/2;var rect=mapbox.getBoundingClientRect();
+  var n=geom.fullN;var len=gst.len*gst.dist/dist;
+  len=Math.max(Math.min(8,n-1),Math.min(n-1,len));
+  var f0=gst.cIdx-(midX-rect.left-geom.L)/geom.pw*len;
+  applyZoom(f0,f0+len);
+ }else if(gst.mode==="pan"&&geom){
+  var dxp=e.clientX-gst.x0;
+  if(Math.abs(dxp)>3&&!gst.moved){gst.moved=true;mapEl.classList.add("grabbing");hideHover()}
+  if(gst.moved)applyZoom(gst.f0-dxp/geom.pw*(gst.f1-gst.f0),gst.f1-dxp/geom.pw*(gst.f1-gst.f0));
+ }else if(gst.mode==="yscale"){
+  var sc=Math.exp((e.clientY-gst.y0)*0.005);
+  var c=(gst.mn+gst.mx)/2,half=(gst.mx-gst.mn)/2*sc;
+  if(half>0&&isFinite(half)){state.yzoom=[c-half,c+half];requestDraw()}
+ }
+});
+function ptrEnd(e){
+ var wasPinch=gst&&gst.mode==="pinch";
+ var wasPan=gst&&gst.mode==="pan";
+ var wasMoved=gst&&gst.moved;
+ delete ptrs[e.pointerId];
+ if(wasPinch){gst=null;if(!Object.keys(ptrs).length)mapEl.style.touchAction="";return}
+ if(!Object.keys(ptrs).length){
+  if(wasPan&&!wasMoved&&e.type==="pointerup"&&e.pointerType==="touch"){var now=Date.now();if(now-lastTap<330)resetView();lastTap=now}
+  gst=null;mapEl.classList.remove("grabbing");
+ }
+}
+mapbox.addEventListener("pointerup",ptrEnd);
+mapbox.addEventListener("pointercancel",ptrEnd);
+mapbox.addEventListener("dblclick",function(e){e.preventDefault();resetView()});
 /* ---------- 호버 ---------- */
 function onMove(e){
- if(!geom)return;
+ if(!geom||gst)return;
  var rect=mapbox.getBoundingClientRect();
  var x=e.clientX-rect.left,y=e.clientY-rect.top;
  if(x<geom.L||x>geom.L+geom.pw||y<geom.T||y>geom.T+geom.ph){hideHover();return}
  crossV.style.display="block";crossV.style.left=x+"px";crossV.style.top=geom.T+"px";crossV.style.height=geom.ph+"px";
  crossH.style.display="block";crossH.style.top=y+"px";crossH.style.left=geom.L+"px";crossH.style.width=geom.pw+"px";
  var s=geom.s,pts=s.pts,v=geom.v;
- var idx=Math.round((x-geom.L)/geom.pw*(pts.length-1));
+ var idxF=geom.f0+(x-geom.L)/geom.pw*((geom.f1-geom.f0)||1);
+ var idx=Math.max(0,Math.min(pts.length-1,Math.round(idxF)));
  var price=geom.mn+(1-(y-geom.T)/geom.ph)*(geom.mx-geom.mn);
  var dt=new Date(s.t0+idx*s.step);
  var when=(dt.getMonth()+1)+"/"+dt.getDate()+" "+("0"+dt.getHours()).slice(-2)+":"+("0"+dt.getMinutes()).slice(-2);
  var sigma=(geom.mx-geom.mn)*0.02,best=null,bestV=0;
  v.clusters.forEach(function(c,ci){
-  var val=clusterIntensity(c,price,s.t0+idx*s.step,sigma,ci);
+  var val=clusterIntensity(c,price,s.t0+idxF*s.step,sigma,ci);
   if(val>bestV){bestV=val;best=c}
  });
  var dist=(price/v.cur-1)*100;
@@ -4787,6 +4884,570 @@ if(pa&&window.MutationObserver)new MutationObserver(function(){if(!pa.hidden)set
 })();
 </script>
 </div>
+<script>
+/* ===== 청산 자석 지도 — 거래소 상세(전체 목록) 화면 전용 인스턴스 =====
+   홈 칸과 같은 계산·그리기 방식을 쓰되, 거래소 선택 없이 그 화면의
+   거래소로 고정한다. 대상은 선물 공개 API가 있는 바이낸스·하이퍼리퀴드·
+   OKX·바이비트 4곳뿐이고, 그 외 화면(라이터·아스터·Variational 등)에서는
+   칸 자체를 숨긴다. 목록 화면이 열릴 때만 불러오고, 실패하면 이 칸만
+   비며, 기기에 저장한 지난 값을 먼저 보여준다. 확대·이동은 홈과 같은
+   제스처 방식(휠·핀치·드래그·가격축 드래그·더블탭 초기화)이다 */
+(function(){
+var wrap=document.getElementById("lqd-wrap");if(!wrap)return;
+var pa=document.getElementById("pa");
+var EXDEF={
+ binance:{name:"바이낸스",short:"바이낸스"},
+ hl:{name:"하이퍼리퀴드",short:"하리"},
+ okx:{name:"OKX",short:"오켁스"},
+ bybit:{name:"바이비트",short:"바이비트"}
+};
+var FULLNM={binance:"바이낸스",hl:"하이퍼리퀴드",okx:"OKX",bybit:"바이비트"};
+var LIST2EX={"바이낸스":"binance","OKX":"okx","바이비트":"bybit","하이퍼리퀴드":"hl"};
+var COINS=["BTC","ETH"];
+var state={coin:"BTC",exch:"hl",period:"24h",side:"all",strength:1.1,selected:null,zoom:null,yzoom:null};
+var D={};
+var KRW={BTC:0,ETH:0,USDT:1345};
+var geom=null;
+function $(id){return document.getElementById(id)}
+function exchName(){return EXDEF[state.exch].name}
+function fetchJ(url,opt){
+ return new Promise(function(res){
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},9000):0;
+  var o=opt||{};if(ctl)o.signal=ctl.signal;
+  fetch(url,o).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()})
+  .then(function(j){res(j)}).catch(function(){if(to)clearTimeout(to);res(null)});
+ });
+}
+function postJ(url,body){return fetchJ(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}
+function slot(ex,coin){if(!D[ex])D[ex]={};if(!D[ex][coin])D[ex][coin]={cur:0,oiUsd:0,funding:"",funding8h:null,c15:null,c1h:null,full:false,ts:0};return D[ex][coin]}
+function packCandles(rows){
+ if(!rows||rows.length<2)return null;
+ var step=rows.length>1?(rows[1][0]-rows[0][0]):3600000;
+ return {t0:rows[0][0],step:step,p:rows.map(function(r){return r[1]})};
+}
+var hlCtxP=null;
+function loadHL(coin,full){
+ var s=slot("hl",coin);
+ var jobs=[];
+ if(!hlCtxP)hlCtxP=postJ("https://api.hyperliquid.xyz/info",{type:"metaAndAssetCtxs"});
+ jobs.push(hlCtxP.then(function(j){
+  try{
+   if(!j||!j[0]||!j[1])return;
+   var idx=-1;j[0].universe.forEach(function(u,i){if(u.name===coin)idx=i});
+   if(idx<0)return;
+   var cx=j[1][idx];if(!cx)return;
+   var mark=parseFloat(cx.markPx),oi=parseFloat(cx.openInterest),fd=parseFloat(cx.funding);
+   if(mark>0)s.cur=mark;
+   if(isFinite(oi)&&mark>0)s.oiUsd=oi*mark;
+   if(isFinite(fd)){s.funding8h=fd*8;s.funding=(fd*100>=0?"+":"")+(fd*100).toFixed(4)+"%/h"}
+   s.ts=Date.now();
+  }catch(e){}
+ }));
+ if(full){
+  var now=Date.now();
+  jobs.push(postJ("https://api.hyperliquid.xyz/info",{type:"candleSnapshot",req:{coin:coin,interval:"15m",startTime:now-24*3600*1000,endTime:now}}).then(function(j){
+   if(Array.isArray(j)){var rows=j.map(function(c){return [c.t,parseFloat(c.c)]}).filter(function(r){return r[1]>0});var pk=packCandles(rows);if(pk)s.c15=pk}
+  }));
+  jobs.push(postJ("https://api.hyperliquid.xyz/info",{type:"candleSnapshot",req:{coin:coin,interval:"1h",startTime:now-7*24*3600*1000,endTime:now}}).then(function(j){
+   if(Array.isArray(j)){var rows=j.map(function(c){return [c.t,parseFloat(c.c)]}).filter(function(r){return r[1]>0});var pk=packCandles(rows);if(pk)s.c1h=pk}
+   s.full=true;
+  }));
+ }
+ return Promise.all(jobs);
+}
+function loadBinance(coin,full){
+ var s=slot("binance",coin),sym=coin+"USDT",jobs=[];
+ jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/premiumIndex?symbol="+sym).then(function(j){
+  try{
+   if(!j)return;var mark=parseFloat(j.markPrice),fd=parseFloat(j.lastFundingRate);
+   if(mark>0)s.cur=mark;
+   if(isFinite(fd)){s.funding8h=fd;s.funding=(fd*100>=0?"+":"")+(fd*100).toFixed(4)+"%/8h"}
+   s.ts=Date.now();
+  }catch(e){}
+ }));
+ jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/openInterest?symbol="+sym).then(function(j){
+  try{if(j&&s.cur>0){var oi=parseFloat(j.openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+ }));
+ if(full){
+  jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"&interval=15m&limit=96").then(function(j){
+   if(Array.isArray(j)){var pk=packCandles(j.map(function(k){return [k[0],parseFloat(k[4])]}));if(pk)s.c15=pk}
+  }));
+  jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"&interval=1h&limit=168").then(function(j){
+   if(Array.isArray(j)){var pk=packCandles(j.map(function(k){return [k[0],parseFloat(k[4])]}));if(pk)s.c1h=pk}
+   s.full=true;
+  }));
+ }
+ return Promise.all(jobs);
+}
+function loadOKX(coin,full){
+ var s=slot("okx",coin),inst=coin+"-USDT-SWAP",jobs=[];
+ jobs.push(fetchJ("https://www.okx.com/api/v5/market/ticker?instId="+inst).then(function(j){
+  try{if(j&&j.data&&j.data[0]){var p=parseFloat(j.data[0].last);if(p>0)s.cur=p;s.ts=Date.now()}}catch(e){}
+ }));
+ jobs.push(fetchJ("https://www.okx.com/api/v5/public/open-interest?instId="+inst).then(function(j){
+  try{if(j&&j.data&&j.data[0]&&s.cur>0){var oi=parseFloat(j.data[0].oiCcy);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+ }));
+ jobs.push(fetchJ("https://www.okx.com/api/v5/public/funding-rate?instId="+inst).then(function(j){
+  try{if(j&&j.data&&j.data[0]){var fd=parseFloat(j.data[0].fundingRate);if(isFinite(fd)){s.funding8h=fd;s.funding=(fd*100>=0?"+":"")+(fd*100).toFixed(4)+"%/8h"}}}catch(e){}
+ }));
+ if(full){
+  jobs.push(fetchJ("https://www.okx.com/api/v5/market/candles?instId="+inst+"&bar=15m&limit=100").then(function(j){
+   if(j&&Array.isArray(j.data)){var rows=j.data.map(function(k){return [parseFloat(k[0]),parseFloat(k[4])]}).reverse();var pk=packCandles(rows);if(pk)s.c15=pk}
+  }));
+  jobs.push(fetchJ("https://www.okx.com/api/v5/market/candles?instId="+inst+"&bar=1H&limit=170").then(function(j){
+   if(j&&Array.isArray(j.data)){var rows=j.data.map(function(k){return [parseFloat(k[0]),parseFloat(k[4])]}).reverse();var pk=packCandles(rows);if(pk)s.c1h=pk}
+   s.full=true;
+  }));
+ }
+ return Promise.all(jobs);
+}
+function loadBybit(coin,full){
+ var s=slot("bybit",coin),sym=coin+"USDT",jobs=[];
+ jobs.push(fetchJ("https://api.bybit.com/v5/market/tickers?category=linear&symbol="+sym).then(function(j){
+  try{
+   if(!j||!j.result||!j.result.list||!j.result.list[0])return;var t=j.result.list[0];
+   var mark=parseFloat(t.markPrice),fd=parseFloat(t.fundingRate);
+   if(mark>0)s.cur=mark;
+   if(isFinite(fd)){s.funding8h=fd;s.funding=(fd*100>=0?"+":"")+(fd*100).toFixed(4)+"%/8h"}
+   s.ts=Date.now();
+  }catch(e){}
+ }));
+ jobs.push(fetchJ("https://api.bybit.com/v5/market/open-interest?category=linear&symbol="+sym+"&intervalTime=5min&limit=1").then(function(j){
+  try{if(j&&j.result&&j.result.list&&j.result.list[0]&&s.cur>0){var oi=parseFloat(j.result.list[0].openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+ }));
+ if(full){
+  jobs.push(fetchJ("https://api.bybit.com/v5/market/kline?category=linear&symbol="+sym+"&interval=15&limit=96").then(function(j){
+   if(j&&j.result&&Array.isArray(j.result.list)){var rows=j.result.list.map(function(k){return [parseFloat(k[0]),parseFloat(k[4])]}).reverse();var pk=packCandles(rows);if(pk)s.c15=pk}
+  }));
+  jobs.push(fetchJ("https://api.bybit.com/v5/market/kline?category=linear&symbol="+sym+"&interval=60&limit=168").then(function(j){
+   if(j&&j.result&&Array.isArray(j.result.list)){var rows=j.result.list.map(function(k){return [parseFloat(k[0]),parseFloat(k[4])]}).reverse();var pk=packCandles(rows);if(pk)s.c1h=pk}
+   s.full=true;
+  }));
+ }
+ return Promise.all(jobs);
+}
+var LOADERS={hl:loadHL,binance:loadBinance,okx:loadOKX,bybit:loadBybit};
+function loadUpbit(){
+ return fetchJ("https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH,KRW-USDT").then(function(j){
+  try{
+   if(!Array.isArray(j))return;
+   j.forEach(function(t){
+    if(t.market==="KRW-BTC")KRW.BTC=t.trade_price;
+    else if(t.market==="KRW-ETH")KRW.ETH=t.trade_price;
+    else if(t.market==="KRW-USDT"&&t.trade_price>0)KRW.USDT=t.trade_price;
+   });
+  }catch(e){}
+ });
+}
+function rawData(ex,coin){return (D[ex]&&D[ex][coin]&&D[ex][coin].cur>0)?D[ex][coin]:null}
+function view(exKey,coin){
+ var s=rawData(exKey,coin);if(!s)return null;
+ return {cur:s.cur,oiUsd:s.oiUsd,funding:s.funding,funding8h:s.funding8h,c15:s.c15,c1h:s.c1h,full:s.full};
+}
+function buildClusters(v){
+ var out=[];if(!v||!(v.oiUsd>0)||!(v.cur>0))return out;
+ var oiM=v.oiUsd/1e6;
+ var longShare=0.5;
+ if(v.funding8h!=null)longShare=Math.max(0.38,Math.min(0.62,0.5+v.funding8h*8));
+ var tiers=[[100,0.05],[50,0.09],[25,0.16],[10,0.24],[5,0.22],[3,0.14]];
+ tiers.forEach(function(t,i){
+  var dist=Math.max(0.002,1/t[0]-0.004);
+  out.push([v.cur*(1+dist),"short",oiM*(1-longShare)*t[1],0.55+i*0.045,2]);
+  out.push([v.cur*(1-dist),"long",oiM*longShare*t[1],0.55+i*0.045,2]);
+ });
+ if(v.c1h&&v.c1h.p&&v.c1h.p.length>10){
+  var p=v.c1h.p,mx=-1,mn=Infinity,imx=0,imn=0;
+  p.forEach(function(x,i){if(x>mx){mx=x;imx=i}if(x<mn){mn=x;imn=i}});
+  var W0=Date.now()-7*24*3600*1000;
+  function fr(t){return Math.max(0,Math.min(1,(t-W0)/(7*24*3600*1000)))}
+  if(mx>v.cur*1.01){var t1=v.c1h.t0+imx*v.c1h.step;out.push([mx*1.008,"short",oiM*0.07,fr(t1),Math.min(1,fr(t1)+0.3)])}
+  if(mn<v.cur*0.99){var t2=v.c1h.t0+imn*v.c1h.step;out.push([mn*0.992,"long",oiM*0.07,fr(t2),Math.min(1,fr(t2)+0.3)])}
+ }
+ return out;
+}
+function viewFull(exKey){
+ var v=view(exKey,state.coin);if(!v)return null;
+ v.clusters=buildClusters(v);v.upbit=KRW[state.coin]||0;
+ return v;
+}
+function fmtUsd(v){return "$"+Math.round(v).toLocaleString("en-US")}
+function fmtKrwMan(usd){var man=usd*(KRW.USDT||1345)/10000;return Math.round(man).toLocaleString("ko-KR")+"만원"}
+function kimchiAt(v,usd){if(!v.upbit||!(usd>0))return 0;return (v.upbit/(usd*(KRW.USDT||1345))-1)*100}
+function fmtPct(v,digits){return (v>=0?"+":"")+v.toFixed(digits==null?2:digits)+"%"}
+function fmtAmt(m){return m>=100?(m/100).toFixed(m%100?1:0)+"억 달러":Math.round(m*100).toLocaleString("ko-KR")+"만 달러"}
+function seriesOf(v){
+ if(state.period==="24h"){
+  if(v.c15&&v.c15.p.length>3)return {pts:v.c15.p,t0:v.c15.t0,step:v.c15.step};
+  if(v.c1h&&v.c1h.p.length>24){var p=v.c1h.p.slice(-24);return {pts:p,t0:v.c1h.t0+(v.c1h.p.length-24)*v.c1h.step,step:v.c1h.step}}
+  return null;
+ }
+ if(!v.c1h||v.c1h.p.length<3)return null;
+ if(state.period==="3d"){var n=Math.min(72,v.c1h.p.length);return {pts:v.c1h.p.slice(-n),t0:v.c1h.t0+(v.c1h.p.length-n)*v.c1h.step,step:v.c1h.step}}
+ return {pts:v.c1h.p,t0:v.c1h.t0,step:v.c1h.step};
+}
+function yRange(v,pts){
+ var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts);
+ if(state.period==="24h"){mn=Math.min(mn,v.cur*0.945);mx=Math.max(mx,v.cur*1.055)}
+ else{var pad=(mx-mn)*0.10;mn-=pad;mx+=pad}
+ return [mn,mx];
+}
+function fracOf(t){var W0=Date.now()-7*24*3600*1000;return (t-W0)/(7*24*3600*1000)}
+function clusterIntensity(c,price,t,sigma,seed){
+ var born=c[3],die=c[4],f=fracOf(t);
+ if(f<born)return 0;
+ var ramp=Math.min(1,(f-born)/0.07);
+ var fade=f>die?Math.exp(-(f-die)/0.012):1;
+ var dp=(price-c[0])/sigma;
+ var shape=Math.exp(-dp*dp)+0.16*Math.exp(-Math.pow(dp/2.3,2));
+ var wobble=0.84+0.16*Math.sin(f*46+(seed||0)*2.7);
+ var growth=die>1?0.72+0.28*Math.min(1,Math.max(0,f)):1;
+ return c[2]*ramp*fade*shape*wobble*growth;
+}
+var mapEl=$("lqd-map"),tip=$("lqd-tip"),mapbox=$("lqd-mapbox");
+var wallLine=$("lqd-wallLine"),wallLab=$("lqd-wallLab");
+var crossV=$("lqd-crossV"),crossH=$("lqd-crossH");
+function hideHover(){tip.style.opacity=0;crossV.style.display="none";crossH.style.display="none"}
+function draw(){
+ var v=viewFull(state.exch);
+ if(!v){mapEl.innerHTML='<div class="lqm-empty">불러오는 중…</div>';wallLine.style.display="none";return}
+ var s=seriesOf(v);
+ if(!s){mapEl.innerHTML='<div class="lqm-empty">가격 흐름을 불러오는 중…</div>';wallLine.style.display="none";return}
+ var fullN=s.pts.length;
+ var f0=0,f1=fullN-1;
+ if(state.zoom){f0=Math.max(0,Math.min(state.zoom[0],fullN-2));f1=Math.max(f0+2,Math.min(state.zoom[1],fullN-1))}
+ var ai=Math.floor(f0),bi=Math.ceil(f1);
+ var pts=s.pts.slice(ai,bi+1);
+ var yr=state.yzoom?[state.yzoom[0],state.yzoom[1]]:yRange(v,pts);
+ var W=mapbox.clientWidth||1000,H=mapbox.clientHeight||520;
+ var L=W<560?58:68,R=W<560?56:66,T=32,B=30;
+ var pw=W-L-R,ph=H-T-B;
+ geom={L:L,R:R,T:T,B:B,pw:pw,ph:ph,W:W,H:H,mn:yr[0],mx:yr[1],s:s,v:v,f0:f0,f1:f1,ai:ai,fullN:fullN};
+ var X=function(i){return L+pw*((ai+i)-f0)/((f1-f0)||1)};
+ var Y=function(p){return T+ph*(1-(p-yr[0])/(yr[1]-yr[0]))};
+ geom.X=X;geom.Y=Y;
+ hideHover();
+ var sigma=(yr[1]-yr[0])*0.02;
+ var sigmaPx=ph*0.02,bandHalf=sigmaPx*2.4;
+ var maxAmt=0;v.clusters.forEach(function(c){if(c[2]>maxAmt)maxAmt=c[2]});
+ var out=['<div class="lqm-plotclip" style="left:'+L+'px;top:'+T+'px;width:'+pw+'px;height:'+ph+'px">'];
+ var sorted=v.clusters.map(function(c,ci){return {c:c,ci:ci}}).sort(function(a,b){return a.c[2]-b.c[2]});
+ sorted.forEach(function(item){
+  var c=item.c;
+  if(state.side!=="all"&&state.side!==c[1])return;
+  var cy=Y(c[0]);
+  if(cy<T-bandHalf||cy>T+ph+bandHalf)return;
+  var isS=c[1]==="short";
+  var base=isS?"255,112,52":"64,164,240";
+  var coreC=isS?"255,215,106":"205,239,255";
+  var K=26,stops=[],cstops=[],any=false;
+  for(var k=0;k<=K;k++){
+   var tf=f0+(f1-f0)*k/K;
+   var t=s.t0+tf*s.step;
+   var val=clusterIntensity(c,c[0],t,sigma,item.ci);
+   var tt=Math.pow(Math.min(1,val/(maxAmt*1.16)),0.5)*state.strength;
+   var a=tt<0.04?0:Math.min(1,0.18+0.82*tt);
+   if(a>0.01)any=true;
+   var pct=(k/K*100).toFixed(1)+"%";
+   stops.push("rgba("+base+","+a.toFixed(3)+") "+pct);
+   cstops.push("rgba("+coreC+","+Math.max(0,(tt-0.45)*0.9).toFixed(3)+") "+pct);
+  }
+  if(!any)return;
+  var mask="linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,1) 34%,rgba(0,0,0,1) 66%,rgba(0,0,0,0) 100%)";
+  out.push('<div class="lqm-gband" style="top:'+(cy-bandHalf-T).toFixed(1)+'px;height:'+(bandHalf*2).toFixed(1)+'px;background:linear-gradient(to right,'+stops.join(",")+');-webkit-mask-image:'+mask+';mask-image:'+mask+'"></div>');
+  out.push('<div class="lqm-gband" style="top:'+(cy-sigmaPx*0.32-T).toFixed(1)+'px;height:'+Math.max(2,sigmaPx*0.64).toFixed(1)+'px;background:linear-gradient(to right,'+cstops.join(",")+')"></div>');
+ });
+ out.push('<div class="lqm-curline" style="left:0;right:0;top:'+(Y(v.cur)-T).toFixed(1)+'px"></div>');
+ ["lqm-pglow","lqm-pline"].forEach(function(cls){
+  for(var i=0;i<pts.length-1;i++){
+   var x1=X(i)-L,y1=Y(pts[i])-T,x2=X(i+1)-L,y2=Y(pts[i+1])-T;
+   var len=Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1));
+   var ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+   out.push('<div class="'+cls+'" style="left:'+x1.toFixed(1)+'px;top:'+y1.toFixed(1)+'px;width:'+len.toFixed(1)+'px;transform:rotate('+ang.toFixed(2)+'deg)"></div>');
+  }
+ });
+ out.push('</div>');
+ for(var gI=0;gI<=5;gI++){
+  var p=yr[0]+(yr[1]-yr[0])*gI/5,y=Y(p);
+  out.push('<div class="lqm-gridln" style="left:'+L+'px;width:'+pw+'px;top:'+y.toFixed(1)+'px"></div>');
+  out.push('<div class="lqm-axlab lqm-num" style="right:'+(W-L+8)+'px;top:'+y.toFixed(1)+'px;text-align:right">'+fmtKrwMan(p)+'</div>');
+  out.push('<div class="lqm-axlab lqm-num" style="left:'+(L+pw+8)+'px;top:'+y.toFixed(1)+'px">'+fmtUsd(p)+'</div>');
+ }
+ out.push('<div class="lqm-axtitle" style="left:8px">원화(업비트 환산)</div>');
+ out.push('<div class="lqm-axtitle" style="right:8px">달러('+EXDEF[state.exch].short+')</div>');
+ var ticks=W<560?4:6;
+ for(var ti=0;ti<=ticks;ti++){
+  var idx=Math.round((pts.length-1)*ti/ticks);
+  var dt=new Date(s.t0+(ai+idx)*s.step);
+  var lab=state.period==="24h"?("0"+dt.getHours()).slice(-2)+":00":(dt.getMonth()+1)+"/"+dt.getDate();
+  out.push('<div class="lqm-tmlab lqm-num" style="left:'+X(idx).toFixed(1)+'px">'+lab+'</div>');
+ }
+ mapEl.innerHTML=out.join("");
+ if(state.selected!=null&&state.selected>yr[0]&&state.selected<yr[1]){
+  wallLine.style.display="block";wallLine.style.left=L+"px";wallLine.style.right=R+"px";wallLine.style.top=Y(state.selected)+"px";
+  wallLab.textContent=fmtUsd(state.selected)+" · "+fmtKrwMan(state.selected);
+ }else wallLine.style.display="none";
+}
+function aliveWalls(exKey){
+ var v=view(exKey||state.exch,state.coin);if(!v)return [];
+ var cs=buildClusters(v);
+ return cs.filter(function(c){return c[4]>1}).map(function(c){
+  var dist=(c[0]/v.cur-1)*100;
+  return {price:c[0],side:c[1],amt:c[2],dist:dist,score:c[2]/(Math.abs(dist)+0.5),kimchi:kimchiAt({upbit:KRW[state.coin]||0},c[0])};
+ });
+}
+function renderStrip(){
+ var v=viewFull(state.exch);
+ if(!v){$("lqd-strip").innerHTML='<div><div class="lab">불러오는 중…</div><div class="val">—</div></div>';return}
+ var kim=kimchiAt(v,v.cur);
+ var chgHtml='<div class="sub">—</div>';
+ if(v.c15&&v.c15.p.length){var chg=(v.cur/v.c15.p[0]-1)*100;chgHtml='<div class="sub '+(chg>=0?"lqm-up":"lqm-down")+'">24시간 '+fmtPct(chg)+'</div>'}
+ $("lqd-strip").innerHTML=
+  '<div><div class="lab">현재가 ('+exchName()+')</div><div class="val">'+fmtUsd(v.cur)+'</div>'+chgHtml+'</div>'+
+  '<div><div class="lab">업비트 원화가</div><div class="val">'+(v.upbit?v.upbit.toLocaleString("ko-KR")+"원":"—")+'</div><div class="sub">USDT '+(KRW.USDT||1345).toLocaleString("ko-KR")+'원</div></div>'+
+  '<div><div class="lab">김프</div><div class="val '+(kim>=0?"lqm-up":"lqm-down")+'">'+(v.upbit?fmtPct(kim):"—")+'</div><div class="sub">'+(Math.abs(kim)<0.5?"거의 없는 수준":kim>0?"국내가 비싼 구간":"역프 구간")+'</div></div>'+
+  '<div><div class="lab">미결제약정 ('+exchName()+')</div><div class="val">$'+(v.oiUsd/1e8).toFixed(1)+'억</div><div class="sub">펀딩비 '+(v.funding||"—")+'</div></div>';
+}
+function renderMagnet(){
+ var walls=aliveWalls(state.exch);
+ if(!walls.length){$("lqd-verdict").textContent="자석 판정: 불러오는 중…";return}
+ var up=walls.filter(function(w){return w.side==="short"});
+ var dn=walls.filter(function(w){return w.side==="long"});
+ var upScore=up.reduce(function(a,w){return a+w.score},0);
+ var dnScore=dn.reduce(function(a,w){return a+w.score},0);
+ var upPct=Math.round(upScore/(upScore+dnScore)*100);
+ var nearUp=up.slice().sort(function(a,b){return Math.abs(a.dist)-Math.abs(b.dist)})[0];
+ var nearDn=dn.slice().sort(function(a,b){return Math.abs(a.dist)-Math.abs(b.dist)})[0];
+ var stronger=upPct>=50;
+ $("lqd-verdict").innerHTML='자석 판정 ('+exchName()+'): 지금은 <span class="'+(stronger?"lqm-up":"lqm-down")+'">'+(stronger?"위쪽":"아래쪽")+' 벽이 더 당겨요</span><span style="color:var(--mut);font-weight:600;font-size:14px"> — 위로 '+Math.abs(nearUp.dist).toFixed(1)+'% 가면 숏 '+fmtAmt(nearUp.amt)+', 아래로 '+Math.abs(nearDn.dist).toFixed(1)+'% 가면 롱 '+fmtAmt(nearDn.amt)+'가 걸려 있어요. (추정)</span>';
+ $("lqd-magnetScore").textContent="자석 점수 위 "+upPct+" : 아래 "+(100-upPct);
+ $("lqd-gaugeUp").style.width=upPct+"%";
+ $("lqd-gaugeDown").style.width=(100-upPct)+"%";
+ $("lqd-gaugeUpLab").innerHTML='<span class="lqm-up">▲ 숏청산 벽</span> '+upPct;
+ $("lqd-gaugeDownLab").innerHTML=(100-upPct)+' <span class="lqm-down">롱청산 벽 ▼</span>';
+}
+function renderWalls(){
+ $("lqd-wallsExch").textContent="· "+exchName()+" 기준";
+ var top=aliveWalls(state.exch).sort(function(a,b){return b.score-a.score}).slice(0,4);
+ if(!top.length){$("lqd-walls").innerHTML='<div style="color:var(--mut);font-size:13px">불러오는 중…</div>';return}
+ $("lqd-walls").innerHTML=top.map(function(w){
+  var isShort=w.side==="short";
+  return '<button class="lqm-wall'+(state.selected===w.price?" sel":"")+'" data-price="'+w.price+'"><div class="row1"><span class="lqm-badge '+w.side+'">'+(isShort?"숏 청산":"롱 청산")+'</span><span class="price lqm-num">'+fmtUsd(w.price)+'</span><span class="dist lqm-num '+(isShort?"lqm-up":"lqm-down")+'">'+fmtPct(w.dist,1)+'</span></div><div class="meta lqm-num">원화 환산 <b>'+fmtKrwMan(w.price)+'</b> · 규모 <b>'+fmtAmt(w.amt)+'</b> (추정)<br>여기 닿으면 김프 <b class="'+(w.kimchi>=0?"lqm-up":"lqm-down")+'">'+fmtPct(w.kimchi)+'</b> <span style="color:var(--mut)">(업비트 가격 고정 가정)</span></div></button>';
+ }).join("");
+ Array.prototype.forEach.call(wrap.querySelectorAll(".lqm-wall"),function(el){
+  el.addEventListener("click",function(){
+   var p=parseFloat(el.getAttribute("data-price"));
+   state.selected=state.selected===p?null:p;
+   renderWalls();draw();
+  });
+ });
+}
+function renderAll(){
+ try{renderStrip()}catch(e){}
+ try{renderMagnet()}catch(e){}
+ try{renderWalls()}catch(e){}
+ try{draw()}catch(e){}
+}
+function syncSeg(id,key){
+ Array.prototype.forEach.call(wrap.querySelectorAll("#"+id+" button"),function(b){
+  var v=b.getAttribute("data-"+key);
+  b.classList.toggle("on",v===state[key]);
+  b.classList.toggle("red",v===state[key]&&v==="short");
+  b.classList.toggle("blue",v===state[key]&&v==="long");
+ });
+}
+function bindSeg(id,key,after){
+ Array.prototype.forEach.call(wrap.querySelectorAll("#"+id+" button"),function(b){
+  b.addEventListener("click",function(){state[key]=b.getAttribute("data-"+key);syncSeg(id,key);after()});
+ });
+}
+bindSeg("lqd-coinSeg","coin",function(){state.selected=null;state.zoom=null;state.yzoom=null;renderAll();ensureFull()});
+bindSeg("lqd-periodSeg","period",function(){state.zoom=null;state.yzoom=null;draw()});
+bindSeg("lqd-sideSeg","side",function(){draw()});
+$("lqd-strength").addEventListener("input",function(e){state.strength=e.target.value/100;draw()});
+/* ---------- 확대·이동: 버튼 없이 제스처로만 (트레이딩뷰식) ----------
+   PC: 휠=커서 중심 확대·축소, 드래그=시간 이동, 가격축 드래그=가격 범위
+   조절, 더블클릭=원래대로. 폰: 핀치 확대·축소, 한 손가락 가로 드래그=
+   시간 이동, 세로 드래그는 페이지 스크롤 그대로(touch-action:pan-y),
+   더블탭=원래대로. 움직임 중에는 rAF로 다시 그려 부드럽게 따라간다 */
+var gst=null,rafPend=false;
+function requestDraw(){if(rafPend)return;rafPend=true;requestAnimationFrame(function(){rafPend=false;try{draw()}catch(e){}})}
+function fullLen(){if(geom&&geom.fullN)return geom.fullN;var v=viewFull(state.exch);if(!v)return 0;var s=seriesOf(v);return s?s.pts.length:0}
+function applyZoom(f0,f1){
+ var n=fullLen();if(!n)return;
+ var len=f1-f0;
+ if(len>=n-1){if(state.zoom){state.zoom=null;requestDraw()}return}
+ var minLen=Math.min(8,n-1);
+ if(len<minLen){var c=(f0+f1)/2;f0=c-minLen/2;f1=f0+minLen;len=minLen}
+ if(f0<0){f1-=f0;f0=0}
+ if(f1>n-1){f0-=f1-(n-1);f1=n-1}
+ if(f0<0)f0=0;
+ state.zoom=[f0,f1];requestDraw();
+}
+function resetView(){if(state.zoom||state.yzoom){state.zoom=null;state.yzoom=null;draw()}}
+mapbox.addEventListener("wheel",function(e){
+ if(!geom||!geom.fullN)return;
+ var rect=mapbox.getBoundingClientRect();var x=e.clientX-rect.left;
+ if(x<geom.L||x>geom.L+geom.pw)return;
+ e.preventDefault();
+ var fidx=geom.f0+(x-geom.L)/geom.pw*((geom.f1-geom.f0)||1);
+ var len=(geom.f1-geom.f0)*Math.exp(Math.max(-0.7,Math.min(0.7,e.deltaY*0.0016)));
+ var n=geom.fullN;len=Math.max(Math.min(8,n-1),Math.min(n-1,len));
+ var f0=fidx-(x-geom.L)/geom.pw*len;
+ applyZoom(f0,f0+len);
+},{passive:false});
+var ptrs={},lastTap=0;
+mapbox.addEventListener("pointerdown",function(e){
+ ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+ var cnt=Object.keys(ptrs).length;
+ if(cnt===2&&geom){
+  var ps=Object.keys(ptrs).map(function(k){return ptrs[k]});
+  var dx=ps[0].x-ps[1].x,dy=ps[0].y-ps[1].y;
+  var rect=mapbox.getBoundingClientRect();
+  var midX=(ps[0].x+ps[1].x)/2;
+  gst={mode:"pinch",dist:Math.max(24,Math.sqrt(dx*dx+dy*dy)),len:geom.f1-geom.f0,cIdx:geom.f0+((midX-rect.left)-geom.L)/geom.pw*((geom.f1-geom.f0)||1)};
+  mapEl.style.touchAction="none";hideHover();
+ }else if(cnt===1&&geom){
+  var rect2=mapbox.getBoundingClientRect();var lx=e.clientX-rect2.left;
+  if(lx<geom.L-2||lx>geom.L+geom.pw+2)gst={mode:"yscale",y0:e.clientY,mn:geom.mn,mx:geom.mx};
+  else gst={mode:"pan",x0:e.clientX,f0:geom.f0,f1:geom.f1,moved:false};
+ }
+});
+mapbox.addEventListener("pointermove",function(e){
+ if(!gst||!ptrs[e.pointerId])return;
+ ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+ if(gst.mode==="pinch"){
+  var ps=Object.keys(ptrs).map(function(k){return ptrs[k]});if(ps.length<2||!geom)return;
+  var dx=ps[0].x-ps[1].x,dy=ps[0].y-ps[1].y;
+  var dist=Math.max(24,Math.sqrt(dx*dx+dy*dy));
+  var midX=(ps[0].x+ps[1].x)/2;var rect=mapbox.getBoundingClientRect();
+  var n=geom.fullN;var len=gst.len*gst.dist/dist;
+  len=Math.max(Math.min(8,n-1),Math.min(n-1,len));
+  var f0=gst.cIdx-(midX-rect.left-geom.L)/geom.pw*len;
+  applyZoom(f0,f0+len);
+ }else if(gst.mode==="pan"&&geom){
+  var dxp=e.clientX-gst.x0;
+  if(Math.abs(dxp)>3&&!gst.moved){gst.moved=true;mapEl.classList.add("grabbing");hideHover()}
+  if(gst.moved)applyZoom(gst.f0-dxp/geom.pw*(gst.f1-gst.f0),gst.f1-dxp/geom.pw*(gst.f1-gst.f0));
+ }else if(gst.mode==="yscale"){
+  var sc=Math.exp((e.clientY-gst.y0)*0.005);
+  var c=(gst.mn+gst.mx)/2,half=(gst.mx-gst.mn)/2*sc;
+  if(half>0&&isFinite(half)){state.yzoom=[c-half,c+half];requestDraw()}
+ }
+});
+function ptrEnd(e){
+ var wasPinch=gst&&gst.mode==="pinch";
+ var wasPan=gst&&gst.mode==="pan";
+ var wasMoved=gst&&gst.moved;
+ delete ptrs[e.pointerId];
+ if(wasPinch){gst=null;if(!Object.keys(ptrs).length)mapEl.style.touchAction="";return}
+ if(!Object.keys(ptrs).length){
+  if(wasPan&&!wasMoved&&e.type==="pointerup"&&e.pointerType==="touch"){var now=Date.now();if(now-lastTap<330)resetView();lastTap=now}
+  gst=null;mapEl.classList.remove("grabbing");
+ }
+}
+mapbox.addEventListener("pointerup",ptrEnd);
+mapbox.addEventListener("pointercancel",ptrEnd);
+mapbox.addEventListener("dblclick",function(e){e.preventDefault();resetView()});
+function onMove(e){
+ if(!geom||gst)return;
+ var rect=mapbox.getBoundingClientRect();
+ var x=e.clientX-rect.left,y=e.clientY-rect.top;
+ if(x<geom.L||x>geom.L+geom.pw||y<geom.T||y>geom.T+geom.ph){hideHover();return}
+ crossV.style.display="block";crossV.style.left=x+"px";crossV.style.top=geom.T+"px";crossV.style.height=geom.ph+"px";
+ crossH.style.display="block";crossH.style.top=y+"px";crossH.style.left=geom.L+"px";crossH.style.width=geom.pw+"px";
+ var s=geom.s,pts=s.pts,v=geom.v;
+ var idxF=geom.f0+(x-geom.L)/geom.pw*((geom.f1-geom.f0)||1);
+ var idx=Math.max(0,Math.min(pts.length-1,Math.round(idxF)));
+ var price=geom.mn+(1-(y-geom.T)/geom.ph)*(geom.mx-geom.mn);
+ var dt=new Date(s.t0+idx*s.step);
+ var when=(dt.getMonth()+1)+"/"+dt.getDate()+" "+("0"+dt.getHours()).slice(-2)+":"+("0"+dt.getMinutes()).slice(-2);
+ var sigma=(geom.mx-geom.mn)*0.02,best=null,bestV=0;
+ v.clusters.forEach(function(c,ci){
+  var val=clusterIntensity(c,price,s.t0+idxF*s.step,sigma,ci);
+  if(val>bestV){bestV=val;best=c}
+ });
+ var dist=(price/v.cur-1)*100;
+ var html='<b>'+when+'</b> · 이 가격대<br><b class="lqm-num">'+fmtUsd(price)+'</b> <span class="lqm-num">('+fmtKrwMan(price)+')</span><br>현재가 대비 <b class="lqm-num '+(dist>=0?"lqm-up":"lqm-down")+'">'+fmtPct(dist,1)+'</b> · 김프 환산 <b class="lqm-num">'+fmtPct(kimchiAt(v,price))+'</b><br>';
+ if(best&&bestV>12){
+  html+=(best[1]==="short"?'<span class="lqm-up"><b>숏 청산</b></span>':'<span class="lqm-down"><b>롱 청산</b></span>')+' 추정 <b class="lqm-num">'+fmtAmt(Math.round(bestV))+'</b> 몰린 구간';
+ }else html+='청산 물량이 적은 구간';
+ tip.innerHTML=html;tip.style.opacity=1;
+ var tw=tip.offsetWidth,th=tip.offsetHeight;
+ var left=x+16;if(left+tw>geom.W-6)left=x-tw-16;
+ var top=y-th-12;if(top<6)top=y+16;
+ tip.style.left=left+"px";tip.style.top=top+"px";
+}
+mapbox.addEventListener("pointermove",onMove);
+mapbox.addEventListener("pointerdown",onMove);
+mapbox.addEventListener("pointerleave",hideHover);
+var rzT;window.addEventListener("resize",function(){clearTimeout(rzT);rzT=setTimeout(function(){try{draw()}catch(e){}},120)});
+function saveSnap(){
+ try{
+  var o={krw:KRW,d:{}};
+  Object.keys(D).forEach(function(k){o.d[k]={};COINS.forEach(function(c){var s=D[k]&&D[k][c];if(s&&s.cur>0)o.d[k][c]=s})});
+  localStorage.setItem("lqd_snap_v1",JSON.stringify(o));
+ }catch(e){}
+}
+function loadSnap(){
+ try{
+  var o=JSON.parse(localStorage.getItem("lqd_snap_v1")||"null");if(!o)return;
+  if(o.krw)KRW=o.krw;
+  if(o.d)Object.keys(o.d).forEach(function(k){D[k]={};Object.keys(o.d[k]).forEach(function(c){D[k][c]=o.d[k][c]})});
+ }catch(e){}
+}
+function ensureFull(){
+ var s2=D[state.exch]&&D[state.exch][state.coin];
+ if(!s2||!s2.full)LOADERS[state.exch](state.coin,true).then(function(){renderAll();saveSnap()});
+}
+function loadLight(){
+ var jobs=[];
+ COINS.forEach(function(c){jobs.push(LOADERS[state.exch](c,false))});
+ jobs.push(loadUpbit());
+ return Promise.all(jobs);
+}
+/* ---------- 목록 화면의 거래소를 따라가기 ---------- */
+var active=false,curEx=null,timer=null;
+function listExKey(){
+ var lv=document.getElementById("cxlistview");
+ if(!lv||lv.hidden||!pa||pa.hidden)return null;
+ var t=document.getElementById("cxl-ti");if(!t)return null;
+ return LIST2EX[(t.textContent||"").trim()]||null;
+}
+function syncDetail(){
+ var ex=listExKey();
+ if(!ex){
+  if(active){active=false;curEx=null;wrap.hidden=true;if(timer){clearInterval(timer);timer=null}}
+  return;
+ }
+ wrap.hidden=false;
+ if(active&&curEx===ex)return;
+ active=true;curEx=ex;state.exch=ex;state.selected=null;state.zoom=null;state.yzoom=null;
+ $("lqd-sub").textContent="청산 히트맵 · "+FULLNM[ex]+" 기준 · 원화 이중축 · 벽 규모는 추정";
+ $("lqd-noteExch").textContent=FULLNM[ex];
+ loadSnap();renderAll();
+ loadLight().then(function(){renderAll();saveSnap();ensureFull()});
+ ensureFull();
+ if(timer)clearInterval(timer);
+ timer=setInterval(function(){
+  if(!active||document.hidden)return;
+  loadLight().then(function(){renderAll();saveSnap()});
+  LOADERS[state.exch](state.coin,true).then(function(){renderAll();saveSnap()});
+ },60000);
+}
+window.addEventListener("hashchange",function(){setTimeout(syncDetail,0)});
+window.addEventListener("popstate",function(){setTimeout(syncDetail,0)});
+if(window.MutationObserver){
+ var lvO=document.getElementById("cxlistview");
+ if(lvO)new MutationObserver(function(){syncDetail()}).observe(lvO,{attributes:true,attributeFilter:["hidden"]});
+ var tiO=document.getElementById("cxl-ti");
+ if(tiO)new MutationObserver(function(){syncDetail()}).observe(tiO,{childList:true,characterData:true});
+ if(pa)new MutationObserver(function(){syncDetail();if(!pa.hidden)setTimeout(function(){try{draw()}catch(e){}},30)}).observe(pa,{attributes:true,attributeFilter:["hidden"]});
+}
+setInterval(syncDetail,4000);
+syncDetail();
+})();
+</script>
 <div class="cxview" id="cxv-kwbtc" data-cxview="kwbtc" hidden><div class="dvpage"><button type="button" class="dv-back" data-kwback><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="kw-box"><span class="kw-ti">비트코인 물량 · 베스팅 · 기관 보유</span><span class="kw-sub">수량 기준 12/5</span><div class="kw-coin open"><div class="kw-chead" style="cursor:default"><span><span class="cn">비트코인</span><div class="cs">BTC · 총물량 2,100만 개 (상한 고정)</div></span><span class="cr"><span class="cl">남은 물량 (미채굴)</span><br><span class="cv">879,564 BTC</span></span></div><div class="kw-cbody"><div class="kw-bar"><i class="bu" style="width:95.8%"></i><i class="bl" style="width:4.2%"></i></div><div class="kw-legend"><span>■ 유통 중 (채굴 완료) <b>20,120,436 BTC · 95.8%</b></span><span>■ 아직 안 나온 물량 (미채굴) <b>879,564 BTC · 4.2%</b></span></div><div class="kw-more"><p class="kw-note2">남은 물량은 채굴 보상으로만 풀립니다. 반감기를 거쳐 2140년경 마지막 1개가 채굴되는 구조라 신규 공급은 연간 약 16만 BTC 수준으로 줄었습니다.</p><div class="kw-kv"><span>다음 일정</span><b>반감기 2028년 예정 (보상 3.125 → 1.5625 BTC)</b></div><div style="font-size:13px;font-weight:800;margin:12px 0 2px;color:var(--tx)">기관·큰손 보유량</div><div class="kw-kv"><span>사토시 나카모토 (추정)</span><b>1,096,361 BTC<span class="pc">5.47%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2010년 이후 출금 없음</div><div class="kw-kv"><span>미국 현물 ETF 합계 (13개)</span><b>1,162,436 BTC<span class="pc">5.78%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2026-12-04 집계</div><div class="kw-kv"><span>└ 블랙록 IBIT</span><b>709,504 BTC<span class="pc">3.53%</span></b></div><div class="kw-kv"><span>Strategy</span><b>853,000 BTC<span class="pc">4.24%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">상장사 최대 · 2026-12-06 (12/7 공시)</div><div class="kw-kv"><span>미국 정부 (압수분)</span><b>217,143 BTC<span class="pc">1.08%</span></b></div><div class="kw-kv"><span>엘살바도르 정부 (매입 중)</span><b>7,359 BTC<span class="pc">0.04%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">아캄 추적 · 2026-12-09</div></div></div></div></div><div class="kw-box"><span class="kw-ti">국가 · 대형 기관 매입</span><span class="kw-sub">공시 · 온체인 확인 기준</span><div style="font-size:13px;font-weight:800;margin:10px 0 2px;color:var(--tx)">엘살바도르 정부</div><div class="kw-big">7,359 <small>BTC · 유통량의 0.04%</small></div><p class="kw-desc">2022년 11월부터 가격과 무관하게 하루 1 BTC씩 사는 정책을 이어오고 있습니다. 수량은 아캄이 추적하는 정부 지갑 20개의 온체인 합계이고, 평가액은 약 3.56억 달러입니다 (2026-12-09 조회).</p><div class="kw-kv"><span>12월 7일 매입</span><b>1 BTC · $47,570</b></div><div class="kw-kv"><span>12월 5일 매입</span><b>1 BTC · $42,888</b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">아캄 집계 역대 최저 매입가</div><div class="kw-kv"><span>12월 1일 매입</span><b>1 BTC · $60,540</b></div><p class="kw-note2">엘살바도르 비트코인 오피스가 밝힌 공식 총량은 7,853 BTC(12월 2일 기준)로 아캄 추적분보다 많습니다. 집계 범위가 달라 생기는 차이로, 이 칸은 온체인으로 확인되는 아캄 수량을 기준으로 적었습니다. 또 IMF는 2025년 6월 이후 늘어난 분은 공공자금이 아닌 민간 기부라고 밝혀, 매입 자금 출처를 두고는 입장이 갈립니다.</p><div style="font-size:13px;font-weight:800;margin:14px 0 2px;color:var(--tx)">스트레티지 (Strategy · 구 마이크로스트래티지)</div><div class="kw-big">853,000 <small>BTC · 유통량의 4.24%</small></div><p class="kw-desc">누적 매입액 약 643억 달러 · 평균단가 $75,409 (2026년 12월 6일 기준, 12월 7일 SEC 8-K 공시). 보통주(MSTR) 매각과 우선주 · 전환사채 발행으로 자금을 조달해 삽니다.</p><div class="kw-kv"><span>11/30 ~ 12/6 매입</span><b>+500 BTC · 약 2,410만 달러 · 평균 $48,270</b></div><div class="kw-kv"><span>11/23 ~ 11/29 매입</span><b>+1,195 BTC · 약 7,150만 달러 · 평균 $59,842</b></div><div class="kw-kv"><span>11/16 ~ 11/22 매입</span><b>+457 BTC · 약 2,960만 달러 · 평균 $64,898</b></div><p class="kw-foot">출처: 스트레티지 SEC 8-K 공시(2026-12-07) · 아캄 인텔리전스 엘살바도르 정부 지갑 추적(2026-12-09 조회)</p></div><div class="kw-box"><span class="kw-ti">사토시 · 초기 채굴자 지갑</span><span class="kw-sub">아캄 추정 · 온체인 집계</span><p class="kw-desc">초기 채굴 방식(파토시 패턴)으로 묶은 지갑군입니다. 약 22,000개 블록을 채굴한 것으로 추정되며 2010년 중반 이후 출금이 없습니다. 추정일 뿐 확정된 신원은 아닙니다.</p><div class="kw-big">1,096,361 <small>BTC · 유통량의 5.47%</small></div><div class="kw-row"><div><div class="nm">제네시스 주소 <span class="kw-pill">실시간</span></div><div class="ad"><a href="https://mempool.space/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" target="_blank" rel="noopener">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</a><br>첫 블록(0번) 보상 주소 · 받은 뒤 한 번도 출금 없음</div></div><div class="vl"><b id="kw-gen-bal">57.7407 BTC</b><div class="us">스냅샷 2026-12-06 · 실시간 조회 중</div></div></div><div class="kw-row"><div><div class="nm">2009년 채굴 지갑군</div><div class="ad">2026-12-03 · 68개 지갑에서 약 3,400 BTC 이동 (16.96년 만) · 거래소 입금 없음</div></div><div class="vl"><b>약 3,400 BTC</b><div class="us">이동 감지</div></div></div><div class="kw-row"><div><div class="nm">2010년 채굴 지갑</div><div class="ad">2026-09-05 · 2010년 블록 보상 12개가 처음 이동 · 사토시 추정 물량과 별개로 판정</div></div><div class="vl"><b>600 BTC</b><div class="us">이동 감지</div></div></div><p class="kw-foot">장기 휴면 추정 약 360만 BTC (10년+ 무이동, 분실 추정과 겹치는 집계) — 실제 돌 수 있는 물량은 유통량보다 훨씬 적다는 계산이 나옵니다.</p></div></div></div>
 <div class="cxview" id="cxv-kweth" data-cxview="kweth" hidden><div class="dvpage"><button type="button" class="dv-back" data-kwback><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="kw-box"><span class="kw-ti">이더리움 물량 · 베스팅 · 기관 보유</span><span class="kw-sub">수량 기준 12/5</span><div class="kw-coin open"><div class="kw-chead" style="cursor:default"><span><span class="cn">이더리움</span><div class="cs">ETH · 총공급 122,270,000 (상한 없음)</div></span><span class="cr"><span class="cl">스테이킹 잠금</span><br><span class="cv">44,600,000 ETH</span></span></div><div class="kw-cbody"><div class="kw-bar"><i class="bu" style="width:63.5%"></i><i class="bl" style="width:36.5%"></i></div><div class="kw-legend"><span>■ 유통 중 <b>122,270,000 ETH · 100%</b></span><span>■ 스테이킹 잠금 <b>44,600,000 ETH · 36.5%</b></span></div><div class="kw-more"><p class="kw-note2">ETH는 팀·투자자 베스팅이 끝나 남은 베스팅 물량이 없습니다. 대신 전체의 36.5%가 검증자 스테이킹에 잠겨 있어 출금 대기열을 거쳐야 시장에 나옵니다.</p><div class="kw-kv"><span>다음 일정</span><b>스테이킹 출금 대기열 순차 처리 (상시)</b></div><div style="font-size:13px;font-weight:800;margin:12px 0 2px;color:var(--tx)">기관·큰손 보유량</div><div class="kw-kv"><span>BitMine Immersion (BMNR)</span><b>6,093,204 ETH<span class="pc">4.98%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">기업 최대 · 2026-11-30 공시</div><div class="kw-kv"><span>미국 현물 ETH ETF 합계 (11개)</span><b>5,448,861 ETH<span class="pc">4.46%</span></b></div><div class="kw-kv"><span>└ 블랙록 ETHA</span><b>2,502,878 ETH<span class="pc">2.05%</span></b></div><div class="kw-kv"><span>SharpLink (SBET)</span><b>888,938 ETH<span class="pc">0.73%</span></b></div><div class="kw-kv"><span>스테이킹 잠금 합계</span><b>44,600,000 ETH<span class="pc">36.5%</span></b></div></div></div></div></div></div></div>
 <div class="cxview" id="cxv-kwxrp" data-cxview="kwxrp" hidden><div class="dvpage"><button type="button" class="dv-back" data-kwback><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="kw-box"><span class="kw-ti">리플 물량 · 베스팅 · 기관 보유</span><span class="kw-sub">수량 기준 12/5</span><div class="kw-coin open"><div class="kw-chead" style="cursor:default"><span><span class="cn">리플</span><div class="cs">XRP · 총량 1,000억 개 (전량 발행 완료)</div></span><span class="cr"><span class="cl">남은 베스팅 (에스크로)</span><br><span class="cv">30,800,000,000 XRP</span></span></div><div class="kw-cbody"><div class="kw-bar"><i class="bu" style="width:64.1%"></i><i class="bl" style="width:35.9%"></i></div><div class="kw-legend"><span>■ 유통 중 <b>약 64,100,000,000 XRP · 64.1%</b></span><span>■ 에스크로+리플 지갑 <b>35,900,000,000 XRP · 35.9%</b></span></div><div class="kw-more"><p class="kw-note2">리플이 2017년에 묶은 에스크로가 매달 1일에 10억 개씩 풀리고, 안 쓴 분량(약 7억 개)은 다시 뒤로 잠그는 방식입니다. 순유출은 월 약 3억 개 수준이라 지금 속도로는 2035년 무렵까지 이어집니다.</p><div class="kw-kv"><span>다음 해제</span><b>2027-01-01 · 10억 XRP (재잠금 후 순 3억 수준)</b></div><div style="font-size:13px;font-weight:800;margin:12px 0 2px;color:var(--tx)">기관·큰손 보유량</div><div class="kw-kv"><span>리플 (회사 총보유)</span><b>36,810,000,000 XRP<span class="pc">36.81%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2026-09-30 공시</div><div class="kw-kv"><span>└ 에스크로 잠금분</span><b>30,800,000,000 XRP<span class="pc">30.8%</span></b></div><div style="font-size:11.5px;color:var(--mut);text-align:right;margin:-3px 2px 3px">2026-12-01 해제 후 · 계약 97개</div><div class="kw-kv"><span>└ 리플 지갑 보유분</span><b>약 5,110,000,000 XRP<span class="pc">5.11%</span></b></div></div></div></div></div></div></div>
@@ -4919,7 +5580,29 @@ if(pa&&window.MutationObserver)new MutationObserver(function(){if(!pa.hidden)set
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">거래소 출금 · 뱅크런 현황</span><span class="pg-note">DefiLlama CEX · 60초 갱신</span></div><table class="lq-tab"><thead><tr><th>거래소</th><th>보유 자산</th><th>24시간 순유입</th></tr></thead><tbody id="lq-cex-body"><tr><td colspan="3" style="text-align:left">불러오는 중…</td></tr></tbody></table><p class="lq-note" id="lq-cex-note">순유입이 마이너스면 그만큼 출금이 더 많았다는 뜻이에요.</p></div>
 <div class="lqbox lq-wide"><div class="pabox-hd pabox-keep"><span class="pabox-ti">금 · 비트 캔들 비교</span><span class="pg-note" id="lq-ck-badge">15분봉 · 실시간</span></div><div class="lq-chips" id="lq-ck-chips"><button type="button" class="lq-chip" data-tf="1m">1분</button><button type="button" class="lq-chip" data-tf="5m">5분</button><button type="button" class="lq-chip on" data-tf="15m">15분</button><button type="button" class="lq-chip" data-tf="30m">30분</button><button type="button" class="lq-chip" data-tf="1h">1시간</button><button type="button" class="lq-chip" data-tf="4h">4시간</button><button type="button" class="lq-chip" data-tf="1d">일봉</button></div><div class="lq-ck-grid"><div class="lq-ck-panel"><div class="lq-ck-hd"><b>BTC · 비트코인</b><span class="lq-ck-pr" id="lq-ck-btc-p">—</span><span class="lq-ck-ch" id="lq-ck-btc-c"></span></div><svg id="lq-ck-btc" viewBox="0 0 360 120" style="width:100%;height:auto;display:block"></svg></div><div class="lq-ck-panel"><div class="lq-ck-hd"><b>XAU · 금 (PAXG)</b><span class="lq-ck-pr" id="lq-ck-gold-p">—</span><span class="lq-ck-ch" id="lq-ck-gold-c"></span></div><svg id="lq-ck-gold" viewBox="0 0 360 120" style="width:100%;height:auto;display:block"></svg></div></div><div class="lq-diverge" id="lq-diverge" hidden><div class="lq-dv-bar"><i id="lq-dv-b"></i><i id="lq-dv-g"></i></div><div class="lq-dv-labels"><span id="lq-dv-bl"></span><span>괴리 <b id="lq-dv-gap"></b></span><span id="lq-dv-gl"></span></div></div><p class="lq-note" id="lq-ck-note">같은 시간대, 두 자산이 얼마나 다르게 움직이나 비교해요. 금은 금 토큰(PAXG) 가격 기준이에요.</p></div>
 </div></div></div>
-<div class="cxview cxlistview" id="cxlistview" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxl-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxl-hdbar"><div class="cxl-hdleft"><span class="cxl-logo" id="cxl-logo" aria-hidden="true">B</span><div class="cxl-hdtxt"><h2 class="cxl-hdti"><span id="cxl-ti">거래소</span><span class="cxl-mkt"> · 마켓</span> <span class="cxexn" id="cxl-n"></span></h2><div class="cxl-hdsub"><span class="cxl-live"><i aria-hidden="true"></i>Live Status</span><span aria-hidden="true">·</span><span>공포·탐욕 지수 <b id="cxl-fg">—</b></span></div></div></div><div class="cxl-hdmid"><input type="search" id="cxl-q" class="cxl-q" placeholder="종목 검색 (이름·심볼)" aria-label="종목 검색" autocomplete="off"></div><div class="cxl-hdright"><div class="cxl-chips" id="cxl-chips"></div><div class="cxl-upd" id="cxl-upd"></div></div></div><div class="cxl-pgrid"><div class="cxexbox"><div class="cxsum" id="cxl-sum" hidden></div><div class="cxl-tiles"><div class="cxl-tile"><div class="k">최고 상승</div><div class="v" id="cxl-t-best">—</div></div><div class="cxl-tile"><div class="k">최대 하락</div><div class="v" id="cxl-t-worst">—</div></div><div class="cxl-tile"><div class="k">24시간 거래대금</div><div class="v" id="cxl-t-vol">—</div></div><div class="cxl-tile"><div class="k">시가총액</div><div class="v">—</div></div></div><div class="cxl-chips3"><div class="cxl-tile"><div class="k">펀딩비 · BTC 기준</div><div class="v" id="cxl-c-fund">—</div></div><div class="cxl-tile"><div class="k">미결제약정 합계</div><div class="v" id="cxl-c-oi">—</div></div><div class="cxl-tile"><div class="k">롱 / 숏 비율</div><div class="v" id="cxl-c-ls">—</div></div></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxl-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxlsec="all" aria-pressed="true">전체</button><button type="button" data-cxlsec="major" aria-pressed="false" hidden>메이저</button><button type="button" data-cxlsec="alt" aria-pressed="false" hidden>알트</button><button type="button" data-cxlsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxlsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxlsec="rwa" aria-pressed="false" hidden>RWA</button><button type="button" data-cxlsec="stock" aria-pressed="false" hidden>주식</button></div></div><div class="cxexwrap" id="cxl-wrap"><table class="cxtab"><thead><tr><th>종목</th><th>현재가</th><th>24H 변동</th><th class="c-spark">추세</th><th>거래량</th><th class="c-fund">펀딩비</th></tr></thead><tbody id="cxl-b"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div><div class="cxexbox cxhmbox"><div class="cxexhd"><span class="cxexti">히트맵</span><span class="cxexn" id="cxl-hmn"></span><button type="button" class="cxhmfs" id="cxl-hmfs">전체화면</button></div><div class="cxhm" id="cxl-hm"><div class="cxhm-msg">불러오는 중…</div></div></div><div class="cxd-box cxd-wide"><div class="cxd-hd"><span class="cxd-ti">호가 깊이</span><span class="cxd-sub">Order Book Depth · 매수·매도 잔량</span></div><p class="cxd-desc">현재가 근처에 쌓인 실제 매수·매도 주문 잔량입니다. 두꺼울수록 큰 주문에도 가격이 덜 밀립니다(슬리피지↓).</p><div class="cxd-srch"><input type="search" id="cxd-dq" placeholder="종목 검색 (이름·심볼)" aria-label="호가 깊이 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-dres" hidden></div></div><div class="cxd-syms" id="cxd-dsyms" role="group" aria-label="호가 깊이 종목 선택"></div><div id="cxd-depth"><div class="cxd-empty">불러오는 중…</div></div><div id="cxd-lsbar"></div><div class="cxd-notebox"><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>청산이 한쪽으로 몰리면 그 방향으로 가격이 더 밀릴 수 있습니다. 호가 깊이와 함께 보면 연쇄 청산이 일어나기 쉬운 구간을 가늠할 수 있습니다.</p></div><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>호가 잔량은 거래소 공개 호가 기준이며, 체결 없이 취소되는 주문도 포함될 수 있습니다.</p></div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">펀딩비</span><span class="cxd-sub">Funding Rate · 롱/숏 쏠림</span></div><p class="cxd-desc">양수면 롱 포지션이 많아 롱이 숏에게 비용을 내고, 음수면 숏이 우세하다는 뜻입니다. 절댓값이 클수록 한쪽 쏠림이 심합니다.</p><div class="cxd-srch"><input type="search" id="cxd-fq" placeholder="종목 검색 (이름·심볼)" aria-label="펀딩비 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-fres" hidden></div></div><div id="cxd-fone"></div><div id="cxd-fund"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">미결제약정</span><span class="cxd-sub">Open Interest · 레버리지 규모</span></div><p class="cxd-desc">아직 청산되지 않은 선물 포지션의 총액입니다. OI가 급증하면 레버리지가 쌓인 것이어서 변동성이 커질 가능성이 높습니다.</p><div id="cxd-oi"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">청산 데이터</span><span class="cxd-sub">Liquidations · 강제 청산</span></div><p class="cxd-desc">증거금이 부족해 강제로 닫힌 포지션입니다. 한쪽 청산이 몰리면 가격이 그 방향으로 더 밀리는 연쇄 청산이 나올 수 있습니다.</p><div id="cxd-liq"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">증거금 · 레버리지 · 수수료</span><span class="cxd-sub">기본 등급 기준</span></div><p class="cxd-desc">수수료는 메이커(지정가) / 테이커(시장가) 순서입니다. VIP·거래량 등급이 오르면 아래 기본 요율에서 더 내려갑니다.</p><div id="cxd-fee"></div></div></div><p class="cxd-note">펀딩비·미결제약정·호가는 각 거래소 공개 API로 이 화면을 열고 있는 동안 60초마다 다시 불러옵니다. 거래소가 공개 API로 제공하지 않는 항목은 지어내지 않고 그 사유를 칸 안에 표시합니다. 레버리지·수수료는 2026-12-01 기준 각 거래소 공개 요율표 기준이며, 실제 적용 요율은 계정 등급·종목에 따라 다를 수 있습니다.</p></div></div>
+<div class="cxview cxlistview" id="cxlistview" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxl-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxl-hdbar"><div class="cxl-hdleft"><span class="cxl-logo" id="cxl-logo" aria-hidden="true">B</span><div class="cxl-hdtxt"><h2 class="cxl-hdti"><span id="cxl-ti">거래소</span><span class="cxl-mkt"> · 마켓</span> <span class="cxexn" id="cxl-n"></span></h2><div class="cxl-hdsub"><span class="cxl-live"><i aria-hidden="true"></i>Live Status</span><span aria-hidden="true">·</span><span>공포·탐욕 지수 <b id="cxl-fg">—</b></span></div></div></div><div class="cxl-hdmid"><input type="search" id="cxl-q" class="cxl-q" placeholder="종목 검색 (이름·심볼)" aria-label="종목 검색" autocomplete="off"></div><div class="cxl-hdright"><div class="cxl-chips" id="cxl-chips"></div><div class="cxl-upd" id="cxl-upd"></div></div></div><div class="cxl-pgrid"><div class="cxexbox"><div class="cxsum" id="cxl-sum" hidden></div><div class="cxl-tiles"><div class="cxl-tile"><div class="k">최고 상승</div><div class="v" id="cxl-t-best">—</div></div><div class="cxl-tile"><div class="k">최대 하락</div><div class="v" id="cxl-t-worst">—</div></div><div class="cxl-tile"><div class="k">24시간 거래대금</div><div class="v" id="cxl-t-vol">—</div></div><div class="cxl-tile"><div class="k">시가총액</div><div class="v">—</div></div></div><div class="cxl-chips3"><div class="cxl-tile"><div class="k">펀딩비 · BTC 기준</div><div class="v" id="cxl-c-fund">—</div></div><div class="cxl-tile"><div class="k">미결제약정 합계</div><div class="v" id="cxl-c-oi">—</div></div><div class="cxl-tile"><div class="k">롱 / 숏 비율</div><div class="v" id="cxl-c-ls">—</div></div></div><div class="cxsecrow"><span class="cxseclbl">섹터</span><div class="pair cxpick" id="cxl-secpick" role="group" aria-label="섹터 선택"><button type="button" data-cxlsec="all" aria-pressed="true">전체</button><button type="button" data-cxlsec="major" aria-pressed="false" hidden>메이저</button><button type="button" data-cxlsec="alt" aria-pressed="false" hidden>알트</button><button type="button" data-cxlsec="meme" aria-pressed="false" hidden>밈</button><button type="button" data-cxlsec="ai" aria-pressed="false" hidden>AI</button><button type="button" data-cxlsec="rwa" aria-pressed="false" hidden>RWA</button><button type="button" data-cxlsec="stock" aria-pressed="false" hidden>주식</button></div></div><div class="cxexwrap" id="cxl-wrap"><table class="cxtab"><thead><tr><th>종목</th><th>현재가</th><th>24H 변동</th><th class="c-spark">추세</th><th>거래량</th><th class="c-fund">펀딩비</th></tr></thead><tbody id="cxl-b"><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div></div><div class="cxexbox cxhmbox"><div class="cxexhd"><span class="cxexti">히트맵</span><span class="cxexn" id="cxl-hmn"></span><button type="button" class="cxhmfs" id="cxl-hmfs">전체화면</button></div><div class="cxhm" id="cxl-hm"><div class="cxhm-msg">불러오는 중…</div></div></div><div class="cxd-box cxd-wide"><div class="cxd-hd"><span class="cxd-ti">호가 깊이</span><span class="cxd-sub">Order Book Depth · 매수·매도 잔량</span></div><p class="cxd-desc">현재가 근처에 쌓인 실제 매수·매도 주문 잔량입니다. 두꺼울수록 큰 주문에도 가격이 덜 밀립니다(슬리피지↓).</p><div class="cxd-srch"><input type="search" id="cxd-dq" placeholder="종목 검색 (이름·심볼)" aria-label="호가 깊이 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-dres" hidden></div></div><div class="cxd-syms" id="cxd-dsyms" role="group" aria-label="호가 깊이 종목 선택"></div><div id="cxd-depth"><div class="cxd-empty">불러오는 중…</div></div><div id="cxd-lsbar"></div><div class="cxd-notebox"><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>청산이 한쪽으로 몰리면 그 방향으로 가격이 더 밀릴 수 있습니다. 호가 깊이와 함께 보면 연쇄 청산이 일어나기 쉬운 구간을 가늠할 수 있습니다.</p></div><div class="cxd-nbrow"><span class="cxd-nbic">!</span><p>호가 잔량은 거래소 공개 호가 기준이며, 체결 없이 취소되는 주문도 포함될 수 있습니다.</p></div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">펀딩비</span><span class="cxd-sub">Funding Rate · 롱/숏 쏠림</span></div><p class="cxd-desc">양수면 롱 포지션이 많아 롱이 숏에게 비용을 내고, 음수면 숏이 우세하다는 뜻입니다. 절댓값이 클수록 한쪽 쏠림이 심합니다.</p><div class="cxd-srch"><input type="search" id="cxd-fq" placeholder="종목 검색 (이름·심볼)" aria-label="펀딩비 종목 검색" autocomplete="off"><div class="cxd-sres" id="cxd-fres" hidden></div></div><div id="cxd-fone"></div><div id="cxd-fund"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">미결제약정</span><span class="cxd-sub">Open Interest · 레버리지 규모</span></div><p class="cxd-desc">아직 청산되지 않은 선물 포지션의 총액입니다. OI가 급증하면 레버리지가 쌓인 것이어서 변동성이 커질 가능성이 높습니다.</p><div id="cxd-oi"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">청산 데이터</span><span class="cxd-sub">Liquidations · 강제 청산</span></div><p class="cxd-desc">증거금이 부족해 강제로 닫힌 포지션입니다. 한쪽 청산이 몰리면 가격이 그 방향으로 더 밀리는 연쇄 청산이 나올 수 있습니다.</p><div id="cxd-liq"><div class="cxd-empty">불러오는 중…</div></div></div><div class="cxd-box"><div class="cxd-hd"><span class="cxd-ti">증거금 · 레버리지 · 수수료</span><span class="cxd-sub">기본 등급 기준</span></div><p class="cxd-desc">수수료는 메이커(지정가) / 테이커(시장가) 순서입니다. VIP·거래량 등급이 오르면 아래 기본 요율에서 더 내려갑니다.</p><div id="cxd-fee"></div></div></div><div class="lqmwrap lqmwrap-det" id="lqd-wrap" hidden>
+<div class="lqm-hd"><span class="lqm-ti">청산 자석 지도</span><span class="lqm-sub" id="lqd-sub">청산 히트맵 · 원화 이중축 · 벽 규모는 추정</span></div>
+<div class="lqm-controls">
+<div class="lqm-ctl-group">
+<div class="lqm-seg" id="lqd-coinSeg"><button data-coin="BTC" class="on">BTC</button><button data-coin="ETH">ETH</button></div>
+<div class="lqm-seg" id="lqd-periodSeg"><button data-period="24h" class="on">24시간</button><button data-period="3d">3일</button><button data-period="7d">7일</button></div>
+</div>
+<div class="lqm-ctl-group">
+<div class="lqm-seg small" id="lqd-sideSeg"><button data-side="all" class="on">전체</button><button data-side="short">숏청산만</button><button data-side="long">롱청산만</button></div>
+<label class="lqm-ctl-label" for="lqd-strength">강도</label>
+<input type="range" id="lqd-strength" min="50" max="220" value="110">
+</div>
+</div>
+<div class="lqm-strip lqm-num" id="lqd-strip"><div><div class="lab">불러오는 중…</div><div class="val">—</div></div></div>
+<div class="lqm-mapbox" id="lqd-mapbox"><div class="lqm-map" id="lqd-map"><div class="lqm-empty">불러오는 중…</div></div><div class="lqm-wall-line" id="lqd-wallLine"><span id="lqd-wallLab"></span></div><div class="lqm-cross-v" id="lqd-crossV"></div><div class="lqm-cross-h" id="lqd-crossH"></div><div class="lqm-tooltip" id="lqd-tip"></div></div>
+<div class="lqm-legend"><span><span class="sw lqm-sw-red"></span>숏 청산 구간 (가격이 오르면 터짐)</span><span><span class="sw lqm-sw-blue"></span>롱 청산 구간 (가격이 내리면 터짐)</span><span>밝을수록 규모가 큼 · 휠·핀치로 확대, 드래그로 이동, 두 번 누르면 원래대로</span></div>
+<p class="lqm-note">가격·미결제약정·펀딩비는 <b id="lqd-noteExch">이 거래소</b> 공개 API 실측이고, 원화·김프는 업비트 실측 기준이에요. <b>청산 벽(구간·규모)은 실측이 아니라</b> 미결제약정과 레버리지 분포, 최근 가격 흐름으로 계산한 <b>추정치</b>예요.</p>
+<div class="lqm-magnet"><div class="top"><div class="verdict" id="lqd-verdict">자석 판정: 불러오는 중…</div><div class="score lqm-num" id="lqd-magnetScore"></div></div><div class="lqm-gauge"><div class="gu" id="lqd-gaugeUp"></div><div class="gd" id="lqd-gaugeDown"></div></div><div class="lqm-gauge-lab lqm-num"><span id="lqd-gaugeUpLab"></span><span id="lqd-gaugeDownLab"></span></div></div>
+<div class="lqm-walls-hd">가장 당기는 벽 4곳 <span id="lqd-wallsExch" style="color:#ffc94d;font-size:13.5px"></span></div>
+<p class="lqm-walls-sub">규모가 크고 현재가와 가까운 순이에요. 눌러보면 지도에 그 가격선이 표시돼요. ‘도달 시 김프’는 업비트 원화 가격이 지금 그대로일 때를 가정한 값이라, 실제로는 원화 가격도 같이 움직여요. 벽 규모는 추정치입니다.</p>
+<div class="lqm-walls" id="lqd-walls"></div>
+</div>
+<p class="cxd-note">펀딩비·미결제약정·호가는 각 거래소 공개 API로 이 화면을 열고 있는 동안 60초마다 다시 불러옵니다. 거래소가 공개 API로 제공하지 않는 항목은 지어내지 않고 그 사유를 칸 안에 표시합니다. 레버리지·수수료는 2026-12-01 기준 각 거래소 공개 요율표 기준이며, 실제 적용 요율은 계정 등급·종목에 따라 다를 수 있습니다.</p></div></div>
 <div class="cxview hmview" id="hmview" hidden><div class="dvpage"><button type="button" class="dv-back" id="hm-back"><span aria-hidden="true">←</span><span>전체 목록</span></button><h2 class="dvpage-ti"><span id="hm-ti">거래소</span> 히트맵 <span class="cxexn" id="hm-n"></span></h2><div class="hmctl"><div class="pair" role="group" aria-label="타일 크기 기준"><button type="button" data-hmmode="cap" aria-pressed="true">시총순</button><button type="button" data-hmmode="vol" aria-pressed="false">거래량순</button></div><span class="hmhint">휠·드래그로 확대·이동</span><div class="hmzoom"><button type="button" id="hm-zout" aria-label="축소">−</button><span class="hmzpct" id="hm-zpct">100%</span><button type="button" id="hm-zin" aria-label="확대">+</button><button type="button" id="hm-zreset">초기화</button></div></div><div class="hmstage" id="hm-stage"><div class="hmcanvas" id="hm-canvas"></div><div class="cxhm-msg" id="hm-msg" hidden>불러오는 중…</div></div><p class="hmnote" id="hm-note" hidden></p></div></div>
 </section>
 <style>
