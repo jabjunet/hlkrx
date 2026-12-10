@@ -326,7 +326,8 @@ function loadTV(){
  var syms=[];document.querySelectorAll('[data-src^="TV:"]').forEach(function(r){syms.push(r.getAttribute("data-src").split(":").slice(1).join(":"))});
  if(!syms.length)return;
  var body=JSON.stringify({symbols:{tickers:syms},columns:["close","change"]});
- fetch("https://scanner.tradingview.com/global/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:body}).then(function(r){return r.json()}).then(function(j){
+ var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},8000):0;
+ fetch("https://scanner.tradingview.com/global/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:body,signal:_c?_c.signal:undefined}).then(function(r){if(_t)clearTimeout(_t);return r.json()}).catch(function(e){if(_t)clearTimeout(_t);throw e}).then(function(j){
   var map={};(j.data||[]).forEach(function(d){map[d.s]={close:d.d[0],chg:d.d[1]}});
   store.TV=map;
   document.querySelectorAll('[data-src^="TV:"]').forEach(function(row){

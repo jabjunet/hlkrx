@@ -569,7 +569,7 @@ perEl.querySelectorAll("button").forEach(function(b){b.addEventListener("click",
 var first=cfg.stocks[0];
 var fp=fetchDays(first);
 render(first);
-fp.then(function(){render(first)}).catch(function(){});
+fp.then(function(){render(first)}).catch(function(){if(!cache[first.ysym])$("[data-vpm-body]").innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 종목을 다시 눌러 보세요.</div>'});
 cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
 }
 </script>
@@ -714,17 +714,21 @@ function idxFill(card, price, chg){
     aEl.textContent='('+(amt>0?'+':'')+amt.toLocaleString('en-US',{maximumFractionDigits:2})+')'; aEl.className='amt '+cls;
   }
   card.dataset.done='1';
+  try{var _m=JSON.parse(localStorage.getItem('kp_us_idx1')||'{}');if(!_m.v)_m={t:0,v:{}};_m.t=Date.now();_m.v[card.dataset.tv]=[price,chg];localStorage.setItem('kp_us_idx1',JSON.stringify(_m))}catch(e){}
 }
+try{var _ix=JSON.parse(localStorage.getItem('kp_us_idx1')||'null');if(_ix&&_ix.v&&Date.now()-_ix.t<86400000)idxCards.forEach(function(c){var d=_ix.v[c.dataset.tv];if(d)idxFill(c,d[0],d[1])})}catch(e){}
+function idxF(url,body){var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},8000):0;return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:c?c.signal:undefined}).then(function(r){if(t)clearTimeout(t);return r}).catch(function(e){if(t)clearTimeout(t);throw e})}
+function idxF2(url){var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},8000):0;return fetch(url,c?{signal:c.signal}:undefined).then(function(r){if(t)clearTimeout(t);return r}).catch(function(e){if(t)clearTimeout(t);throw e})}
 function idxBatch(){
   var ticks=idxCards.map(function(c){ return c.dataset.tv; });
-  fetch('https://scanner.tradingview.com/global/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({symbols:{tickers:ticks},columns:['close','change']})})
+  idxF('https://scanner.tradingview.com/global/scan',{symbols:{tickers:ticks},columns:['close','change']})
   .then(function(r){ return r.json(); }).then(function(j){
     var m={}; (j.data||[]).forEach(function(x){ if(x&&x.d) m[x.s]=x.d; });
     idxCards.forEach(function(card){ var d=m[card.dataset.tv]; if(d) idxFill(card, d[0], d[1]); });
   }).catch(function(){}).then(function(){
     idxCards.forEach(function(card){
       if(card.dataset.done) return;
-      fetch('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent(card.dataset.tv)+'&fields=close%7Cchange')
+      idxF2('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent(card.dataset.tv)+'&fields=close%7Cchange')
       .then(function(r){ return r.json(); }).then(function(j){ idxFill(card, parseFloat(j.close), parseFloat(j.change)); }).catch(function(){});
     });
   });
@@ -734,6 +738,7 @@ idxBatch(); setTimeout(idxBatch, 20000); setInterval(idxBatch, 60000);
 /* ---------- 종목표 (TradingView 스캐너) ---------- */
 var COLS=['name','description','close','change','market_cap_basic','volume','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
+try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks1')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -759,7 +764,8 @@ function fmtVol(v){ if(v==null) return '–'; if(v>=1e9) return (v/1e9).toFixed(
 function di(l,v){ return '<span class="di">'+l+'<b>'+(v==null||v===''?'–':v)+'</b></span>'; }
 function fmtBig(v){ if(v==null) return '–'; if(v>=1e12) return '$'+(v/1e12).toFixed(2)+'T'; if(v>=1e9) return '$'+(v/1e9).toFixed(1)+'B'; if(v>=1e6) return '$'+(v/1e6).toFixed(1)+'M'; return '$'+Math.round(v).toLocaleString(); }
 function scanTV(payload){
-  return fetch('https://scanner.tradingview.com/america/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)}).then(function(r){ return r.json(); });
+  var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},10000):0;
+  return fetch('https://scanner.tradingview.com/america/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),signal:c?c.signal:undefined}).then(function(r){ if(t)clearTimeout(t); return r.json(); }).catch(function(e){ if(t)clearTimeout(t); throw e; });
 }
 var SECTORS={
  '정보기술':{f:[{left:'sector',operation:'in_range',right:['Electronic Technology','Technology Services']}]},
@@ -814,6 +820,7 @@ function loadStocks(spec, note){
         showChart(tr.dataset.tk, true);
       });
     });
+    if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks1',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }).catch(function(){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>'; });
 }
 var FILTERS={
@@ -899,7 +906,9 @@ renderWatch();
 loadStocks(FILTERS.cap.spec, FILTERS.cap.note);
 
 /* ---------- 커뮤니티 미니 ---------- */
-fetch('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r){ return r.json(); }).then(function(d){
+function cmF(url){var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},8000):0;return fetch(url,c?{signal:c.signal}:undefined).then(function(r){if(t)clearTimeout(t);return r}).catch(function(e){if(t)clearTimeout(t);throw e})}
+try{var _cm=JSON.parse(localStorage.getItem('kp_us_comm1')||'null');if(_cm&&_cm.h&&Date.now()-_cm.t<86400000){var _ce=document.getElementById('commList');if(_ce&&_ce.innerHTML.indexOf('불러오는 중')>-1)_ce.innerHTML=_cm.h}}catch(e){}
+cmF('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r){ return r.json(); }).then(function(d){
   var el=document.getElementById('commList');
   var posts=Object.values(d||{}).sort(function(a,b){ return (Number(b.ts)||0)-(Number(a.ts)||0); }).slice(0,6);
   if(!posts.length){ el.innerHTML='<p class="note">아직 글이 없어요. 첫 글을 남겨보세요.</p>'; return; }
@@ -910,6 +919,7 @@ fetch('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r
     return '<a class="cmrow" href="posts.html"><span class="t"><span class="chip">'+(p.cat||'자유')+'</span>'+(p.title||'')+'</span>'+
     '<span class="s">'+first+'</span><span class="m">'+(p.name||'')+' · '+ds+' · 조회 '+(p.views||0)+'</span></a>';
   }).join('');
+  try{localStorage.setItem('kp_us_comm1',JSON.stringify({t:Date.now(),h:el.innerHTML}))}catch(e){}
 }).catch(function(){ document.getElementById('commList').innerHTML='<p class="note">커뮤니티 글을 불러오지 못했어요.</p>'; });
 
 /* ---------- 지표 (FRED 최신값) ---------- */
@@ -938,15 +948,17 @@ function fredLast(id){
   }
   return next();
 }
+function indSave(){try{var o=JSON.parse(localStorage.getItem('kp_us_ind1')||'{}');o.t=Date.now();var s=document.getElementById('indStress'),p=document.getElementById('indSpread');if(s&&s.innerHTML.indexOf('불러오는 중')<0)o.s=s.innerHTML;if(p&&p.innerHTML.indexOf('불러오는 중')<0)o.p=p.innerHTML;localStorage.setItem('kp_us_ind1',JSON.stringify(o))}catch(e){}}
+try{var _in=JSON.parse(localStorage.getItem('kp_us_ind1')||'null');if(_in&&Date.now()-_in.t<86400000){var _s=document.getElementById('indStress'),_p=document.getElementById('indSpread');if(_s&&_in.s&&_s.innerHTML.indexOf('불러오는 중')>-1)_s.innerHTML=_in.s;if(_p&&_in.p&&_p.innerHTML.indexOf('불러오는 중')>-1)_p.innerHTML=_in.p}}catch(e){}
 (function(){
   var S=[['OFR 금융스트레스','OFRFSI'],['시카고연은 NFCI','NFCI'],['VIX 공포지수','VIXCLS']];
-  Promise.all(S.map(function(x){ return fredLast(x[1]).then(function(r){ return {n:x[0], r:r}; }); })).then(function(rows){
-    document.getElementById('indStress').innerHTML=rows.map(function(x){ return '<div class="indrow"><span>'+x.n+'</span><b>'+(x.r? x.r.v.toFixed(2)+' <small>'+x.r.d+'</small>' : '–')+'</b></div>'; }).join('')+'<p class="note">0보다 크면 금융 스트레스가 평균보다 높다는 뜻이에요 (OFR·NFCI).</p>';
-  });
+  var sEl=document.getElementById('indStress');
+  if(sEl&&sEl.innerHTML.indexOf('불러오는 중')>-1){sEl.innerHTML=S.map(function(x){return '<div class="indrow"><span>'+x[0]+'</span><b>–</b></div>'}).join('')+'<p class="note">0보다 크면 금융 스트레스가 평균보다 높다는 뜻이에요 (OFR·NFCI).</p>'}
+  S.forEach(function(x,i){fredLast(x[1]).then(function(r){if(!r||!sEl)return;var rows=sEl.querySelectorAll('.indrow');if(rows[i]){var b=rows[i].querySelector('b');if(b)b.innerHTML=r.v.toFixed(2)+' <small>'+r.d+'</small>'}indSave()})});
   var G=[['하이일드 전체','BAMLH0A0HYM2',0],['AAA','BAMLC0A1CAAA',1],['AA','BAMLC0A2CAA',1],['A','BAMLC0A3CA',1],['BBB','BAMLC0A4CBBB',1],['BB','BAMLH0A1HYBB',1],['B','BAMLH0A2HYB',1],['CCC 이하','BAMLH0A3HYC',1]];
-  Promise.all(G.map(function(x){ return fredLast(x[1]).then(function(r){ return {n:x[0], g:x[2], r:r}; }); })).then(function(rows){
-    document.getElementById('indSpread').innerHTML=rows.map(function(x){ return '<div class="indrow"><span>'+x.n+(x.g?'등급':'')+'</span><b>'+(x.r? Math.round(x.r.v*100)+'bp <small>'+x.r.d+'</small>' : '–')+'</b></div>'; }).join('')+'<p class="note">ICE BofA 지수 기준 OAS (FRED 제공). 등급이 낮을수록, 수치가 오를수록 신용 위험이 커진 거예요.</p>';
-  });
+  var gEl=document.getElementById('indSpread');
+  if(gEl&&gEl.innerHTML.indexOf('불러오는 중')>-1){gEl.innerHTML=G.map(function(x){return '<div class="indrow"><span>'+x[0]+(x[2]?'등급':'')+'</span><b>–</b></div>'}).join('')+'<p class="note">ICE BofA 지수 기준 OAS (FRED 제공). 등급이 낮을수록, 수치가 오를수록 신용 위험이 커진 거예요.</p>'}
+  G.forEach(function(x,i){fredLast(x[1]).then(function(r){if(!r||!gEl)return;var rows=gEl.querySelectorAll('.indrow');if(rows[i]){var b=rows[i].querySelector('b');if(b)b.innerHTML=Math.round(r.v*100)+'bp <small>'+r.d+'</small>'}indSave()})});
 })();
 
 /* ---------- 경제지표 비교표 (내장 데이터) ---------- */

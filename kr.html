@@ -581,7 +581,7 @@ perEl.querySelectorAll("button").forEach(function(b){b.addEventListener("click",
 var first=cfg.stocks[0];
 var fp=fetchDays(first);
 render(first);
-fp.then(function(){render(first)}).catch(function(){});
+fp.then(function(){render(first)}).catch(function(){if(!cache[first.ysym])$("[data-vpm-body]").innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 종목을 다시 눌러 보세요.</div>'});
 cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
 }
 </script>
@@ -695,12 +695,15 @@ function idxFill(card, price, chg){
     aEl.textContent='('+(amt>0?'+':'')+amt.toLocaleString('en-US',{maximumFractionDigits:2})+')'; aEl.className='amt '+cls;
   }
   card.dataset.done='1';
+  try{var _m=JSON.parse(localStorage.getItem('kp_kr_idx1')||'{}');if(!_m.v)_m={t:0,v:{}};_m.t=Date.now();_m.v[card.dataset.tv]=[price,chg];localStorage.setItem('kp_kr_idx1',JSON.stringify(_m))}catch(e){}
 }
+try{var _ix=JSON.parse(localStorage.getItem('kp_kr_idx1')||'null');if(_ix&&_ix.v&&Date.now()-_ix.t<86400000)idxCards.forEach(function(c){var d=_ix.v[c.dataset.tv];if(d)idxFill(c,d[0],d[1])})}catch(e){}
+function idxF(url,body){var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},8000):0;return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:c?c.signal:undefined}).then(function(r){if(t)clearTimeout(t);return r}).catch(function(e){if(t)clearTimeout(t);throw e})}
 function idxBatch(){
   var groups={};
   idxCards.forEach(function(c){ var m=c.dataset.mkt||'korea'; (groups[m]=groups[m]||[]).push(c.dataset.tv); });
   Object.keys(groups).forEach(function(mkt){
-    fetch('https://scanner.tradingview.com/'+mkt+'/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({symbols:{tickers:groups[mkt]},columns:['close','change']})})
+    idxF('https://scanner.tradingview.com/'+mkt+'/scan',{symbols:{tickers:groups[mkt]},columns:['close','change']})
     .then(function(r){ return r.json(); }).then(function(j){
       var m={}; (j.data||[]).forEach(function(x){ if(x&&x.d) m[x.s]=x.d; });
       idxCards.forEach(function(card){ var d=m[card.dataset.tv]; if(d) idxFill(card, d[0], d[1]); });
@@ -717,6 +720,7 @@ KRK.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slic
 KRQ.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'Q'}; });
 var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
+try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ1')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -749,7 +753,8 @@ function fmtWon(v){
 function fmtVolKR(v){ if(v==null||isNaN(v)) return '–'; if(v>=1e8) return (v/1e8).toFixed(2)+'억주'; if(v>=1e4) return Math.round(v/1e4).toLocaleString('ko-KR')+'만주'; return Math.round(v).toLocaleString('ko-KR')+'주'; }
 function di(l,v){ return '<span class="di">'+l+'<b>'+(v==null||v===''?'–':v)+'</b></span>'; }
 function scanKR(payload){
-  return fetch('https://scanner.tradingview.com/korea/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)}).then(function(r){ return r.json(); });
+  var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},10000):0;
+  return fetch('https://scanner.tradingview.com/korea/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),signal:c?c.signal:undefined}).then(function(r){ if(t)clearTimeout(t); return r.json(); }).catch(function(e){ if(t)clearTimeout(t); throw e; });
 }
 var SECLABEL={'Electronic Technology':'정보기술','Technology Services':'정보기술','Finance':'금융','Energy Minerals':'에너지','Health Technology':'헬스케어','Health Services':'헬스케어','Utilities':'유틸리티','Consumer Non-Durables':'필수소비재','Consumer Durables':'경기소비재','Retail Trade':'경기소비재','Consumer Services':'경기소비재','Communications':'커뮤니케이션','Producer Manufacturing':'산업재','Process Industries':'산업재','Industrial Services':'산업재','Transportation':'산업재','Non-Energy Minerals':'산업재','Commercial Services':'산업재','Distribution Services':'산업재','Construction':'산업재'};
 var SECTORS={
@@ -782,6 +787,7 @@ function loadUniverse(){
   scanKR({columns:COLS, sort:{sortBy:'market_cap_basic',sortOrder:'desc'}, range:[0,2400]}).then(function(j){
     ALL=(j.data||[]).map(rowOf).filter(function(r){ return r.mkt && r.price>0; });
     renderStats(); applyView();
+    if(curFilter==='cap'){try{localStorage.setItem('kp_kr_univ1',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }).catch(function(){
     if(!ALL.length) $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>';
   });
@@ -926,7 +932,9 @@ function pchan(p){
   if(c==='주식'){ var t=((p&&p.tag)||'').toUpperCase(); return /^[A-Z]{1,5}$/.test(t)?'us':'kr'; }
   return 'free';
 }
-fetch('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r){ return r.json(); }).then(function(d){
+function cmF(url){var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},8000):0;return fetch(url,c?{signal:c.signal}:undefined).then(function(r){if(t)clearTimeout(t);return r}).catch(function(e){if(t)clearTimeout(t);throw e})}
+try{var _cm=JSON.parse(localStorage.getItem('kp_kr_comm1')||'null');if(_cm&&_cm.h&&Date.now()-_cm.t<86400000){var _ce=document.getElementById('commList');if(_ce&&_ce.innerHTML.indexOf('불러오는 중')>-1)_ce.innerHTML=_cm.h}}catch(e){}
+cmF('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r){ return r.json(); }).then(function(d){
   var el=document.getElementById('commList');
   var posts=Object.keys(d||{}).map(function(k){ var p=d[k]||{}; p._k=k; return p; })
     .filter(function(p){ return pchan(p)==='kr'; })
@@ -939,6 +947,7 @@ fetch('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r
     return '<a class="cmrow" href="posts.html#post='+encodeURIComponent(p._k)+'"><span class="t"><span class="chip">국내증시</span>'+(p.title||'')+'</span>'+
     '<span class="s">'+first+'</span><span class="m">'+(p.name||'')+' · '+ds+' · 조회 '+(p.views||0)+'</span></a>';
   }).join('');
+  try{localStorage.setItem('kp_kr_comm1',JSON.stringify({t:Date.now(),h:el.innerHTML}))}catch(e){}
 }).catch(function(){ document.getElementById('commList').innerHTML='<p class="note">커뮤니티 글을 불러오지 못했어요.</p>'; });
 
 </script>
