@@ -8631,9 +8631,13 @@ if(out.length>10)return out;
 return null;
 }
 function loadOne(k,delay){
+/* 내장 데이터(2026-11-19까지)는 첫 표시용 자리표시자일 뿐이다. 예전에는
+   내장이 있으면 여기서 바로 return해서 라이브를 절대 받지 않았고, 그
+   바람에 data.usdt/usdc가 11-19 스냅샷에 고정돼 표의 최근 행이 비었다.
+   이제는 자리표시자만 깔고 반드시 라이브를 받아 성공하면 교체한다. */
 if(k!=="all"){
 var sc=fromSc(k);
-if(sc){data[k]=sc;lastOk[k]=Date.now();render();return}
+if(sc&&!data[k]){data[k]=sc;render()}
 }
 if(loading[k])return;loading[k]=true;
 setTimeout(function(){
@@ -22551,14 +22555,24 @@ function ymdLabel(ds){
   var host=document.createElement("div");host.id="stv-tbl";
   svg.parentNode.insertBefore(host,svg.nextSibling);
   function seriesOf(k){
+    /* 차트 데이터(__scChart)와 __scDays 중 더 최신 날짜까지 있는 쪽을 쓴다.
+       예전에는 차트 데이터를 무조건 먼저 썼는데, 차트 쪽 usdt/usdc가
+       11-19 내장 스냅샷에 고정돼 있어 __scDays에 라이브 최신값이 와도
+       표가 그걸 못 봤다. */
+    var best=null;
+    function consider(arr){
+      if(!arr||arr.length<=10)return;
+      var cand=arr.slice().sort(function(a,b){return a[0]-b[0]});
+      if(!best||cand[cand.length-1][0]>best[best.length-1][0])best=cand;
+    }
     try{
-      if(typeof window.__scChart==="function"){var c=window.__scChart();var d=c&&c.data?c.data[k]:null;if(d&&d.length>10)return d.slice()}
+      if(typeof window.__scChart==="function"){var c=window.__scChart();var d=c&&c.data?c.data[k]:null;consider(d)}
       if((k==="usdt"||k==="usdc")&&typeof window.__scDays==="function"){
         var dd=window.__scDays();var days=dd&&dd[k];
-        if(days&&days.length>10){var out=[];days.forEach(function(x){if(x&&x.supply!=null)out.push([x.date,x.supply])});out.sort(function(a,b){return a[0]-b[0]});return out}
+        if(days&&days.length>10){var out=[];days.forEach(function(x){if(x&&x.supply!=null)out.push([x.date,x.supply])});consider(out)}
       }
     }catch(e){}
-    return null;
+    return best;
   }
   function fmtB(v){return v>=1e9?"$"+(v/1e9).toFixed(1)+"B":"$"+Math.round(v/1e6)+"M"}
   function fmtBd(d){var a=Math.abs(d);return (d>0?"+":d<0?"−":"")+(a>=1e9?(a/1e9).toFixed(1)+"B":Math.round(a/1e6)+"M")}
