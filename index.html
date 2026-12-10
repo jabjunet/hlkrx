@@ -8183,27 +8183,65 @@ function scFmtAbs(v){var a=Math.abs(v);if(a>=1e9)return "$"+(a/1e9).toFixed(2)+"
 function scFmtSupply(v){if(v>=1e9)return "$"+(v/1e9).toFixed(1)+"B";return scFmtAbs(v)}
 function scFmtChange(v){return (v<0?"-":"+")+scFmtAbs(v)}
 function scChg30(days){var last=days[days.length-1],target=last.date-30*86400,base=days[0];for(var i=days.length-1;i>=0;i--){if(days[i].date<=target){base=days[i];break}}return last.supply-base.supply}
-/* CoinGecko 폴백: DefiLlama per-coin 시계열이 클라이언트에서 안 들어올 때만 쓴다.
+/* 진행 중 fetch 공유: 차트 로더(loadOne)와 sc 로더가 같은 DefiLlama 코인별
+   엔드포인트를 따로 받지 않게, 같은 URL의 진행 중 요청은 하나의 promise를
+   공유하고 성공한 응답은 120초간 재사용한다 (429 위험 줄이기). */
+window.__scSharedJson=(function(){
+var inflight={},cache={};
+return function(url){
+var now=Date.now();
+if(cache[url]&&now-cache[url].t<120000)return Promise.resolve(cache[url].j);
+if(inflight[url])return inflight[url];
+var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},20000):null;
+var p=fetch(url,ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){cache[url]={t:Date.now(),j:j};return j}).catch(function(e){if(to)clearTimeout(to);throw e});
+inflight[url]=p;
+function clear(){delete inflight[url]}
+p.then(clear,clear);
+return p;
+};
+})();
+/* 낡음 검사: 마지막 날짜(UTC 일자 기준)가 어제보다 오래됐으면 낡았다고 본다.
+   DefiLlama가 fetch는 성공하는데 11-19에서 멈춘 낡은 시계열을 줄 때가 있어,
+   이 경우에도 CoinGecko로 없는 날짜만 메워야 한다. */
+function scIsStale(lastSec){
+if(!lastSec)return true;
+var lastDay=Math.floor(lastSec/86400)*86400;
+var yday=Math.floor(Date.now()/86400000)*86400-86400;
+return lastDay<yday;
+}
+/* 날짜 기준 병합: base(신뢰도 높은 쪽)가 같은 날짜를 가지면 base 값을 쓰고,
+   base에 없는 날짜는 old에서 가져온다. change는 합친 뒤 다시 계산한다. */
+function scMergeKeep(base,old){
+var have={},i;
+for(i=0;i<base.length;i++)have[base[i].date]=1;
+var merged=base.concat((old||[]).filter(function(d){return d&&!have[d.date]}));
+merged.sort(function(a,b){return a.date-b.date});
+for(i=0;i<merged.length;i++)merged[i].change=i===0?0:merged[i].supply-merged[i-1].supply;
+return merged;
+}
+/* CoinGecko 폴백: DefiLlama per-coin 시계열이 클라이언트에서 안 들어오거나, 들어왔는데 낡았을 때(마지막 날짜가 어제보다 오래됨) 쓴다.
    market_caps(일별 시총)는 페그≈$1이라 공급량과 거의 같다(USDT 약 -0.3%).
    1차(DefiLlama)가 되면 이 값은 쓰지 않고, 1차가 나중에 성공하면 정식 값으로 교체된다.
    없는 날짜만 메우므로 기존 내장 시계열(2017~11-19)은 그대로 유지된다. */
 function scFetchCG(id){
 var coin=id===1?"tether":"usd-coin";
-var c=(typeof AbortController!=="undefined")?new AbortController():null;
-var to=c?setTimeout(function(){try{c.abort()}catch(e){}},15000):null;
-return fetch("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily",c?{signal:c.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("cg http "+r.status);return r.json()}).then(function(j){
+return window.__scSharedJson("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily").then(function(j){
 var arr=(j&&Array.isArray(j.market_caps))?j.market_caps:[],out=[];
-arr.forEach(function(p){if(p&&p[0]!=null&&isFinite(p[1])){var d=Math.floor(p[0]/1000);if(out.length&&out[out.length-1].date===d)out[out.length-1].supply=p[1];else out.push({date:d,supply:p[1]})}});
+/* 날짜는 UTC 자정으로 내림해 DefiLlama 날짜(자정 기준)와 같은 키로 맞춘다.
+   CoinGecko 당일 포인트는 정오쯤 찍히므로 내림하지 않으면 같은 날이 두 개가 된다. */
+arr.forEach(function(p){if(p&&p[0]!=null&&isFinite(p[1])){var d=Math.floor(p[0]/86400000)*86400;if(out.length&&out[out.length-1].date===d)out[out.length-1].supply=p[1];else out.push({date:d,supply:p[1]})}});
 out.sort(function(a,b){return a.date-b.date});
 if(out.length<2)throw new Error("cg empty");
 for(var i=0;i<out.length;i++)out[i].change=i===0?0:out[i].supply-out[i-1].supply;
 return out;
-}).catch(function(e){if(to)clearTimeout(to);throw e});
+});
 }
 function scFetchCoin(id){
+var key=id===1?"usdt":"usdc";
 var delays=[3000,6000,12000],idx=0;
 function attempt(){
-return fetch("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin="+id,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){
+return window.__scSharedJson("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin="+id).then(function(j){
 var toks=Array.isArray(j)?j:[],raw=[];
 toks.forEach(function(t){if(t&&t.date&&t.totalCirculating&&isFinite(t.totalCirculating.peggedUSD))raw.push({date:+t.date,supply:t.totalCirculating.peggedUSD})});
 raw.sort(function(a,b){return a.date-b.date});
@@ -8211,8 +8249,13 @@ var out=[];
 raw.forEach(function(d){if(out.length&&out[out.length-1].date===d.date)out[out.length-1]=d;else out.push(d)});
 if(out.length<2)throw new Error("empty");
 for(var i=0;i<out.length;i++)out[i].change=i===0?0:out[i].supply-out[i-1].supply;
-return out;
-}).catch(function(e){if(idx<delays.length){var w=delays[idx];idx++;return scDelay(w).then(attempt)}return scFetchCG(id).then(function(cg){var key=id===1?"usdt":"usdc";var cur=(scState[key]&&scState[key].days)||[];var have={};cur.forEach(function(d){have[d.date]=1});var add=cg.filter(function(d){return !have[d.date]});var merged=cur.concat(add).sort(function(a,b){return a.date-b.date});for(var i=0;i<merged.length;i++)merged[i].change=i===0?0:merged[i].supply-merged[i-1].supply;return merged})});
+/* 성공했는데 낡은 응답이면(마지막 날짜가 어제보다 오래됨) 실패와 똑같이
+   CoinGecko로 없는 날짜만 메운다. 이전에 메워둔 날짜는 scState에 남아
+   있으니 먼저 합쳐 두고, 그래도 낡으면 CG를 받는다. */
+var merged=scMergeKeep(out,(scState[key]&&scState[key].days)||[]);
+if(!scIsStale(merged[merged.length-1].date))return merged;
+return scFetchCG(id).then(function(cg){return scMergeKeep(merged,cg)}).catch(function(){return merged});
+}).catch(function(e){if(idx<delays.length){var w=delays[idx];idx++;return scDelay(w).then(attempt)}return scFetchCG(id).then(function(cg){var cur=(scState[key]&&scState[key].days)||[];return scMergeKeep(cur,cg)})});
 }
 return attempt();
 }
@@ -8648,13 +8691,14 @@ if(out.length>10)return out;
 return null;
 }
 /* CoinGecko 폴백 (stv 차트용): DefiLlama per-coin fetch가 재시도를 다 써도
-   안 될 때만 쓰고, 5분 쿨다운을 둔다. 기존 시계열에 없는 날짜만 메운다. */
+   안 되거나, 성공했는데 낡은 응답이 올 때 쓰고, 5분 쿨다운을 둔다. 기존 시계열에 없는 날짜만 메운다. */
 var lastFb={};
 function fetchCGStv(k){
 var coin=k==="usdt"?"tether":"usd-coin";
-return fetch("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("cg "+r.status);return r.json()}).then(function(j){
+var fj=(typeof window.__scSharedJson==="function")?window.__scSharedJson("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily"):fetch("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("cg "+r.status);return r.json()});
+return fj.then(function(j){
 var arr=(j&&Array.isArray(j.market_caps))?j.market_caps:[],out=[];
-arr.forEach(function(p){if(p&&p[0]!=null&&isFinite(p[1])){var d=Math.floor(p[0]/1000);if(out.length&&out[out.length-1][0]===d)out[out.length-1]=[d,p[1]];else out.push([d,p[1]])}});
+arr.forEach(function(p){if(p&&p[0]!=null&&isFinite(p[1])){var d=Math.floor(p[0]/86400000)*86400;if(out.length&&out[out.length-1][0]===d)out[out.length-1]=[d,p[1]];else out.push([d,p[1]])}});
 out.sort(function(a,b){return a[0]-b[0]});
 if(out.length<=10)throw new Error("cg empty");
 return out;
@@ -8678,8 +8722,26 @@ if(loading[k])return;loading[k]=true;
 setTimeout(function(){
 var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},20000):null;
-fetch(URLS[k],ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
-if(to)clearTimeout(to);loading[k]=false;retries[k]=0;lastOk[k]=Date.now();data[k]=series(j);render();
+var fj2=(typeof window.__scSharedJson==="function")?window.__scSharedJson(URLS[k]):fetch(URLS[k],ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){return r.json()});
+fj2.then(function(j){
+if(to)clearTimeout(to);loading[k]=false;retries[k]=0;lastOk[k]=Date.now();
+var fresh=series(j);
+/* 이전에 CoinGecko로 메워둔 날짜는 새 응답에 없어도 유지한다
+   (DefiLlama 값이 같은 날짜에 있으면 DefiLlama 값을 쓴다). */
+var old=data[k]||[],have={};
+fresh.forEach(function(p){have[p[0]]=1});
+data[k]=fresh.concat(old.filter(function(p){return !have[p[0]]})).sort(function(a,b){return a[0]-b[0]});
+render();
+/* 성공했는데 낡은 응답이면(마지막 날짜가 어제보다 오래됨) CoinGecko로
+   없는 날짜만 메운다. 5분 쿨다운은 실패 때와 같이 적용한다. */
+if(k!=="all"&&data[k].length>10){
+var lastDay=Math.floor(data[k][data[k].length-1][0]/86400)*86400;
+var yday=Math.floor(Date.now()/86400000)*86400-86400;
+if(lastDay<yday&&(!lastFb[k]||Date.now()-lastFb[k]>300000)){
+lastFb[k]=Date.now();
+fetchCGStv(k).then(function(fb){data[k]=mergeFb(k,fb);retries[k]=0;lastOk[k]=Date.now();render()}).catch(function(){});
+}
+}
 }).catch(function(){
 if(to)clearTimeout(to);loading[k]=false;
 retries[k]=(retries[k]||0)+1;
@@ -22620,7 +22682,7 @@ function ymdLabel(ds){
     periods:[[30,"30일"],[90,"90일"],[365,"1년"],[0,"전체"]],
     defPeriod:0,cols:["날짜","전체","USDT","USDC","전기대비 (전체)"],
     chgIdx:0,diffDec:1,fmtVal:fmtB,fmtDiff:fmtBd,
-    note:"표 값은 위 차트와 같은 스테이블코인 공급량 시계열입니다. 전체는 추적 대상 전체, USDT·USDC는 각 코인 공급량입니다. 없는 값은 —로 표시합니다.",
+    note:"표 값은 위 차트와 같은 스테이블코인 공급량 시계열입니다. 전체는 추적 대상 전체, USDT·USDC는 각 코인 공급량입니다. 없는 값은 —로 표시합니다. 최근 행의 USDT·USDC는 DefiLlama 최신값이 없을 때 CoinGecko 일별 시총(페그≈$1)으로 메운 값일 수 있습니다.",
     getRows:function(per){
       var all=seriesOf("all"),u=seriesOf("usdt"),c=seriesOf("usdc");
       if(!all&&!u&&!c)return [];
