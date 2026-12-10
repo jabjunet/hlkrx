@@ -8183,10 +8183,27 @@ function scFmtAbs(v){var a=Math.abs(v);if(a>=1e9)return "$"+(a/1e9).toFixed(2)+"
 function scFmtSupply(v){if(v>=1e9)return "$"+(v/1e9).toFixed(1)+"B";return scFmtAbs(v)}
 function scFmtChange(v){return (v<0?"-":"+")+scFmtAbs(v)}
 function scChg30(days){var last=days[days.length-1],target=last.date-30*86400,base=days[0];for(var i=days.length-1;i>=0;i--){if(days[i].date<=target){base=days[i];break}}return last.supply-base.supply}
+/* CoinGecko 폴백: DefiLlama per-coin 시계열이 클라이언트에서 안 들어올 때만 쓴다.
+   market_caps(일별 시총)는 페그≈$1이라 공급량과 거의 같다(USDT 약 -0.3%).
+   1차(DefiLlama)가 되면 이 값은 쓰지 않고, 1차가 나중에 성공하면 정식 값으로 교체된다.
+   없는 날짜만 메우므로 기존 내장 시계열(2017~11-19)은 그대로 유지된다. */
+function scFetchCG(id){
+var coin=id===1?"tether":"usd-coin";
+var c=(typeof AbortController!=="undefined")?new AbortController():null;
+var to=c?setTimeout(function(){try{c.abort()}catch(e){}},15000):null;
+return fetch("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily",c?{signal:c.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("cg http "+r.status);return r.json()}).then(function(j){
+var arr=(j&&Array.isArray(j.market_caps))?j.market_caps:[],out=[];
+arr.forEach(function(p){if(p&&p[0]!=null&&isFinite(p[1])){var d=Math.floor(p[0]/1000);if(out.length&&out[out.length-1].date===d)out[out.length-1].supply=p[1];else out.push({date:d,supply:p[1]})}});
+out.sort(function(a,b){return a.date-b.date});
+if(out.length<2)throw new Error("cg empty");
+for(var i=0;i<out.length;i++)out[i].change=i===0?0:out[i].supply-out[i-1].supply;
+return out;
+}).catch(function(e){if(to)clearTimeout(to);throw e});
+}
 function scFetchCoin(id){
 var delays=[3000,6000,12000],idx=0;
 function attempt(){
-return fetch("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin="+id).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){
+return fetch("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin="+id,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){
 var toks=Array.isArray(j)?j:[],raw=[];
 toks.forEach(function(t){if(t&&t.date&&t.totalCirculating&&isFinite(t.totalCirculating.peggedUSD))raw.push({date:+t.date,supply:t.totalCirculating.peggedUSD})});
 raw.sort(function(a,b){return a.date-b.date});
@@ -8195,7 +8212,7 @@ raw.forEach(function(d){if(out.length&&out[out.length-1].date===d.date)out[out.l
 if(out.length<2)throw new Error("empty");
 for(var i=0;i<out.length;i++)out[i].change=i===0?0:out[i].supply-out[i-1].supply;
 return out;
-}).catch(function(e){if(idx<delays.length){var w=delays[idx];idx++;return scDelay(w).then(attempt)}throw e});
+}).catch(function(e){if(idx<delays.length){var w=delays[idx];idx++;return scDelay(w).then(attempt)}return scFetchCG(id).then(function(cg){var key=id===1?"usdt":"usdc";var cur=(scState[key]&&scState[key].days)||[];var have={};cur.forEach(function(d){have[d.date]=1});var add=cg.filter(function(d){return !have[d.date]});var merged=cur.concat(add).sort(function(a,b){return a.date-b.date});for(var i=0;i<merged.length;i++)merged[i].change=i===0?0:merged[i].supply-merged[i-1].supply;return merged})});
 }
 return attempt();
 }
@@ -8630,6 +8647,24 @@ if(out.length>10)return out;
 }catch(e){}
 return null;
 }
+/* CoinGecko 폴백 (stv 차트용): DefiLlama per-coin fetch가 재시도를 다 써도
+   안 될 때만 쓰고, 5분 쿨다운을 둔다. 기존 시계열에 없는 날짜만 메운다. */
+var lastFb={};
+function fetchCGStv(k){
+var coin=k==="usdt"?"tether":"usd-coin";
+return fetch("https://api.coingecko.com/api/v3/coins/"+coin+"/market_chart?vs_currency=usd&days=365&interval=daily",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("cg "+r.status);return r.json()}).then(function(j){
+var arr=(j&&Array.isArray(j.market_caps))?j.market_caps:[],out=[];
+arr.forEach(function(p){if(p&&p[0]!=null&&isFinite(p[1])){var d=Math.floor(p[0]/1000);if(out.length&&out[out.length-1][0]===d)out[out.length-1]=[d,p[1]];else out.push([d,p[1]])}});
+out.sort(function(a,b){return a[0]-b[0]});
+if(out.length<=10)throw new Error("cg empty");
+return out;
+});
+}
+function mergeFb(k,fb){
+var cur=data[k]||[],have={};
+cur.forEach(function(p){have[p[0]]=1});
+return cur.concat(fb.filter(function(p){return !have[p[0]]})).sort(function(a,b){return a[0]-b[0]});
+}
 function loadOne(k,delay){
 /* 내장 데이터(2026-11-19까지)는 첫 표시용 자리표시자일 뿐이다. 예전에는
    내장이 있으면 여기서 바로 return해서 라이브를 절대 받지 않았고, 그
@@ -8643,12 +8678,17 @@ if(loading[k])return;loading[k]=true;
 setTimeout(function(){
 var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},20000):null;
-fetch(URLS[k],ctl?{signal:ctl.signal}:undefined).then(function(r){return r.json()}).then(function(j){
+fetch(URLS[k],ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
 if(to)clearTimeout(to);loading[k]=false;retries[k]=0;lastOk[k]=Date.now();data[k]=series(j);render();
 }).catch(function(){
 if(to)clearTimeout(to);loading[k]=false;
 retries[k]=(retries[k]||0)+1;
-if(retries[k]<=2)setTimeout(function(){loadOne(k,0)},4000);
+if(retries[k]<=2){setTimeout(function(){loadOne(k,0)},4000);render();return}
+if(k!=="all"&&(!lastFb[k]||Date.now()-lastFb[k]>300000)){
+lastFb[k]=Date.now();
+fetchCGStv(k).then(function(fb){data[k]=mergeFb(k,fb);retries[k]=0;lastOk[k]=Date.now();render()}).catch(function(){render()});
+return;
+}
 render();
 });
 },delay||0);
