@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="description" content="김프원 국내주식 모드 — 코스피·코스닥 지수와 종목, 시가총액순 국내주식 목록, 공시·데이터 링크와 커뮤니티를 한 화면에서.">
+<meta name="description" content="김프원 국내주식 모드 — 코스피·코스닥 지수와 종목, 시가총액순 국내주식 목록, 공시·데이터 링크를 한 화면에서.">
 <script>try{var _t=new URLSearchParams(location.search).get('theme');if(_t==='dark'||_t==='light')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
 <style>
 :root{--bg:#f7f8fa;--sf:#fff;--sf2:#f1f3f5;--tx:#191f28;--mut:#6b7684;--bd:#e5e8eb;--up:#f04438;--dn:#1261e8;--upbg:rgba(240,68,56,.08);--dnbg:rgba(18,97,232,.08);--ac:#191f28;--ok:#1d9e57;--warn:#d98a16}
@@ -297,6 +297,30 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
     <div class="idxcard" data-tv="KRX:KOSPI200" data-mkt="korea"><h3>코스피 200</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
     <div class="idxcard" data-tv="FX_IDC:USDKRW" data-mkt="forex"><h3>원/달러 환율</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
   </section>
+<div class="card" id="stocksCard">
+                <div class="filters" id="filters">
+          <button class="fbtn on" data-f="cap" type="button">시가총액순</button>
+          <button class="fbtn" data-f="vt" type="button">거래대금순</button>
+          <button class="fbtn" data-f="up" type="button">급상승</button>
+          <button class="fbtn" data-f="dn" type="button">급하락</button>
+          <button class="fbtn" data-f="value" type="button">김프원픽 저평가주</button>
+          <button class="fbtn" data-f="blue" type="button">우량주</button>
+          <span class="secwrap">
+            <button class="fbtn" type="button">섹터 ▾</button>
+            <span class="secmenu" id="secMenu"></span>
+          </span>
+          <button class="fbtn" id="tblToggle" type="button" aria-label="종목표 접기/펼치기">▴</button>
+        </div>
+        <p class="note" id="listNote" style="margin:0 0 6px"></p>
+        <div style="overflow-x:auto" id="tblWrap">
+        <table class="stocks">
+          <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
+          <tbody id="stockBody"><tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr></tbody>
+        </table>
+        </div>
+        <p class="note tblfoot">가격·시총·거래대금은 TradingView 스캐너 기준이고, 종목명·시장 구분은 KRX KIND 상장목록 기준이에요.</p>
+      </div>
+<div class="d1-row">
 <div class="vpm-card" id="vpm-kr">
 <div class="vpm-head"><h3>돈 몰린 가격대</h3><div class="sub">가격대별 거래대금(매물대) · 위쪽은 저항, 아래쪽은 지지로 읽어요</div></div>
 <div class="vpm-chips" data-vpm-chips></div>
@@ -594,9 +618,14 @@ initVpm({root:"vpm-kr",market:"kr",stocks:[
  {name:"NAVER",code:"035420",ysym:"035420.KS",perp:null}
 ]});
 </script>
+<div class="card chartcard">
+        <div class="chead"><b id="chartSym">삼성전자</b><span>종목표에서 종목을 누르면 이 차트가 바뀌어요 · 네이버 금융 차트</span></div>
+        <div class="chartbox" id="chartBox"></div>
+      </div>
+</div>
+<div class="d1-rest">
+<div class="d1-info">
 
-  <div class="main">
-    <aside class="left">
       <div class="card">
         <h2>공시 · 데이터</h2>
         <h4>공시</h4>
@@ -613,52 +642,19 @@ initVpm({root:"vpm-kr",market:"kr",stocks:[
         <div id="mktStats"><p class="note">종목을 불러온 뒤 집계해요.</p></div>
         <p class="note">불러온 종목(시총 상위 2,400개 중 상장 보통주) 기준 집계예요.</p>
       </div>
-    </aside>
-    <section class="center">
-      <div class="card chartcard">
-        <div class="chead"><b id="chartSym">삼성전자</b><span>종목표에서 종목을 누르면 이 차트가 바뀌어요 · 네이버 금융 차트</span></div>
-        <div class="chartbox" id="chartBox"></div>
-      </div>
-      <div class="card" id="stocksCard">
-                <div class="filters" id="filters">
-          <button class="fbtn on" data-f="cap" type="button">시가총액순</button>
-          <button class="fbtn" data-f="vt" type="button">거래대금순</button>
-          <button class="fbtn" data-f="up" type="button">급상승</button>
-          <button class="fbtn" data-f="dn" type="button">급하락</button>
-          <button class="fbtn" data-f="value" type="button">김프원픽 저평가주</button>
-          <button class="fbtn" data-f="blue" type="button">우량주</button>
-          <span class="secwrap">
-            <button class="fbtn" type="button">섹터 ▾</button>
-            <span class="secmenu" id="secMenu"></span>
-          </span>
-          <button class="fbtn" id="tblToggle" type="button" aria-label="종목표 접기/펼치기">▴</button>
-        </div>
-        <p class="note" id="listNote" style="margin:0 0 6px"></p>
-        <div style="overflow-x:auto" id="tblWrap">
-        <table class="stocks">
-          <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
-          <tbody id="stockBody"><tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr></tbody>
-        </table>
-        </div>
-        <p class="note tblfoot">가격·시총·거래대금은 TradingView 스캐너 기준이고, 종목명·시장 구분은 KRX KIND 상장목록 기준이에요.</p>
-      </div>
-    </section>
-    <aside class="right">
-      <div class="card">
+    
+</div>
+<div class="d1-watch">
+<div class="card">
         <h2>관심종목 <small id="wlState" style="color:var(--mut);font-weight:400;font-size:11px"></small></h2>
         <div id="watchList"><p class="note">종목표의 ☆를 누르면 여기에 저장돼요. 로그인하면 기기가 바뀌어도 유지돼요.</p></div>
       </div>
-      <div class="card" style="margin-top:12px">
-        <h2>커뮤니티</h2>
-        <div id="commList"><p class="note">불러오는 중…</p></div>
-        <a class="gobtn" href="posts.html#chan=kr">국내증시 채널 가기</a>
-      </div>
-    </aside>
-  </div>
+</div>
+</div>
   </div>
 </div>
 <footer>
-  데이터 출처: TradingView, 네이버 금융(차트), 한국거래소 KIND 상장법인목록, Firebase 커뮤니티. 본 페이지는 정보 제공용이며 투자 권유가 아니에요.
+  데이터 출처: TradingView, 네이버 금융(차트), 한국거래소 KIND 상장법인목록. 본 페이지는 정보 제공용이며 투자 권유가 아니에요.
 </footer>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -933,22 +929,7 @@ function pchan(p){
   return 'free';
 }
 function cmF(url){var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},8000):0;return fetch(url,c?{signal:c.signal}:undefined).then(function(r){if(t)clearTimeout(t);return r}).catch(function(e){if(t)clearTimeout(t);throw e})}
-try{var _cm=JSON.parse(localStorage.getItem('kp_kr_comm1')||'null');if(_cm&&_cm.h&&Date.now()-_cm.t<86400000){var _ce=document.getElementById('commList');if(_ce&&_ce.innerHTML.indexOf('불러오는 중')>-1)_ce.innerHTML=_cm.h}}catch(e){}
-cmF('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r){ return r.json(); }).then(function(d){
-  var el=document.getElementById('commList');
-  var posts=Object.keys(d||{}).map(function(k){ var p=d[k]||{}; p._k=k; return p; })
-    .filter(function(p){ return pchan(p)==='kr'; })
-    .sort(function(a,b){ return (Number(b.ts)||0)-(Number(a.ts)||0); }).slice(0,6);
-  if(!posts.length){ el.innerHTML='<p class="note">아직 국내증시 채널 글이 없어요. 첫 글을 남겨보세요.</p>'; return; }
-  el.innerHTML=posts.map(function(p){
-    var first=((p.body||'').split('\n')[0]||'').slice(0,64);
-    var dt=p.ts? new Date(Number(p.ts)) : null;
-    var ds=dt&&!isNaN(dt)? (dt.getMonth()+1)+'/'+dt.getDate() : '';
-    return '<a class="cmrow" href="posts.html#post='+encodeURIComponent(p._k)+'"><span class="t"><span class="chip">국내증시</span>'+(p.title||'')+'</span>'+
-    '<span class="s">'+first+'</span><span class="m">'+(p.name||'')+' · '+ds+' · 조회 '+(p.views||0)+'</span></a>';
-  }).join('');
-  try{localStorage.setItem('kp_kr_comm1',JSON.stringify({t:Date.now(),h:el.innerHTML}))}catch(e){}
-}).catch(function(){ document.getElementById('commList').innerHTML='<p class="note">커뮤니티 글을 불러오지 못했어요.</p>'; });
+
 
 </script>
 
@@ -1014,6 +995,14 @@ tr[data-bx]:hover td{background:var(--sf2)}
 .mc[data-bx] .mc-v::after{content:" ›";color:var(--mut);font-weight:400}
 tr[data-bx] td:last-child::after{content:" ›";color:var(--mut)}
 
+
+/* ===== 시안 1 표 중심형 (2026-12-11): 지수 띠 -> 종목 표 전체 폭 -> 매물대+차트 2열 ===== */
+#stocksCard{margin-bottom:12px}
+.d1-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;margin-bottom:12px}
+.d1-row .vpm-card,.d1-row .chartcard{margin-bottom:0;min-width:0}
+.d1-rest{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}
+.d1-rest .card{min-width:0}
+@media(max-width:1180px){.d1-row{grid-template-columns:minmax(0,1fr)}.d1-rest{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="bxdv" hidden role="dialog" aria-modal="true" aria-label="상세 화면">
 <div class="bxdv-top"><button type="button" class="bxdv-back" id="bxdv-back"><span aria-hidden="true">←</span><span id="bxdv-crumb">돌아가기</span></button><span class="bxdv-topsub">자세히 보기</span></div>
