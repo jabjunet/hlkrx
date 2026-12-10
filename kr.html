@@ -1007,7 +1007,7 @@ cmF('https://jabjunet-default-rtdb.firebaseio.com/posts.json').then(function(r){
 /* 클릭 가능한 칸 표시 */
 [data-bx]{cursor:pointer;position:relative}
 [data-bx].bx-chip::after{content:"";display:none}
-.bx-more{position:absolute;top:8px;right:10px;z-index:2;font-size:11px;font-weight:700;color:var(--mut);background:var(--sf2);border:1px solid var(--bd);border-radius:99px;padding:2px 8px;pointer-events:none;white-space:nowrap}
+
 tr[data-bx]{cursor:pointer}
 tr[data-bx]:hover td{background:var(--sf2)}
 .ixt[data-bx] b::after{content:" ›";color:var(--mut);font-weight:400}
@@ -1045,7 +1045,7 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 function each(list,fn){for(var i=0;i<list.length;i++)fn(list[i],i)}
 var SEC={"": "김프원", "kr": "국내주식"};
 var SECSLUG={"kr": "kr"};
-var WIRE=[{"s": "#sessionBox", "kind": "box", "sec": "kr"}, {"s": "#idxRow .idxcard", "kind": "cell", "sec": "kr"}, {"s": "#vpm-kr .vpm-strip", "kind": "box", "sec": "kr"}, {"s": ".card", "kind": "card", "sec": "kr"}, {"s": "#tblWrap tbody tr", "kind": "stock", "sec": "kr"}];
+var WIRE=[{"s": "#tblWrap tbody tr", "kind": "stock", "sec": "kr"}];
 var INTERP={"stock": "표의 종목 행입니다. 현재가·변동·거래량 등 그 행이 가진 값을 함께 보여줍니다.", "macro": "이 섹션은 같은 주제의 거시 지표를 묶어 보여줍니다."};
 var KIND_TXT={
 "index":"이 타일은 현재 값과 전일 대비 등락률을 보여줍니다. 방향은 등락률의 부호로, 크기는 %로 읽습니다. 같은 지수는 국내·해외 지표 페이지에서 더 긴 흐름으로 확인할 수 있습니다.",
@@ -1074,8 +1074,10 @@ function titleOf(elm,kind){
     var b=elm.querySelector("td b")||elm.querySelector("td");
     t=txt(b);
     var sm=elm.querySelector("td small");if(sm&&t)t=t+" "+txt(sm);
+  }else if(elm.classList&&elm.classList.contains("indrow")){
+    var _sp=elm.querySelector("span");if(_sp)t=txt(_sp);
   }else{
-    t=pickText(elm,["h3","h2",".hm-sec-t",".pabox-ti",".lqm-ti",".exh-ti",".kw-ti",".estc-ti",".tt",".cxttl-t",".kr1-lb",".mc-l",".sec-t",".k5hd h3",".vpm-strip-head b"]);
+    t=pickText(elm,["h3","h2",".hm-sec-t",".pabox-ti",".lqm-ti",".exh-ti",".kw-ti",".estc-ti",".tt",".cxttl-t",".kr1-lb",".mc-l",".sec-t",".k5hd h3",".vpm-strip-head b",".rname",".en"]);
   }
   return (t||"자세히 보기").slice(0,60);
 }
@@ -1084,13 +1086,13 @@ function nowVal(elm,kind){
   var v="",sub="";
   function g(sel){var n=elm.querySelector(sel);return n?txt(n):""}
   if(kind==="index"){v=g("b");sub=g(".ixc")}
-  else if(kind==="cell"){v=g(".mc-v")||g(".p")||g(".v");sub=g(".mc-s")||g(".c")}
+  else if(kind==="cell"){v=g(".mc-v")||g(".p")||g(".v")||g("b");sub=g(".mc-s")||g(".c")||g(".d")||g("small")}
   else if(kind==="card"){var r=elm.querySelector(".k5rrow,.u5rrow");if(r){v=txt(r.querySelector("b"));sub=txt(r.querySelector("span"))}}
   else if(kind==="coin"||kind==="whale"||kind==="stock"){var tds=elm.querySelectorAll("td");if(tds.length>1)v=txt(tds[1]);if(tds.length>2)sub=txt(tds[2])}
   else{
-    var cands=[".kr1-big",".kw-big",".lq-big",".dv-big",".estg-temp",".sc-cur",".exh-dtot .val"];
+    var cands=[".kr1-big",".kw-big",".lq-big",".dv-big",".estg-temp",".sc-cur",".exh-dtot .val",".rval"];
     for(var i=0;i<cands.length;i++){var t=g(cands[i]);if(t){v=t;break}}
-    if(v)sub=g(".kr1-lb")||g(".kw-sub")||"";
+    if(v)sub=g(".kr1-lb")||g(".kw-sub")||g(".rsub")||"";
   }
   if(!v||v==="—")return null;
   return {v:v,sub:sub};
@@ -1104,6 +1106,11 @@ function kvPairs(elm){
     return out.length>=12;
   }
   var done=false;
+  if(elm.classList){
+    if(elm.classList.contains("erow")){var _en=elm.querySelector(".en"),_er=elm.querySelector(".er");if(_en&&_er)add(txt(_en),txt(_er));}
+    else if(elm.classList.contains("indrow")){var _s2=elm.querySelector("span"),_b2=elm.querySelector("b");if(_s2&&_b2)add(txt(_s2),txt(_b2));}
+    else if(elm.classList.contains("row")){var _rn=elm.querySelector(".rname"),_rv=elm.querySelector(".rval");if(_rn&&_rv)add(txt(_rn),txt(_rv));}
+  }
   each(elm.querySelectorAll("table tr"),function(tr){
     if(done)return;
     var tds=tr.querySelectorAll("td");
@@ -1307,13 +1314,7 @@ function wire(){
       boxes.push(b);byIdMap[key]=b;
       elm.setAttribute("data-bx",key);
       if(w.via)elm.setAttribute("data-bx-via",w.via);
-      if(kind==="box"||kind==="card"||kind==="group"||kind==="chart"){
-        if(!elm.querySelector(":scope > .bx-more")){
-          var chip=document.createElement("span");
-          chip.className="bx-more";chip.textContent="자세히 ›";
-          elm.appendChild(chip);
-        }
-      }
+
     });
   });
 }
