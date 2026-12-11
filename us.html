@@ -69,6 +69,8 @@ table.stocks td{padding:9px 8px;border-bottom:1px solid var(--sf2);text-align:ri
 table.stocks td:nth-child(2){text-align:left}
 table.stocks tbody tr{cursor:pointer}
 table.stocks tbody tr:hover{background:var(--sf2)}
+#stocksCard table.stocks{font-size:12.5px}
+#stocksCard table.stocks th,#stocksCard table.stocks td{padding:6px 8px}
 .rank{color:var(--mut);font-weight:600;text-align:center!important}
 .sym{display:flex;align-items:center;gap:9px}
 .ava{width:32px;height:32px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
@@ -173,7 +175,7 @@ table.stocks tbody tr.open{background:var(--sf2)}
 .idxrow .idxcard{flex:0 0 148px;scroll-snap-align:start}
 }
 /* [분류 고정·표 접기 2026-11-15] */
-#stocksCard.folded #listNote,#stocksCard.folded #tblWrap,#stocksCard.folded .tblfoot{display:none}
+#stocksCard.folded #listNote,#stocksCard.folded #tblWrap,#stocksCard.folded .tblfoot,#stocksCard.folded #tblMore{display:none}
 #tblToggle{margin-left:auto;padding:6px 11px;font-size:13px;line-height:1}
 </style>
 <style>
@@ -299,6 +301,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
           <button class="fbtn" id="tblToggle" type="button" aria-label="종목표 접기/펼치기">▴</button>
         </div>
         <p class="note" id="listNote" style="margin:0 0 6px"></p>
+        <button class="fbtn" id="tblMore" type="button" style="margin:0 0 8px">전체 보기</button>
         <div style="overflow-x:auto" id="tblWrap">
         <table class="stocks">
           <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
@@ -734,7 +737,7 @@ idxBatch(); setTimeout(idxBatch, 20000); setInterval(idxBatch, 60000);
 /* ---------- 종목표 (TradingView 스캐너) ---------- */
 var COLS=['name','description','close','change','market_cap_basic','volume','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks1')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
+try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks2')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -784,11 +787,13 @@ Object.keys(SECTORS).forEach(function(k){
 function setActive(name){
   document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f===name); });
 }
+var showAll=false, lastSpec=null, lastNote='';
 function loadStocks(spec, note){
   if(window.__unfoldStocks)window.__unfoldStocks();
-  $note.textContent=note||'';
+  lastSpec=spec; lastNote=note;
+  $note.textContent=(showAll?'':'상위 10개 · ')+(note||'');
   $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr>';
-  scanTV({columns:COLS, range:[0,60], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
+  scanTV({columns:COLS, range:[0,showAll?60:10], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
     if(!j.data||!j.data.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
     $b.innerHTML=j.data.map(function(row, idx){
       var d=row.d, tk=d[0], chg=d[3];
@@ -816,7 +821,7 @@ function loadStocks(spec, note){
         showChart(tr.dataset.tk, true);
       });
     });
-    if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks1',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
+    if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks2',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }).catch(function(){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>'; });
 }
 var FILTERS={
@@ -829,6 +834,8 @@ var FILTERS={
 document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){
   b.addEventListener('click', function(){ setActive(b.dataset.f); var F=FILTERS[b.dataset.f]; loadStocks(F.spec, F.note); });
 });
+var _mb=document.getElementById('tblMore');
+if(_mb)_mb.addEventListener('click',function(){ showAll=!showAll; _mb.textContent=showAll?'상위 10개만 보기':'전체 보기'; if(lastSpec)loadStocks(lastSpec,lastNote); });
 
 /* ---------- 차트 (가운데 패널) ---------- */
 var curSym='NVDA', chartW=0, chartInit=false, chartTimer=null;
