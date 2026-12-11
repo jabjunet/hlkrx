@@ -509,9 +509,9 @@ function render(stock){
   '<div class="vpm-profile">'+rows+'</div>'+
   '<div class="vpm-legend"><span><i class="vpm-sw-above"></i>현재가 위 매물</span><span><i class="vpm-sw-below"></i>현재가 아래 매물</span><span><i class="vpm-sw-va"></i>거래대금 70% 구간</span></div>'+
   '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>'+
-  '<div data-vpm-perp></div>'+(cfg.market==='us'?'<div data-vpm-opt></div>':'');
+  '<div data-vpm-perp></div><div data-vpm-opt></div>';
  renderPerp(stock);
- if(cfg.market==='us')renderOptions(stock,pf.price);
+ renderOptions(stock,pf.price);
 }
 function renderPerp(stock){
  var slot=root.querySelector("[data-vpm-perp]");if(!slot)return;
@@ -546,16 +546,17 @@ function optRows(list,price,cls){
  var max=Math.max.apply(null,list.map(function(x){return x[1]}));
  return list.map(function(x){
   var dist=(x[0]/price-1)*100;
-  return '<div class="vpm-orow"><span class="vpm-ostrike">$'+Math.round(x[0]).toLocaleString("en-US")+'</span><span class="vpm-otrack"><span class="vpm-obar '+cls+'" style="width:'+(x[1]/max*100).toFixed(1)+'%"></span></span><span class="vpm-ooi">'+Math.round(x[1]).toLocaleString("ko-KR")+'계약</span><span class="vpm-odist">'+(dist>=0?'+':'')+dist.toFixed(1)+'%</span></div>';
+  return '<div class="vpm-orow"><span class="vpm-ostrike">'+(cfg.market==='kr'?Math.round(x[0]).toLocaleString("ko-KR")+'원':'$'+Math.round(x[0]).toLocaleString("en-US"))+'</span><span class="vpm-otrack"><span class="vpm-obar '+cls+'" style="width:'+(x[1]/max*100).toFixed(1)+'%"></span></span><span class="vpm-ooi">'+Math.round(x[1]).toLocaleString("ko-KR")+'계약</span><span class="vpm-odist">'+(dist>=0?'+':'')+dist.toFixed(1)+'%</span></div>';
  }).join("");
 }
 function renderOptions(stock,price){
  var slot=root.querySelector("[data-vpm-opt]");if(!slot)return;
+ if(cfg.market==='kr'){useSnap("2026-12-10 기준 · 2027년 1월물 · 출처: 한국거래소 통계정보");return}
  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">행사가별 미결제 · 불러오는 중…</span></div></div>';
  var done=false;
  function useSnap(note){
   if(done)return;done=true;
-  var o=stock.optionsSnap;if(!o){slot.innerHTML='';return}
+  var o=stock.optionsSnap;if(!o){if(cfg.market==='kr'){slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">이 종목은 KRX 주식옵션이 없어요</span></div></div>'}else{slot.innerHTML=''}return}
   slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">행사가별 미결제 · '+note+'</span></div>'+
   '<div class="vpm-opt-grid"><div><div class="vpm-opt-label vpm-up">콜이 몰린 행사가 (위쪽 벽)</div>'+optRows(o.topCall,o.price,'call')+'</div>'+
   '<div><div class="vpm-opt-label vpm-dn">풋이 몰린 행사가 (아래쪽 벽)</div>'+optRows(o.topPut,o.price,'put')+'</div></div></div>';
@@ -611,16 +612,16 @@ cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
 
 <script>
 initVpm({root:"vpm-kr",market:"kr",stocks:[
- {name:"삼성전자",code:"005930",ysym:"005930.KS",perp:"xyz:SMSN"},
- {name:"SK하이닉스",code:"000660",ysym:"000660.KS",perp:"xyz:SKHX"},
- {name:"현대차",code:"005380",ysym:"005380.KS",perp:"xyz:HYUNDAI"},
- {name:"NAVER",code:"035420",ysym:"035420.KS",perp:null},
- {name:"LG에너지솔루션",code:"373220",ysym:"373220.KS",perp:null},
- {name:"카카오",code:"035720",ysym:"035720.KS",perp:null},
- {name:"기아",code:"000270",ysym:"000270.KS",perp:null},
+ {name:"삼성전자",code:"005930",ysym:"005930.KS",perp:"xyz:SMSN",optionsSnap:{price:186900,topCall:[[175000,433],[180000,739],[185000,1247],[190000,569],[195000,334],[200000,314],[210000,1077],[220000,2145]],topPut:[[160000,8105],[165000,7912],[170000,1081],[175000,473],[180000,1627],[190000,228],[195000,272],[200000,1256]]}},
+ {name:"SK하이닉스",code:"000660",ysym:"000660.KS",perp:"xyz:SKHX",optionsSnap:{price:1268000,topCall:[[800000,310],[820000,30696],[1000000,83515],[1200000,185],[1400000,457],[1450000,478],[1500000,276],[1600000,306]],topPut:[[960000,800],[1050000,1123],[1100000,3331],[1150000,215],[1200000,581],[1250000,262],[1300000,1650],[1400000,300]]}},
+ {name:"현대차",code:"005380",ysym:"005380.KS",perp:"xyz:HYUNDAI",optionsSnap:{price:278000,topCall:[[250000,600],[260000,549],[270000,390],[280000,536],[290000,649],[300000,384],[310000,2573],[320000,56]],topPut:[[220000,138],[230000,1110],[240000,2111],[250000,1014],[260000,530],[270000,710],[280000,374],[290000,4]]}},
+ {name:"NAVER",code:"035420",ysym:"035420.KS",perp:null,optionsSnap:{price:164500,topCall:[[155000,92],[160000,195],[165000,162],[170000,320],[175000,419],[180000,308],[185000,502],[190000,11]],topPut:[[140000,317],[145000,2704],[150000,1172],[155000,217],[160000,159],[165000,198],[170000,69]]}},
+ {name:"LG에너지솔루션",code:"373220",ysym:"373220.KS",perp:null,optionsSnap:{price:340000,topCall:[[290000,89],[300000,133],[310000,113],[320000,471],[340000,282],[350000,241],[360000,103],[370000,158]],topPut:[[260000,374],[270000,387],[290000,240],[300000,310],[310000,514],[320000,284],[330000,312],[340000,225]]}},
+ {name:"카카오",code:"035720",ysym:"035720.KS",perp:null,optionsSnap:{price:32000,topCall:[[29000,995],[30000,2015],[31000,1119],[32000,3681],[33000,1889],[34000,2332],[35000,1381],[36000,1]],topPut:[[26000,531],[27000,2356],[28000,1914],[29000,2239],[30000,268],[31000,1561],[32000,2728]]}},
+ {name:"기아",code:"000270",ysym:"000270.KS",perp:null,optionsSnap:{price:98200,topCall:[[96000,75],[98000,128],[100000,253],[105000,269],[110000,316],[115000,292],[120000,333]],topPut:[[84000,21],[90000,321],[92000,304],[94000,155],[96000,200],[98000,228],[100000,230],[105000,70]]}},
  {name:"POSCO홀딩스",code:"005490",ysym:"005490.KS",perp:null},
- {name:"셀트리온",code:"068270",ysym:"068270.KS",perp:null},
- {name:"삼성바이오로직스",code:"207940",ysym:"207940.KS",perp:null}
+ {name:"셀트리온",code:"068270",ysym:"068270.KS",perp:null,optionsSnap:{price:220500,topCall:[[210000,214],[220000,302],[230000,79],[240000,157],[250000,137],[260000,161]],topPut:[[190000,129],[195000,146],[200000,125],[210000,211],[220000,417],[230000,196]]}},
+ {name:"삼성바이오로직스",code:"207940",ysym:"207940.KS",perp:null,optionsSnap:{price:1460000,topCall:[[1250000,41],[1300000,44],[1350000,94],[1400000,58],[1450000,40],[1500000,91],[1550000,70],[1650000,66]],topPut:[[1150000,69],[1200000,44],[1250000,67],[1300000,77],[1350000,42],[1400000,107],[1450000,23],[1500000,59]]}}
 ]});
 </script>
 <div class="card chartcard">
