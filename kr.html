@@ -69,6 +69,8 @@ table.stocks td{padding:9px 8px;border-bottom:1px solid var(--sf2);text-align:ri
 table.stocks td:nth-child(2){text-align:left}
 table.stocks tbody tr{cursor:pointer}
 table.stocks tbody tr:hover{background:var(--sf2)}
+#stocksCard table.stocks{font-size:12.5px}
+#stocksCard table.stocks th,#stocksCard table.stocks td{padding:6px 8px}
 .rank{color:var(--mut);font-weight:600;text-align:center!important}
 .sym{display:flex;align-items:center;gap:9px}
 .ava{width:32px;height:32px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
@@ -132,9 +134,6 @@ table.stocks th:nth-child(5),table.stocks td:nth-child(5),table.stocks th:nth-ch
 @media(max-width:400px){.idxrow{grid-template-columns:repeat(2,1fr)}}
 #idxRow{grid-template-columns:repeat(4,1fr)}
 @media(max-width:1180px){#idxRow{grid-template-columns:repeat(2,1fr)}}
-#idxRow .idxcard.big{grid-column:span 2}
-#idxRow .idxcard.big .p{font-size:26px}
-#idxRow .idxcard.big h3{font-size:13px}
 .mktseg{display:flex;gap:4px;background:var(--sf2);padding:4px;border-radius:12px;margin-bottom:10px}
 .mktseg button{flex:1;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:800;font-size:14px;padding:9px 0;border-radius:9px;cursor:pointer}
 .mktseg button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 3px rgba(25,31,40,.14)}
@@ -184,7 +183,6 @@ table.stocks tbody tr.open{background:var(--sf2)}
 #idxRow{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px;scrollbar-width:none}
 #idxRow::-webkit-scrollbar{display:none}
 #idxRow .idxcard{flex:0 0 148px;scroll-snap-align:start}
-#idxRow .idxcard.big{flex-basis:216px}
 }
 /* [분류 고정·표 접기 2026-11-15] */
 #stocksCard.folded #listNote,#stocksCard.folded #tblWrap,#stocksCard.folded .tblfoot{display:none}
@@ -292,7 +290,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
 </header>
 <div class="wrap">
   <section class="idxrow" id="idxRow">
-    <div class="idxcard big" data-tv="KRX:KOSPI" data-mkt="korea"><h3>코스피</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
+    <div class="idxcard" data-tv="KRX:KOSPI" data-mkt="korea"><h3>코스피</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
     <div class="idxcard" data-tv="KRX:KOSDAQ" data-mkt="korea"><h3>코스닥</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
     <div class="idxcard" data-tv="KRX:KOSPI200" data-mkt="korea"><h3>코스피 200</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
     <div class="idxcard" data-tv="FX_IDC:USDKRW" data-mkt="forex"><h3>원/달러 환율</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
@@ -312,6 +310,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
           <button class="fbtn" id="tblToggle" type="button" aria-label="종목표 접기/펼치기">▴</button>
         </div>
         <p class="note" id="listNote" style="margin:0 0 6px"></p>
+        <button class="fbtn" id="tblMore" type="button" style="margin:0 0 8px">전체 보기</button>
         <div style="overflow-x:auto" id="tblWrap">
         <table class="stocks">
           <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
@@ -716,7 +715,7 @@ KRK.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slic
 KRQ.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'Q'}; });
 var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ1')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
+try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ2')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -773,7 +772,7 @@ Object.keys(SECTORS).forEach(function(k){
 function setActive(name){
   document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f===name); });
 }
-var ALL=[], curFilter='cap', curSector=null;
+var ALL=[], curFilter='cap', curSector=null, showAll=false;
 function rowOf(x){
   var d=x.d, meta=KRMAP[d[0]];
   return {code:d[0], en:d[1], price:d[2], chg:d[3], cap:d[4], vol:d[5], vt:d[6], sector:d[7], ind:d[8], per:d[9], logo:d[10],
@@ -783,7 +782,7 @@ function loadUniverse(){
   scanKR({columns:COLS, sort:{sortBy:'market_cap_basic',sortOrder:'desc'}, range:[0,2400]}).then(function(j){
     ALL=(j.data||[]).map(rowOf).filter(function(r){ return r.mkt && r.price>0; });
     renderStats(); applyView();
-    if(curFilter==='cap'){try{localStorage.setItem('kp_kr_univ1',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
+    if(curFilter==='cap'){try{localStorage.setItem('kp_kr_univ2',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }).catch(function(){
     if(!ALL.length) $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>';
   });
@@ -799,13 +798,13 @@ function viewRows(){
   else if(curFilter==='value'){ rows=rows.filter(function(r){ return r.per>0.1&&r.per<=15&&(r.cap||0)>=3e11; }); rows.sort(byCap); note='김프원픽 저평가주: 시총 3,000억 이상이면서 PER 15배 이하인 종목이에요.'; }
   else if(curFilter==='blue'){ rows=rows.filter(function(r){ return (r.cap||0)>=1e13; }); rows.sort(byCap); note='우량주: 시가총액 10조 이상 대형주예요.'; }
   else if(curFilter==='sector'){ var set=SECTORS[curSector]||[]; rows=rows.filter(function(r){ return set.indexOf(r.sector)>=0; }); rows.sort(byCap); note='섹터: '+curSector; }
-  return {rows:rows.slice(0,80), total:rows.length, note:note};
+  return {rows:rows.slice(0,showAll?80:10), total:rows.length, note:note};
 }
 function applyView(){
   if(window.__unfoldStocks)window.__unfoldStocks();
   if(!ALL.length) return;
   var v=viewRows();
-  $note.textContent='국내주식 '+v.total+'개 종목 · '+v.note;
+  $note.textContent=(showAll?'국내주식 '+v.total+'개 종목 · ':'상위 10개 · 전체 '+v.total+'개 종목 · ')+v.note;
   if(!v.rows.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
   $b.innerHTML=v.rows.map(function(r, idx){
     var cls=r.chg>0?'up':(r.chg<0?'dn':'');
@@ -838,6 +837,8 @@ function applyView(){
 document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){
   b.addEventListener('click', function(){ curFilter=b.dataset.f; curSector=null; setActive(b.dataset.f); applyView(); });
 });
+var _mb=document.getElementById('tblMore');
+if(_mb)_mb.addEventListener('click',function(){ showAll=!showAll; _mb.textContent=showAll?'상위 10개만 보기':'전체 보기'; applyView(); });
 function renderStats(){
   var el=document.getElementById('mktStats'); if(!el||!ALL.length) return;
   function agg(m){
