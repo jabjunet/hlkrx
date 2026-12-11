@@ -245,6 +245,14 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
 .vpm-ooi{width:82px;text-align:right;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
 .vpm-odist{width:56px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;flex:none;color:var(--tx)}
 .vpm-note{font-size:12px;color:var(--mut);line-height:1.6;margin-top:11px}
+/* 돈 몰린 가격대 하단 좌우 분할: 왼쪽 매물대 막대 / 오른쪽 옵션 벽. 위쪽 5개 요소가 행 1~5, 매물대·옵션 벽이 행 6, 하리 퍼프가 행 7. 위쪽에 요소를 추가하면 grid-row 번호를 함께 바꿀 것. */
+[data-vpm-body]{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:16px;align-items:start}
+[data-vpm-body]>.vpm-stockline,[data-vpm-body]>.vpm-verdict,[data-vpm-body]>.vpm-sumgrid,[data-vpm-body]>.vpm-splitbar,[data-vpm-body]>.vpm-splitlabels,[data-vpm-body]>.vpm-empty{grid-column:1/-1}
+[data-vpm-body]>.vpm-split2{grid-column:1;grid-row:6;min-width:0}
+[data-vpm-body]>[data-vpm-opt]{grid-column:2;grid-row:6;min-width:0}
+[data-vpm-body]>[data-vpm-perp]{grid-column:1/-1;grid-row:7;min-width:0}
+[data-vpm-body]>[data-vpm-opt] .vpm-strip{margin-top:0}
+[data-vpm-body]>[data-vpm-opt] .vpm-opt-grid{grid-template-columns:1fr}
 .vpm-empty{color:var(--mut);font-size:13px;padding:14px 2px}
 .vpm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .vpm-head>div{min-width:0}
@@ -293,6 +301,12 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 .vpm-sumcell-mid{grid-column:1/-1;order:-1}
 .vpm-strip-grid{grid-template-columns:1fr 1fr}
 .vpm-opt-grid{grid-template-columns:1fr}
+[data-vpm-body]{grid-template-columns:minmax(0,1fr)}
+[data-vpm-body]>.vpm-split2,[data-vpm-body]>[data-vpm-opt],[data-vpm-body]>[data-vpm-perp]{grid-column:1;grid-row:auto}
+[data-vpm-body]>.vpm-split2{order:1}
+[data-vpm-body]>[data-vpm-opt]{order:2}
+[data-vpm-body]>[data-vpm-perp]{order:3}
+[data-vpm-body]>[data-vpm-opt] .vpm-strip{margin-top:13px}
 .vpm-pprice{width:72px;font-size:11.5px}
 .vpm-pshare{width:42px}
 .vpm-tag{display:none}
@@ -540,9 +554,9 @@ function render(stock){
   '<div class="vpm-sumcell"><span>아래쪽 매물 (지지)</span><b class="vpm-dn">'+pf.below.toFixed(1)+'%</b><small>'+wallDnHtml+'</small></div></div>'+
   '<div class="vpm-splitbar"><span class="vpm-split-up" style="width:'+pf.above.toFixed(1)+'%"></span><span class="vpm-split-dn" style="width:'+pf.below.toFixed(1)+'%"></span></div>'+
   '<div class="vpm-splitlabels"><span>위 '+pf.above.toFixed(1)+'%</span><span>아래 '+pf.below.toFixed(1)+'%</span></div>'+
-  '<div class="vpm-profile">'+rows+'</div>'+
+  '<div class="vpm-split2"><div class="vpm-profile">'+rows+'</div>'+
   '<div class="vpm-legend"><span><i class="vpm-sw-above"></i>현재가 위 매물</span><span><i class="vpm-sw-below"></i>현재가 아래 매물</span><span><i class="vpm-sw-va"></i>거래대금 70% 구간</span></div>'+
-  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>'+
+  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p></div>'+
   '<div data-vpm-perp></div><div data-vpm-opt></div>';
  renderPerp(stock);
  renderOptions(stock,pf.price);
