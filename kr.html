@@ -245,14 +245,12 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
 .vpm-ooi{width:82px;text-align:right;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
 .vpm-odist{width:56px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;flex:none;color:var(--tx)}
 .vpm-note{font-size:12px;color:var(--mut);line-height:1.6;margin-top:11px}
-/* 돈 몰린 가격대 하단 좌우 분할: 왼쪽 매물대 막대 / 오른쪽 옵션 벽. 위쪽 5개 요소가 행 1~5, 매물대·옵션 벽이 행 6, 하리 퍼프가 행 7. 위쪽에 요소를 추가하면 grid-row 번호를 함께 바꿀 것. */
-[data-vpm-body]{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:16px;align-items:start}
-[data-vpm-body]>.vpm-stockline,[data-vpm-body]>.vpm-verdict,[data-vpm-body]>.vpm-sumgrid,[data-vpm-body]>.vpm-splitbar,[data-vpm-body]>.vpm-splitlabels,[data-vpm-body]>.vpm-empty{grid-column:1/-1}
-[data-vpm-body]>.vpm-split2{grid-column:1;grid-row:6;min-width:0}
-[data-vpm-body]>[data-vpm-opt]{grid-column:2;grid-row:6;min-width:0}
-[data-vpm-body]>[data-vpm-perp]{grid-column:1/-1;grid-row:7;min-width:0}
-[data-vpm-body]>[data-vpm-opt] .vpm-strip{margin-top:0}
-[data-vpm-body]>[data-vpm-opt] .vpm-opt-grid{grid-template-columns:1fr}
+/* 돈 몰린 가격대 카드 2개 분리: 카드 A(매물대) + 카드 B(옵션 벽). 두 카드는 .vpm-2cards 그리드로 나란히, 620px 이하에서 세로 쌓임. */
+.vpm-2cards{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.vpm-2cards>.vpm-card{min-width:0}
+.vpm-opt-card .vpm-strip{border-top:0;margin-top:0;padding-top:0}
+.vpm-opt-card .vpm-opt-grid{grid-template-columns:1fr}
+.vpm-perp-card .vpm-strip{border-top:0;margin-top:0;padding-top:0}
 .vpm-empty{color:var(--mut);font-size:13px;padding:14px 2px}
 .vpm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .vpm-head>div{min-width:0}
@@ -301,12 +299,7 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 .vpm-sumcell-mid{grid-column:1/-1;order:-1}
 .vpm-strip-grid{grid-template-columns:1fr 1fr}
 .vpm-opt-grid{grid-template-columns:1fr}
-[data-vpm-body]{grid-template-columns:minmax(0,1fr)}
-[data-vpm-body]>.vpm-split2,[data-vpm-body]>[data-vpm-opt],[data-vpm-body]>[data-vpm-perp]{grid-column:1;grid-row:auto}
-[data-vpm-body]>.vpm-split2{order:1}
-[data-vpm-body]>[data-vpm-opt]{order:2}
-[data-vpm-body]>[data-vpm-perp]{order:3}
-[data-vpm-body]>[data-vpm-opt] .vpm-strip{margin-top:13px}
+.vpm-2cards{grid-template-columns:minmax(0,1fr)}
 .vpm-pprice{width:72px;font-size:11.5px}
 .vpm-pshare{width:42px}
 .vpm-tag{display:none}
@@ -361,6 +354,7 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
         <p class="note tblfoot">가격·시총·거래대금은 TradingView 스캐너 기준이고, 종목명·시장 구분은 KRX KIND 상장목록 기준이에요.</p>
       </div>
 <div class="d1-row">
+<div class="vpm-2cards">
 <div class="vpm-card" id="vpm-kr">
 <div class="vpm-head"><div><h3>돈 몰린 가격대</h3><div class="sub">가격대별 거래대금(매물대) · 위쪽은 저항, 아래쪽은 지지로 읽어요</div></div><button type="button" class="vpm-detail-btn" data-vpm-detail>자세히<span aria-hidden="true">›</span></button></div>
 <div class="vpm-pickrow"><button type="button" class="vpm-pick-btn" data-vpm-pick aria-expanded="false"><span><span data-vpm-pickname>삼성전자</span><span class="vpm-pickcode" data-vpm-pickcode>005930</span></span><span class="vpm-pickarr">종목 바꾸기 ▾</span></button><div class="vpm-seg" data-vpm-periods></div></div>
@@ -368,6 +362,9 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 <div class="vpm-allgrid" data-vpm-all></div>
 <div data-vpm-body><div class="vpm-empty">일봉 불러오는 중…</div></div>
 </div>
+<div class="vpm-card vpm-opt-card" id="vpm-opt-card"><div data-vpm-opt><div class="vpm-empty">옵션 벽 불러오는 중…</div></div></div>
+</div>
+<div class="vpm-card vpm-perp-card" style="display:none"><div data-vpm-perp></div></div>
 <div class="vpm-detail" id="vpmDetail" hidden><div class="vpm-dwrap"><button type="button" class="vpm-dback" data-vpm-back>‹ 뒤로</button><div class="vpm-dhead"><div><div class="vpm-dtitle"><span data-vpm-dname>삼성전자</span><span class="vpm-dcode" data-vpm-dcode>005930</span></div><div class="sub" data-vpm-dsub>돈 몰린 가격대 자세히 · 최근 3개월 가격대별 거래대금</div></div><div class="vpm-seg" data-vpm-periods-d></div></div><div data-vpm-detail-body></div></div></div>
 <script>
 /* ===== 돈 몰린 가격대 칸 =====
@@ -515,13 +512,18 @@ function wallText(pf,dir){
  return '첫 벽 '+fmtP(c)+(cfg.market==='kr'?'원':'')+' ('+(dir>0&&d>=0?'+':'')+d.toFixed(1)+'%)';
 }
 function center(pf,i){return pf.lo+(i+0.5)*pf.w}
+function clearVpmSlots(note){
+ var o=document.querySelector("[data-vpm-opt]");if(o)o.innerHTML=note||'';
+ var p=document.querySelector("[data-vpm-perp]");if(p){p.innerHTML='';var c=p.parentElement;if(c)c.style.display='none'}
+}
 function render(stock){
  var body=$("[data-vpm-body]");
+ clearVpmSlots();
  var days=cache[stock.ysym];
- if(!days){body.innerHTML='<div class="vpm-empty">일봉 불러오는 중…</div>';return}
+ if(!days){body.innerHTML='<div class="vpm-empty">일봉 불러오는 중…</div>';clearVpmSlots('<div class="vpm-empty">옵션 벽 불러오는 중…</div>');return}
  var nDays=PERIODS.filter(function(p){return p[0]===state.period})[0][2];
  var pf=computeProfile(days,nDays);
- if(!pf){body.innerHTML='<div class="vpm-empty">매물대를 계산할 일봉이 부족해요.</div>';return}
+ if(!pf){body.innerHTML='<div class="vpm-empty">매물대를 계산할 일봉이 부족해요.</div>';clearVpmSlots('<div class="vpm-empty">매물대를 계산할 일봉이 부족해요.</div>');return}
  var unit=cfg.market==='kr'?'원':'';
  var pocC=center(pf,pf.poc),pocDist=(pocC/pf.price-1)*100;
  var wallUpHtml=wallText(pf,1);
@@ -556,8 +558,7 @@ function render(stock){
   '<div class="vpm-splitlabels"><span>위 '+pf.above.toFixed(1)+'%</span><span>아래 '+pf.below.toFixed(1)+'%</span></div>'+
   '<div class="vpm-split2"><div class="vpm-profile">'+rows+'</div>'+
   '<div class="vpm-legend"><span><i class="vpm-sw-above"></i>현재가 위 매물</span><span><i class="vpm-sw-below"></i>현재가 아래 매물</span><span><i class="vpm-sw-va"></i>거래대금 70% 구간</span></div>'+
-  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p></div>'+
-  '<div data-vpm-perp></div><div data-vpm-opt></div>';
+  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p></div>';
  renderPerp(stock);
  renderOptions(stock,pf.price);
  renderDetail(stock,pf,verdict,rows);
@@ -614,18 +615,22 @@ function renderDetail(stock,pf,verdict,rows){
   '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>';
 }
 function renderPerp(stock){
- var slot=root.querySelector("[data-vpm-perp]");if(!slot)return;
- if(!stock.perp){slot.innerHTML='';return}
+ var slot=document.querySelector("[data-vpm-perp]");if(!slot)return;
+ var card=slot.parentElement;
+ function showCard(){if(card)card.style.display=slot.innerHTML?'':'none'}
+ if(!stock.perp){slot.innerHTML='';showCard();return}
  var p=perpCache[stock.perp];
  if(p===undefined||p==='load'){
   slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">불러오는 중…</span></div></div>';
   if(p===undefined)loadPerp(stock);
+  showCard();
   return;
  }
- if(!p){slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">지금은 조회가 안 돼요</span></div></div>';return}
+ if(!p){slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">지금은 조회가 안 돼요</span></div></div>';showCard();return}
  function money(v){return v>=1e8?'$'+(v/1e8).toFixed(2)+'억':(v>=1e4?'$'+Math.round(v/1e4).toLocaleString("ko-KR")+'만':'$'+Math.round(v).toLocaleString("en-US"))}
  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">청산이 실제로 걸리는 쪽 · 실시간 조회</span></div>'+
  '<div class="vpm-strip-grid"><div><span>미결제약정</span><b>'+money(p.oiUsd)+'</b></div><div><span>마크가</span><b>$'+p.mark.toLocaleString("en-US",{maximumFractionDigits:2})+'</b></div><div><span>펀딩비</span><b>'+(p.funding>=0?'+':'')+(p.funding*100).toFixed(4)+'%/h</b></div><div><span>24시간 거래대금</span><b>'+money(p.vol)+'</b></div></div></div>';
+ showCard();
 }
 function loadPerp(stock){
  if(perpCache[stock.perp]!==undefined)return;
@@ -650,7 +655,7 @@ function optRows(list,price,cls){
  }).join("");
 }
 function renderOptions(stock,price){
- var slot=root.querySelector("[data-vpm-opt]");if(!slot)return;
+ var slot=document.querySelector("[data-vpm-opt]");if(!slot)return;
  if(cfg.market==='kr'){useSnap("2026-12-10 기준 · 2027년 1월물 · 출처: 한국거래소 통계정보");return}
  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">행사가별 미결제 · 불러오는 중…</span></div></div>';
  var done=false;
@@ -707,7 +712,7 @@ function selectStock(i){
  paintChips();
  var stock=cfg.stocks[state.idx];
  render(stock);
- fetchDays(stock).then(function(){render(stock)}).catch(function(){if(!cache[stock.ysym])$("[data-vpm-body]").innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 종목을 다시 눌러 보세요.</div>'});
+ fetchDays(stock).then(function(){render(stock)}).catch(function(){if(!cache[stock.ysym]){$("[data-vpm-body]").innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 종목을 다시 눌러 보세요.</div>';clearVpmSlots('<div class="vpm-empty">일봉을 불러오지 못했어요.</div>')}});
 }
 function paintPeriods(){
  var html=PERIODS.map(function(p){return '<button type="button"'+(p[0]===state.period?' class="on"':'')+' data-p="'+p[0]+'">'+p[1]+'</button>'}).join("");
@@ -756,11 +761,13 @@ if("MutationObserver" in window){
  var __vpmMo=new MutationObserver(function(){syncDetailSlots()});
  var __vpmBody=$("[data-vpm-body]");
  if(__vpmBody)__vpmMo.observe(__vpmBody,{childList:true,subtree:true,characterData:true});
+ var __vpmOpt=document.querySelector("[data-vpm-opt]");
+ if(__vpmOpt)__vpmMo.observe(__vpmOpt,{childList:true,subtree:true,characterData:true});
 }
 var first=cfg.stocks[0];
 var fp=fetchDays(first);
 render(first);
-fp.then(function(){render(first)}).catch(function(){if(!cache[first.ysym])$("[data-vpm-body]").innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 종목을 다시 눌러 보세요.</div>'});
+fp.then(function(){render(first)}).catch(function(){if(!cache[first.ysym]){$("[data-vpm-body]").innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 종목을 다시 눌러 보세요.</div>';clearVpmSlots('<div class="vpm-empty">일봉을 불러오지 못했어요.</div>')}});
 cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
 }
 </script>
