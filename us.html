@@ -606,7 +606,7 @@ function skeletonHtml(sym){
    PERIODS.map(function(p){return '<button type="button" class="vpm-chip'+(p[0]===st.period?" on":"")+'" data-p="'+p[0]+'">'+p[1]+"</button>"}).join("")+
    '</span><span class="vpm2-periods" data-vpm2-ranges>'+
    [["win","±5%"],["full","전체"]].map(function(p){return '<button type="button" class="vpm-chip'+(p[0]===(st.range||"win")?" on":"")+'" data-range="'+p[0]+'" title="'+(p[0]==="win"?"현재가 ±5% 구간만 보기":"기간 전체 가격대 보기")+'">'+p[1]+"</button>"}).join("")+
-   '</span><button type="button" class="vpm2-detail" data-vpm2-detail>자세히 ›</button></div>'+
+   '</span></div>'+
    '<div class="vpm2-grid"><div class="vpm2-box" data-vpm2-profile><div class="vpm-empty">일봉 불러오는 중…</div></div>'+
    '<div class="vpm2-box" data-vpm2-right><div class="vpm-empty">불러오는 중…</div></div></div>'+
    '';
@@ -706,13 +706,15 @@ function wireExpansion(wrap,tr,sym){
       renderProfileInto(tr,sym);
     });
   });
-  var db=wrap.querySelector("[data-vpm2-detail]");
-  if(db)db.addEventListener("click",function(e){
-    e.stopPropagation();
-    var stock=stockFor(sym,descOf(tr));
-    if(window.__kpDetail)__kpDetail.open({name:stock.name,code:stock.code,perp:stock.perp,market:'us',
-      tvMarket:'america',tvTickers:['NASDAQ:'+sym,'NYSE:'+sym],indexYsym:'^GSPC',indexName:'S&P 500',
-      defaultPeriod:st.period,getDays:function(){return fetchDays(stock)}});
+  wrap.querySelectorAll(".vpm2-box").forEach(function(box){
+    box.addEventListener("click",function(e){
+      if(e.target.closest&&e.target.closest("button,a,input,select,textarea"))return;
+      e.stopPropagation();
+      var stock=stockFor(sym,descOf(tr));
+      if(window.__kpDetail)__kpDetail.open({name:stock.name,code:stock.code,perp:stock.perp,market:'us',
+        tvMarket:'america',tvTickers:['NASDAQ:'+sym,'NYSE:'+sym],indexYsym:'^GSPC',indexName:'S&P 500',
+        defaultPeriod:st.period,getDays:function(){return fetchDays(stock)}});
+    });
   });
 }
 function ensureExpansion(tr){
@@ -1195,7 +1197,7 @@ tr[data-bx] td:last-child::after{content:" ›";color:var(--mut)}
 .vpm2-periods .vpm-chip{padding:6px 12px;min-height:32px;font-size:13px}
 .vpm2-detail{margin-left:auto;appearance:none;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
 .vpm2-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
-.vpm2-box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0}
+.vpm2-box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0;cursor:pointer}
 .vpm2-box h3{font-size:13.5px;margin-bottom:8px;color:var(--tx)}
 .vpm2-box .vpm-strip{border-top:none;margin-top:0;padding-top:2px}
 .vpm2-box .vpm-stockline{border-top:none;padding-top:0}

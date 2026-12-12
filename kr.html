@@ -293,7 +293,7 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 .d1-strip{background:#0f766e;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600}
 .d1-strip span{opacity:.85;font-weight:400}
 .vpm-xgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.vpm-xbox{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0}
+.vpm-xbox{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0;cursor:pointer}
 .vpm-xbox .vpm-strip{border-top:0;margin-top:0;padding-top:0}
 .vpm-xbox .vpm-walls-grid{grid-template-columns:1fr}
 .vpm-xhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -780,7 +780,7 @@ function vpmStockFor(code){
 }
 function vpmDtlHtml(){
  return '<div class="vpm-xgrid">'+
- '<div class="vpm-xbox"><div class="vpm-xhead"><b>돈 몰린 가격대</b><span class="vpm-xsub">가격대별 거래대금</span><span class="vpm-seg" data-vpm-periods></span><span class="vpm-seg" data-vpm-ranges></span><button type="button" class="vpm-detail-btn" data-vpm-detail>자세히<span aria-hidden="true">›</span></button></div><div data-vpm-body><div class="vpm-empty">일봉 불러오는 중…</div></div></div>'+
+ '<div class="vpm-xbox"><div class="vpm-xhead"><b>돈 몰린 가격대</b><span class="vpm-xsub">가격대별 거래대금</span><span class="vpm-seg" data-vpm-periods></span><span class="vpm-seg" data-vpm-ranges></span></div><div data-vpm-body><div class="vpm-empty">일봉 불러오는 중…</div></div></div>'+
  '<div class="vpm-xbox"><div data-vpm-right><div class="vpm-empty">불러오는 중…</div></div></div>'+
  '</div>'+
  '';
@@ -855,11 +855,13 @@ function vpmOnPeriodClick(e){
  if(vpmOpenStock)vpmRender(vpmOpenStock);
 }
 document.addEventListener("click",function(e){
- var d=e.target&&e.target.closest?e.target.closest("[data-vpm-detail]"):null;
- if(d){location.hash="detail";return}
- var rg=e.target&&e.target.closest?e.target.closest("button[data-vpm-range]"):null;
+ if(!e.target||!e.target.closest)return;
+ var rg=e.target.closest("button[data-vpm-range]");
  if(rg){state.range=rg.getAttribute("data-vpm-range");vpmPaintRanges();if(vpmOpenStock)vpmRender(vpmOpenStock);return}
- vpmOnPeriodClick(e);
+ if(e.target.closest("button[data-p]")){vpmOnPeriodClick(e);return}
+ if(e.target.closest("button,a,input,select,textarea"))return;
+ var box=e.target.closest(".vpm-xbox");
+ if(box&&box.closest("#stockBody"))location.hash="detail";
 });
 /* ===== 자세히 화면 — #detail 해시로 전환, 뒤로 버튼/브라우저 뒤로가기로 복귀 ===== */
 var vpmDetail=document.getElementById("vpmDetail");
