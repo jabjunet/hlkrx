@@ -982,7 +982,7 @@ KRK.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slic
 KRQ.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'Q'}; });
 var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<86400000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
+try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -1015,8 +1015,18 @@ function fmtWon(v){
 function fmtVolKR(v){ if(v==null||isNaN(v)) return '–'; if(v>=1e8) return (v/1e8).toFixed(2)+'억주'; if(v>=1e4) return Math.round(v/1e4).toLocaleString('ko-KR')+'만주'; return Math.round(v).toLocaleString('ko-KR')+'주'; }
 function di(l,v){ return '<span class="di">'+l+'<b>'+(v==null||v===''?'–':v)+'</b></span>'; }
 function scanKR(payload){
-  var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},10000):0;
-  return fetch('https://scanner.tradingview.com/korea/scan',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),signal:c?c.signal:undefined}).then(function(r){ if(t)clearTimeout(t); return r.json(); }).catch(function(e){ if(t)clearTimeout(t); throw e; });
+  var body=JSON.stringify(payload), direct='https://scanner.tradingview.com/korea/scan';
+  function attempt(url,ms){
+    var c=("AbortController" in window)?new AbortController():null;var t=c?setTimeout(function(){try{c.abort()}catch(e){}},ms):0;
+    return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:body,signal:c?c.signal:undefined})
+      .then(function(r){ if(t)clearTimeout(t); if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ if(!j||!Array.isArray(j.data))throw new Error('bad response'); return j; })
+      .catch(function(e){ if(t)clearTimeout(t); throw e; });
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  return attempt(direct,10000)
+    .catch(function(){ return wait(1200).then(function(){ return attempt(direct,10000); }); })
+    .catch(function(){ return wait(2500).then(function(){ return attempt('https://cors.tools/proxy?url='+encodeURIComponent(direct),12000); }); });
 }
 var SECLABEL={'Electronic Technology':'정보기술','Technology Services':'정보기술','Finance':'금융','Energy Minerals':'에너지','Health Technology':'헬스케어','Health Services':'헬스케어','Utilities':'유틸리티','Consumer Non-Durables':'필수소비재','Consumer Durables':'경기소비재','Retail Trade':'경기소비재','Consumer Services':'경기소비재','Communications':'커뮤니케이션','Producer Manufacturing':'산업재','Process Industries':'산업재','Industrial Services':'산업재','Transportation':'산업재','Non-Energy Minerals':'산업재','Commercial Services':'산업재','Distribution Services':'산업재','Construction':'산업재'};
 var SECTORS={
@@ -1045,11 +1055,12 @@ function rowOf(x){
   return {code:d[0], en:d[1], price:d[2], chg:d[3], cap:d[4], vol:d[5], vt:d[6], sector:d[7], ind:d[8], per:d[9], logo:d[10],
           name:(meta&&meta.n)||d[1]||d[0], mkt:meta?meta.m:null};
 }
-var univFull=false,univLoading=false;
+var univFull=false,univLoading=false,univFails=0;
 function loadUniverse(){
   if(univLoading)return;univLoading=true;
   function done(j,full){
     ALL=(j.data||[]).map(rowOf).filter(function(r){ return r.mkt && r.price>0; });
+    if(ALL.length)univFails=0;
     if(full){univFull=true;renderStats()}
     applyView();
     if(full&&curFilter==='cap'){try{localStorage.setItem('kp_kr_univ3',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
@@ -1060,7 +1071,8 @@ function loadUniverse(){
   var first=univFull?full():scanKR({columns:COLS, sort:{sortBy:'market_cap_basic',sortOrder:'desc'}, range:[0,160]})
     .then(function(j){done(j,false);return full()});
   first.catch(function(){
-    if(!ALL.length) $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>';
+    if(!ALL.length&&!$b.querySelector('tr[data-tk]')) $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
+    if(!ALL.length&&++univFails<=5) setTimeout(loadUniverse,10000);
   }).then(function(){univLoading=false},function(){univLoading=false});
 }
 function viewRows(){
