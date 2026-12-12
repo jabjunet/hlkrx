@@ -185,7 +185,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
 </style>
 
 <style>
-/* 돈 몰린 가격대 칸 (국내주식·미국주식 화면 지수 띠 아래 — 매물대 + 하리 퍼프 + 미국 옵션 벽) */
+/* 돈 몰린 가격대 칸 (매물대 + 매수벽·매도벽/실제 차트 + 하리 퍼프) */
 .vpm-card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px}
 .vpm-head h3{margin:0;font-size:16px;font-weight:800;color:var(--tx)}
 .vpm-head .sub{color:var(--mut);font-size:12.5px;margin-top:3px;line-height:1.5}
@@ -234,35 +234,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
 .vpm-strip-grid div{background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;min-width:0}
 .vpm-strip-grid span{display:block;color:var(--mut);font-size:11.5px;margin-bottom:3px}
 .vpm-strip-grid b{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--tx)}
-.vpm-opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.vpm-opt-label{font-size:12.5px;font-weight:700;margin-bottom:8px;color:var(--tx)}
-.vpm-orow{display:flex;align-items:center;gap:8px;height:26px}
-.vpm-ostrike{width:52px;text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;flex:none;color:var(--tx)}
-.vpm-otrack{flex:1;height:13px;display:flex;align-items:center;min-width:0}
-.vpm-obar{display:block;height:12px;border-radius:4px;min-width:3px}
-.vpm-obar.call{background:linear-gradient(90deg,rgba(246,70,93,.45),rgba(246,70,93,.9))}
-.vpm-obar.put{background:linear-gradient(90deg,rgba(74,141,255,.45),rgba(74,141,255,.9))}
-.vpm-ooi{width:82px;text-align:right;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
-.vpm-odist{width:56px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;flex:none;color:var(--tx)}
 .vpm-note{font-size:12px;color:var(--mut);line-height:1.6;margin-top:11px}
-/* 돈 몰린 가격대 카드 2개 분리: 카드 A(매물대) + 카드 B(옵션 벽). 두 카드는 .vpm-2cards 그리드로 나란히, 620px 이하에서 세로 쌓임. */
-.vpm-2cards{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
-.vpm-2cards>.vpm-card{min-width:0}
-.vpm-opt-card .vpm-strip{border-top:0;margin-top:0;padding-top:0}
-.vpm-opt-card .vpm-opt-grid{grid-template-columns:1fr}
-/* 미결제약정 요약 칸: 옵션 벽 카드 B 안, 헤더 바로 아래 */
-.vpm-oisum{background:var(--sf2);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin-bottom:12px}
-.vpm-oisum-head{font-size:13px;font-weight:800;margin-bottom:9px;color:var(--tx)}
-.vpm-oisum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.vpm-oisum-grid div{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;min-width:0}
-.vpm-oisum-grid span{display:block;color:var(--mut);font-size:11.5px;margin-bottom:3px}
-.vpm-oisum-grid b{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--tx)}
-.vpm-oisum .vpm-splitbar{margin:11px 0 5px}
-.vpm-oisum .vpm-splitlabels{margin-bottom:10px}
-.vpm-oiwall{display:grid;gap:6px}
-.vpm-oiwall-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px}
-.vpm-oiwall-row b{font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
-.vpm-oiwall-tag{font-size:11px;font-weight:700;flex:none}
 .vpm-perp-card .vpm-strip{border-top:0;margin-top:0;padding-top:0}
 .vpm-empty{color:var(--mut);font-size:13px;padding:14px 2px}
 .vpm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -311,8 +283,6 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 .vpm-sumgrid{grid-template-columns:1fr 1fr}
 .vpm-sumcell-mid{grid-column:1/-1;order:-1}
 .vpm-strip-grid{grid-template-columns:1fr 1fr}
-.vpm-opt-grid{grid-template-columns:1fr}
-.vpm-2cards{grid-template-columns:minmax(0,1fr)}
 .vpm-pprice{width:72px;font-size:11.5px}
 .vpm-pshare{width:42px}
 .vpm-tag{display:none}
@@ -333,7 +303,7 @@ table.stocks td.sig b{color:var(--tx)}
 .vpm-xgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vpm-xbox{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0}
 .vpm-xbox .vpm-strip{border-top:0;margin-top:0;padding-top:0}
-.vpm-xbox .vpm-opt-grid{grid-template-columns:1fr}
+.vpm-xbox .vpm-walls-grid{grid-template-columns:1fr}
 .vpm-xhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .vpm-xhead b{font-size:14px;color:var(--tx)}
 .vpm-xhead .vpm-xsub{color:var(--mut);font-size:12px}
@@ -383,7 +353,7 @@ table.stocks td.sig b{color:var(--tx)}
         <button class="fbtn" id="tblMore" type="button" style="margin:0 0 8px">전체 보기</button>
         <div style="overflow-x:auto" id="tblWrap">
         <table class="stocks">
-          <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>위쪽 매물</th><th>풋 비중</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
+          <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>위쪽 매물</th><th>거래량 배율</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
           <tbody id="stockBody"><tr><td colspan="10" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr></tbody>
         </table>
         </div>
@@ -392,57 +362,48 @@ table.stocks td.sig b{color:var(--tx)}
 <div class="vpm-detail" id="vpmDetail" hidden><div class="vpm-dwrap"><button type="button" class="vpm-dback" data-vpm-back>‹ 뒤로</button><div class="vpm-dhead"><div><div class="vpm-dtitle"><span data-vpm-dname>삼성전자</span><span class="vpm-dcode" data-vpm-dcode>005930</span></div><div class="sub" data-vpm-dsub>돈 몰린 가격대 자세히 · 최근 3개월 가격대별 거래대금</div></div><div class="vpm-seg" data-vpm-periods-d></div></div><div data-vpm-detail-body></div></div></div>
 <script>
 /* ===== 돈 몰린 가격대 — 표 펼침형 v2 (2026-12-12) =====
-   표 중심형 v2 이식: 종목 표 행을 누르면 그 종목의 매물대 미니+옵션 벽 미니
-   (또는 실제 캔들 차트)가 행 바로 아래 펼쳐진다. 한 번에 한 행만.
-   기존 카드 A(매물대)+카드 B(옵션 벽)+퍼프 카드 구조는 이 표 펼침으로 대체.
-   - 종목 30개·옵션 스냅샷 30개·상품명 문구는 그대로 유지
-     (POSCO도 "POSCO 홀딩스 옵션" 상품이 있어 스냅샷이 있다 — 2026-12-12 정정.
-     옵션이 진짜 없는 건 VPM 30개 밖의 SK스퀘어·삼성전자우 같은 종목이다)
-   - 옵션이 없는 종목: 옵션 벽 자리(미결제약정 요약 포함)에 실제 캔들 차트
-     (야후 일봉 OHLCV, 종가선이 아니라 캔들) + 현재가 선. 데이터가 없으면
-     차트도 없고 안내만 뜬다. 옵션이 있는 종목은 옵션 벽 미니만 뜬다.
-   - 크론(build_kr_optwall.py) 앵커 유지:
-     (a) 종목 라인 {name,code,ysym,perp,optionsSnap} 형식 (var VPM_STOCKS)
-     (b) 펼침 템플릿 안의 옵션 슬롯(정적 HTML에 1회만 존재)
-     (c) renderOptions 호출 (국내도 무조건 호출)
-     (d) optRows의 원 표시 (cfg.market==='kr' 분기)
-     (e) renderOptions의 kr 분기 useSnap 노트 (크론이 매일 다시 만듦)
-     (f) useSnap의 스냅샷 없음 안내 문구
+   표 행을 누르면 그 종목의 매물대 미니 + 오른쪽 칸(매수벽·매도벽 또는 실제 차트)이
+   행 바로 아래 펼쳐진다. 한 번에 한 행만.
+   - 옵션 데이터 벽(KRX 오픈API)은 약관의 제3자 제공·재배포 금지 때문에 제거하고
+     공개 데이터로 만든 우리만의 벽으로 교체했다 (2026-12-12 사용자 결정).
+   - 퍼프 있는 종목(삼성전자·SK하이닉스·현대차): 오른쪽 칸에 매수벽·매도벽
+     (하리 퍼프 호가창, 마지막 스크립트 __vpmWalls).
+   - 퍼프 없는 종목: 오른쪽 칸에 실제 캔들 차트(야후 일봉 OHLCV). 데이터가
+     없으면 차트도 없고 안내만 뜬다.
    - bxdv 종목 행 연결은 끈다(WIRE=[]): 행 클릭은 표 펼침이 맡는다.
-     (안 그러면 행 클릭 시 bxdv 오버레이가 떠서 펼침이 가려진다)
-   - 표 신호 2열(위쪽 매물·풋 비중)은 데스크톱만 표시: 760px 이하는 숨겨
+   - 표 신호 2열(위쪽 매물·거래량 배율)은 데스크톱만 표시: 760px 이하는 숨겨
      모바일 표가 화면 폭 안에 들어가게 한다. */
 var VPM_STOCKS=[
- {name:"삼성전자",code:"005930",ysym:"005930.KS",perp:"xyz:SMSN",optionsSnap:{price:175900,topCall:[[175000,439],[180000,1363],[185000,1276],[190000,590],[195000,426],[200000,532],[210000,1065],[220000,2160]],topPut:[[150000,575],[155000,8859],[160000,8926],[165000,7913],[170000,1085],[175000,574],[180000,1629],[200000,1255]],callTotal:8938,putTotal:31809,maxCall:[220000,2160],maxPut:[160000,8926]}},
- {name:"SK하이닉스",code:"000660",ysym:"000660.KS",perp:"xyz:SKHX",optionsSnap:{price:1165000,topCall:[[800000,317],[820000,30716],[920000,44618],[1200000,192],[1400000,632],[1450000,478],[1500000,276],[1600000,305]],topPut:[[960000,805],[1050000,1123],[1100000,3331],[1150000,220],[1200000,586],[1250000,262],[1300000,1650],[1400000,300]],callTotal:78769,putTotal:8379,maxCall:[920000,44618],maxPut:[1100000,3331]}},
- {name:"현대차",code:"005380",ysym:"005380.KS",perp:"xyz:HYUNDAI",optionsSnap:{price:271500,topCall:[[250000,600],[260000,549],[270000,390],[280000,536],[290000,649],[300000,384],[310000,2573],[320000,56]],topPut:[[220000,138],[230000,1110],[240000,2111],[250000,1014],[260000,530],[270000,710],[280000,374],[290000,4]],callTotal:5758,putTotal:5994,maxCall:[310000,2573],maxPut:[240000,2111]}},
- {name:"NAVER",code:"035420",ysym:"035420.KS",perp:null,optionsSnap:{price:159000,topCall:[[155000,92],[160000,195],[165000,162],[170000,320],[175000,419],[180000,308],[185000,502],[190000,12]],topPut:[[130000,35],[140000,317],[145000,2704],[150000,1172],[155000,217],[160000,158],[165000,198],[170000,69]],callTotal:2010,putTotal:4882,maxCall:[185000,502],maxPut:[145000,2704]}},
- {name:"LG에너지솔루션",code:"373220",ysym:"373220.KS",perp:null,optionsSnap:{price:330000,topCall:[[290000,89],[300000,133],[310000,113],[320000,471],[340000,282],[350000,242],[360000,103],[370000,158]],topPut:[[260000,374],[270000,387],[290000,240],[300000,310],[310000,514],[320000,284],[330000,312],[340000,225]],callTotal:1681,putTotal:2861,maxCall:[320000,471],maxPut:[310000,514]}},
- {name:"카카오",code:"035720",ysym:"035720.KS",perp:null,optionsSnap:{price:30350,topCall:[[29000,995],[30000,2015],[31000,1119],[32000,3682],[33000,1950],[34000,2332],[35000,1383],[36000,2]],topPut:[[26000,531],[27000,2356],[28000,2024],[29000,2409],[30000,268],[31000,1548],[32000,2670]],callTotal:13478,putTotal:11806,maxCall:[32000,3682],maxPut:[32000,2670]}},
- {name:"기아",code:"000270",ysym:"000270.KS",perp:null,optionsSnap:{price:97400,topCall:[[96000,75],[98000,136],[100000,245],[105000,289],[110000,308],[115000,328],[120000,333],[125000,1]],topPut:[[84000,21],[90000,279],[92000,296],[94000,175],[96000,200],[98000,212],[100000,230],[105000,70]],callTotal:1715,putTotal:1527,maxCall:[120000,333],maxPut:[92000,296]}},
- {name:"POSCO홀딩스",code:"005490",ysym:"005490.KS",perp:null,optionsSnap:{price:277000,topCall:[[250000,216],[260000,188],[270000,96],[290000,112],[300000,238],[310000,100],[320000,154],[330000,631]],topPut:[[220000,251],[230000,317],[240000,1228],[250000,183],[260000,159],[270000,204],[290000,161],[300000,161]],callTotal:1815,putTotal:2724,maxCall:[330000,631],maxPut:[240000,1228]}},
- {name:"셀트리온",code:"068270",ysym:"068270.KS",perp:null,optionsSnap:{price:217500,topCall:[[210000,205],[220000,302],[230000,96],[240000,178],[250000,120],[260000,179]],topPut:[[190000,144],[195000,163],[200000,129],[210000,211],[220000,422],[230000,211]],callTotal:1080,putTotal:1280,maxCall:[220000,302],maxPut:[220000,422]}},
- {name:"삼성바이오로직스",code:"207940",ysym:"207940.KS",perp:null,optionsSnap:{price:1447000,topCall:[[1250000,41],[1300000,44],[1350000,94],[1400000,58],[1450000,40],[1500000,91],[1550000,70],[1650000,66]],topPut:[[1150000,65],[1200000,39],[1250000,67],[1300000,77],[1350000,42],[1400000,107],[1450000,23],[1500000,59]],callTotal:539,putTotal:482,maxCall:[1350000,94],maxPut:[1400000,107]}},
- {name:"현대모비스",code:"012330",ysym:"012330.KS",perp:null,optionsSnap:{price:374000,topCall:[[340000,136],[360000,174],[370000,183],[380000,122],[390000,340],[430000,231],[440000,312],[450000,400]],topPut:[[290000,84],[300000,578],[310000,1647],[320000,538],[340000,162],[350000,164],[370000,94],[390000,117]],callTotal:2265,putTotal:3618,maxCall:[450000,400],maxPut:[310000,1647]}},
- {name:"KB금융",code:"105560",ysym:"105560.KS",perp:null,optionsSnap:{price:143400,topCall:[[140000,6],[145000,79],[150000,126],[155000,147],[160000,266],[165000,145],[170000,559],[175000,662]],topPut:[[130000,419],[135000,406],[140000,345],[145000,224],[150000,276],[155000,147],[160000,122]],callTotal:1990,putTotal:1939,maxCall:[175000,662],maxPut:[130000,419]}},
- {name:"신한지주",code:"055550",ysym:"055550.KS",perp:null,optionsSnap:{price:85300,topCall:[[88000,105],[90000,225],[92000,198],[94000,241],[96000,515],[98000,289],[100000,1119],[105000,325]],topPut:[[80000,392],[82000,383],[84000,507],[86000,879],[88000,425],[90000,532],[92000,307],[94000,267]],callTotal:3130,putTotal:3693,maxCall:[100000,1119],maxPut:[86000,879]}},
- {name:"LG화학",code:"051910",ysym:"051910.KS",perp:null,optionsSnap:{price:246000,topCall:[[210000,169],[220000,129],[230000,142],[250000,246],[260000,249],[270000,162],[280000,164],[290000,122]],topPut:[[190000,230],[195000,147],[210000,147],[230000,191],[240000,481],[250000,110],[260000,149],[270000,139]],callTotal:1532,putTotal:1787,maxCall:[260000,249],maxPut:[240000,481]}},
- {name:"LG전자",code:"066570",ysym:"066570.KS",perp:null,optionsSnap:{price:145700,topCall:[[145000,497],[150000,422],[155000,208],[160000,307],[165000,318],[170000,799],[175000,230],[200000,12]],topPut:[[92000,10],[130000,393],[135000,463],[140000,348],[145000,623],[150000,206],[155000,389],[160000,63]],callTotal:2794,putTotal:2503,maxCall:[170000,799],maxPut:[145000,623]}},
- {name:"삼성생명",code:"032830",ysym:"032830.KS",perp:null,optionsSnap:{price:261000,topCall:[[260000,87],[270000,124],[280000,82],[290000,94],[300000,86],[310000,146],[320000,98]],topPut:[[170000,1],[230000,20],[240000,138],[250000,51],[260000,93],[270000,103],[280000,124],[290000,69]],callTotal:717,putTotal:599,maxCall:[310000,146],maxPut:[240000,138]}},
- {name:"삼성SDI",code:"006400",ysym:"006400.KS",perp:null,optionsSnap:{price:453500,topCall:[[440000,60],[460000,141],[470000,78],[480000,89],[490000,132],[500000,135],[520000,79],[540000,59]],topPut:[[390000,60],[410000,77],[420000,96],[430000,84],[440000,83],[450000,103],[460000,93],[470000,74]],callTotal:856,putTotal:715,maxCall:[460000,141],maxPut:[450000,103]}},
- {name:"하나금융지주",code:"086790",ysym:"086790.KS",perp:null,optionsSnap:{price:114000,topCall:[[110000,4],[115000,18],[120000,109],[125000,326],[130000,267],[135000,715],[140000,399],[145000,592]],topPut:[[96000,12],[105000,519],[110000,716],[115000,1235],[120000,364],[125000,499],[130000,125]],callTotal:2430,putTotal:3470,maxCall:[135000,715],maxPut:[115000,1235]}},
- {name:"HD현대중공업",code:"329180",ysym:"329180.KS",perp:null,optionsSnap:{price:259500,topCall:[[240000,134],[250000,113],[260000,181],[270000,99],[280000,83],[290000,580],[300000,167],[320000,1]],topPut:[[210000,86],[220000,192],[230000,224],[240000,348],[250000,132],[260000,123],[270000,105]],callTotal:1358,putTotal:1210,maxCall:[290000,580],maxPut:[240000,348]}},
- {name:"삼성전기",code:"009150",ysym:"009150.KS",perp:null,optionsSnap:{price:895000,topCall:[[920000,32],[940000,40],[960000,23],[980000,54],[1000000,54],[1050000,108],[1100000,67],[1350000,8]],topPut:[[520000,18],[860000,43],[880000,83],[900000,81],[920000,48],[940000,22],[960000,71],[980000,33]],callTotal:387,putTotal:400,maxCall:[1050000,108],maxPut:[880000,83]}},
- {name:"두산에너빌리티",code:"034020",ysym:"034020.KS",perp:null,optionsSnap:{price:47750,topCall:[[49000,469],[50000,493],[52000,899],[54000,314],[56000,488],[58000,3525],[96000,1]],topPut:[[31000,26],[46000,680],[47000,460],[48000,581],[49000,297],[50000,309],[52000,336]],callTotal:6189,putTotal:2689,maxCall:[58000,3525],maxPut:[46000,680]}},
- {name:"한화오션",code:"042660",ysym:"042660.KS",perp:null,optionsSnap:{price:50400,topCall:[[48000,116],[49000,397],[50000,486],[52000,664],[54000,575],[56000,532],[58000,495],[60000,336]],topPut:[[45000,197],[46000,309],[47000,388],[48000,327],[49000,344],[50000,234],[52000,223],[54000,204]],callTotal:3602,putTotal:2245,maxCall:[52000,664],maxPut:[47000,388]}},
- {name:"삼성물산",code:"028260",ysym:"028260.KS",perp:null,optionsSnap:{price:296500,topCall:[[280000,219],[290000,191],[310000,158],[320000,157],[330000,125],[340000,1286],[350000,583],[360000,1350]],topPut:[[250000,874],[260000,5291],[270000,2060],[280000,351],[290000,269],[300000,72],[310000,124],[320000,197]],callTotal:4190,putTotal:9238,maxCall:[360000,1350],maxPut:[260000,5291]}},
- {name:"메리츠금융지주",code:"138040",ysym:"138040.KS",perp:null,optionsSnap:{price:123500,topCall:[[125000,179],[130000,298],[135000,267],[140000,985],[145000,480],[150000,902],[155000,160]],topPut:[[98000,3],[110000,1595],[115000,768],[120000,770],[125000,294],[130000,181],[135000,207],[140000,83]],callTotal:3271,putTotal:3902,maxCall:[140000,985],maxPut:[110000,1595]}},
- {name:"HMM",code:"011200",ysym:"011200.KS",perp:null,optionsSnap:{price:23800,topCall:[[22000,356],[23000,727],[24000,2171],[25000,2491],[26000,5288],[27000,1365],[28000,1587],[29000,1224]],topPut:[[19500,390],[20000,583],[21000,1395],[22000,2184],[23000,1594],[24000,1403],[25000,1664],[26000,1529]],callTotal:15209,putTotal:10752,maxCall:[26000,5288],maxPut:[22000,2184]}},
- {name:"크래프톤",code:"259960",ysym:"259960.KS",perp:null,optionsSnap:{price:198700,topCall:[[190000,99],[195000,161],[200000,180],[210000,120],[220000,147],[230000,146],[240000,367],[250000,5]],topPut:[[155000,7],[175000,120],[180000,446],[185000,316],[190000,189],[195000,139],[200000,277],[210000,178]],callTotal:1225,putTotal:1672,maxCall:[240000,367],maxPut:[180000,446]}},
- {name:"SK이노베이션",code:"096770",ysym:"096770.KS",perp:null,optionsSnap:{price:94500,topCall:[[90000,28],[94000,28],[96000,12],[100000,134],[105000,122],[110000,193],[115000,158],[120000,98]],topPut:[[80000,922],[82000,728],[88000,257],[90000,109],[92000,183],[94000,140],[96000,94],[98000,91]],callTotal:783,putTotal:2616,maxCall:[110000,193],maxPut:[80000,922]}},
- {name:"한미반도체",code:"042700",ysym:"042700.KS",perp:null,optionsSnap:{price:158900,topCall:[[160000,1],[165000,162],[170000,135],[175000,119],[180000,162],[185000,145],[190000,87]],topPut:[[150000,169],[155000,116],[160000,84],[165000,84],[170000,143],[175000,118],[200000,1]],callTotal:811,putTotal:715,maxCall:[165000,162],maxPut:[150000,169]}},
- {name:"현대로템",code:"064350",ysym:"064350.KS",perp:null,optionsSnap:{price:67800,topCall:[[66000,231],[68000,542],[70000,247],[72000,293],[74000,284],[76000,390],[78000,274],[80000,2]],topPut:[[45000,4],[60000,529],[62000,393],[64000,384],[66000,266],[68000,210],[70000,286],[72000,239]],callTotal:2263,putTotal:2311,maxCall:[68000,542],maxPut:[60000,529]}},
- {name:"LG이노텍",code:"011070",ysym:"011070.KS",perp:null,optionsSnap:{price:317000,topCall:[[300000,50],[310000,21],[320000,19],[330000,15],[340000,27],[350000,65],[360000,45]],topPut:[[175000,3],[270000,31],[280000,7],[290000,6],[300000,8],[310000,7],[320000,12],[330000,6]],callTotal:242,putTotal:80,maxCall:[350000,65],maxPut:[270000,31]}}
+ {name:"삼성전자",code:"005930",ysym:"005930.KS",perp:"xyz:SMSN"},
+ {name:"SK하이닉스",code:"000660",ysym:"000660.KS",perp:"xyz:SKHX"},
+ {name:"현대차",code:"005380",ysym:"005380.KS",perp:"xyz:HYUNDAI"},
+ {name:"NAVER",code:"035420",ysym:"035420.KS",perp:null},
+ {name:"LG에너지솔루션",code:"373220",ysym:"373220.KS",perp:null},
+ {name:"카카오",code:"035720",ysym:"035720.KS",perp:null},
+ {name:"기아",code:"000270",ysym:"000270.KS",perp:null},
+ {name:"POSCO홀딩스",code:"005490",ysym:"005490.KS",perp:null},
+ {name:"셀트리온",code:"068270",ysym:"068270.KS",perp:null},
+ {name:"삼성바이오로직스",code:"207940",ysym:"207940.KS",perp:null},
+ {name:"현대모비스",code:"012330",ysym:"012330.KS",perp:null},
+ {name:"KB금융",code:"105560",ysym:"105560.KS",perp:null},
+ {name:"신한지주",code:"055550",ysym:"055550.KS",perp:null},
+ {name:"LG화학",code:"051910",ysym:"051910.KS",perp:null},
+ {name:"LG전자",code:"066570",ysym:"066570.KS",perp:null},
+ {name:"삼성생명",code:"032830",ysym:"032830.KS",perp:null},
+ {name:"삼성SDI",code:"006400",ysym:"006400.KS",perp:null},
+ {name:"하나금융지주",code:"086790",ysym:"086790.KS",perp:null},
+ {name:"HD현대중공업",code:"329180",ysym:"329180.KS",perp:null},
+ {name:"삼성전기",code:"009150",ysym:"009150.KS",perp:null},
+ {name:"두산에너빌리티",code:"034020",ysym:"034020.KS",perp:null},
+ {name:"한화오션",code:"042660",ysym:"042660.KS",perp:null},
+ {name:"삼성물산",code:"028260",ysym:"028260.KS",perp:null},
+ {name:"메리츠금융지주",code:"138040",ysym:"138040.KS",perp:null},
+ {name:"HMM",code:"011200",ysym:"011200.KS",perp:null},
+ {name:"크래프톤",code:"259960",ysym:"259960.KS",perp:null},
+ {name:"SK이노베이션",code:"096770",ysym:"096770.KS",perp:null},
+ {name:"한미반도체",code:"042700",ysym:"042700.KS",perp:null},
+ {name:"현대로템",code:"064350",ysym:"064350.KS",perp:null},
+ {name:"LG이노텍",code:"011070",ysym:"011070.KS",perp:null}
 ];
 var cfg={market:'kr',stocks:VPM_STOCKS};
 var state={idx:0,period:'3m'};
@@ -567,7 +528,21 @@ function computeProfile(days,nDays){
   }
   return null;
  }
- return {lo:lo,hi:hi,w:w,shares:shares,price:price,chg:(price/prev-1)*100,priceBin:priceBin,poc:poc,vaLo:vaLo,vaHi:vaHi,above:above,below:below,
+ /* 표시용 창: 기준 종가 ±5%를 1%씩 위 5구간·아래 5구간으로 나눈 비중.
+    분배 방식은 전체 프로필과 같고, % 분모는 기간 전체 거래대금이다. */
+ var winBins=[],wb;for(wb=0;wb<10;wb++)winBins.push(0);
+ ds.forEach(function(d){
+  var tp=(d.h+d.l+d.c)/3,amt=tp*(d.v||0);if(!(amt>0))amt=tp;
+  var span=(d.h-d.l)||price*0.01;
+  for(var b=0;b<10;b++){
+   var binLo=price*(0.95+b*0.01),binHi=binLo+price*0.01;
+   var ov=Math.max(0,Math.min(d.h,binHi)-Math.max(d.l,binLo));
+   if(ov>0)winBins[b]+=amt*(ov/span);
+  }
+ });
+ var winShares=winBins.map(function(x){return x/total*100});
+ var winPoc=0;winShares.forEach(function(x,i){if(x>winShares[winPoc])winPoc=i});
+ return {lo:lo,hi:hi,w:w,shares:shares,winShares:winShares,winPoc:winPoc,price:price,chg:(price/prev-1)*100,priceBin:priceBin,poc:poc,vaLo:vaLo,vaHi:vaHi,above:above,below:below,
   wallUp:firstWall(priceBin,1),wallDn:firstWall(priceBin,-1),lastT:ds[ds.length-1].t};
 }
 function vpmFmtP(v){
@@ -584,8 +559,9 @@ function wallText(pf,dir){
  return '첫 벽 '+vpmFmtP(c)+(cfg.market==='kr'?'원':'')+' ('+(dir>0&&d>=0?'+':'')+d.toFixed(1)+'%)';
 }
 function center(pf,i){return pf.lo+(i+0.5)*pf.w}
+function winCenter(pf,i){return pf.price*(0.955+i*0.01)}
 function clearVpmSlots(note){
- var o=document.querySelector("[data-vpm-opt]");if(o)o.innerHTML=note||'';
+ var o=document.querySelector("[data-vpm-right]");if(o)o.innerHTML=note||'';
  var p=document.querySelector("[data-vpm-perp]");if(p){p.innerHTML='';var c=p.parentElement;if(c)c.style.display='none'}
 }
 function vpmRender(stock){
@@ -593,7 +569,7 @@ function vpmRender(stock){
  if(!body)return;
  clearVpmSlots();
  var days=vpmCache[stock.ysym];
- if(!days){body.innerHTML='<div class="vpm-empty">일봉 불러오는 중…</div>';clearVpmSlots('<div class="vpm-empty">옵션 벽 불러오는 중…</div>');return}
+ if(!days){body.innerHTML='<div class="vpm-empty">일봉 불러오는 중…</div>';if(stock.perp)renderRightWalls(stock);else clearVpmSlots('<div class="vpm-empty">실제 차트 불러오는 중…</div>');return}
  var nDays=PERIODS.filter(function(p){return p[0]===state.period})[0][2];
  var pf=computeProfile(days,nDays);
  if(!pf){body.innerHTML='<div class="vpm-empty">매물대를 계산할 일봉이 부족해요.</div>';clearVpmSlots('<div class="vpm-empty">매물대를 계산할 일봉이 부족해요.</div>');return}
@@ -605,17 +581,16 @@ function vpmRender(stock){
  if(pf.above>=65)verdict='현재가 위쪽에 매물이 훨씬 두껍습니다. 오를 때마다 위에서 물린 물량이 나올 수 있는 자리예요.';
  else if(pf.below>=65)verdict='현재가 아래쪽에 매물이 두껍게 쌓여 있습니다. 내려갈 때 받쳐 주는 물량이 많은 자리예요.';
  else verdict='매물이 위아래로 고르게 퍼져 있습니다. 어느 한쪽으로 심하게 쏠린 자리는 아니에요.';
- var maxShare=Math.max.apply(null,pf.shares);
+ var maxShare=Math.max.apply(null,pf.winShares)||1;
  var rows='';
- for(var i=pf.shares.length-1;i>=0;i--){
-  var cls='vpm-prow'+(i>=pf.vaLo&&i<=pf.vaHi?' va':'')+(i===pf.poc?' poc':'');
-  var barCls=i>pf.priceBin?'above':(i<pf.priceBin?'below':'atprice');
-  var tag='';
-  if(i===pf.poc)tag='<span class="vpm-tag vpm-poc-tag">최대 매물대</span>';
-  else if(i===pf.wallUp)tag='<span class="vpm-tag vpm-wall-tag">위쪽 첫 벽</span>';
-  else if(i===pf.wallDn)tag='<span class="vpm-tag vpm-dn-tag">아래쪽 첫 벽</span>';
-  rows+='<div class="'+cls+'"><span class="vpm-pprice">'+fmtPShort(center(pf,i))+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+barCls+'" style="width:'+(pf.shares[i]/maxShare*100).toFixed(1)+'%"></span>'+tag+'</span><span class="vpm-pshare">'+pf.shares[i].toFixed(1)+'%</span></div>';
-  if(i===pf.priceBin)rows+='<div class="vpm-nowline"><span class="vpm-nowline-tag">현재가 '+vpmFmtP(pf.price)+unit+'</span></div>';
+ for(var i=9;i>=0;i--){
+  var binLo=pf.price*(0.95+i*0.01),binHi=binLo+pf.price*0.01;
+  var inVa=binHi>pf.lo+pf.vaLo*pf.w&&binLo<pf.lo+(pf.vaHi+1)*pf.w;
+  var cls='vpm-prow'+(inVa?' va':'')+(i===pf.winPoc?' poc':'');
+  var barCls=i>=5?'above':'below';
+  var tag=i===pf.winPoc?'<span class="vpm-tag vpm-poc-tag">최대 매물대</span>':'';
+  rows+='<div class="'+cls+'"><span class="vpm-pprice">'+fmtPShort(winCenter(pf,i))+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+barCls+'" style="width:'+(pf.winShares[i]/maxShare*100).toFixed(1)+'%"></span>'+tag+'</span><span class="vpm-pshare">'+pf.winShares[i].toFixed(1)+'%</span></div>';
+  if(i===5)rows+='<div class="vpm-nowline"><span class="vpm-nowline-tag">현재가 '+vpmFmtP(pf.price)+unit+'</span></div>';
  }
  var d=new Date(pf.lastT);
  var asof=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
@@ -631,19 +606,15 @@ function vpmRender(stock){
   '<div class="vpm-splitlabels"><span>위 '+pf.above.toFixed(1)+'%</span><span>아래 '+pf.below.toFixed(1)+'%</span></div>'+
   '<div class="vpm-split2"><div class="vpm-profile">'+rows+'</div>'+
   '<div class="vpm-legend"><span><i class="vpm-sw-above"></i>현재가 위 매물</span><span><i class="vpm-sw-below"></i>현재가 아래 매물</span><span><i class="vpm-sw-va"></i>거래대금 70% 구간</span></div>'+
-  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p></div>';
+  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 현재가 ±5% 구간(위·아래 1%씩 5구간)만 표시해요. %는 기간 전체 거래대금 대비 비중이라 합이 100%가 안 될 수 있어요. 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p></div>';
  renderPerp(stock);
- if(vpmInStocks(stock)){
-  renderOptions(stock,pf.price);
-  if(!stock.optionsSnap)vpmAppendChart(stock,days,pf.price);
- }else{
-  vpmRenderChartOnly(stock,days,pf.price);
- }
+ if(stock.perp)renderRightWalls(stock);
+ else vpmRenderChartOnly(stock,days,pf.price);
  renderDetail(stock,pf,verdict,rows);
  syncDetailSlots();
 }
 function syncDetailSlots(){
- var os=document.querySelector("[data-vpm-opt]"),od=document.querySelector("[data-vpm-opt-detail]");
+ var os=document.querySelector("[data-vpm-right]"),od=document.querySelector("[data-vpm-right-detail]");
  if(os&&od&&od.innerHTML!==os.innerHTML)od.innerHTML=os.innerHTML;
  var ps=document.querySelector("[data-vpm-perp]"),pd=document.querySelector("[data-vpm-perp-detail]");
  if(ps&&pd&&pd.innerHTML!==ps.innerHTML)pd.innerHTML=ps.innerHTML;
@@ -660,14 +631,13 @@ function renderDetail(stock,pf,verdict,rows){
  var dv=verdict;
  if(pf.above>=65)dv+=' 반대로 아래쪽은 매물이 얇아서, 떨어지기 시작하면 받쳐줄 벽이 약한 편이에요.';
  else if(pf.below>=65)dv+=' 반대로 위쪽은 매물이 얇아서, 오르기 시작하면 막힐 벽이 약한 편이에요.';
- var zh='',inserted=false;
- for(var i=pf.shares.length-1;i>=0;i--){
-  var c=center(pf,i);
-  if(!inserted&&c<pf.price){zh+='<tr class="znow"><td>현재가 '+vpmFmtP(pf.price)+unit+'</td><td>—</td><td>—</td><td>—</td></tr>';inserted=true}
+ var zh='';
+ for(var i=9;i>=0;i--){
+  var c=winCenter(pf,i);
   var diff=(c/pf.price-1)*100;
-  zh+='<tr'+(i===pf.poc?' class="zmax"':'')+'><td>'+fmtPShort(c)+unit+(i===pf.poc?' <span class="vpm-zbadge">최대</span>':'')+'</td><td>'+pf.shares[i].toFixed(1)+'%</td><td class="'+(diff>=0?'vpm-up':'vpm-dn')+'">'+(diff>=0?'+':'')+diff.toFixed(1)+'%</td><td>'+(c>pf.price?'위 (저항)':'아래 (지지)')+'</td></tr>';
+  zh+='<tr'+(i===pf.winPoc?' class="zmax"':'')+'><td>'+fmtPShort(c)+unit+(i===pf.winPoc?' <span class="vpm-zbadge">최대</span>':'')+'</td><td>'+pf.winShares[i].toFixed(1)+'%</td><td class="'+(diff>=0?'vpm-up':'vpm-dn')+'">'+(diff>=0?'+':'')+diff.toFixed(1)+'%</td><td>'+(c>pf.price?'위 (저항)':'아래 (지지)')+'</td></tr>';
+  if(i===5)zh+='<tr class="znow"><td>현재가 '+vpmFmtP(pf.price)+unit+'</td><td>—</td><td>—</td><td>—</td></tr>';
  }
- if(!inserted)zh+='<tr class="znow"><td>현재가 '+vpmFmtP(pf.price)+unit+'</td><td>—</td><td>—</td><td>—</td></tr>';
  var dt=new Date(pf.lastT);
  var asof=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2)+'-'+('0'+dt.getDate()).slice(-2);
  d.innerHTML=
@@ -680,20 +650,23 @@ function renderDetail(stock,pf,verdict,rows){
   '<div class="vpm-sumcell"><span>아래쪽 매물 (지지)</span><b class="vpm-dn">'+pf.below.toFixed(1)+'%</b><small>'+wallText(pf,-1)+'</small></div></div>'+
   '<div class="vpm-splitbar"><span class="vpm-split-up" style="width:'+pf.above.toFixed(1)+'%"></span><span class="vpm-split-dn" style="width:'+pf.below.toFixed(1)+'%"></span></div>'+
   '<div class="vpm-splitlabels"><span>위 '+pf.above.toFixed(1)+'%</span><span>아래 '+pf.below.toFixed(1)+'%</span></div>'+
-  '<div class="vpm-dsec">가격대별 매물대 전체</div><div class="vpm-dsecsub">막대가 길수록 그 가격대에서 거래가 많이 몰렸다는 뜻이에요</div>'+
+  '<div class="vpm-dsec">현재가 ±5% 구간별 매물대</div><div class="vpm-dsecsub">위·아래 1%씩 5구간만 표시해요. 막대가 길수록 그 가격대에서 거래가 많이 몰렸다는 뜻이에요</div>'+
   '<div class="vpm-profile">'+rows+'</div>'+
   '<div class="vpm-dsec">구간별 수치</div><div class="vpm-dsecsub">현재가 '+vpmFmtP(pf.price)+unit+' 기준</div>'+
   '<div style="overflow-x:auto"><table class="vpm-zonetable"><thead><tr><th>가격대</th><th>거래대금 비중</th><th>현재가 대비</th><th>위치</th></tr></thead><tbody>'+zh+'</tbody></table></div>'+
-  '<div class="vpm-dsec">옵션 벽</div><div class="vpm-dsecsub">KRX 주식옵션 미결제약정이 가장 몰린 행사가예요</div>'+
-  '<div data-vpm-opt-detail></div>'+
+  (stock.perp
+   ? '<div class="vpm-dsec">매수벽 · 매도벽</div><div class="vpm-dsecsub">하리 퍼프 호가창에서 두꺼운 구간만 골라 보여줘요</div>'
+   : '<div class="vpm-dsec">실제 차트</div><div class="vpm-dsecsub">최근 일봉 캔들 차트예요</div>')+
+  '<div data-vpm-right-detail></div>'+
   '<div data-vpm-perp-detail></div>'+
   '<div class="vpm-dsec">이렇게 읽어요</div><div class="vpm-howto"><ul>'+
   '<li><b>위쪽 매물</b>은 현재가보다 비싸게 산 사람들이 물려 있는 구간이라, 주가가 오르면 본전 매도가 나와 저항이 돼요.</li>'+
   '<li><b>아래쪽 매물</b>은 현재가보다 싸게 산 사람들이 버티는 구간이라, 떨어질 때 지지로 작용해요.</li>'+
   '<li><b>최대 매물대</b>는 거래가 가장 많이 몰린 가격이라, 그 근처에서 등락이 잦아지는 경향이 있어요.</li>'+
+  '<li><b>매수벽·매도벽</b>은 하리 퍼프 호가창의 대기 주문이 두꺼운 구간이에요. 현물 호가가 아니라 퍼프 호가창이라 실제 주식 매물과는 다를 수 있어요.</li>'+
   '<li>매물대는 과거 거래 기준이라 미래를 보장하지 않아요. 다른 지표와 함께 봐주세요.</li>'+
   '</ul></div>'+
-  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>';
+  '<p class="vpm-note">기준 '+asof+' 종가 · 매물대는 현재가 ±5% 구간(위·아래 1%씩 5구간)만 표시해요. %는 기간 전체 거래대금 대비 비중이라 합이 100%가 안 될 수 있어요. 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>';
 }
 function renderPerp(stock){
  var slot=document.querySelector("[data-vpm-perp]");if(!slot)return;
@@ -710,9 +683,8 @@ function renderPerp(stock){
  if(!p){slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">지금은 조회가 안 돼요</span></div></div>';showCard();return}
  function money(v){return v>=1e8?'$'+(v/1e8).toFixed(2)+'억':(v>=1e4?'$'+Math.round(v/1e4).toLocaleString("ko-KR")+'만':'$'+Math.round(v).toLocaleString("en-US"))}
  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">청산이 실제로 걸리는 쪽 · 실시간 조회</span></div>'+
- '<div class="vpm-strip-grid"><div><span>미결제약정</span><b>'+money(p.oiUsd)+'</b></div><div><span>마크가</span><b>$'+p.mark.toLocaleString("en-US",{maximumFractionDigits:2})+'</b></div><div><span>펀딩비</span><b>'+(p.funding>=0?'+':'')+(p.funding*100).toFixed(4)+'%/h</b></div><div><span>24시간 거래대금</span><b>'+money(p.vol)+'</b></div></div><div data-vpm-walls></div></div>';
+ '<div class="vpm-strip-grid"><div><span>미결제약정</span><b>'+money(p.oiUsd)+'</b></div><div><span>마크가</span><b>$'+p.mark.toLocaleString("en-US",{maximumFractionDigits:2})+'</b></div><div><span>펀딩비</span><b>'+(p.funding>=0?'+':'')+(p.funding*100).toFixed(4)+'%/h</b></div><div><span>24시간 거래대금</span><b>'+money(p.vol)+'</b></div></div></div>';
  showCard();
- if(window.__vpmWalls)__vpmWalls.render(slot.querySelector("[data-vpm-walls]"),stock.perp,p.mark);
 }
 function loadPerp(stock){
  if(vpmPerpCache[stock.perp]!==undefined)return;
@@ -729,64 +701,15 @@ function loadPerp(stock){
   if(cfg.stocks[state.idx]===stock)renderPerp(stock);
  }).catch(function(){if(vpmPerpCache[stock.perp]==='load')vpmPerpCache[stock.perp]=null;if(cfg.stocks[state.idx]===stock)renderPerp(stock)});
 }
-function optRows(list,price,cls){
- var max=Math.max.apply(null,list.map(function(x){return x[1]}));
- return list.map(function(x){
-  var dist=(x[0]/price-1)*100;
-  return '<div class="vpm-orow"><span class="vpm-ostrike">'+(cfg.market==='kr'?Math.round(x[0]).toLocaleString("ko-KR")+'원':'$'+Math.round(x[0]).toLocaleString("en-US"))+'</span><span class="vpm-otrack"><span class="vpm-obar '+cls+'" style="width:'+(x[1]/max*100).toFixed(1)+'%"></span></span><span class="vpm-ooi">'+Math.round(x[1]).toLocaleString("ko-KR")+'계약</span><span class="vpm-odist">'+(dist>=0?'+':'')+dist.toFixed(1)+'%</span></div>';
- }).join("");
+/* 매수벽·매도벽 (퍼프 있는 종목의 오른쪽 칸): 표시는 마지막 스크립트 __vpmWalls */
+function renderRightWalls(stock){
+ var slot=document.querySelector("[data-vpm-right]");if(!slot)return;
+ var p=vpmPerpCache[stock.perp];
+ var mark=(p&&p!=='load')?p.mark:0;
+ if(window.__vpmWalls)__vpmWalls.render(slot,stock.perp,mark);
+ else slot.innerHTML='<div class="vpm-walls"><div class="vpm-walls-head"><b>매수벽 · 매도벽</b><span class="vpm-strip-note">지금은 호가창 조회가 안 돼요</span></div></div>';
 }
-function renderOptions(stock,price){
- var slot=document.querySelector("[data-vpm-opt]");if(!slot)return;
- if(cfg.market==='kr'){useSnap("한국거래소 개별주식옵션 · 2026-12-11 기준 · 2027년 1월물 · 출처: 한국거래소 통계정보");return}
- slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">한국거래소 개별주식옵션 · 불러오는 중…</span></div></div>';
- var done=false;
- function useSnap(note){
-  if(done)return;done=true;
-  var o=stock.optionsSnap;if(!o){if(cfg.market==='kr'){slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">이 종목은 KRX 주식옵션이 없어요</span></div></div>'}else{slot.innerHTML=''}return}
-  var sum='';
-  if(o.callTotal!=null&&o.putTotal!=null&&o.maxCall&&o.maxPut){
-   var tot=o.callTotal+o.putTotal,cp=tot?Math.round(o.callTotal/tot*100):50;
-   var sk=function(x){return cfg.market==='kr'?Math.round(x).toLocaleString("ko-KR")+'원':'$'+Math.round(x).toLocaleString("en-US")};
-   var mw='';
-   if(o.maxCall[1]>0)mw+='<div class="vpm-oiwall-row"><span class="vpm-oiwall-tag vpm-up">콜 최고 벽</span><b>'+sk(o.maxCall[0])+' · '+o.maxCall[1].toLocaleString("ko-KR")+'계약</b></div>';
-   if(o.maxPut[1]>0)mw+='<div class="vpm-oiwall-row"><span class="vpm-oiwall-tag vpm-dn">풋 최고 벽</span><b>'+sk(o.maxPut[0])+' · '+o.maxPut[1].toLocaleString("ko-KR")+'계약</b></div>';
-   sum='<div class="vpm-oisum"><div class="vpm-oisum-head">미결제약정 요약</div>'+
-   '<div class="vpm-oisum-grid"><div><span>콜 전체</span><b>'+o.callTotal.toLocaleString("ko-KR")+'계약</b></div><div><span>풋 전체</span><b>'+o.putTotal.toLocaleString("ko-KR")+'계약</b></div></div>'+
-   '<div class="vpm-splitbar"><span class="vpm-split-up" style="width:'+cp+'%"></span><span class="vpm-split-dn" style="width:'+(100-cp)+'%"></span></div>'+
-   '<div class="vpm-splitlabels"><span>콜 '+cp+'%</span><span>풋 '+(100-cp)+'%</span></div>'+
-   '<div class="vpm-oiwall">'+mw+'</div></div>';
-  }
-  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">'+note+'</span></div>'+sum+
-  '<div class="vpm-opt-grid"><div><div class="vpm-opt-label vpm-up">콜이 몰린 행사가 (위쪽 벽)</div>'+optRows(o.topCall,o.price,'call')+'</div>'+
-  '<div><div class="vpm-opt-label vpm-dn">풋이 몰린 행사가 (아래쪽 벽)</div>'+optRows(o.topPut,o.price,'put')+'</div></div></div>';
- }
- fetchText("https://cdn.cboe.com/api/global/delayed_quotes/options/_"+stock.code+".json",9000).then(function(txt){
-  var j=JSON.parse(txt),data=j&&j.data;
-  if(!data||!data.options||!data.options.length)throw new Error("cboe");
-  var now=Date.now(),maxExp=now+60*24*3600*1000;
-  var calls={},puts={};
-  data.options.forEach(function(o){
-   var sym=o.option||"";var m=sym.match(/(\d{6})([CP])(\d{8})$/);if(!m)return;
-   var yy=2000+parseInt(m[1].slice(0,2),10),mm=parseInt(m[1].slice(2,4),10),dd=parseInt(m[1].slice(4,6),10);
-   var exp=Date.UTC(yy,mm-1,dd);
-   if(exp<now-24*3600*1000||exp>maxExp)return;
-   var strike=parseInt(m[3],10)/1000,oi=parseFloat(o.open_interest)||0;
-   if(!(oi>0))return;
-   var book=m[2]==="C"?calls:puts;
-   book[strike]=(book[strike]||0)+oi;
-  });
-  function top3(book){return Object.keys(book).map(function(k){return [parseFloat(k),book[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,3)}
-  var tc=top3(calls),tp=top3(puts);
-  if(!tc.length||!tp.length)throw new Error("cboe empty");
-  done=true;
-  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>옵션 벽</b><span class="vpm-strip-note">행사가별 미결제 · 60일 이내 만기 합산 · CBOE 지연 시세 실측</span></div>'+
-  '<div class="vpm-opt-grid"><div><div class="vpm-opt-label vpm-up">콜이 몰린 행사가 (위쪽 벽)</div>'+optRows(tc,price,'call')+'</div>'+
-  '<div><div class="vpm-opt-label vpm-dn">풋이 몰린 행사가 (아래쪽 벽)</div>'+optRows(tp,price,'put')+'</div></div></div>';
- }).catch(function(){useSnap("2026-12-09 조회 스냅샷 (나스닥 옵션 체인)")});
- setTimeout(function(){useSnap("2026-12-09 조회 스냅샷 (나스닥 옵션 체인)")},9500);
-}
-/* ===== 실제 캔들 차트 (옵션 없는 종목의 펼침) =====
+/* ===== 실제 캔들 차트 (퍼프 없는 종목의 오른쪽 칸) =====
    매물대와 같은 야후 일봉 OHLCV로 그리는 SVG 캔들 차트. 종가선이 아니다.
    SVG라서 자세히 상세 화면의 innerHTML 미러 복사에도 그대로 따라간다.
    데이터가 부족하면 ''를 돌려줘서 차트 없이 안내만 뜬다. */
@@ -832,23 +755,12 @@ function vpmPeriodLabel(){
  var p=PERIODS.filter(function(x){return x[0]===state.period})[0];
  return p?p[1]:'3개월';
 }
-/* VPM 30개 종목에 있고 스냅샷이 없는 경우(POSCO): useSnap 안내 아래에 차트 추가 */
-function vpmAppendChart(stock,days,price){
- var slot=document.querySelector("[data-vpm-opt]");if(!slot)return;
- var svg=vpmChartSVG(days,vpmPeriodNDays(),price);
- if(!svg)return;
- var div=document.createElement('div');
- div.className='vpm-chart';
- div.innerHTML='<div class="vpm-chart-cap">실제 차트 · 최근 '+vpmPeriodLabel()+' 일봉 캔들</div>'+svg;
- slot.appendChild(div);
-}
-/* VPM 30개 밖의 종목: 옵션 벽이 이 화면에 없어서 안내+실제 차트만 그린다.
-   (이 종목이 KRX 옵션이 있는지 없는지는 이 화면에서 단정하지 않는다) */
+/* 퍼프 없는 종목: 오른쪽 칸에 실제 캔들 차트 (기간 전환에 맞춰 다시 그린다) */
 function vpmRenderChartOnly(stock,days,price){
- var slot=document.querySelector("[data-vpm-opt]");if(!slot)return;
+ var slot=document.querySelector("[data-vpm-right]");if(!slot)return;
  var svg=vpmChartSVG(days,vpmPeriodNDays(),price);
- var body='<div class="vpm-strip"><div class="vpm-strip-head"><b>실제 차트</b><span class="vpm-strip-note">이 종목의 옵션 벽은 여기에 없어요</span></div>';
- if(svg)body+='<div class="vpm-chart">'+svg+'</div><p class="vpm-note">최근 '+vpmPeriodLabel()+' 일봉 캔들 차트예요. (야후 일봉 기준)</p>';
+ var body='<div class="vpm-strip"><div class="vpm-strip-head"><b>실제 차트</b><span class="vpm-strip-note">최근 '+vpmPeriodLabel()+' 일봉 캔들</span></div>';
+ if(svg)body+='<div class="vpm-chart">'+svg+'</div><p class="vpm-note">야후 일봉 기준 캔들 차트예요. 점선은 현재가예요.</p>';
  else body+='<div class="vpm-empty">차트를 그릴 일봉이 부족해요.</div>';
  body+='</div>';
  slot.innerHTML=body;
@@ -867,19 +779,23 @@ function vpmStockFor(code){
  try{if(typeof KRMAP!=='undefined')meta=KRMAP[code]||null}catch(e){}
  var name=row?row.name:(meta?meta.n:code);
  var mkt=row?row.mkt:(meta?meta.m:'K');
- return {name:name,code:code,ysym:code+(mkt==='K'?'.KS':'.KQ'),perp:null,optionsSnap:null};
+ return {name:name,code:code,ysym:code+(mkt==='K'?'.KS':'.KQ'),perp:null};
 }
-function vpmPutPct(code){
- var s=vpmStockFor(code);
- if(!s.optionsSnap||s.optionsSnap.callTotal==null||s.optionsSnap.putTotal==null)return '—';
- var tot=s.optionsSnap.callTotal+s.optionsSnap.putTotal;
- if(!(tot>0))return '—';
- return Math.round(s.optionsSnap.putTotal/tot*100)+'%';
+/* 거래량 배율: 마지막 거래일 거래량 / 직전 20거래일 평균 거래량 (일봉 계산) */
+function vpmVolRatio(days){
+ if(!days||days.length<6)return null;
+ var last=days[days.length-1];
+ if(!(last.v>0))return null;
+ var prev=days.slice(-21,-1).filter(function(d){return d.v>0});
+ if(prev.length<5)return null;
+ var avg=prev.reduce(function(s,d){return s+d.v},0)/prev.length;
+ if(!(avg>0))return null;
+ return last.v/avg;
 }
 function vpmDtlHtml(){
  return '<div class="vpm-xgrid">'+
  '<div class="vpm-xbox"><div class="vpm-xhead"><b>돈 몰린 가격대</b><span class="vpm-xsub">가격대별 거래대금</span><span class="vpm-seg" data-vpm-periods></span></div><div data-vpm-body><div class="vpm-empty">일봉 불러오는 중…</div></div></div>'+
- '<div class="vpm-xbox"><div data-vpm-opt><div class="vpm-empty">옵션 벽 불러오는 중…</div></div></div>'+
+ '<div class="vpm-xbox"><div data-vpm-right><div class="vpm-empty">불러오는 중…</div></div></div>'+
  '</div>'+
  '<div class="vpm-xperp"><div data-vpm-perp></div></div>'+
  '<div class="vpm-xfoot"><button type="button" class="vpm-detail-btn" data-vpm-detail>자세히<span aria-hidden="true">›</span></button><span class="vpm-xnote">매물대는 일봉 기준 근사치예요</span></div>';
@@ -933,8 +849,7 @@ function vpmRestoreOpen(){
  if(dtl&&dtl.classList.contains('dtl')&&dtl.classList.contains('show'))return;
  vpmOpenRow(tr);
 }
-/* 신호 2열: 위쪽 매물(최근 3개월 일봉으로 계산, 보이는 앞 10행만 순차 채움).
-   풋 비중은 스냅샷에서 바로 계산해서 행 템플릿에 넣어둔다. */
+/* 신호 2열: 위쪽 매물·거래량 배율(최근 일봉으로 계산, 보이는 앞 10행만 순차 채움) */
 function vpmFillSignals(){
  var gen=++vpmSigGen;
  var cells=document.querySelectorAll('#stockBody td[data-sig-up]');
@@ -949,15 +864,18 @@ function vpmFillSignals(){
   var tr=cell.closest('tr');if(!tr){next();return}
   var code=tr.getAttribute('data-tk');
   var stock=vpmStockFor(code);
+  var vcell=tr.querySelector('td[data-sig-vol]');
   fetchDays(stock).then(function(days){
    if(gen!==vpmSigGen||!document.body.contains(cell))return;
    var pf=computeProfile(days,66);
    if(pf)cell.innerHTML='<b>'+pf.above.toFixed(1)+'%</b>';
    else cell.textContent='—';
+   if(vcell){var vr=vpmVolRatio(days);vcell.innerHTML=vr?'<b>'+vr.toFixed(1)+'배</b>':'—'}
    setTimeout(next,120);
   }).catch(function(){
    if(gen!==vpmSigGen||!document.body.contains(cell))return;
    cell.textContent='—';
+   if(vcell)vcell.textContent='—';
    setTimeout(next,120);
   });
  }
@@ -996,7 +914,7 @@ if(dBack)dBack.addEventListener("click",function(){
 });
 window.addEventListener("hashchange",syncVpmDetail);
 syncVpmDetail();
-/* 옵션 벽이 비동기로 채워져도 자세히 화면에 그대로 미러링 (#stockBody가 다시
+/* 매수벽·매도벽·차트가 비동기로 채워져도 자세히 화면에 그대로 미러링 (#stockBody가 다시
    그려질 때도 동기화 — 표가 다시 그려지면 펼침이 다시 열리며 슬롯이 생긴다) */
 if("MutationObserver" in window){
  var __vpmMo=new MutationObserver(function(){syncDetailSlots()});
@@ -1019,7 +937,7 @@ cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
         <a class="rlink" href="http://data.krx.co.kr" target="_blank" rel="noopener">KRX 정보데이터 <span>바로가기</span></a>
         <a class="rlink" href="https://ecos.bok.or.kr" target="_blank" rel="noopener">한국은행 ECOS <span>바로가기</span></a>
         <a class="rlink" href="https://www.fsc.go.kr" target="_blank" rel="noopener">금융위원회 <span>바로가기</span></a>
-        <p class="note">종목명과 코스피·코스닥 구분은 한국거래소 KIND 상장법인목록 기준이에요.</p>
+        <p class="note">종목명과 코스피·코스닥 구분은 KRX KIND 상장법인목록 기준이에요.</p>
       </div>
       <div class="card" style="margin-top:12px">
         <h2>시장 한눈에</h2>
@@ -1038,7 +956,7 @@ cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
   </div>
 </div>
 <footer>
-  데이터 출처: TradingView, 한국거래소 KIND 상장법인목록. 본 페이지는 정보 제공용이며 투자 권유가 아니에요.
+  데이터 출처: TradingView, KRX KIND 상장법인목록. 본 페이지는 정보 제공용이며 투자 권유가 아니에요.
 </footer>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -1197,7 +1115,7 @@ function applyView(){
     return '<tr data-tk="'+r.code+'"><td class="rank">'+(idx+1)+'</td>'+
     '<td><span class="sym"><span class="ava">'+r.name.slice(0,1)+(r.logo?'<img src="https://s3-symbol-logo.tradingview.com/'+encodeURIComponent(r.logo)+'--big.svg" alt="" loading="lazy" onerror="this.remove()">':'')+'</span><span><span class="tk">'+r.name+'</span><span class="nm">'+r.code+' · '+(r.mkt==='K'?'코스피':'코스닥')+' · '+(SECLABEL[r.sector]||r.sector||r.ind||'')+'</span></span></span></td>'+
     '<td class="price">'+fmtP(r.price)+'</td><td><span class="pill '+cls+'">'+(r.chg==null?'–':(r.chg>0?'+':'')+r.chg.toFixed(2)+'%')+'</span></td>'+
-    '<td class="sig" data-sig-up="'+r.code+'">…</td><td class="sig">'+vpmPutPct(r.code)+'</td>'+
+    '<td class="sig" data-sig-up="'+r.code+'">…</td><td class="sig" data-sig-vol="'+r.code+'">…</td>'+
     '<td>'+fmtWon(vt)+'</td><td>'+fmtWon(r.cap)+'</td>'+
     '<td><span class="indchip">'+(SECLABEL[r.sector]||r.ind||r.sector||'')+'</span></td>'+
     '<td><button class="star'+(watch.has(r.code)?' on':'')+'" data-star="'+r.code+'" type="button" title="관심종목">'+(watch.has(r.code)?'★':'☆')+'</button></td></tr>'+
@@ -1717,7 +1635,7 @@ table.stocks tr.dtl td>*{max-width:1120px;margin-left:auto;margin-right:auto}
 .vpm2-box{padding:10px 12px;border-radius:10px}
 .vpm2-box h3{font-size:13px;margin-bottom:6px}
 .vpm2-chart-note{font-size:11.5px;margin-bottom:6px}
-/* 공통 본문 (매물대·옵션 벽·퍼프) */
+/* 공통 본문 (매물대·매수벽·매도벽·퍼프) */
 .vpm-stockline{padding-top:9px;gap:8px}
 .vpm-stockline .sname{font-size:15px}
 .vpm-stockline .scode{font-size:12px}
@@ -1752,24 +1670,6 @@ table.stocks tr.dtl td>*{max-width:1120px;margin-left:auto;margin-right:auto}
 .vpm-strip-grid div{padding:7px 9px}
 .vpm-strip-grid span{font-size:11px}
 .vpm-strip-grid b{font-size:13.5px}
-.vpm-oisum{padding:9px 10px;margin-bottom:10px}
-.vpm-oisum-head{font-size:12.5px;margin-bottom:7px}
-.vpm-oisum-grid{gap:6px}
-.vpm-oisum-grid div{padding:7px 9px}
-.vpm-oisum-grid span{font-size:11px}
-.vpm-oisum-grid b{font-size:13.5px}
-.vpm-oisum .vpm-splitbar{margin:9px 0 4px}
-.vpm-oisum .vpm-splitlabels{margin-bottom:8px}
-.vpm-oiwall{gap:4px}
-.vpm-oiwall-row{font-size:12.5px}
-.vpm-opt-grid{gap:12px}
-.vpm-opt-label{font-size:12px;margin-bottom:6px}
-.vpm-orow{height:22px;gap:7px}
-.vpm-ostrike{width:66px;font-size:12.5px;white-space:nowrap}
-.vpm-otrack{height:11px}
-.vpm-obar{height:10px}
-.vpm-ooi{width:76px;font-size:11.5px}
-.vpm-odist{width:50px;font-size:11.5px}
 .vpm-empty{font-size:12.5px;padding:10px 2px}
 /* 자세히 상세 화면 안쪽도 같은 비율로 (화면 폭 자체는 그대로) */
 .vpm-dtitle{font-size:18px}
@@ -1782,28 +1682,21 @@ table.stocks tr.dtl td>*{max-width:1120px;margin-left:auto;margin-right:auto}
 }
 </style>
 <style>
-/* 매수벽·매도벽 (2026-12-12): 하리 퍼프 호가창 벽. 펼침 축소 비율에 맞춰 촘촘하게. */
-.vpm-walls{margin-top:10px;border-top:1px dashed var(--bd);padding-top:9px}
+/* 매수벽·매도벽 (2026-12-12): 오른쪽 칸, 왼쪽 매물대와 같은 행 형식 */
 .vpm-walls-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:7px}
 .vpm-walls-head b{font-size:13.5px;color:var(--tx)}
-.vpm-walls-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
-.vpm-walls-t{font-size:11.5px;font-weight:800;margin-bottom:4px}
-.vpm-walls-t.bid{color:var(--up)}
-.vpm-walls-t.ask{color:var(--dn)}
-.vpm-wrow{display:flex;align-items:center;gap:8px;height:22px}
-.vpm-wpx{width:76px;flex:none;font-size:12px;font-variant-numeric:tabular-nums;color:var(--tx)}
-.vpm-wtrack{flex:1;min-width:0}
-.vpm-wbar{display:block;height:10px;border-radius:4px;min-width:3px}
-.vpm-wbar.bid{background:linear-gradient(90deg,rgba(246,70,93,.45),rgba(246,70,93,.9))}
-.vpm-wbar.ask{background:linear-gradient(90deg,rgba(74,141,255,.45),rgba(74,141,255,.9))}
-.vpm-wusd{width:64px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--tx)}
-.vpm-wdist{width:52px;flex:none;text-align:right;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
-@media(max-width:620px){.vpm-walls-grid{grid-template-columns:1fr}}
+.vpm-wusd2{width:58px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.vpm-wdist2{width:52px;flex:none;text-align:right;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.vpm-nowline{display:flex;align-items:center;gap:10px;margin:5px 0;color:var(--tx);font-size:12.5px;font-weight:800;white-space:nowrap}
+.vpm-nowline::before,.vpm-nowline::after{content:"";flex:1;border-top:2px dashed #14b8a6}
+.vpm-nowline-tag{background:#0d9488;color:#fff;border-radius:999px;padding:4px 11px;font-variant-numeric:tabular-nums}
 </style>
 <script>
 /* 매수벽·매도벽 (2026-12-12): 하리 주식 퍼프 호가창(l2Book, nSigFigs=4 집계 =
-   약 0.1% 가격대 묶음)에서 마크가 아래 매수·위 매도 두꺼운 구간 상위 3개씩.
-   현물 호가가 아니라 퍼프 호가창이다. 캐시 60초, 실패하면 벽 칸만 안내. */
+   약 0.1% 가격대 묶음)에서 마크가 아래 매수·위 매도 두꺼운 구간 상위 5개씩.
+   펼침 오른쪽 칸에 왼쪽 매물대와 같은 형식(매도벽 위 파랑 · 현재가 경계선 ·
+   매수벽 아래 빨강)으로 표시한다. 현물 호가가 아니라 퍼프 호가창이다.
+   캐시 60초, 실패하면 벽 칸만 안내(또는 onFallback으로 차트 폴백). */
 (function(){
 var cache={};
 function money(v){return v>=1e8?'$'+(v/1e8).toFixed(2)+'억':(v>=1e4?'$'+Math.round(v/1e4).toLocaleString("ko-KR")+'만':'$'+Math.round(v).toLocaleString("en-US"))}
@@ -1811,7 +1704,7 @@ function fmtPx(v){return '$'+v.toLocaleString("en-US",{minimumFractionDigits:2,m
 function topWalls(levels){
  var arr=(levels||[]).map(function(l){var px=parseFloat(l.px),sz=parseFloat(l.sz);return {px:px,usd:px*sz}}).filter(function(x){return x.px>0&&x.usd>0});
  arr.sort(function(a,b){return b.usd-a.usd});
- return arr.slice(0,3);
+ return arr.slice(0,5);
 }
 function wallsHtml(book,mark){
  var bids=topWalls(book.levels&&book.levels[0]),asks=topWalls(book.levels&&book.levels[1]);
@@ -1821,18 +1714,22 @@ function wallsHtml(book,mark){
   mark=(bb&&ba)?(parseFloat(bb.px)+parseFloat(ba.px))/2:0;
  }
  var max=0;bids.concat(asks).forEach(function(x){if(x.usd>max)max=x.usd});
+ /* 먼지 수준 구간은 빼고 의미 있는 벽만 (가장 두꺼운 벽의 10% 미만 제외) */
+ bids=bids.filter(function(x){return x.usd>=max*0.1});
+ asks=asks.filter(function(x){return x.usd>=max*0.1});
  function rows(list,cls){
-  var s=list.slice().sort(function(a,b){return cls==='bid'?b.px-a.px:a.px-b.px});
+  var s=list.slice().sort(function(a,b){return b.px-a.px});
   return s.map(function(x){
    var d=mark>0?(x.px/mark-1)*100:0;
-   return '<div class="vpm-wrow"><span class="vpm-wpx">'+fmtPx(x.px)+'</span><span class="vpm-wtrack"><span class="vpm-wbar '+cls+'" style="width:'+(x.usd/max*100).toFixed(1)+'%"></span></span><span class="vpm-wusd">'+money(x.usd)+'</span><span class="vpm-wdist">'+(d>=0?'+':'')+d.toFixed(2)+'%</span></div>';
+   return '<div class="vpm-prow"><span class="vpm-pprice">'+fmtPx(x.px)+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+cls+'" style="width:'+(x.usd/max*100).toFixed(1)+'%"></span></span><span class="vpm-wusd2">'+money(x.usd)+'</span><span class="vpm-wdist2">'+(d>=0?'+':'')+d.toFixed(2)+'%</span></div>';
   }).join("");
  }
- return '<div class="vpm-walls"><div class="vpm-walls-head"><b>매수벽 · 매도벽</b><span class="vpm-strip-note">하리 퍼프 호가창 실시간 · 현물 호가 아님 · 약 0.1% 가격대로 묶은 두꺼운 구간</span></div>'+
- '<div class="vpm-walls-grid">'+
- '<div class="vpm-walls-col"><div class="vpm-walls-t bid">매수벽 (아래 지지)</div>'+rows(bids,'bid')+'</div>'+
- '<div class="vpm-walls-col"><div class="vpm-walls-t ask">매도벽 (위 저항)</div>'+rows(asks,'ask')+'</div>'+
- '</div></div>';
+ return '<div class="vpm-walls"><div class="vpm-walls-head"><b>매수벽 · 매도벽</b><span class="vpm-strip-note">하리 퍼프 호가창 실시간 · 현물 호가 아님</span></div>'+
+ '<div class="vpm-profile">'+rows(asks,'below')+
+ '<div class="vpm-nowline"><span class="vpm-nowline-tag">현재가 '+(mark>0?fmtPx(mark):'')+'</span></div>'+
+ rows(bids,'above')+'</div>'+
+ '<div class="vpm-legend"><span><i class="vpm-sw-below"></i>매도벽 (위 저항)</span><span><i class="vpm-sw-above"></i>매수벽 (아래 지지)</span></div>'+
+ '<p class="vpm-note">호가창을 약 0.1% 가격대로 묶어 두꺼운 구간만 위·아래 최대 5개씩 보여줘요.</p></div>';
 }
 function headHtml(note){
  return '<div class="vpm-walls"><div class="vpm-walls-head"><b>매수벽 · 매도벽</b><span class="vpm-strip-note">'+note+'</span></div></div>';
@@ -1848,19 +1745,27 @@ function loadBook(coin){
  return p;
 }
 window.__vpmWalls={
- render:function(el,coin,mark){
+ load:loadBook,
+ html:wallsHtml,
+ /* onFallback: 퍼프가 없거나 조회 실패 시 호출(차트 폴백용). 없으면 안내만 띄운다 */
+ render:function(el,coin,mark,onFallback){
   if(!el||!coin)return;
   el.innerHTML=headHtml('호가창 불러오는 중…');
   loadBook(coin).then(function(book){
    if(!document.body.contains(el))return;
-   el.innerHTML=wallsHtml(book,mark)||headHtml('지금은 호가창 조회가 안 돼요');
+   var h=wallsHtml(book,mark);
+   if(h)el.innerHTML=h;
+   else if(onFallback)onFallback();
+   else el.innerHTML=headHtml('지금은 호가창 조회가 안 돼요');
   }).catch(function(){
    if(!document.body.contains(el))return;
-   el.innerHTML=headHtml('지금은 호가창 조회가 안 돼요');
+   if(onFallback)onFallback();
+   else el.innerHTML=headHtml('지금은 호가창 조회가 안 돼요');
   });
  }
 };
-/* 미국 자세히(bxdv) 상세: 퍼프 존재가 확인 안 된 상태라 호가 데이터가 있을 때만 섹션을 남긴다 */
+/* 미국 자세히(bxdv) 상세: 퍼프가 있는 종목만 매수벽·매도벽 섹션을 붙인다.
+   데이터 없으면 섹션을 지운다. */
 window.__vpmWallsDetail=function(b){
  try{
   var elm=b&&b.el;if(!elm||!elm.getAttribute)return;
@@ -1869,14 +1774,14 @@ window.__vpmWallsDetail=function(b){
   var coin="xyz:"+sym;
   var mark=0;
   try{if(typeof perpCache!=="undefined"&&perpCache[coin]&&perpCache[coin]!=="load")mark=perpCache[coin].mark||0}catch(e){}
+  var wallSec=document.createElement("div");
+  wallSec.className="bxdv-sec";wallSec.setAttribute("data-vpm-walls-sec","");wallSec.style.display="none";
+  body.appendChild(wallSec);
   loadBook(coin).then(function(book){
-   var h=wallsHtml(book,mark);if(!h)return;
-   if(!document.body.contains(body))return;
-   var sec=document.createElement("div");
-   sec.className="bxdv-sec";sec.setAttribute("data-vpm-walls-sec","");
-   sec.innerHTML=h;
-   body.appendChild(sec);
-  }).catch(function(){});
+   var h=wallsHtml(book,mark);
+   if(h&&document.body.contains(wallSec)){wallSec.innerHTML=h;wallSec.style.display=""}
+   else if(wallSec.parentNode)wallSec.parentNode.removeChild(wallSec);
+  }).catch(function(){if(wallSec.parentNode)wallSec.parentNode.removeChild(wallSec)});
  }catch(e){}
 };
 })();
