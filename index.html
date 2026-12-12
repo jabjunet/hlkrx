@@ -2257,7 +2257,44 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
    이름 굵게 + 심볼 작게 두 줄로 쌓는다 */
 #cxv-lp .lpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
 @media(max-width:720px){#cxv-lp .lpgrid{grid-template-columns:1fr}}
-#cxv-lp .lpbox{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;box-sizing:border-box;min-width:0}
+#cxv-lp 
+/* ===== 스테이블코인 이율 (LP 칸) ===== */
+.lpsy-chips{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 2px}
+.lpsy-chip{border:1px solid var(--bd);background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+.lpsy-chip.on{background:var(--ac);border-color:var(--ac);color:var(--acx);font-weight:700}
+.lpsy-wrap{overflow-x:auto;min-width:0}
+.lpsy-table{width:100%;border-collapse:collapse;font-size:13px}
+.lpsy-table th{color:var(--mut);font-weight:600;font-size:11px;text-align:left;padding:8px 6px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.lpsy-table th.num,.lpsy-table td.num{text-align:right}
+.lpsy-table th.sortable{cursor:pointer;user-select:none}
+.lpsy-table td{padding:7px 6px;border-bottom:1px solid var(--bd);vertical-align:middle;color:var(--tx);text-align:left}
+.lpsy-table tr:last-child td{border-bottom:none}
+.lpsy-rank{color:var(--mut);width:24px}
+.lpsy-proto{font-weight:700}
+.lpsy-sym{color:var(--mut);font-size:11.5px}
+.lpsy-chain{display:inline-block;border:1px solid var(--ac);color:var(--ac);border-radius:20px;padding:1px 7px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.lpsy-apy{font-weight:800;font-size:14px;color:var(--ac);white-space:nowrap}
+.lpsy-apy.hot{color:#ea580c}
+.lpsy-sub{display:block;color:var(--mut);font-size:10.5px;font-weight:400}
+.lpsy-tvl{white-space:nowrap}
+.lpsy-warn{color:#ea580c}
+@media(max-width:560px){
+  .lpsy-table{font-size:11.5px;table-layout:fixed}
+  .lpsy-table th,.lpsy-table td{padding:6px 3px;min-width:0}
+  .lpsy-table th:nth-child(2){width:38%}
+  .lpsy-table th:nth-child(3){width:20%}
+  .lpsy-table th:nth-child(4){width:24%}
+  .lpsy-table th:nth-child(5){width:18%}
+  .lpsy-rank,.lpsy-rankH{display:none}
+  .lpsy-apy{font-size:12.5px;white-space:normal;word-break:break-word}
+  .lpsy-sub{font-size:9.5px}
+  .lpsy-chain{padding:1px 4px;font-size:9.5px;white-space:normal;word-break:break-word;text-align:center}
+  .lpsy-proto{display:block;word-break:break-word}
+  .lpsy-sym{display:block;word-break:break-all}
+  .lpsy-table td{overflow:hidden}
+  .lpsy-tvl{font-size:11px}
+}
+.lpbox{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;box-sizing:border-box;min-width:0}
 #cxv-lp .lphd{display:flex;align-items:baseline;gap:8px;min-width:0;margin-bottom:2px}
 #cxv-lp .lpti{font-size:13.5px;font-weight:800;color:var(--tx);white-space:nowrap}
 #cxv-lp .lpsub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6473,7 +6510,7 @@ else __lqdInit();
 <div class="dxbox"><div class="dxhd"><span class="dxti">해킹 기록</span><span class="dxsub">최근 사건</span></div><div id="dxl-hacks"><div class="dxempty">불러오는 중…</div></div></div>
 <p class="dxnote">DefiLlama 무료 공개 API로 불러옵니다. DEX 화면을 열고 있는 동안 5분마다 다시 읽고, 무료 API로 제공되지 않는 항목은 칸 안에 따로 표시합니다.</p>
 </div></div></div>
-<div class="cxview" id="cxv-lp" data-cxview="lp" hidden><div class="cxview-body" id="cxbody-lp"><div class="lpbox lpwide"><div class="lphd"><span class="lpti">주요 LP 풀</span><span class="lpsub">페어별 APY · TVL · 24시간 거래량</span></div><div id="lp-pools"><div class="lpempty">불러오는 중…</div></div></div><div class="lpbox lpwide"><div class="lphd"><span class="lpti">무상손실 안내</span><span class="lpsub">50:50 풀 기준 계산 예시</span></div><div class="lpil">한쪽 코인 가격이 움직이면, 풀에 넣어 둔 쪽이 그냥 들고 있었을 때보다 가치가 조금씩 덜해져요. 한쪽 가격이 <b>+25%</b> 오르면 약 <b>−0.6%</b>, <b>+50%</b>면 약 <b>−2.0%</b>, <b>2배</b>가 되거나 <b>반토막</b>이 나면 약 <b>−5.7%</b> 손해예요(수수료 수익을 뺀 계산). 스테이블 페어는 두 코인 가격이 같이 움직여 무상손실이 거의 없고, 변동성 페어는 APY가 높은 대신 이 손해를 수수료·보상으로 메워야 해요.</div></div><div class="lpgrid"><div class="lpbox"><div class="lphd"><span class="lpti">바이낸스</span><span class="lpsub">스테이킹 이자 · 자유형(플렉시블) APY</span></div><p class="lpnote">API 키 연결 후 표시됩니다</p></div><div class="lpbox"><div class="lphd"><span class="lpti">OKX</span><span class="lpsub">스테이킹 이자 · 자유형(플렉시블) APY</span><span class="lpdate" id="lp-stake-date"></span></div><div id="lp-okx-body"></div></div></div></div></div>
+<div class="cxview" id="cxv-lp" data-cxview="lp" hidden><div class="cxview-body" id="cxbody-lp"><div class="lpbox lpwide"><div class="lphd"><span class="lpti">주요 LP 풀</span><span class="lpsub">페어별 APY · TVL · 24시간 거래량</span></div><div id="lp-pools"><div class="lpempty">불러오는 중…</div></div></div><div class="lpbox lpwide"><div class="lphd"><span class="lpti">스테이블코인 이율</span><span class="lpsub">예치 이율(APY) 높은 순 · 예치 규모 $1,000만 이상 풀만</span></div><div class="lpsy-chips" id="lpsy-chips"></div><div class="lpsy-wrap"><table class="lpsy-table"><thead><tr><th class="lpsy-rankH">#</th><th>프로토콜 · 토큰</th><th>체인</th><th class="num sortable" id="lpsy-th-apy">APY ▾</th><th class="num sortable" id="lpsy-th-tvl">예치 규모</th></tr></thead><tbody id="lpsy-tbody"></tbody></table></div><p class="lpnote"><b class="lpsy-warn">이율이 높을수록 위험도 커요.</b> 높은 이율은 보상 토큰, 레버리지, 신규 프로토콜 위험이 섞인 경우가 많아요. 예치 전 프로토콜과 출금 조건을 꼭 확인하세요. 이 표는 정보 제공용이며 투자 권유가 아니에요.</p><p class="lpnote">출처: DefiLlama Yields · 2026-12-12 15:17 KST 조회 기준 · APY는 기본 이율과 보상 이율을 합친 값이에요.</p></div><div class="lpbox lpwide"><div class="lphd"><span class="lpti">무상손실 안내</span><span class="lpsub">50:50 풀 기준 계산 예시</span></div><div class="lpil">한쪽 코인 가격이 움직이면, 풀에 넣어 둔 쪽이 그냥 들고 있었을 때보다 가치가 조금씩 덜해져요. 한쪽 가격이 <b>+25%</b> 오르면 약 <b>−0.6%</b>, <b>+50%</b>면 약 <b>−2.0%</b>, <b>2배</b>가 되거나 <b>반토막</b>이 나면 약 <b>−5.7%</b> 손해예요(수수료 수익을 뺀 계산). 스테이블 페어는 두 코인 가격이 같이 움직여 무상손실이 거의 없고, 변동성 페어는 APY가 높은 대신 이 손해를 수수료·보상으로 메워야 해요.</div></div><div class="lpgrid"><div class="lpbox"><div class="lphd"><span class="lpti">바이낸스</span><span class="lpsub">스테이킹 이자 · 자유형(플렉시블) APY</span></div><p class="lpnote">API 키 연결 후 표시됩니다</p></div><div class="lpbox"><div class="lphd"><span class="lpti">OKX</span><span class="lpsub">스테이킹 이자 · 자유형(플렉시블) APY</span><span class="lpdate" id="lp-stake-date"></span></div><div id="lp-okx-body"></div></div></div></div></div>
 <div class="cxview" id="cxv-nft" data-cxview="nft" hidden><div class="cxview-body" id="cxbody-nft"><div id="nftx-list"><div class="nftx-hd"><span class="nftx-ti">NFT 컬렉션</span><span class="nftx-basis">2026-12-09 CoinGecko 실측 스냅샷 · 체인마다 시가총액 순 30개</span></div><section class="nftx-card nftx-summary" aria-label="요약"><div class="nftx-cell"><div class="nftx-slabel" id="nftx-summcaplabel">전체 시가총액</div><div class="nftx-svalue nftx-num" id="nftx-summcap">—</div></div><div class="nftx-cell"><div class="nftx-slabel">컬렉션</div><div class="nftx-svalue nftx-num" id="nftx-sumcount">—</div></div><div class="nftx-cell"><div class="nftx-slabel">24시간 거래량</div><div class="nftx-svalue nftx-num" id="nftx-sumvol">—</div></div><div class="nftx-sumnote" id="nftx-sumnote"></div></section><nav class="nftx-filters" id="nftx-filters" aria-label="체인 필터"></nav><section class="nftx-card nftx-markets" id="nftx-markets" aria-label="대표 마켓플레이스"></section><section class="nftx-card nftx-listcard" aria-label="NFT 컬렉션 목록"><div class="nftx-listhead"><span style="text-align:center">#</span><span>컬렉션</span><span class="nftx-r">시가총액</span><span class="nftx-r">바닥가</span><span class="nftx-r">24h 거래량</span><span class="nftx-r">보유자</span></div><div id="nftx-rows"></div></section><p class="nftx-foot">컬렉션을 누르면 상세 화면으로 이동합니다. 바닥가 변동률은 상세 화면에서 확인할 수 있습니다.<br>체인마다 표시 시가총액 큰 순서로 30개씩 보여줍니다. HyperEVM은 CoinGecko에 등록된 컬렉션이 17개뿐이라 전부 보여줍니다.<br>시총 이상치 제외 기준: 시가총액 $10M 이상이면서 24시간 거래량이 시가총액의 0.0005% 미만이고, 발행량이 1만 개 이상이거나 시가총액이 $100M 이상인 컬렉션은 바닥가×발행량으로 시총이 비정상적으로 크게 잡힌 것으로 보고 전체 순위와 합계에서 제외합니다. 이번 스냅샷에서는 BNB 체인 11개가 해당하며, 체인 목록에는 ‘시총 이상치 제외’ 표시와 함께 그대로 보여줍니다.<br>데이터: 2026-12-09 CoinGecko NFT 공개 API 실측 스냅샷 (라이브 값이 아닙니다)</p></div><div id="nftx-detail" hidden></div></div></div>
 <div class="cxview dvview" id="dvview" hidden><div class="dvpage"><button type="button" class="dv-back" id="dv-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><h2 class="dvpage-ti">변동성지수 전체 차트</h2><div class="pair" role="group" aria-label="기간 선택"><button type="button" data-dvdays="1" aria-pressed="false">1일</button><button type="button" data-dvdays="7" aria-pressed="false">7일</button><button type="button" data-dvdays="30" aria-pressed="false">30일</button><button type="button" data-dvdays="90" aria-pressed="true">90일</button><button type="button" data-dvdays="180" aria-pressed="false">180일</button><button type="button" data-dvdays="365" aria-pressed="false">1년</button><button type="button" data-dvdays="0" aria-pressed="false">전체</button></div><div class="dv-legend" role="group" aria-label="차트 켜기·끄기"><button type="button" class="dv-lg" data-dvkey="btc" aria-pressed="true"><span class="dv-sw dv-sw1" aria-hidden="true"></span><span class="dv-lg-t">BTC DVOL</span><b class="dv-lg-v" id="dvc-btc-v">—</b><span class="dv-lg-c" id="dvc-btc-c"></span></button><button type="button" class="dv-lg" data-dvkey="eth" aria-pressed="true"><span class="dv-sw dv-sw2" aria-hidden="true"></span><span class="dv-lg-t">ETH DVOL</span><b class="dv-lg-v" id="dvc-eth-v">—</b><span class="dv-lg-c" id="dvc-eth-c"></span></button><button type="button" class="dv-lg" data-dvkey="cvi" aria-pressed="true"><span class="dv-sw dv-sw3" aria-hidden="true"></span><span class="dv-lg-t">CVI · 종합</span><b class="dv-lg-v" id="dvc-cvi-v">—</b><span class="dv-lg-c" id="dvc-cvi-c"></span></button></div><div class="dv-chart" id="dvc-all"></div><p class="dv-src"><span>출처: Deribit</span> · <span>CVI는 BTC·ETH 시총 가중 종합값</span></p></div></div>
 
@@ -23015,6 +23052,59 @@ var ci=document.getElementById("txc-coin-in");if(ci)commaInput(ci);
 var si=document.getElementById("txc-stock-in");if(si)commaInput(si);
 var kd=document.getElementById("txc-stock-kind");if(kd)kd.addEventListener("change",calc);
 calc();
+})();
+</script>
+
+<script>
+/* 스테이블코인 이율 데이터 (DefiLlama Yields, 2026-12-12 15:17 KST 조회) — 갱신 크론은 아래 배열만 교체하면 돼요 */
+var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Ethereum", "apy": 28.75, "tvl": 89830522, "base": 28.75, "reward": null}, {"project": "midas-rwa", "symbol": "USDC", "chain": "Ethereum", "apy": 26.1, "tvl": 20017343, "base": 26.1, "reward": null}, {"project": "unitas-usdu", "symbol": "SUSDU", "chain": "BSC", "apy": 16.69, "tvl": 31639027, "base": 16.69, "reward": null}, {"project": "axis", "symbol": "SUSDX", "chain": "Ethereum", "apy": 14.51, "tvl": 36942546, "base": 14.51, "reward": null}, {"project": "kamino-lend", "symbol": "USDG", "chain": "Solana", "apy": 14.21, "tvl": 27491784, "base": 11.74, "reward": 2.47}, {"project": "stake-dao-yield", "symbol": "PYUSD-CRVUSD", "chain": "Ethereum", "apy": 14.21, "tvl": 16975496, "base": 0.48, "reward": 13.73}, {"project": "concrete", "symbol": "CTZIGUSD1", "chain": "Ethereum", "apy": 13.8, "tvl": 10127479, "base": 13.8, "reward": null}, {"project": "saturn", "symbol": "SUSDAT", "chain": "Ethereum", "apy": 13.52, "tvl": 31659878, "base": 13.52, "reward": null}, {"project": "morpho-blue", "symbol": "SATUSDC", "chain": "Xlayer", "apy": 12.58, "tvl": 19890815, "base": 8.13, "reward": 4.45}, {"project": "apyx-protocol", "symbol": "APXUSD", "chain": "Ethereum", "apy": 12.47, "tvl": 114566900, "base": 12.47, "reward": null}, {"project": "accountable", "symbol": "USDC", "chain": "Ethereum", "apy": 12.12, "tvl": 19135236, "base": 12.12, "reward": null}, {"project": "drakewell-usddw", "symbol": "USDDW", "chain": "Ethereum", "apy": 12.03, "tvl": 19713067, "base": 12.03, "reward": null}, {"project": "re", "symbol": "REUSDE", "chain": "Ethereum", "apy": 11.87, "tvl": 29867340, "base": 11.87, "reward": null}, {"project": "drakewell-usddw", "symbol": "USDDW", "chain": "Arbitrum", "apy": 11.8, "tvl": 11706265, "base": 11.8, "reward": null}, {"project": "gaib", "symbol": "SAID", "chain": "Ethereum", "apy": 11.27, "tvl": 13833241, "base": 11.27, "reward": null}, {"project": "concrete", "symbol": "CTCOLBUSD1", "chain": "Ethereum", "apy": 10.82, "tvl": 10293553, "base": 10.82, "reward": null}, {"project": "ember", "symbol": "USDC", "chain": "Ethereum", "apy": 10.35, "tvl": 14517665, "base": 10.35, "reward": null}, {"project": "tori-finance", "symbol": "STRUSD", "chain": "Ethereum", "apy": 10.24, "tvl": 54717068, "base": 10.24, "reward": null}, {"project": "morpho-blue", "symbol": "FCUSDT", "chain": "Ethereum", "apy": 10.02, "tvl": 12286918, "base": 6.67, "reward": 3.35}, {"project": "opentrade", "symbol": "USDC", "chain": "Avalanche", "apy": 10.0, "tvl": 36500514, "base": 10.0, "reward": null}, {"project": "gami-labs", "symbol": "EARNUSDC", "chain": "Stellar", "apy": 10, "tvl": 34877361, "base": 10, "reward": null}, {"project": "jupiter-lend", "symbol": "USDGO", "chain": "Solana", "apy": 9.59, "tvl": 17000693, "base": 9.59, "reward": null}, {"project": "fluid-lite", "symbol": "USDC", "chain": "Ethereum", "apy": 9.51, "tvl": 31539886, "base": null, "reward": null}, {"project": "accountable", "symbol": "USDC", "chain": "Monad", "apy": 9.5, "tvl": 42974347, "base": 9.5, "reward": null}, {"project": "opentrade", "symbol": "USDC", "chain": "Avalanche", "apy": 9.5, "tvl": 10964952, "base": 9.5, "reward": null}, {"project": "midas-rwa", "symbol": "USDC", "chain": "Ethereum", "apy": 9.17, "tvl": 27559021, "base": 9.17, "reward": null}, {"project": "zerobase-cedefi", "symbol": "USDT", "chain": "Ethereum", "apy": 9, "tvl": 14068086, "base": 7, "reward": 2}, {"project": "zerobase-cedefi", "symbol": "USDC", "chain": "Base", "apy": 9, "tvl": 10519451, "base": 7, "reward": 2}, {"project": "ember", "symbol": "USDC", "chain": "Ethereum", "apy": 8.91, "tvl": 34865317, "base": 8.91, "reward": null}, {"project": "fluid-lending", "symbol": "GHO", "chain": "Ethereum", "apy": 8.78, "tvl": 22635961, "base": 7.4, "reward": 1.38}, {"project": "zerobase-cedefi", "symbol": "USDT", "chain": "BSC", "apy": 8.76, "tvl": 15516082, "base": 6.76, "reward": 2}, {"project": "kamino-lend", "symbol": "USDC", "chain": "Solana", "apy": 8.61, "tvl": 12263015, "base": 4.96, "reward": 3.64}, {"project": "yuzu-money", "symbol": "SYZUSD", "chain": "Plasma", "apy": 8.48, "tvl": 15327437, "base": 8.48, "reward": null}, {"project": "kamino-lend", "symbol": "USDC", "chain": "Solana", "apy": 8.45, "tvl": 19525817, "base": 8.45, "reward": null}, {"project": "avant-avusd", "symbol": "SAVUSD", "chain": "Avalanche", "apy": 8.39, "tvl": 68627554, "base": 8.39, "reward": null}, {"project": "sentora-curator", "symbol": "PYUSD", "chain": "Solana", "apy": 8.22, "tvl": 101206974, "base": 3.89, "reward": 4.33}, {"project": "kamino-lend", "symbol": "PYUSD", "chain": "Solana", "apy": 8.21, "tvl": 101205719, "base": 3.89, "reward": 4.33}, {"project": "pareto-credit", "symbol": "USDC", "chain": "Ethereum", "apy": 8.07, "tvl": 139798143, "base": 8.07, "reward": null}, {"project": "morpho-blue", "symbol": "GTUSDGP", "chain": "Arbitrum", "apy": 8.06, "tvl": 50919078, "base": 3.56, "reward": 4.5}, {"project": "pendle-v2", "symbol": "SIUSD", "chain": "Ethereum", "apy": 8.05, "tvl": 16979899, "base": 8.05, "reward": null}];
+(function(){
+  try{
+    var tbody=document.getElementById("lpsy-tbody");
+    var chipsEl=document.getElementById("lpsy-chips");
+    if(!tbody||!chipsEl||typeof KP_STABLE_YIELD==="undefined")return;
+    var chain="전체",sortKey="apy";
+    function pretty(s){return String(s).split("-").map(function(w){return w.charAt(0).toUpperCase()+w.slice(1)}).join(" ")}
+    function fmtTvl(v){if(v>=1e9)return "$"+(v/1e9).toFixed(2)+"B";return "$"+(v/1e6).toFixed(1)+"M"}
+    function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+    function render(){
+      try{
+        var rows=KP_STABLE_YIELD.filter(function(r){return chain==="전체"||r.chain===chain});
+        rows.sort(function(a,b){return b[sortKey]-a[sortKey]});
+        rows=rows.slice(0,15);
+        tbody.innerHTML=rows.map(function(r,i){
+          try{
+            var sub="";
+            if(r.base!==null&&r.reward!==null)sub='<span class="lpsy-sub">기본 '+Number(r.base).toFixed(2)+'% + 보상 '+Number(r.reward).toFixed(2)+'%</span>';
+            return "<tr><td class='lpsy-rank'>"+(i+1)+"</td>"+
+              "<td><span class='lpsy-proto'>"+esc(pretty(r.project))+"</span> <span class='lpsy-sym'>"+esc(r.symbol)+"</span></td>"+
+              "<td><span class='lpsy-chain'>"+esc(r.chain)+"</span></td>"+
+              "<td class='num lpsy-apy"+(r.apy>=15?" hot":"")+"'>"+Number(r.apy).toFixed(2)+"%"+sub+"</td>"+
+              "<td class='num lpsy-tvl'>"+fmtTvl(r.tvl)+"</td></tr>";
+          }catch(e){return ""}
+        }).join("")||"<tr><td colspan='5' style='color:var(--mut)'>해당 체인 풀이 없어요.</td></tr>";
+        var ta=document.getElementById("lpsy-th-apy"),tt=document.getElementById("lpsy-th-tvl");
+        if(ta)ta.textContent="APY"+(sortKey==="apy"?" ▾":"");
+        if(tt)tt.textContent="예치 규모"+(sortKey==="tvl"?" ▾":"");
+      }catch(e){}
+    }
+    var chains=["전체"];
+    KP_STABLE_YIELD.forEach(function(r){if(chains.indexOf(r.chain)<0)chains.push(r.chain)});
+    chipsEl.innerHTML=chains.map(function(c){
+      return "<button type='button' class='lpsy-chip"+(c===chain?" on":"")+"' data-chain='"+esc(c)+"'>"+esc(c)+"</button>";
+    }).join("");
+    chipsEl.addEventListener("click",function(e){
+      var b=e.target.closest?e.target.closest(".lpsy-chip"):null;if(!b)return;
+      chain=b.getAttribute("data-chain");
+      var all=chipsEl.querySelectorAll(".lpsy-chip");
+      for(var i=0;i<all.length;i++)all[i].classList.toggle("on",all[i].getAttribute("data-chain")===chain);
+      render();
+    });
+    var tha=document.getElementById("lpsy-th-apy"),tht=document.getElementById("lpsy-th-tvl");
+    if(tha)tha.addEventListener("click",function(){sortKey="apy";render()});
+    if(tht)tht.addEventListener("click",function(){sortKey="tvl";render()});
+    render();
+  }catch(e){}
 })();
 </script>
 </body>
