@@ -7,6 +7,11 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://scanner.tradingview.com">
+<link rel="preconnect" href="https://proxy.cors.dev">
+<link rel="preconnect" href="https://cors.tools">
+<link rel="preconnect" href="https://api.hyperliquid.xyz">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <meta name="description" content="김프원 미국주식 모드 — 나스닥·S&P500·브렌트유, 시가총액순 미국주식, 신용스프레드·금융스트레스 지표, 연준 보고서까지 한 화면에서.">
 <script>try{var _t=new URLSearchParams(location.search).get('theme');if(_t==='dark'||_t==='light')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
 <style>
@@ -314,14 +319,32 @@ var PERIODS=[['1m','1개월',22],['3m','3개월',66],['6m','6개월',132]];
 var cache={}, perpCache={}, state={};
 var autoDone=false;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-function fetchText(url,ms){
-  return Promise.race([fetch(url).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.text()}),new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},ms)})]);
+function fetchText(url,ms,ext){
+  return new Promise(function(res,rej){
+    var ctl=("AbortController" in window)?new AbortController():null;
+    function onAbort(){if(ctl)try{ctl.abort()}catch(e){}}
+    if(ext){if(ext.aborted)onAbort();else if(ext.addEventListener)ext.addEventListener("abort",onAbort)}
+    function cleanup(){clearTimeout(to);if(ext&&ext.removeEventListener)ext.removeEventListener("abort",onAbort)}
+    var to=setTimeout(function(){onAbort();rej(new Error("timeout"))},ms||9000);
+    fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.text()})
+    .then(function(t){cleanup();res(t)}).catch(function(e){cleanup();rej(e)});
+  });
 }
-function race(fns){
-  return new Promise(function(res){
-    var done=false,n=0;
-    fns.forEach(function(fn){
-      try{fn().then(function(v){if(!done){done=true;res(v)}}).catch(function(){n++;if(n===fns.length)res(null)})}catch(e){n++;if(n===fns.length)res(null)}
+function hedge(routes){
+  return new Promise(function(res,rej){
+    var done=false,left=routes.length,ctls=[],timers=[];
+    function fail(){left--;if(!left&&!done){done=true;rej(new Error("all failed"))}}
+    routes.forEach(function(rt){
+      timers.push(setTimeout(function(){
+        if(done)return;
+        var ctl=("AbortController" in window)?new AbortController():null;ctls.push(ctl);
+        var pr;try{pr=rt.fn(ctl?ctl.signal:null)}catch(e){pr=Promise.reject(e)}
+        Promise.resolve(pr).then(function(v){
+          if(done)return;done=true;timers.forEach(clearTimeout);
+          ctls.forEach(function(c){if(c&&c!==ctl)try{c.abort()}catch(e){}});
+          res(v);
+        }).catch(function(){if(!done)fail()});
+      },rt.delay||0));
     });
   });
 }
@@ -350,34 +373,64 @@ function parseStooq(txt){
   }
   return out.length?out:null;
 }
-function fetchDays(stock){
-  if(cache[stock.ysym])return Promise.resolve(cache[stock.ysym]);
-  var snap=null;
-  try{var s=JSON.parse(localStorage.getItem("vpm_days_"+stock.ysym)||"null");if(s&&s.d&&s.d.length&&Date.now()-s.t<86400000)snap=s.d}catch(e){}
-  var y1="https://query1.finance.yahoo.com/v8/finance/chart/"+stock.ysym+"?range=2y&interval=1d&includePrePost=false";
-  var y2="https://query2.finance.yahoo.com/v8/finance/chart/"+stock.ysym+"?range=2y&interval=1d&includePrePost=false";
+var inflight={},freshAt={},prefetchQ=[],prefetchOn=0,prefetchSeen={};
+function snapOf(stock){
+  try{var s=JSON.parse(localStorage.getItem("vpm_days_"+stock.ysym)||"null");
+    if(Array.isArray(s)&&s.length>=10)return{d:s,t:0};
+    if(s&&s.d&&s.d.length>=10)return{d:s.d,t:s.t||0};
+  }catch(e){}
+  return null;
+}
+function fetchDays(stock,single){
+  var key=stock.ysym;
+  if(inflight[key])return inflight[key];
+  var snap=snapOf(stock);
+  if(snap&&!cache[key])cache[key]=snap.d;
+  if(cache[key]&&Date.now()-(freshAt[key]||0)<300000)return Promise.resolve(cache[key]);
+  if(snap&&Date.now()-snap.t<300000){freshAt[key]=snap.t;return Promise.resolve(snap.d)}
+  var now=Math.floor(Date.now()/1000),p1=now-560*24*3600;
+  var y1="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(key)+"?period1="+p1+"&period2="+now+"&interval=1d&includePrePost=false";
+  var y2="https://query2.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(key)+"?period1="+p1+"&period2="+now+"&interval=1d&includePrePost=false";
   var sq="https://stooq.com/q/d/l/?s="+stock.stooq+"&i=d";
   function need(d){if(!d||d.length<10)throw new Error("short");return d}
-  var fns=[
-    function(){return fetchText("https://proxy.cors.dev/"+y1,9000).then(parseYahoo).then(need)},
-    function(){return fetchText("https://cors.tools/proxy?url="+encodeURIComponent(y2),9000).then(parseYahoo).then(need)},
-    function(){return fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(y1),9000).then(parseYahoo).then(need)},
-    function(){return fetchText("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(y2),9000).then(parseYahoo).then(need)},
-    function(){return fetchText("https://proxy.cors.dev/"+sq,9000).then(parseStooq).then(need)},
-    function(){return fetchText("https://cors.tools/proxy?url="+encodeURIComponent(sq),9000).then(parseStooq).then(need)}
-  ];
-  var p=race(fns).then(function(days){
-    if(days&&days.length>=10)return days;
-    return new Promise(function(res){setTimeout(res,1500)}).then(function(){return race(fns)});
+  function routes(){return[
+    {delay:0,fn:function(sig){return fetchText("https://proxy.cors.dev/"+y1,9000,sig).then(parseYahoo).then(need)}},
+    {delay:800,fn:function(sig){return fetchText("https://cors.tools/proxy?url="+encodeURIComponent(y2),9000,sig).then(parseYahoo).then(need)}},
+    {delay:3000,fn:function(sig){return fetchText("https://proxy.cors.dev/"+sq,9000,sig).then(parseStooq).then(need)}},
+    {delay:4500,fn:function(sig){return fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(y1),9000,sig).then(parseYahoo).then(need)}}
+  ]}
+  var fresh=(single?hedge(routes().slice(0,1)):hedge(routes()).catch(function(){
+    return new Promise(function(res){setTimeout(res,800)}).then(function(){return hedge(routes())});
+  }));fresh=fresh.then(function(days){
+    days.sort(function(a,b){return a.t-b.t});
+    cache[key]=days;freshAt[key]=Date.now();
+    try{localStorage.setItem("vpm_days_"+key,JSON.stringify({t:Date.now(),d:days.slice(-400)}))}catch(e){}
+    return days;
   });
-  p=p.then(function(days){
-    if(days&&days.length){days.sort(function(a,b){return a.t-b.t});cache[stock.ysym]=days;try{localStorage.setItem("vpm_days_"+stock.ysym,JSON.stringify({t:Date.now(),d:days}))}catch(e){}return days}
-    if(snap){cache[stock.ysym]=snap;return snap}
-    throw new Error("no daily data");
-  });
-  if(snap)return Promise.resolve(snap);
+  fresh.catch(function(){});
+  var p;
+  if(snap){p=Promise.resolve(snap.d);p.fresh=fresh}else p=fresh;
+  inflight[key]=p;
+  function clear(){if(inflight[key]===p)delete inflight[key]}
+  fresh.then(clear,clear);
   return p;
 }
+function pumpPrefetch(){
+  while(prefetchOn<2&&prefetchQ.length){
+    var stock=prefetchQ.shift();prefetchOn++;
+    var done=function(){prefetchOn--;setTimeout(pumpPrefetch,120)};
+    try{var p=fetchDays(stock,true);(p.fresh||p).then(done,done)}catch(e){done()}
+  }
+}
+window.__vpm2Prefetch=function(syms,now){
+  (syms||[]).forEach(function(sym){
+    var stock=stockFor(sym,sym);if(!stock)return;
+    if(now){try{fetchDays(stock)}catch(e){}return}
+    if(prefetchSeen[stock.ysym]||prefetchQ.length>=6)return;
+    prefetchSeen[stock.ysym]=1;prefetchQ.push(stock);
+  });
+  pumpPrefetch();
+};
 function computeProfile(days,nDays){
   var last=days.slice(-nDays);
   if(!last.length)return null;
@@ -429,7 +482,7 @@ function center(pf,i){return pf.lo+(i+0.5)*pf.w}
 function winCenter(pf,i){return pf.price*(0.955+i*0.01)}
 function stockFor(sym,desc){
   for(var i=0;i<STOCKS.length;i++)if(STOCKS[i].code===sym)return STOCKS[i];
-  return {name:desc||sym,code:sym,ysym:sym.replace(/\./g,"-"),stooq:sym.toLowerCase()+".us",perp:"xyz:"+sym};
+  return {name:desc||sym,code:sym,ysym:sym.replace(/[.\/]/g,"-"),stooq:sym.toLowerCase().replace(/[.\/]/g,"-")+".us",perp:"xyz:"+sym};
 }
 function descOf(tr){
   var nm=tr.querySelector(".nm");
@@ -514,12 +567,18 @@ function profileHtml(stock,pf,periodLabel,range){
    '<p class="vpm-note">기준 '+asof+" 종가 · "+(full?"매물대는 기간 전체 가격 범위("+fmtPShort(pf.lo)+"~"+fmtPShort(pf.hi)+")를 10구간으로 나눠 표시해요. %는 기간 전체 거래대금 대비 비중이에요.":"매물대는 현재가 ±5% 구간(위·아래 1%씩 5구간)만 표시해요. %는 기간 전체 거래대금 대비 비중이라 합이 100%가 안 될 수 있어요.")+" 일별 거래대금(거래량×대표가격)을 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>";
 }
 /* ---------- 하리 퍼프 (공유 메타 조회) ---------- */
-var hlMetaP=null;
+var hlMetaP=null,hlMetaAt=0,hlUniverse=null;
 function hlMetaFetch(){
-  if(hlMetaP)return hlMetaP;
-  hlMetaP=fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"metaAndAssetCtxs",dex:"xyz"})}).then(function(r){return r.json()}).catch(function(){return null});
+  if(hlMetaP&&Date.now()-hlMetaAt<60000)return hlMetaP;
+  hlMetaAt=Date.now();
+  hlMetaP=fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"metaAndAssetCtxs",dex:"xyz"})})
+  .then(function(r){return r.json()}).then(function(j){
+    try{hlUniverse={};j[0].universe.forEach(function(u){hlUniverse[u.name]=1})}catch(e){}
+    return j;
+  }).catch(function(){hlMetaP=null;return null});
   return hlMetaP;
 }
+window.__vpm2HlWarm=function(){hlMetaFetch()};
 function loadPerp2(stock,tr){
   if(!stock.perp)return;
   var p=perpCache[stock.perp];
@@ -578,7 +637,8 @@ function loadExpansion(tr,sym){
   var st=state[sym]||(state[sym]={period:"3m"});
   var stock=stockFor(sym,descOf(tr));
   st.stock=stock;
-  var daysP=fetchDays(stock).then(function(days){st.days=days;return days}).catch(function(){return null});
+  var rawP=fetchDays(stock);
+  var daysP=rawP.then(function(days){st.days=days;return days}).catch(function(){return null});
   daysP.then(function(days){
     if(days){renderProfileInto(tr,sym)}
     else{
@@ -587,11 +647,13 @@ function loadExpansion(tr,sym){
       var el=box.querySelector("[data-vpm2-profile]"); if(el)el.innerHTML='<div class="vpm-empty">일봉을 불러오지 못했어요. 연결을 확인하고 다시 눌러 보세요.</div>';
     }
   });
-  /* 오른쪽 칸: 퍼프 있으면 매수벽·매도벽, 없으면 실제 차트.
-     알려진 퍼프 종목(NVDA·TSLA·AAPL·MSFT)은 조회 실패 시 안내만 띄우고,
-     그 외 종목은 퍼프가 없거나 조회가 안 되면 차트로 넘긴다. */
-  var known=false;
-  for(var i=0;i<STOCKS.length;i++)if(STOCKS[i].code===sym)known=true;
+  if(rawP.fresh)rawP.fresh.then(function(days){
+    st.days=days;renderProfileInto(tr,sym);
+    if(st.rightKind==="chart")renderChartInto(tr,sym);
+  }).catch(function(){});
+  /* 오른쪽 칸: 하리 퍼프가 있는 종목만 매수벽·매도벽, 없으면 바로 실제 차트.
+     퍼프 목록은 미리 받아둔 메타로 판정해 없는 종목이 호가창 실패를 기다리지 않게 한다.
+     벽 조회가 끝내 실패하면 빈 칸 대신 차트로 채운다. */
   var dtl0=tr.nextElementSibling, box0=dtl0?dtl0.querySelector("[data-vpm2]"):null;
   var el0=box0?box0.querySelector("[data-vpm2-right]"):null;
   function chartOrNote(){
@@ -605,11 +667,24 @@ function loadExpansion(tr,sym){
       }
     });
   }
-  if(el0&&window.__vpmWalls){
-    st.rightKind="walls";
-    var pc=perpCache[stock.perp];
-    __vpmWalls.render(el0,stock.perp,(pc&&pc!=="load")?pc.mark:0,known?null:chartOrNote);
-  } else chartOrNote();
+  function wallsOrChart(){
+    if(el0&&window.__vpmWalls){
+      st.rightKind="walls";
+      var pc=perpCache[stock.perp];
+      __vpmWalls.render(el0,stock.perp,(pc&&pc!=="load")?pc.mark:0,chartOrNote);
+    } else chartOrNote();
+  }
+  if(hlUniverse){
+    if(hlUniverse[stock.perp])wallsOrChart();else chartOrNote();
+  }else{
+    chartOrNote();
+    hlMetaFetch().then(function(){
+      if(hlUniverse&&hlUniverse[stock.perp]&&st.rightKind!=="walls"){
+        var dtl=tr.nextElementSibling;
+        if(dtl&&dtl.classList.contains("show"))wallsOrChart();
+      }
+    });
+  }
   loadPerp2(stock,tr);
 }
 function wireExpansion(wrap,tr,sym){
@@ -854,14 +929,9 @@ function setActive(name){
   document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f===name); });
 }
 var showAll=false, lastSpec=null, lastNote='';
-function loadStocks(spec, note){
-  if(window.__unfoldStocks)window.__unfoldStocks();
-  lastSpec=spec; lastNote=note;
-  $note.textContent=(showAll?'':'상위 10개 · ')+(note||'');
-  $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr>';
-  scanTV({columns:COLS, range:[0,showAll?60:10], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
-    if(!j.data||!j.data.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
-    $b.innerHTML=j.data.map(function(row, idx){
+var lastRows=null,lastRowsSpec=null;
+function renderStockRows(rows){
+    $b.innerHTML=rows.map(function(row, idx){
       var d=row.d, tk=d[0], chg=d[3];
       var cls=chg>0?'up':(chg<0?'dn':'');
       return '<tr data-tk="'+tk+'"><td class="rank">'+(idx+1)+'</td>'+
@@ -886,10 +956,42 @@ function loadStocks(spec, note){
         e.stopPropagation();
         if(window.__vpm2RowClick)window.__vpm2RowClick(tr);
       });
+      tr.addEventListener('mouseenter',function(){if(window.__vpm2Prefetch)__vpm2Prefetch([tr.dataset.tk],true)});
+      tr.addEventListener('touchstart',function(){if(window.__vpm2Prefetch)__vpm2Prefetch([tr.dataset.tk],true)},{passive:true});
     });
+    if(window.__vpm2Prefetch){
+      __vpm2Prefetch(rows.slice(0,10).map(function(r){return r.d[0]}));
+      if(window.IntersectionObserver){
+        var io=new IntersectionObserver(function(es){es.forEach(function(en){
+          if(en.isIntersecting){__vpm2Prefetch([en.target.dataset.tk]);io.unobserve(en.target)}
+        })},{rootMargin:'100px'});
+        $b.querySelectorAll('tr[data-tk]').forEach(function(tr){io.observe(tr)});
+      }
+    }
+    if(window.__vpm2HlWarm)__vpm2HlWarm();
+    {var kcPre=function(){if(window.__kpDetail&&__kpDetail.preload)__kpDetail.preload()};if(window.requestIdleCallback)requestIdleCallback(kcPre,{timeout:4000});else setTimeout(kcPre,2500)}
+}
+function loadStocks(spec, note){
+  if(window.__unfoldStocks)window.__unfoldStocks();
+  lastSpec=spec; lastNote=note;
+  $note.textContent=(showAll?'':'상위 10개 · ')+(note||'');
+  if(lastRows&&lastRowsSpec===spec&&lastRows.length>=60){
+    renderStockRows(lastRows.slice(0,showAll?60:10));
+    if(window.__vpm2AfterLoad)window.__vpm2AfterLoad(spec===FILTERS.cap.spec);
+    return;
+  }
+  if(!$b.querySelector('tr[data-tk]'))
+    $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr>';
+  scanTV({columns:COLS, range:[0,60], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
+    if(!j.data||!j.data.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
+    lastRows=j.data;lastRowsSpec=spec;
+    renderStockRows(lastRows.slice(0,showAll?60:10));
     if(window.__vpm2AfterLoad)window.__vpm2AfterLoad(spec===FILTERS.cap.spec);
     if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks4',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
-  }).catch(function(){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>'; });
+  }).catch(function(){
+    if(!$b.querySelector('tr[data-tk]'))
+      $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</td></tr>';
+  });
 }
 var FILTERS={
  cap:{spec:{sort:{sortBy:'market_cap_basic',sortOrder:'desc'}},note:'미국 상장 종목을 시가총액 순서로 보여줘요.'},
@@ -1554,9 +1656,14 @@ function headHtml(note){
 function loadBook(coin){
  var c=cache[coin];
  if(c&&Date.now()-c.t<60000)return c.p;
- var p=fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"l2Book",coin:coin,nSigFigs:4})})
-  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
-  .then(function(j){if(!j||!j.levels||(!j.levels[0].length&&!j.levels[1].length))throw new Error("empty");return j});
+ function attempt(){
+  return fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"l2Book",coin:coin,nSigFigs:4})})
+   .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+   .then(function(j){if(!j||!j.levels||(!j.levels[0].length&&!j.levels[1].length))throw new Error("empty");return j});
+ }
+ var p=attempt().catch(function(){
+  return new Promise(function(res){setTimeout(res,900)}).then(attempt);
+ });
  cache[coin]={t:Date.now(),p:p};
  p.catch(function(){if(cache[coin]&&cache[coin].p===p)delete cache[coin]});
  return p;
@@ -2292,18 +2399,16 @@ function render(el,opts){
  el.innerHTML='<div class="kpd-empty">일봉 불러오는 중…</div>';
  var daysP;
  try{daysP=Promise.resolve(opts.getDays())}catch(e){daysP=Promise.reject(e)}
+ var tok=(el._kpdTok=(el._kpdTok||0)+1);
  daysP.then(function(days){
   if(!days||days.length<20)throw new Error("short");
-  /* 캐시가 짧으면(140일) 갱신본이 도착했을 수 있어 한 번 더 확인 */
-  if(days.length<240){
-   return new Promise(function(res){setTimeout(res,2500)}).then(function(){
-    return Promise.resolve(opts.getDays()).then(function(d2){return (d2&&d2.length>days.length)?d2:days}).catch(function(){return days});
-   });
-  }
-  return days;
- }).then(function(days){paint(el,opts,days,period)}).catch(function(){
-  el.innerHTML='<div class="kpd-empty">일봉을 불러오지 못했어요. 연결을 확인하고 다시 눌러 보세요.</div>';
+  if(el._kpdTok===tok)paint(el,opts,days,period);
+ }).catch(function(){
+  if(el._kpdTok===tok)el.innerHTML='<div class="kpd-empty">일봉을 불러오지 못했어요. 연결을 확인하고 다시 눌러 보세요.</div>';
  });
+ if(daysP.fresh)daysP.fresh.then(function(days){
+  if(days&&days.length>=20&&el._kpdTok===tok&&document.contains(el))paint(el,opts,days,period);
+ }).catch(function(){});
 }
 function paint(el,opts,days,period){
  var market=opts.market,last=days[days.length-1],prev=days[days.length-2]||last;
@@ -2413,18 +2518,15 @@ function paint(el,opts,days,period){
  (function(){
   var earnEl=el.querySelector("[data-kpd-earn]"),divEl=el.querySelector("[data-kpd-div]");
   var tickers=opts.tvTickers||[];
-  function tryTicker(i){
-   if(i>=tickers.length){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";return}
-   fetch("https://scanner.tradingview.com/"+opts.tvMarket+"/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-    body:JSON.stringify({symbols:{tickers:[tickers[i]]},columns:["earnings_release_next_date","dividends_yield"]})})
-   .then(function(r){return r.json()}).then(function(j){
-    var d=j&&j.data&&j.data[0]&&j.data[0].d;
-    if(!d||(d[0]==null&&d[1]==null)){tryTicker(i+1);return}
-    if(earnEl){if(d[0]>0){var dt=new Date(d[0]*1000);earnEl.textContent=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)+" 예정"}else earnEl.textContent="조회 안 됨"}
-    if(divEl)divEl.textContent=(d[1]!=null&&isFinite(d[1]))?Number(d[1]).toFixed(2)+"%":"조회 안 됨";
-   }).catch(function(){tryTicker(i+1)});
-  }
-  tryTicker(0);
+  fetch("https://scanner.tradingview.com/"+opts.tvMarket+"/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+   body:JSON.stringify({symbols:{tickers:tickers},columns:["earnings_release_next_date","dividends_yield"]})})
+  .then(function(r){return r.json()}).then(function(j){
+   var rows=(j&&j.data)||[],d=null;
+   for(var i=0;i<rows.length;i++){if(rows[i].d&&(rows[i].d[0]!=null||rows[i].d[1]!=null)){d=rows[i].d;break}}
+   if(!d){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";return}
+   if(earnEl){if(d[0]>0){var dt=new Date(d[0]*1000);earnEl.textContent=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)+" 예정"}else earnEl.textContent="조회 안 됨"}
+   if(divEl)divEl.textContent=(d[1]!=null&&isFinite(d[1]))?Number(d[1]).toFixed(2)+"%":"조회 안 됨";
+  }).catch(function(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨"});
  })();
 }
 var overlay=null;
@@ -2439,7 +2541,7 @@ function open(opts){
  try{document.body.style.overflow="hidden"}catch(e){}
  render(overlay.querySelector("[data-kpd-body]"),opts);
 }
-window.__kpDetail={render:render,open:open};
+window.__kpDetail={render:render,open:open,preload:function(){loadKc(function(){})}};
 })();
 </script>
 </body>
