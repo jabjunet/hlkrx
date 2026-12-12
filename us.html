@@ -397,7 +397,15 @@ function computeProfile(days,nDays){
   });
   var winShares=winVol.map(function(v){return v/total*100});
   var winPoc=0; for(var q=1;q<10;q++)if(winVol[q]>winVol[winPoc])winPoc=q;
-  return {price:price,chg:(price/first-1)*100,lo:lo,hi:hi,w:w,shares:shares,winShares:winShares,winPoc:winPoc,poc:poc,wallUp:wallUp,wallDn:wallDn,above:above,below:below,priceBin:priceBin,vaLo:vaLo,vaHi:vaHi,lastT:last[last.length-1].t};
+  /* 전체 가격대 보기: 기간 전체 범위(lo~hi)를 10구간으로 나눈 비중. 배정·분모는 위와 같다. */
+  var fullVol=new Array(10).fill(0), fw=(hi-lo)/10;
+  last.forEach(function(d){
+    var tp=(d.h+d.l+d.c)/3, money=(d.v||0)*tp, bin=Math.min(9,Math.max(0,Math.floor((tp-lo)/fw)));
+    fullVol[bin]+=money;
+  });
+  var fullShares=fullVol.map(function(v){return v/total*100});
+  var fullPoc=0; for(var r=1;r<10;r++)if(fullVol[r]>fullVol[fullPoc])fullPoc=r;
+  return {price:price,chg:(price/first-1)*100,lo:lo,hi:hi,w:w,shares:shares,winShares:winShares,winPoc:winPoc,fullShares:fullShares,fullPoc:fullPoc,poc:poc,wallUp:wallUp,wallDn:wallDn,above:above,below:below,priceBin:priceBin,vaLo:vaLo,vaHi:vaHi,lastT:last[last.length-1].t};
 }
 function fmtP(v){return "$"+(Math.abs(v)>=1000?Math.round(v).toLocaleString("en-US"):v.toFixed(2))}
 function fmtPShort(v){return "$"+Math.round(v).toLocaleString("en-US")}
@@ -453,24 +461,33 @@ function candleSvg(days,price){
   return '<div class="vpm2-chart"><svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" width="100%" role="img" aria-label="일봉 캔들 차트">'+s+"</svg></div>";
 }
 /* ---------- 매물대 미니 ---------- */
-function profileHtml(stock,pf,periodLabel){
+function profileHtml(stock,pf,periodLabel,range){
   var pocC=center(pf,pf.poc),pocDist=(pocC/pf.price-1)*100;
   function wallTxt(idx){
     if(idx==null)return "뚜렷한 벽 없음";
     var c=center(pf,idx), d=(c/pf.price-1)*100;
     return "첫 벽 "+fmtP(c)+" ("+(d>=0?"+":"")+d.toFixed(1)+"%)";
   }
-  var maxShare=Math.max.apply(null,pf.winShares)||1;
-  var rows="";
+  var full=range==="full";
+  var shares=full?pf.fullShares:pf.winShares;
+  var pocI=full?pf.fullPoc:pf.winPoc;
+  var fw=(pf.hi-pf.lo)/10;
+  var maxShare=Math.max.apply(null,shares)||1;
+  var rows="",nowDone=false;
+  function nowLine(){return '<div class="vpm-nowline"><span class="vpm-nowline-tag">현재가 '+fmtP(pf.price)+'</span></div>'}
   for(var i=9;i>=0;i--){
-    var binLo=pf.price*(0.95+i*0.01),binHi=binLo+pf.price*0.01;
+    var binLo=full?pf.lo+i*fw:pf.price*(0.95+i*0.01);
+    var binHi=full?binLo+fw:binLo+pf.price*0.01;
+    var ctr=(binLo+binHi)/2;
+    if(full&&!nowDone&&ctr<=pf.price){rows+=nowLine();nowDone=true}
     var inVa=binHi>pf.lo+pf.vaLo*pf.w&&binLo<pf.lo+(pf.vaHi+1)*pf.w;
-    var cls="vpm-prow"+(inVa?" va":"")+(i===pf.winPoc?" poc":"");
-    var barCls=i>=5?"above":"below";
-    var tag=i===pf.winPoc?'<span class="vpm-tag vpm-poc-tag">최대 매물대</span>':"";
-    rows+='<div class="'+cls+'"><span class="vpm-pprice">'+fmtPShort(winCenter(pf,i))+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+barCls+'" style="width:'+(pf.winShares[i]/maxShare*100).toFixed(1)+'%"></span>'+tag+'</span><span class="vpm-pshare">'+pf.winShares[i].toFixed(1)+"%</span></div>";
-    if(i===5)rows+='<div class="vpm-nowline"><span class="vpm-nowline-tag">현재가 '+fmtP(pf.price)+'</span></div>';
+    var cls="vpm-prow"+(inVa?" va":"")+(i===pocI?" poc":"");
+    var barCls=full?(ctr>pf.price?"above":"below"):(i>=5?"above":"below");
+    var tag=i===pocI?'<span class="vpm-tag vpm-poc-tag">최대 매물대</span>':"";
+    rows+='<div class="'+cls+'"><span class="vpm-pprice">'+fmtPShort(full?ctr:winCenter(pf,i))+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+barCls+'" style="width:'+(shares[i]/maxShare*100).toFixed(1)+'%"></span>'+tag+'</span><span class="vpm-pshare">'+shares[i].toFixed(1)+"%</span></div>";
+    if(!full&&i===5)rows+=nowLine();
   }
+  if(full&&!nowDone)rows+=nowLine();
   var d=new Date(pf.lastT);
   var asof=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
   return "<h3>돈 몰린 가격대 · 최근 "+periodLabel+"</h3>"+
@@ -478,7 +495,7 @@ function profileHtml(stock,pf,periodLabel){
    '<span class="sprice">'+fmtP(pf.price)+'</span><span class="schg '+(pf.chg>=0?"vpm-up":"vpm-dn")+'">'+(pf.chg>=0?"+":"")+pf.chg.toFixed(2)+"%</span></div>"+
    '<div class="vpm-profile">'+rows+"</div>"+
    '<div class="vpm-legend"><span><i class="vpm-sw-above"></i>현재가 위 매물</span><span><i class="vpm-sw-below"></i>현재가 아래 매물</span><span><i class="vpm-sw-va"></i>거래대금 70% 구간</span></div>'+
-   '<p class="vpm-note">기준 '+asof+" 종가 · 매물대는 현재가 ±5% 구간(위·아래 1%씩 5구간)만 표시해요. %는 기간 전체 거래대금 대비 비중이라 합이 100%가 안 될 수 있어요. 일별 거래대금(거래량×대표가격)을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>";
+   '<p class="vpm-note">기준 '+asof+" 종가 · "+(full?"매물대는 기간 전체 가격 범위("+fmtPShort(pf.lo)+"~"+fmtPShort(pf.hi)+")를 10구간으로 나눠 표시해요. %는 기간 전체 거래대금 대비 비중이에요.":"매물대는 현재가 ±5% 구간(위·아래 1%씩 5구간)만 표시해요. %는 기간 전체 거래대금 대비 비중이라 합이 100%가 안 될 수 있어요.")+" 일별 거래대금(거래량×대표가격)을 가격대에 나눠 쌓은 근사 계산값이라 실제 체결 분포와는 다를 수 있어요.</p>";
 }
 /* ---------- 하리 퍼프 (공유 메타 조회) ---------- */
 var hlMetaP=null;
@@ -512,6 +529,8 @@ function skeletonHtml(sym){
   var st=state[sym]||(state[sym]={period:"3m"});
   return '<div class="vpm2-top"><span class="vpm2-periods">'+
    PERIODS.map(function(p){return '<button type="button" class="vpm-chip'+(p[0]===st.period?" on":"")+'" data-p="'+p[0]+'">'+p[1]+"</button>"}).join("")+
+   '</span><span class="vpm2-periods" data-vpm2-ranges>'+
+   [["win","±5%"],["full","전체"]].map(function(p){return '<button type="button" class="vpm-chip'+(p[0]===(st.range||"win")?" on":"")+'" data-range="'+p[0]+'" title="'+(p[0]==="win"?"현재가 ±5% 구간만 보기":"기간 전체 가격대 보기")+'">'+p[1]+"</button>"}).join("")+
    '</span><button type="button" class="vpm2-detail" data-vpm2-detail>자세히 ›</button></div>'+
    '<div class="vpm2-grid"><div class="vpm2-box" data-vpm2-profile><div class="vpm-empty">일봉 불러오는 중…</div></div>'+
    '<div class="vpm2-box" data-vpm2-right><div class="vpm-empty">불러오는 중…</div></div></div>'+
@@ -524,7 +543,7 @@ function renderProfileInto(tr,sym){
   var el=box.querySelector("[data-vpm2-profile]"); if(!el)return;
   var pf=computeProfile(st.days,nDaysFor(st.period));
   if(!pf){el.innerHTML='<div class="vpm-empty">매물대를 계산할 일봉이 부족해요.</div>';return}
-  el.innerHTML=profileHtml(st.stock,pf,periodLabel(st.period));
+  el.innerHTML=profileHtml(st.stock,pf,periodLabel(st.period),st.range||"win");
   st.pf=pf;
 }
 function renderChartInto(tr,sym){
@@ -586,6 +605,14 @@ function wireExpansion(wrap,tr,sym){
       wrap.querySelectorAll("[data-p]").forEach(function(x){x.classList.toggle("on",x===b)});
       renderProfileInto(tr,sym);
       if(st.rightKind==="chart")renderChartInto(tr,sym);
+    });
+  });
+  wrap.querySelectorAll("[data-range]").forEach(function(b){
+    b.addEventListener("click",function(e){
+      e.stopPropagation();
+      st.range=b.getAttribute("data-range");
+      wrap.querySelectorAll("[data-range]").forEach(function(x){x.classList.toggle("on",x===b)});
+      renderProfileInto(tr,sym);
     });
   });
   var db=wrap.querySelector("[data-vpm2-detail]");
@@ -1580,6 +1607,77 @@ window.__vpmWallsDetail=function(b){
 .kpd-sechead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .kpd-chart{margin-top:10px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px}
 .kpd-chart svg{display:block;width:100%;height:auto}
+/* ===== 차트 페이지 형식 (2026-12-12) ===== */
+.kpd-tvstage{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:12px;background:var(--sf);overflow:hidden;margin-top:14px}
+.kpd-tvstage:fullscreen{border-radius:0;border:0;height:100%;background:var(--sf)}
+.kpd-vtinfo{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--sf2)}
+.kpd-vtsym{display:flex;align-items:baseline;gap:7px;white-space:nowrap;min-width:0}
+.kpd-vtsym b{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--tx)}
+.kpd-vtcode{font-size:11px;font-weight:800;color:var(--mut);border:1px solid var(--bd);border-radius:5px;padding:1px 5px}
+.kpd-vtsym .kpd-vtbig{font-size:16px;font-variant-numeric:tabular-nums}
+.kpd-vtsym .cg{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpd-vtit{display:flex;flex-direction:column;gap:0;min-width:0}
+.kpd-vtit small{font-size:10.5px;color:var(--mut);font-weight:600;white-space:nowrap}
+.kpd-vtit b{font-size:13px;font-weight:700;white-space:nowrap;color:var(--tx);font-variant-numeric:tabular-nums}
+.kpd-vtnote{margin-left:auto;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.kpd-tvbody{display:flex;align-items:stretch;min-height:0}
+.kpd-tvtools{display:flex;flex-direction:column;gap:2px;padding:6px 4px;border-right:1px solid var(--bd);flex:none}
+.kpd-tvtool{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mut);border-radius:8px;cursor:pointer;padding:0}
+.kpd-tvtool:hover{color:var(--tx);background:var(--sf2)}
+.kpd-tvtool.on{background:#0d9488;color:#fff}
+.kpd-tvtsep{height:1px;background:var(--bd);margin:5px 4px}
+.kpd-tvmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.kpd-ctbar{position:relative;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:5px 8px;border-bottom:1px solid var(--bd)}
+.kpd-ctpair{display:inline-flex;gap:0}
+.kpd-ctpair button{min-height:26px;padding:3px 7px;border:0;border-radius:5px;background:none;color:var(--mut);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.kpd-ctpair button:hover{color:var(--tx)}
+.kpd-ctpair button[aria-pressed="true"]{background:var(--sf2);color:var(--tx);font-weight:800}
+.kpd-ctsep{width:1px;align-self:stretch;background:var(--bd);margin:2px 2px;flex:none}
+.kpd-barbtn{min-height:26px;padding:3px 10px;font-size:12.5px;font-weight:700;border:0;background:none;color:var(--mut);border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.kpd-barbtn:hover{color:var(--tx);background:var(--sf2)}
+.kpd-barbtn[aria-expanded="true"]{color:var(--tx)}
+.kpd-fsbtn{margin-left:auto;width:32px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:transparent;color:var(--mut);border-radius:8px;cursor:pointer;padding:0}
+.kpd-fsbtn:hover{color:var(--tx);background:var(--sf2)}
+.kpd-tvpanel{position:absolute;top:calc(100% + 4px);left:8px;z-index:8;width:250px;max-height:340px;overflow-y:auto;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.kpd-tvpanel[hidden]{display:none}
+.kpd-tvpanel h3{font-size:11px;font-weight:800;color:var(--mut);margin:6px 8px 4px;letter-spacing:.02em}
+.kpd-prow2{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:13px;font-weight:600;border-radius:7px;cursor:pointer;text-align:left}
+.kpd-prow2:hover{background:var(--sf2)}
+.kpd-prow2 .kpd-eye{margin-left:auto;font-size:11px;font-weight:800;color:var(--mut)}
+.kpd-prow2[aria-pressed="true"] .kpd-eye{color:#0d9488}
+.kpd-tvwrap{position:relative;min-width:0}
+.kpd-tvchart{height:430px;width:100%}
+.kpd-tvmsg{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:var(--sf);background:color-mix(in srgb,var(--sf) 88%,transparent);color:var(--mut);font-size:13.5px;font-weight:600;text-align:center;padding:20px}
+.kpd-tvmsg[hidden]{display:none}
+.kpd-axbtns{position:absolute;right:0;bottom:26px;z-index:3;display:flex;gap:2px;justify-content:center;padding:2px 0;background:var(--sf)}
+.kpd-axbtns[hidden]{display:none}
+.kpd-axbtns button{min-width:27px;height:22px;padding:0 5px;border:0;border-radius:4px;background:transparent;color:var(--mut);font:inherit;font-size:11.5px;font-weight:700;line-height:1;cursor:pointer}
+.kpd-axbtns button:hover{color:var(--tx);background:var(--sf2)}
+.kpd-axbtns button[aria-pressed="true"]{background:#0d9488;color:#fff}
+.kpd-tvstage:fullscreen .kpd-tvbody{flex:1 1 auto;min-height:0}
+.kpd-tvstage:fullscreen .kpd-tvwrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.kpd-tvstage:fullscreen .kpd-tvchart{flex:1 1 auto;height:auto!important;min-height:0}
+.kpd-pwrap{position:relative}
+.kpd-pwrap .vpm-profile{cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.kpd-pwrap .vpm-prow.kpd-prow-hl{outline:1.5px solid #0d9488;outline-offset:-1.5px}
+.kpd-pwrap .vpm-prow.kpd-prow-sel{background:rgba(13,148,136,.15)}
+.kpd-ptip{position:absolute;z-index:5;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18);transform:translate(-50%,-135%)}
+.kpd-ptip[hidden]{display:none!important}
+.kpd-pselinfo{margin-top:8px;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.kpd-pselinfo b{color:#0d9488}
+@media(max-width:720px){
+.kpd-vtinfo{gap:5px 12px;padding:10px 12px 9px}
+.kpd-vtsym{flex:1 1 100%}
+.kpd-vtsym .kpd-vtbig{font-size:20px}
+.kpd-vtnote{margin-left:0}
+.kpd-vtit{flex:1 1 29%}
+.kpd-vtit small{font-size:10px}
+.kpd-vtit b{font-size:12px}
+.kpd-tvtools{width:44px;padding:6px 3px}
+.kpd-tvtool{width:36px;height:36px}
+.kpd-tvchart{height:54vh;height:54dvh}
+.kpd-tvpanel{left:4px;right:4px;width:auto}
+}
 .kpd-legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12px;margin-top:8px}
 .kpd-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .kpd-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -1652,6 +1750,365 @@ function chartSvg(days,nDays,market){
  s+='<text x="'+PL+'" y="'+(VY-6)+'" font-size="11" fill="#6b7684">거래량</text>';
  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="일봉 캔들 차트">'+s+'</svg>';
 }
+
+/* ===== 실제 차트 — 차트 페이지(#/chart) 형식 그대로 (2026-12-12) =====
+   엔진·로더·스타일·도구 줄·그리기 도구·지표/캔들/가격축 패널·A/L 버튼을
+   차트 페이지와 같은 형식으로 이식했다. CDN 로드 실패 시 기존 SVG 폴백. */
+var kcWait=[];
+function loadKc(cb){
+ if(window.klinecharts){cb(true);return}
+ kcWait.push(cb);if(loadKc._on)return;loadKc._on=1;
+ var s=document.createElement("script");
+ s.src="https://cdn.jsdelivr.net/npm/klinecharts@9.8.12/dist/umd/klinecharts.min.js";s.async=true;
+ s.onload=function(){var ok=!!window.klinecharts;if(!ok)loadKc._on=0;kcWait.splice(0).forEach(function(f){f(ok)})};
+ s.onerror=function(){loadKc._on=0;kcWait.splice(0).forEach(function(f){f(false)})};
+ document.head.appendChild(s);
+}
+function kcTheme(){var cs=getComputedStyle(document.documentElement);function v(n){return cs.getPropertyValue(n).trim()}
+ return{bg:v("--sf")||"#14171b",tx:v("--tx"),mut:v("--mut"),bd:v("--bd"),up:v("--up")||"#ff5f6b",dn:v("--dn")||"#5ea0ff"}}
+function kcRgba(hex,a){var m=/^#?([0-9a-f]{6})$/i.exec(hex||"");if(!m)return hex;var n=parseInt(m[1],16);
+ return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+(a)+")"}
+function kcState(ch){
+ if(!ch._kpdSt)ch._kpdSt={ctype:"candle",scale:0,magnet:false,tool:"cursor",
+  ind:{ma:true,ema:false,bb:false,vol:true,rsi:false,macd:false,stoch:false},paneIds:{}};
+ return ch._kpdSt;
+}
+function kcStyles(st){
+ var th=kcTheme();
+ var ctype=st.ctype==="bar"?"ohlc":(st.ctype==="line"||st.ctype==="area")?"area":"candle_solid";
+ var areaBg=st.ctype==="line"?"rgba(0,0,0,0)":[{offset:0,color:kcRgba(th.dn,0.25)},{offset:1,color:kcRgba(th.dn,0.01)}];
+ var tip=(window.matchMedia&&matchMedia("(max-width:720px)").matches)
+  ?{text:{size:11,color:th.mut,marginLeft:3,marginRight:3},
+    custom:[{title:"open",value:"{open}"},{title:"high",value:"{high}"},{title:"low",value:"{low}"},{title:"close",value:"{close}"}]}
+  :{text:{color:th.mut}};
+ return{
+ grid:{horizontal:{color:th.bd},vertical:{color:th.bd}},
+ candle:{type:ctype,
+  bar:{upColor:th.up,downColor:th.dn,upBorderColor:th.up,downBorderColor:th.dn,upWickColor:th.up,downWickColor:th.dn,noChangeColor:th.mut},
+  area:{lineColor:th.dn,lineSize:2,backgroundColor:areaBg},
+  priceMark:{last:{upColor:th.up,downColor:th.dn,noChangeColor:th.mut}},
+  tooltip:tip},
+ indicator:{tooltip:{text:{color:th.mut}}},
+ xAxis:{axisLine:{color:th.bd},tickLine:{color:th.bd},tickText:{color:th.mut}},
+ yAxis:{type:st.scale===1?"log":st.scale===2?"percentage":"normal",
+  axisLine:{color:th.bd},tickLine:{color:th.bd},tickText:{color:th.mut}},
+ crosshair:{horizontal:{line:{color:th.mut},text:{backgroundColor:th.mut}},
+  vertical:{line:{color:th.mut},text:{backgroundColor:th.mut}}},
+ overlay:{line:{size:2},point:{radius:5,activeRadius:7}},
+ separator:{color:th.bd}};
+}
+function kcLine(c){return{color:c,size:1,style:"solid",dashedValue:[],smooth:false}}
+function kcIndSpec(key){
+ var th=kcTheme();
+ switch(key){
+ case "ma":return{name:"MA",calcParams:[20,60,120],
+  styles:{lines:["#f5a623","#14b8a6","#8b5cf6"].map(kcLine)}};
+ case "ema":return{name:"EMA",calcParams:[20],styles:{lines:[kcLine("#42a5f5")]}};
+ case "bb":return{name:"BOLL",calcParams:[20,2],
+  styles:{lines:[kcLine("#26a69a"),kcLine("#26a69a"),kcLine("#26a69a")]}};
+ case "vol":return{name:"VOL",styles:{bars:[{upColor:kcRgba(th.up,.5),downColor:kcRgba(th.dn,.5),noChangeColor:kcRgba(th.mut,.5)}]}};
+ case "rsi":return{name:"RSI",calcParams:[14],styles:{lines:[kcLine("#8e6cc8")]}};
+ case "macd":return{name:"MACD",calcParams:[12,26,9],
+  styles:{lines:[kcLine("#42a5f5"),kcLine("#ff7043")],
+  bars:[{upColor:kcRgba(th.up,.55),downColor:kcRgba(th.dn,.55),noChangeColor:kcRgba(th.mut,.55)}]}};
+ case "stoch":return{name:"KDJ",calcParams:[14,3,3],
+  styles:{lines:[kcLine("#42a5f5"),kcLine("#ff7043"),kcLine("#b388c7")]}};
+ }
+ return null;
+}
+var KC_MAIN_IND={ma:"MA",ema:"EMA",bb:"BOLL"};
+var KC_SUB_IND={vol:"VOL",rsi:"RSI",macd:"MACD",stoch:"KDJ"};
+function kcPaneH(){return 92}
+function kcBaseH(){
+ if(window.matchMedia&&matchMedia("(max-width:720px)").matches)return Math.round((window.innerHeight||800)*0.54);
+ if((window.innerWidth||1400)>=1449)return Math.round(Math.max(480,Math.min(660,(window.innerHeight||800)*0.6)));
+ return 430;
+}
+function kcSubCount(st){return Object.keys(KC_SUB_IND).filter(function(k){return st.ind[k]}).length}
+function kcLayout(ch){
+ var host=ch.querySelector("[data-kpd-kc]");if(!host)return;
+ var st=kcState(ch),chart=ch._kpdChart;
+ var stage=ch.closest?ch.closest(".kpd-tvstage"):null;
+ if(stage&&document.fullscreenElement===stage){
+  if(host.style.height)host.style.height="";
+  if(chart)try{chart.resize()}catch(e){}
+  return;
+ }
+ var mainH=Math.max(200,kcBaseH()-kcPaneH());
+ host.style.height=(mainH+kcSubCount(st)*(kcPaneH()+6))+"px";
+ if(!chart)return;
+ try{chart.resize()}catch(e){}
+ try{chart.setPaneOptions({id:"candle_pane",height:mainH})}catch(e){}
+ Object.keys(KC_SUB_IND).forEach(function(k){
+  if(st.paneIds[k])try{chart.setPaneOptions({id:st.paneIds[k],height:kcPaneH()})}catch(e){}
+ });
+}
+function kcSyncInd(ch,key){
+ var chart=ch._kpdChart;if(!chart)return;
+ var st=kcState(ch);
+ try{
+  if(KC_MAIN_IND[key]){
+   if(st.ind[key])chart.createIndicator(kcIndSpec(key),true,{id:"candle_pane"});
+   else chart.removeIndicator("candle_pane",KC_MAIN_IND[key]);
+   return;
+  }
+  if(st.ind[key]){if(!st.paneIds[key])st.paneIds[key]=chart.createIndicator(kcIndSpec(key),false,{height:kcPaneH()})}
+  else if(st.paneIds[key]){chart.removeIndicator(st.paneIds[key],KC_SUB_IND[key]);st.paneIds[key]=null}
+ }catch(e){}
+ kcLayout(ch);
+}
+function kcData(days,st){
+ if(st.ctype!=="heikin")
+  return days.map(function(d){return{timestamp:d.t,open:d.o,high:d.h,low:d.l,close:d.c,volume:d.v||0}});
+ var po=null,pc=null;
+ return days.map(function(d){
+  var hc=(d.o+d.h+d.l+d.c)/4,ho=pc==null?(d.o+d.c)/2:(po+pc)/2;
+  var r={timestamp:d.t,open:ho,high:Math.max(d.h,ho,hc),low:Math.min(d.l,ho,hc),close:hc,volume:d.v||0};
+  po=ho;pc=hc;return r;
+ });
+}
+function frameKc(ch,chart,nDays){
+ try{
+  var host=ch.querySelector("[data-kpd-kc]");
+  var w=(host&&host.clientWidth)||ch.clientWidth||860;
+  var space=Math.max(2.5,Math.min(24,(w-76)/Math.max(10,nDays)));
+  chart.setBarSpace(space);
+  chart.scrollToRealTime();
+ }catch(e){}
+}
+function mountKc(ch,days,nDays,market){
+ if(!ch)return;
+ var st=kcState(ch);
+ if(ch._kpdChart&&ch._kpdDaysRef===days){kcLayout(ch);frameKc(ch,ch._kpdChart,nDays);return}
+ var token=(ch._kpdTok=(ch._kpdTok||0)+1);
+ var wrap=ch.closest?ch.closest(".kpd-tvwrap"):null;
+ var msg=wrap?wrap.querySelector("[data-kpd-tvmsg]"):null;
+ var ax=wrap?wrap.querySelector("[data-kpd-axbtns]"):null;
+ function fallback(){
+  if(ch._kpdTok!==token||ch._kpdChart)return;
+  if(msg)msg.hidden=true;
+  if(ax)ax.hidden=true;
+  ch.innerHTML=chartSvg(days,nDays,market)||'<div class="kpd-empty">차트를 그릴 일봉이 부족해요.</div>';
+ }
+ if(!ch._kpdChart&&msg)msg.hidden=false;
+ loadKc(function(ok){
+  if(ch._kpdTok!==token||!document.contains(ch))return;
+  if(!ok||!window.klinecharts){fallback();return}
+  try{
+   var K=window.klinecharts;
+   try{K.registerLocale("ko-KR",{time:"시간: ",open:"시: ",high:"고: ",low:"저: ",close:"종: ",volume:"거래량: ",turnover:"거래대금: ",change:"변동: "})}catch(e){}
+   if(ch._kpdChart){try{K.dispose(ch._kpdChart)}catch(e){}ch._kpdChart=null;st.paneIds={}}
+   ch.innerHTML='<div class="kpd-tvchart" data-kpd-kc></div>';
+   var host=ch.querySelector("[data-kpd-kc]");
+   var chart=K.init(host,{styles:kcStyles(st),locale:"ko-KR",timezone:"Asia/Seoul"});
+   if(!chart){fallback();return}
+   ch._kpdChart=chart;ch._kpdDaysRef=days;
+   try{chart.setPriceVolumePrecision(market==="kr"?0:2,0)}catch(e){}
+   chart.applyNewData(kcData(days,st));
+   ["ma","ema","bb","vol","rsi","macd","stoch"].forEach(function(k){if(st.ind[k])kcSyncInd(ch,k)});
+   kcLayout(ch);
+   frameKc(ch,chart,nDays);
+   setTimeout(function(){if(ch._kpdChart===chart){kcLayout(ch);frameKc(ch,chart,nDays)}},80);
+   if(msg)msg.hidden=true;
+   if(ax)ax.hidden=false;
+   if(!ch._kpdResize){
+    ch._kpdResize=function(){if(ch._kpdChart&&document.contains(ch))kcLayout(ch)};
+    window.addEventListener("resize",ch._kpdResize);
+    document.addEventListener("fullscreenchange",ch._kpdResize);
+   }
+   if(!ch._kpdThemeObs&&window.MutationObserver){
+    ch._kpdThemeObs=new MutationObserver(function(){if(ch._kpdChart)try{ch._kpdChart.setStyles(kcStyles(kcState(ch)))}catch(e){}});
+    ch._kpdThemeObs.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+   }
+  }catch(e){ch._kpdChart=null;ch._kpdDaysRef=null;fallback()}
+ });
+}
+var KC_DRAW={segment:"segment",ray:"rayLine",hline:"horizontalStraightLine",
+ vline:"verticalStraightLine",fib:"fibonacciLine",channel:"parallelStraightLine"};
+var KC_CTYPE_LBL={candle:"캔들",bar:"바",line:"선",area:"영역",heikin:"하이킨아시"};
+var KC_SCALE_LBL=["가격축 · 기본","가격축 · 로그","가격축 · 퍼센트"];
+function bindTvControls(el,ch,days,market,getNDays){
+ var stage=el.querySelector(".kpd-tvstage");if(!stage||stage._kpdBound)return;
+ stage._kpdBound=true;
+ var st=kcState(ch);
+ function q(s){return stage.querySelector(s)}
+ function qa(s){return [].slice.call(stage.querySelectorAll(s))}
+ var panels=[["[data-kpd-ctype-panel]","[data-kpd-ctype-btn]"],
+             ["[data-kpd-ind-panel]","[data-kpd-ind-btn]"],
+             ["[data-kpd-set-panel]","[data-kpd-set-btn]"]];
+ function closePanels(except){
+  panels.forEach(function(p){
+   var pn=q(p[0]),bt=q(p[1]);if(!pn||pn===except)return;
+   pn.hidden=true;if(bt)bt.setAttribute("aria-expanded","false");
+  });
+ }
+ panels.forEach(function(p){
+  var pn=q(p[0]),bt=q(p[1]);if(!pn||!bt)return;
+  bt.addEventListener("click",function(e){
+   e.stopPropagation();
+   var open=pn.hidden;closePanels(pn);
+   pn.hidden=!open;bt.setAttribute("aria-expanded",open?"true":"false");
+  });
+  pn.addEventListener("click",function(e){e.stopPropagation()});
+ });
+ stage.addEventListener("click",function(){closePanels(null)});
+ /* 캔들 종류 */
+ qa("[data-kpd-ctype]").forEach(function(b){
+  b.addEventListener("click",function(){
+   var v=b.getAttribute("data-kpd-ctype"),wasHeikin=st.ctype==="heikin";
+   st.ctype=v;
+   qa("[data-kpd-ctype]").forEach(function(x){
+    var on=x===b;x.setAttribute("aria-pressed",on?"true":"false");
+    var eye=x.querySelector(".kpd-eye");if(eye)eye.textContent=on?"선택":"";
+   });
+   var btn=q("[data-kpd-ctype-btn]");if(btn)btn.textContent=KC_CTYPE_LBL[v]||"캔들";
+   closePanels(null);
+   var chart=ch._kpdChart;if(!chart)return;
+   try{
+    chart.setStyles(kcStyles(st));
+    if(wasHeikin||v==="heikin"){chart.applyNewData(kcData(days,st));frameKc(ch,chart,getNDays())}
+   }catch(e){}
+  });
+ });
+ /* 지표 */
+ qa("[data-kpd-ind]").forEach(function(b){
+  b.addEventListener("click",function(){
+   var k=b.getAttribute("data-kpd-ind");
+   st.ind[k]=!st.ind[k];
+   b.setAttribute("aria-pressed",st.ind[k]?"true":"false");
+   var eye=b.querySelector(".kpd-eye");if(eye)eye.textContent=st.ind[k]?"표시":"";
+   kcSyncInd(ch,k);
+  });
+ });
+ /* 가격축 */
+ function applyScale(){
+  var btn=q("[data-kpd-set-btn]");if(btn)btn.textContent=KC_SCALE_LBL[st.scale];
+  var log=q("[data-kpd-ax-log]");
+  if(log)log.setAttribute("aria-pressed",st.scale===1?"true":"false");
+  qa("[data-kpd-scale]").forEach(function(x){
+   var on=+x.getAttribute("data-kpd-scale")===st.scale;
+   x.setAttribute("aria-pressed",on?"true":"false");
+   var eye=x.querySelector(".kpd-eye");if(eye)eye.textContent=on?"선택":"";
+  });
+  if(ch._kpdChart)try{ch._kpdChart.setStyles(kcStyles(st))}catch(e){}
+ }
+ qa("[data-kpd-scale]").forEach(function(b){
+  b.addEventListener("click",function(){
+   st.scale=+b.getAttribute("data-kpd-scale");applyScale();closePanels(null);
+  });
+ });
+ var axAuto=q("[data-kpd-ax-auto]"),axLog=q("[data-kpd-ax-log]");
+ if(axAuto)axAuto.addEventListener("click",function(){
+  if(ch._kpdChart)frameKc(ch,ch._kpdChart,getNDays());
+ });
+ if(axLog)axLog.addEventListener("click",function(){
+  st.scale=st.scale===1?0:1;applyScale();
+ });
+ /* 그리기 도구 */
+ function setTool(key){
+  st.tool=key;
+  qa("[data-kpd-tool]").forEach(function(b){
+   var t=b.getAttribute("data-kpd-tool");
+   if(t==="magnet"||t==="trash")return;
+   b.classList.toggle("on",t===key);
+  });
+ }
+ qa("[data-kpd-tool]").forEach(function(b){
+  b.addEventListener("click",function(){
+   var t=b.getAttribute("data-kpd-tool"),chart=ch._kpdChart;
+   if(t==="magnet"){
+    st.magnet=!st.magnet;b.classList.toggle("on",st.magnet);return;
+   }
+   if(t==="trash"){
+    if(chart)try{chart.removeOverlay()}catch(e){}
+    setTool("cursor");return;
+   }
+   setTool(t);
+   if(t==="cursor"||!chart)return;
+   try{
+    chart.createOverlay({name:KC_DRAW[t],mode:st.magnet?"weak_magnet":"normal",
+     styles:{line:{color:"#2962ff",size:2,style:"solid",dashedValue:[],smooth:false},
+             point:{color:"#2962ff",activeColor:"#2962ff"}},
+     onDrawEnd:function(){setTool("cursor")}});
+   }catch(e){setTool("cursor")}
+  });
+ });
+ /* 전체화면 */
+ var fs=q("[data-kpd-fs]");
+ if(fs)fs.addEventListener("click",function(){
+  try{
+   if(document.fullscreenElement)document.exitFullscreen();
+   else if(stage.requestFullscreen)stage.requestFullscreen();
+  }catch(e){}
+ });
+}
+/* ===== 매물대 전체 인터랙티브: 가격대 고르기·구간 선택 합산 (2026-12-12) =====
+   마우스: 올려두면 툴팁, 드래그하면 구간 선택. 터치: 한 가격대 누르면
+   선택, 다른 가격대를 이어 누르면 두 가격대 사이 구간 선택. */
+function bindProfile(pr,market){
+ var wrap=pr?pr.querySelector("[data-kpd-pwrap]"):null;
+ if(!wrap)return;
+ var rows=[].slice.call(wrap.querySelectorAll("[data-kpd-bin]"));
+ var tip=wrap.querySelector("[data-kpd-ptip]"),info=pr.querySelector("[data-kpd-pselinfo]");
+ if(!rows.length||!tip)return;
+ var dragRow=null,touchAnchor=null,rangeOn=false;
+ function rowAt(e){
+  var t=document.elementFromPoint?document.elementFromPoint(e.clientX,e.clientY):e.target;
+  var r=t&&t.closest?t.closest("[data-kpd-bin]"):null;
+  return r&&wrap.contains(r)?r:null;
+ }
+ function showTip(row,e){
+  var lo=+row.getAttribute("data-lo"),hi=+row.getAttribute("data-hi"),sh=+row.getAttribute("data-share");
+  tip.textContent=fmt(lo,market)+" ~ "+fmt(hi,market)+" · 거래대금 "+sh.toFixed(1)+"%";
+  var wr=wrap.getBoundingClientRect(),rr=row.getBoundingClientRect();
+  tip.hidden=false;
+  var x=e&&e.clientX?e.clientX-wr.left:rr.width/2;
+  var half=(tip.offsetWidth||150)/2+4;
+  x=Math.max(half,Math.min(wr.width-half,x));
+  tip.style.left=x+"px";tip.style.top=(rr.top-wr.top)+"px";
+ }
+ function highlight(row){rows.forEach(function(r){r.classList.toggle("kpd-prow-hl",r===row)})}
+ function select(a,b){
+  var ia=rows.indexOf(a),ib=rows.indexOf(b),t;
+  if(ia>ib){t=ia;ia=ib;ib=t}
+  var sum=0,lo=Infinity,hi=-Infinity;
+  rows.forEach(function(r,i){
+   var on=i>=ia&&i<=ib;
+   r.classList.toggle("kpd-prow-sel",on);
+   if(on){sum+=+r.getAttribute("data-share");lo=Math.min(lo,+r.getAttribute("data-lo"));hi=Math.max(hi,+r.getAttribute("data-hi"))}
+  });
+  if(info)info.innerHTML="선택 구간 <b>"+esc(fmt(lo,market))+" ~ "+esc(fmt(hi,market))+"</b> · 거래대금 합산 <b>"+sum.toFixed(1)+"%</b>";
+ }
+ wrap.addEventListener("pointerdown",function(e){
+  var row=rowAt(e);if(!row)return;
+  if(e.pointerType==="touch")return;
+  dragRow=row;rangeOn=false;touchAnchor=null;
+  select(row,row);highlight(row);showTip(row,e);
+  try{wrap.setPointerCapture(e.pointerId)}catch(err){}
+ });
+ wrap.addEventListener("pointermove",function(e){
+  var row=rowAt(e);
+  if(dragRow){if(row){select(dragRow,row);highlight(row);showTip(row,e)}return}
+  if(e.pointerType==="touch")return;
+  if(row){highlight(row);showTip(row,e)}else{tip.hidden=true;highlight(null)}
+ });
+ function endDrag(){dragRow=null}
+ wrap.addEventListener("pointerup",function(e){
+  if(e.pointerType==="touch"){
+   var row=rowAt(e);if(!row)return;
+   if(touchAnchor&&touchAnchor!==row&&!rangeOn){select(touchAnchor,row);rangeOn=true}
+   else{select(row,row);touchAnchor=row;rangeOn=false}
+   highlight(row);showTip(row,e);
+   return;
+  }
+  endDrag();
+ });
+ wrap.addEventListener("pointercancel",endDrag);
+ wrap.addEventListener("pointerleave",function(e){
+  if(e.pointerType==="touch"||dragRow)return;
+  tip.hidden=true;highlight(null);
+ });
+}
 function profileHtml(days,nDays,market,price){
  var ds=days.slice(-nDays);if(ds.length<5)return '<div class="kpd-empty">매물대를 계산할 일봉이 부족해요.</div>';
  var lo=Infinity,hi=-Infinity;ds.forEach(function(d){if(d.l<lo)lo=d.l;if(d.h>hi)hi=d.h});
@@ -1673,11 +2130,12 @@ function profileHtml(days,nDays,market,price){
   var cls="vpm-prow"+(i>=vaLo&&i<=vaHi?" va":"")+(i===poc?" poc":"");
   var bar=i>=0&&c>=price?"above":"below";
   var tag=i===poc?'<span class="vpm-tag vpm-poc-tag">최대 매물대</span>':"";
-  rows+='<div class="'+cls+'"><span class="vpm-pprice">'+esc(fmt(c,market))+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+bar+'" style="width:'+(shares[i]/maxS*100).toFixed(1)+'%"></span>'+tag+'</span><span class="vpm-pshare">'+shares[i].toFixed(1)+'%</span></div>';
+  rows+='<div class="'+cls+'" data-kpd-bin="'+i+'" data-lo="'+(lo+i*w)+'" data-hi="'+(lo+(i+1)*w)+'" data-share="'+shares[i].toFixed(2)+'"><span class="vpm-pprice">'+esc(fmt(c,market))+'</span><span class="vpm-ptrack"><span class="vpm-pbar '+bar+'" style="width:'+(shares[i]/maxS*100).toFixed(1)+'%"></span>'+tag+'</span><span class="vpm-pshare">'+shares[i].toFixed(1)+'%</span></div>';
  }
  if(!nowDone)rows+='<div class="vpm-nowline"><span class="vpm-nowline-tag">현재가 '+esc(fmt(price,market))+'</span></div>';
  var pocC=lo+(poc+0.5)*w,vaLoP=lo+vaLo*w,vaHiP=lo+(vaHi+1)*w;
- return '<div class="vpm-profile">'+rows+'</div>'+
+ return '<div class="kpd-pwrap" data-kpd-pwrap><div class="vpm-profile">'+rows+'</div><div class="kpd-ptip" data-kpd-ptip hidden></div></div>'+
+  '<div class="kpd-pselinfo" data-kpd-pselinfo>가격대를 눌러보거나 드래그로 구간을 골라보세요. 모바일은 두 가격대를 차례로 누르면 구간이 선택돼요.</div>'+
   '<div class="vpm-legend"><span><i class="vpm-sw-above"></i>현재가 위 매물</span><span><i class="vpm-sw-below"></i>현재가 아래 매물</span><span><i class="vpm-sw-va"></i>거래대금 70% 구간</span></div>'+
   '<p class="kpd-note">최대 매물대 '+esc(fmt(pocC,market))+' (현재가 대비 '+pct((pocC/price-1)*100)+' · 거래대금 '+shares[poc].toFixed(1)+'%) · 거래대금 70% 구간 '+esc(fmt(vaLoP,market))+' ~ '+esc(fmt(vaHiP,market))+' · 일별 거래대금을 그날 고가~저가 가격대에 나눠 쌓은 근사 계산값이에요.</p>';
 }
@@ -1748,7 +2206,7 @@ function paint(el,opts,days,period){
  var asof=new Date(last.t);
  var asofS=asof.getFullYear()+"-"+("0"+(asof.getMonth()+1)).slice(-2)+"-"+("0"+asof.getDate()).slice(-2);
  function nDays(){var p=PERIODS.filter(function(x){return x[0]===period})[0];return p?p[2]:66}
- function segHtml(){return PERIODS.map(function(p){return '<button type="button" data-kpd-p="'+p[0]+'"'+(p[0]===period?' class="on"':'')+'>'+p[1]+'</button>'}).join("")}
+ function segHtml(){return PERIODS.map(function(p){return '<button type="button" data-kpd-p="'+p[0]+'" aria-pressed="'+(p[0]===period?'true':'false')+'">'+p[1]+'</button>'}).join("")}
  /* 가격 위치 카드 */
  function card(t,b,s){return '<div class="kpd-card"><span>'+t+'</span><b>'+b+'</b><small>'+s+'</small></div>'}
  var d252=days.slice(-252);
@@ -1789,12 +2247,26 @@ function paint(el,opts,days,period){
  function srRows(arr){if(!arr.length)return '<div class="kpd-srrow"><span>뚜렷한 가격대 없음</span></div>';
   return arr.map(function(p){return '<div class="kpd-srrow"><b>'+esc(fmt(p,market))+'</b><span>'+pct((p/price-1)*100)+'</span></div>'}).join("")}
  el.innerHTML=
-  '<div class="kpd-head"><span class="nm">'+esc(opts.name)+'</span><span class="cd">'+esc(opts.code)+'</span>'+
-  '<span class="pr">'+esc(fmt(price,market))+'</span><span class="cg '+(chg>=0?"vpm-up":"vpm-dn")+'">'+pct(chg,2)+'</span></div>'+
-  '<div class="kpd-meta"><span>기준 <b>'+asofS+' 종가</b></span><span>실적 발표 예정 <b data-kpd-earn>불러오는 중…</b></span><span>배당수익률 <b data-kpd-div>불러오는 중…</b></span></div>'+
-  '<div class="kpd-sec"><div class="kpd-sechead"><h4>차트</h4><span class="sub">일봉 캔들 · 이동평균선 · 거래량</span><span class="kpd-seg" data-kpd-seg>'+segHtml()+'</span></div>'+
-  '<div class="kpd-chart" data-kpd-chart></div>'+
-  '<div class="kpd-legend"><span><i style="background:#f5a623"></i>20일선</span><span><i style="background:#14b8a6"></i>60일선</span><span><i style="background:#8b5cf6"></i>120일선</span></div></div>'+
+  '<div class="kpd-tvstage">'+
+  '<div class="kpd-vtinfo"><div class="kpd-vtsym"><b>'+esc(opts.name)+'</b><span class="kpd-vtcode">'+esc(opts.code)+'</span>'+
+  '<b class="kpd-vtbig">'+esc(fmt(price,market))+'</b><span class="cg '+(chg>=0?"vpm-up":"vpm-dn")+'">'+pct(chg,2)+'</span></div>'+
+  '<div class="kpd-vtit"><small>기준</small><b>'+asofS+' 종가</b></div>'+
+  '<div class="kpd-vtit"><small>실적 발표 예정</small><b data-kpd-earn>불러오는 중…</b></div>'+
+  '<div class="kpd-vtit"><small>배당수익률</small><b data-kpd-div>불러오는 중…</b></div>'+
+  '<span class="kpd-vtnote">일봉 · 이동평균선 · 거래량</span></div>'+
+  '<div class="kpd-tvbody"><div class="kpd-tvtools" role="toolbar" aria-label="그리기 도구"><button type="button" class="kpd-tvtool on" data-kpd-tool="cursor" aria-label="커서" title="커서 (선택·이동)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5 19 12l-6.8 1.6L9 20.5z" fill="currentColor"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="segment" aria-label="추세선" title="추세선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="ray" aria-label="광선" title="광선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 18.5 5.5"/><path d="M13.5 4.5h5.5v5.5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="hline" aria-label="수평선" title="수평선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="vline" aria-label="수직선" title="수직선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="fib" aria-label="피보나치 되돌림" title="피보나치 되돌림"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16M4 8.5h13M4 12h16M4 15.5h13M4 20h16"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="channel" aria-label="평행 채널" title="평행 채널"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 14.5 16.5 4"/><path d="M7.5 20 20 9.5"/><circle cx="4" cy="14.5" r="2" fill="currentColor" stroke="none"/><circle cx="20" cy="9.5" r="2" fill="currentColor" stroke="none"/></svg></button><div class="kpd-tvtsep" aria-hidden="true"></div><button type="button" class="kpd-tvtool" data-kpd-tool="magnet" aria-label="자석" title="자석 (시고저종에 붙기)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4M6 8.5h4M14 8.5h4"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="trash" aria-label="그리기 모두 삭제" title="그리기 모두 삭제"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6.5 7l1 13h9l1-13"/></svg></button></div>'+
+  '<div class="kpd-tvmain">'+
+  '<div class="kpd-ctbar"><span class="kpd-ctpair" role="group" aria-label="기간" data-kpd-seg>'+segHtml()+'</span>'+
+  '<span class="kpd-ctsep" aria-hidden="true"></span>'+
+  '<button type="button" class="kpd-barbtn" data-kpd-ctype-btn aria-expanded="false">캔들</button>'+
+  '<button type="button" class="kpd-barbtn" data-kpd-ind-btn aria-expanded="false">지표 (Indicators)</button>'+
+  '<button type="button" class="kpd-barbtn" data-kpd-set-btn aria-expanded="false">가격축 · 기본</button>'+
+  '<button type="button" class="kpd-fsbtn" data-kpd-fs aria-label="전체화면" title="전체화면"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>'+
+  '<div class="kpd-tvpanel" data-kpd-ind-panel hidden><h3>지표 · 여러 개 동시 사용</h3><button type="button" class="kpd-prow2" data-kpd-ind="ma" aria-pressed="true"><span>이동평균 MA 20 · 60 · 120</span><span class="kpd-eye">표시</span></button><button type="button" class="kpd-prow2" data-kpd-ind="ema" aria-pressed="false"><span>지수이동평균 EMA 20</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ind="bb" aria-pressed="false"><span>볼린저밴드 20 · 2</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ind="vol" aria-pressed="true"><span>거래량</span><span class="kpd-eye">표시</span></button><button type="button" class="kpd-prow2" data-kpd-ind="rsi" aria-pressed="false"><span>RSI 14</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ind="macd" aria-pressed="false"><span>MACD 12 · 26 · 9</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ind="stoch" aria-pressed="false"><span>스토캐스틱 KDJ 14 · 3</span><span class="kpd-eye"></span></button></div><div class="kpd-tvpanel" data-kpd-ctype-panel hidden><h3>차트 종류</h3><button type="button" class="kpd-prow2" data-kpd-ctype="candle" aria-pressed="true"><span>캔들</span><span class="kpd-eye">선택</span></button><button type="button" class="kpd-prow2" data-kpd-ctype="bar" aria-pressed="false"><span>바</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ctype="line" aria-pressed="false"><span>선</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ctype="area" aria-pressed="false"><span>영역</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-ctype="heikin" aria-pressed="false"><span>하이킨아시</span><span class="kpd-eye"></span></button></div><div class="kpd-tvpanel" data-kpd-set-panel hidden><h3>가격축 방식</h3><button type="button" class="kpd-prow2" data-kpd-scale="0" aria-pressed="true"><span>기본</span><span class="kpd-eye">선택</span></button><button type="button" class="kpd-prow2" data-kpd-scale="2" aria-pressed="false"><span>퍼센트 %</span><span class="kpd-eye"></span></button><button type="button" class="kpd-prow2" data-kpd-scale="1" aria-pressed="false"><span>로그</span><span class="kpd-eye"></span></button></div></div>'+
+  '<div class="kpd-tvwrap"><div data-kpd-chart></div>'+
+  '<div class="kpd-tvmsg" data-kpd-tvmsg><span>차트를 불러오는 중이에요…</span></div>'+
+  '<div class="kpd-axbtns" data-kpd-axbtns hidden><button type="button" data-kpd-ax-auto aria-pressed="true" aria-label="최근 가격 위치로 이동" title="최근 가격 위치로 이동">A</button><button type="button" data-kpd-ax-log aria-pressed="false" aria-label="로그 스케일" title="로그 스케일">L</button></div>'+
+  '</div></div></div></div>'+
   '<div class="kpd-sec"><h4>매물대 전체</h4><div class="sub">기간 전체 가격 범위 · 차트 기간과 같이 바뀌어요</div><div data-kpd-profile style="margin-top:10px"></div></div>'+
   '<div class="kpd-sec"><h4>가격 위치</h4><div class="sub">전부 일봉으로 계산한 값이에요</div><div class="kpd-cards">'+cards+'</div></div>'+
   '<div class="kpd-sec"><h4>자금 흐름</h4><div class="sub">거래량 가중 평균가와 자금 유입·유출 지표</div><div class="kpd-cards">'+flowCards+'</div>'+(obvSvg?'<div class="kpd-chart" style="margin-top:8px">'+obvSvg+'<div class="kpd-legend"><span>OBV 최근 3개월 추이</span></div></div>':"")+'</div>'+
@@ -1807,8 +2279,8 @@ function paint(el,opts,days,period){
   '<p class="kpd-note">지표는 과거 일봉 기준 계산값이라 미래를 보장하지 않아요. 실적 예정일은 트레이딩뷰 기준이라 실제 발표일과 다를 수 있어요.</p>';
  function paintChartProfile(){
   var ch=el.querySelector("[data-kpd-chart]"),pr=el.querySelector("[data-kpd-profile]");
-  if(ch)ch.innerHTML=chartSvg(days,nDays(),market)||'<div class="kpd-empty">차트를 그릴 일봉이 부족해요.</div>';
-  if(pr)pr.innerHTML=profileHtml(days,nDays(),market,price);
+  if(ch){mountKc(ch,days,nDays(),market);bindTvControls(el,ch,days,market,nDays);}
+  if(pr){pr.innerHTML=profileHtml(days,nDays(),market,price);bindProfile(pr,market);}
   var seg=el.querySelector("[data-kpd-seg]");
   if(seg)seg.innerHTML=segHtml();
  }
