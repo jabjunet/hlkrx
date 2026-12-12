@@ -1870,7 +1870,8 @@ function kcData(days,st){
 function frameKc(ch,chart,nDays){
  try{
   var host=ch.querySelector("[data-kpd-kc]");
-  var w=(host&&host.clientWidth)||ch.clientWidth||860;
+  if(!host||!host.clientWidth||!host.clientHeight)return;
+  var w=host.clientWidth;
   var space=Math.max(2.5,Math.min(24,(w-76)/Math.max(10,nDays)));
   chart.setBarSpace(space);
   chart.scrollToRealTime();
@@ -1878,6 +1879,7 @@ function frameKc(ch,chart,nDays){
 }
 function mountKc(ch,days,nDays,market){
  if(!ch)return;
+ ch._kpdNDays=nDays;
  var st=kcState(ch);
  if(ch._kpdChart&&ch._kpdDaysRef===days){kcLayout(ch);frameKc(ch,ch._kpdChart,nDays);return}
  var token=(ch._kpdTok=(ch._kpdTok||0)+1);
@@ -1911,6 +1913,22 @@ function mountKc(ch,days,nDays,market){
    setTimeout(function(){if(ch._kpdChart===chart){kcLayout(ch);frameKc(ch,chart,nDays)}},80);
    if(msg)msg.hidden=true;
    if(ax)ax.hidden=false;
+   if(window.ResizeObserver){
+    if(!ch._kpdRO){
+     var lastW=host.clientWidth||0;
+     ch._kpdRO=new ResizeObserver(function(){
+      var h=ch.querySelector("[data-kpd-kc]");
+      if(!h||!ch._kpdChart)return;
+      var w=h.clientWidth||0;
+      if(w>0&&lastW===0){
+       kcLayout(ch);frameKc(ch,ch._kpdChart,ch._kpdNDays||66);
+       requestAnimationFrame(function(){if(ch._kpdChart){kcLayout(ch);frameKc(ch,ch._kpdChart,ch._kpdNDays||66)}});
+      }
+      lastW=w;
+     });
+    }
+    try{ch._kpdRO.observe(host)}catch(e){}
+   }
    if(!ch._kpdResize){
     ch._kpdResize=function(){if(ch._kpdChart&&document.contains(ch))kcLayout(ch)};
     window.addEventListener("resize",ch._kpdResize);
