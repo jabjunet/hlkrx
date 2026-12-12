@@ -645,6 +645,8 @@ function vpmRender(stock){
 function syncDetailSlots(){
  var os=document.querySelector("[data-vpm-opt]"),od=document.querySelector("[data-vpm-opt-detail]");
  if(os&&od&&od.innerHTML!==os.innerHTML)od.innerHTML=os.innerHTML;
+ var ps=document.querySelector("[data-vpm-perp]"),pd=document.querySelector("[data-vpm-perp-detail]");
+ if(ps&&pd&&pd.innerHTML!==ps.innerHTML)pd.innerHTML=ps.innerHTML;
 }
 function renderDetail(stock,pf,verdict,rows){
  var d=document.querySelector("[data-vpm-detail-body]");if(!d)return;
@@ -684,6 +686,7 @@ function renderDetail(stock,pf,verdict,rows){
   '<div style="overflow-x:auto"><table class="vpm-zonetable"><thead><tr><th>가격대</th><th>거래대금 비중</th><th>현재가 대비</th><th>위치</th></tr></thead><tbody>'+zh+'</tbody></table></div>'+
   '<div class="vpm-dsec">옵션 벽</div><div class="vpm-dsecsub">KRX 주식옵션 미결제약정이 가장 몰린 행사가예요</div>'+
   '<div data-vpm-opt-detail></div>'+
+  '<div data-vpm-perp-detail></div>'+
   '<div class="vpm-dsec">이렇게 읽어요</div><div class="vpm-howto"><ul>'+
   '<li><b>위쪽 매물</b>은 현재가보다 비싸게 산 사람들이 물려 있는 구간이라, 주가가 오르면 본전 매도가 나와 저항이 돼요.</li>'+
   '<li><b>아래쪽 매물</b>은 현재가보다 싸게 산 사람들이 버티는 구간이라, 떨어질 때 지지로 작용해요.</li>'+
@@ -707,8 +710,9 @@ function renderPerp(stock){
  if(!p){slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">지금은 조회가 안 돼요</span></div></div>';showCard();return}
  function money(v){return v>=1e8?'$'+(v/1e8).toFixed(2)+'억':(v>=1e4?'$'+Math.round(v/1e4).toLocaleString("ko-KR")+'만':'$'+Math.round(v).toLocaleString("en-US"))}
  slot.innerHTML='<div class="vpm-strip"><div class="vpm-strip-head"><b>하리 주식 퍼프</b><span class="vpm-mono">'+stock.perp+'</span><span class="vpm-strip-note">청산이 실제로 걸리는 쪽 · 실시간 조회</span></div>'+
- '<div class="vpm-strip-grid"><div><span>미결제약정</span><b>'+money(p.oiUsd)+'</b></div><div><span>마크가</span><b>$'+p.mark.toLocaleString("en-US",{maximumFractionDigits:2})+'</b></div><div><span>펀딩비</span><b>'+(p.funding>=0?'+':'')+(p.funding*100).toFixed(4)+'%/h</b></div><div><span>24시간 거래대금</span><b>'+money(p.vol)+'</b></div></div></div>';
+ '<div class="vpm-strip-grid"><div><span>미결제약정</span><b>'+money(p.oiUsd)+'</b></div><div><span>마크가</span><b>$'+p.mark.toLocaleString("en-US",{maximumFractionDigits:2})+'</b></div><div><span>펀딩비</span><b>'+(p.funding>=0?'+':'')+(p.funding*100).toFixed(4)+'%/h</b></div><div><span>24시간 거래대금</span><b>'+money(p.vol)+'</b></div></div><div data-vpm-walls></div></div>';
  showCard();
+ if(window.__vpmWalls)__vpmWalls.render(slot.querySelector("[data-vpm-walls]"),stock.perp,p.mark);
 }
 function loadPerp(stock){
  if(vpmPerpCache[stock.perp]!==undefined)return;
@@ -1777,5 +1781,105 @@ table.stocks tr.dtl td>*{max-width:1120px;margin-left:auto;margin-right:auto}
 .vpm-howto li{font-size:12.5px}
 }
 </style>
+<style>
+/* 매수벽·매도벽 (2026-12-12): 하리 퍼프 호가창 벽. 펼침 축소 비율에 맞춰 촘촘하게. */
+.vpm-walls{margin-top:10px;border-top:1px dashed var(--bd);padding-top:9px}
+.vpm-walls-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.vpm-walls-head b{font-size:13.5px;color:var(--tx)}
+.vpm-walls-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.vpm-walls-t{font-size:11.5px;font-weight:800;margin-bottom:4px}
+.vpm-walls-t.bid{color:var(--up)}
+.vpm-walls-t.ask{color:var(--dn)}
+.vpm-wrow{display:flex;align-items:center;gap:8px;height:22px}
+.vpm-wpx{width:76px;flex:none;font-size:12px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.vpm-wtrack{flex:1;min-width:0}
+.vpm-wbar{display:block;height:10px;border-radius:4px;min-width:3px}
+.vpm-wbar.bid{background:linear-gradient(90deg,rgba(246,70,93,.45),rgba(246,70,93,.9))}
+.vpm-wbar.ask{background:linear-gradient(90deg,rgba(74,141,255,.45),rgba(74,141,255,.9))}
+.vpm-wusd{width:64px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.vpm-wdist{width:52px;flex:none;text-align:right;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+@media(max-width:620px){.vpm-walls-grid{grid-template-columns:1fr}}
+</style>
+<script>
+/* 매수벽·매도벽 (2026-12-12): 하리 주식 퍼프 호가창(l2Book, nSigFigs=4 집계 =
+   약 0.1% 가격대 묶음)에서 마크가 아래 매수·위 매도 두꺼운 구간 상위 3개씩.
+   현물 호가가 아니라 퍼프 호가창이다. 캐시 60초, 실패하면 벽 칸만 안내. */
+(function(){
+var cache={};
+function money(v){return v>=1e8?'$'+(v/1e8).toFixed(2)+'억':(v>=1e4?'$'+Math.round(v/1e4).toLocaleString("ko-KR")+'만':'$'+Math.round(v).toLocaleString("en-US"))}
+function fmtPx(v){return '$'+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function topWalls(levels){
+ var arr=(levels||[]).map(function(l){var px=parseFloat(l.px),sz=parseFloat(l.sz);return {px:px,usd:px*sz}}).filter(function(x){return x.px>0&&x.usd>0});
+ arr.sort(function(a,b){return b.usd-a.usd});
+ return arr.slice(0,3);
+}
+function wallsHtml(book,mark){
+ var bids=topWalls(book.levels&&book.levels[0]),asks=topWalls(book.levels&&book.levels[1]);
+ if(!bids.length&&!asks.length)return null;
+ if(!(mark>0)){
+  var bb=book.levels[0]&&book.levels[0][0],ba=book.levels[1]&&book.levels[1][0];
+  mark=(bb&&ba)?(parseFloat(bb.px)+parseFloat(ba.px))/2:0;
+ }
+ var max=0;bids.concat(asks).forEach(function(x){if(x.usd>max)max=x.usd});
+ function rows(list,cls){
+  var s=list.slice().sort(function(a,b){return cls==='bid'?b.px-a.px:a.px-b.px});
+  return s.map(function(x){
+   var d=mark>0?(x.px/mark-1)*100:0;
+   return '<div class="vpm-wrow"><span class="vpm-wpx">'+fmtPx(x.px)+'</span><span class="vpm-wtrack"><span class="vpm-wbar '+cls+'" style="width:'+(x.usd/max*100).toFixed(1)+'%"></span></span><span class="vpm-wusd">'+money(x.usd)+'</span><span class="vpm-wdist">'+(d>=0?'+':'')+d.toFixed(2)+'%</span></div>';
+  }).join("");
+ }
+ return '<div class="vpm-walls"><div class="vpm-walls-head"><b>매수벽 · 매도벽</b><span class="vpm-strip-note">하리 퍼프 호가창 실시간 · 현물 호가 아님 · 약 0.1% 가격대로 묶은 두꺼운 구간</span></div>'+
+ '<div class="vpm-walls-grid">'+
+ '<div class="vpm-walls-col"><div class="vpm-walls-t bid">매수벽 (아래 지지)</div>'+rows(bids,'bid')+'</div>'+
+ '<div class="vpm-walls-col"><div class="vpm-walls-t ask">매도벽 (위 저항)</div>'+rows(asks,'ask')+'</div>'+
+ '</div></div>';
+}
+function headHtml(note){
+ return '<div class="vpm-walls"><div class="vpm-walls-head"><b>매수벽 · 매도벽</b><span class="vpm-strip-note">'+note+'</span></div></div>';
+}
+function loadBook(coin){
+ var c=cache[coin];
+ if(c&&Date.now()-c.t<60000)return c.p;
+ var p=fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"l2Book",coin:coin,nSigFigs:4})})
+  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+  .then(function(j){if(!j||!j.levels||(!j.levels[0].length&&!j.levels[1].length))throw new Error("empty");return j});
+ cache[coin]={t:Date.now(),p:p};
+ p.catch(function(){if(cache[coin]&&cache[coin].p===p)delete cache[coin]});
+ return p;
+}
+window.__vpmWalls={
+ render:function(el,coin,mark){
+  if(!el||!coin)return;
+  el.innerHTML=headHtml('호가창 불러오는 중…');
+  loadBook(coin).then(function(book){
+   if(!document.body.contains(el))return;
+   el.innerHTML=wallsHtml(book,mark)||headHtml('지금은 호가창 조회가 안 돼요');
+  }).catch(function(){
+   if(!document.body.contains(el))return;
+   el.innerHTML=headHtml('지금은 호가창 조회가 안 돼요');
+  });
+ }
+};
+/* 미국 자세히(bxdv) 상세: 퍼프 존재가 확인 안 된 상태라 호가 데이터가 있을 때만 섹션을 남긴다 */
+window.__vpmWallsDetail=function(b){
+ try{
+  var elm=b&&b.el;if(!elm||!elm.getAttribute)return;
+  var sym=elm.getAttribute("data-tk");if(!sym)return;
+  var body=document.getElementById("bxdv-body");if(!body)return;
+  var coin="xyz:"+sym;
+  var mark=0;
+  try{if(typeof perpCache!=="undefined"&&perpCache[coin]&&perpCache[coin]!=="load")mark=perpCache[coin].mark||0}catch(e){}
+  loadBook(coin).then(function(book){
+   var h=wallsHtml(book,mark);if(!h)return;
+   if(!document.body.contains(body))return;
+   var sec=document.createElement("div");
+   sec.className="bxdv-sec";sec.setAttribute("data-vpm-walls-sec","");
+   sec.innerHTML=h;
+   body.appendChild(sec);
+  }).catch(function(){});
+ }catch(e){}
+};
+})();
+</script>
 </body>
 </html>
