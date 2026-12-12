@@ -1970,6 +1970,52 @@ window.__vpmWallsDetail=function(b){
  .lay-rail .kpd-sec{padding:14px 12px}
 }
 
+/* ===== 가격대 지표 4종 (2026-12-13 승인 시안): 자금집중가격대·거래 집중도·매물분포·수급밀집대 ===== */
+.lay-pzgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.lay-pzgrid .kpd-sec{margin-top:0}
+.pz-how{color:var(--mut);font-size:12.5px;line-height:1.55;margin:4px 0 14px}
+.pz-hero{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--tx)}
+.pz-herosub{color:var(--mut);font-size:13px;margin-top:4px;line-height:1.6}
+.pz-herosub b{color:var(--tx)}
+.pz-chip{display:inline-block;background:var(--ac);color:var(--onac,#fff);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;vertical-align:2px;margin-left:6px;white-space:nowrap}
+.pz-scale{position:relative;height:14px;background:var(--sf2);border-radius:7px;margin:22px 0 6px}
+.pz-scale .pz-zone{position:absolute;top:0;bottom:0;background:var(--ac);border-radius:7px;opacity:.85}
+.pz-scale .pz-now{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--tx);border-radius:2px}
+.pz-scale .pz-nowtag{position:absolute;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;white-space:nowrap;color:var(--tx)}
+.pz-scalelab{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;font-variant-numeric:tabular-nums}
+.pz-rows{margin-top:12px}
+.pz-row{display:grid;grid-template-columns:96px minmax(0,1fr) 52px;gap:8px;align-items:center;padding:4px 0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.pz-row .pz-p{font-weight:700;white-space:nowrap}
+.pz-track{min-width:0;height:12px;background:var(--sf2);border-radius:6px;overflow:hidden}
+.pz-bar{display:block;height:100%;border-radius:6px;background:var(--ac)}
+.pz-row .pz-s{text-align:right;font-weight:700}
+.pz-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pz-stat{background:var(--sf2);border-radius:12px;padding:10px;min-width:0}
+.pz-stat small{display:block;color:var(--mut);font-size:11.5px;margin-bottom:2px}
+.pz-stat b{font-size:17px;font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
+.pz-stack{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:14px 0 6px}
+.pz-stack .pz-above{background:var(--up);opacity:.85}
+.pz-stack .pz-below{background:var(--dn);opacity:.85}
+.pz-stacklab{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.pz-up{color:var(--up)}.pz-dn{color:var(--dn)}
+.pz-dist{display:flex;align-items:flex-end;gap:2px;height:92px;margin-top:16px;border-bottom:1px solid var(--bd);position:relative}
+.pz-dist i{flex:1;min-width:0;background:var(--ac);opacity:.55;border-radius:2px 2px 0 0;min-height:2px}
+.pz-dist i.pz-above{background:var(--up)}
+.pz-dist i.pz-below{background:var(--dn)}
+.pz-dist .pz-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--tx)}
+.pz-distlab{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;margin-top:5px;font-variant-numeric:tabular-nums;gap:6px}
+.pz-peak{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px dashed var(--bd)}
+.pz-peak:last-child{border-bottom:none}
+.pz-peak .pz-pp{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.pz-peak .pz-pd{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.pz-peak .pz-pm{color:var(--mut);font-size:12px}
+.pz-peak .pz-ps{font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums;text-align:right}
+.pz-tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.pz-tag.res{background:rgba(240,68,56,.12);color:var(--up)}
+.pz-tag.sup{background:rgba(18,97,232,.12);color:var(--dn)}
+@media(max-width:820px){.lay-pzgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.pz-hero{font-size:21px}.pz-row{grid-template-columns:84px minmax(0,1fr) 48px}}
+
 </style>
 <script>
 /* 자세히 상세 화면 모듈 (2026-12-12): 일봉으로 계산 가능한 지표를 전부 표시.
@@ -2432,6 +2478,105 @@ function profileHtml(days,nDays,market,price,fine){
   '<div class="kpd-pselinfo" data-kpd-pselinfo hidden></div>'+
   '<p class="kpd-note">최대 매물대 '+esc(fmt(pocC,market))+' ('+pct((pocC/price-1)*100)+') · 70% 구간 '+esc(fmt(vaLoP,market).replace(/원$/,""))+'~'+esc(fmt(vaHiP,market))+'</p>';
 }
+/* 가격대 지표 4종 (2026-12-13 승인 시안): 자금집중가격대·거래 집중도·매물분포·수급밀집대.
+   24구간, 하루 거래대금=대표가격(고가·저가·종가 평균)×거래량을 고가~저가 구간에 겹치는 만큼 나눠 쌓음. */
+function pzAmt(v,market){
+ if(market==="kr"){if(v>=1e12)return (v/1e12).toFixed(1)+"조원";if(v>=1e8)return Math.round(v/1e8).toLocaleString("ko-KR")+"억원";return Math.round(v/1e4).toLocaleString("ko-KR")+"만원"}
+ if(v>=1e9)return "$"+(v/1e9).toFixed(1)+"B";if(v>=1e6)return "$"+Math.round(v/1e6).toLocaleString("en-US")+"M";return "$"+Math.round(v/1e3).toLocaleString("en-US")+"K";
+}
+function priceZoneHtml(days,nDays,market,price,periodLabel){
+ var ds=days.slice(-nDays);
+ if(ds.length<5)return '<div class="lay-pzgrid"><div class="kpd-sec"><h4>가격대 지표</h4><div class="kpd-empty">가격대 지표를 계산할 일봉이 부족해요.</div></div></div>';
+ var NB=24,lo=Infinity,hi=-Infinity,i;
+ ds.forEach(function(d){if(d.l<lo)lo=d.l;if(d.h>hi)hi=d.h});
+ if(!(hi>lo))return "";
+ var w=(hi-lo)/NB,amt=[],vol=[],totA=0,totV=0;
+ for(i=0;i<NB;i++){amt.push(0);vol.push(0)}
+ ds.forEach(function(d){
+  var tp=(d.h+d.l+d.c)/3,a=tp*(d.v||0);if(!(a>0))a=tp;
+  var span=(d.h-d.l)||w;totA+=a;totV+=d.v||0;
+  for(var b=0;b<NB;b++){var bl=lo+b*w,ov=Math.max(0,Math.min(d.h,bl+w)-Math.max(d.l,bl));
+   if(ov>0){amt[b]+=a*ov/span;vol[b]+=(d.v||0)*ov/span}}
+ });
+ if(!(totA>0))return "";
+ var sh=amt.map(function(x){return x/totA*100});
+ var vs=totV>0?vol.map(function(x){return x/totV*100}):sh.slice();
+ function cen(b){return lo+(b+0.5)*w}
+ var poc=0;sh.forEach(function(x,j){if(x>sh[poc])poc=j});
+ /* 1 자금집중가격대: POC에서 양옆으로 넓혀 누적 20% 구간 */
+ var za=poc,zb=poc,zacc=sh[poc];
+ while(zacc<20&&(za>0||zb<NB-1)){
+  var nl=za>0?sh[za-1]:-1,nh=zb<NB-1?sh[zb+1]:-1;
+  if(nh>=nl){zb++;zacc+=sh[zb]}else{za--;zacc+=sh[za]}
+ }
+ var zLo=lo+za*w,zHi=lo+(zb+1)*w,zoneAmt=totA*zacc/100;
+ var nowPct=Math.max(0,Math.min(100,(price-lo)/(hi-lo)*100));
+ var card1='<div class="kpd-sec"><h4>자금집중가격대</h4>'+
+  '<p class="pz-how">계산: 거래대금이 가장 몰린 구간(최대 매물대)에서 양옆으로 넓혀 누적 거래대금 20%에 닿는 가격대를 잡았어요. 최근 '+periodLabel+' 기준이에요.</p>'+
+  '<div class="pz-hero">'+esc(fmt(zLo,market).replace(/원$/,""))+' ~ '+esc(fmt(zHi,market))+'<span class="pz-chip">거래대금 '+zacc.toFixed(1)+'%</span></div>'+
+  '<p class="pz-herosub">중심 <b>'+esc(fmt(cen(poc),market))+'</b> (현재가 대비 '+pct((cen(poc)/price-1)*100)+') · 이 구간 거래대금 약 <b>'+pzAmt(zoneAmt,market)+'</b> / 전체 '+pzAmt(totA,market)+'</p>'+
+  '<div class="pz-scale"><div class="pz-zone" style="left:'+((zLo-lo)/(hi-lo)*100).toFixed(1)+'%;width:'+((zHi-zLo)/(hi-lo)*100).toFixed(1)+'%"></div>'+
+  '<div class="pz-now" style="left:'+nowPct.toFixed(1)+'%"></div>'+
+  '<div class="pz-nowtag" style="left:'+nowPct.toFixed(1)+'%">현재가</div></div>'+
+  '<div class="pz-scalelab"><span>'+esc(fmt(lo,market))+'</span><span>'+esc(fmt(hi,market))+'</span></div></div>';
+ /* 2 가격대별 거래 집중도 */
+ var sorted=sh.slice().sort(function(a,b){return b-a});
+ var top3=sorted[0]+sorted[1]+sorted[2],top5=top3+sorted[3]+sorted[4];
+ var hhi=sh.reduce(function(s,x){return s+Math.pow(x/100,2)},0);
+ var eff=hhi>0?1/hhi:NB;
+ var verdict=eff>=16?"넓게 퍼진 편":(eff>=11?"보통":"좁게 몰린 편");
+ var topIdx=sh.map(function(x,j){return j}).sort(function(a,b){return sh[b]-sh[a]}).slice(0,5);
+ var maxSh=Math.max.apply(null,sh)||1;
+ var card2='<div class="kpd-sec"><h4>가격대별 거래 집중도</h4>'+
+  '<p class="pz-how">계산: 24구간 거래대금 비중의 허핀달 지수(HHI)와 상위 구간 비중으로, 돈이 몇 개 가격대에 몰렸는지 재요.</p>'+
+  '<div class="pz-hero">상위 3구간 '+top3.toFixed(1)+'%<span class="pz-chip">'+verdict+'</span></div>'+
+  '<div class="pz-stats"><div class="pz-stat"><small>상위 5구간</small><b>'+top5.toFixed(1)+'%</b></div>'+
+  '<div class="pz-stat"><small>HHI (×10,000)</small><b>'+Math.round(hhi*10000).toLocaleString("ko-KR")+'</b></div>'+
+  '<div class="pz-stat"><small>유효 구간 수</small><b>'+eff.toFixed(1)+' / 24</b></div></div>'+
+  '<div class="pz-rows">'+topIdx.map(function(j){
+   return '<div class="pz-row"><span class="pz-p">'+esc(fmt(cen(j),market))+'</span><span class="pz-track"><span class="pz-bar" style="width:'+(sh[j]/maxSh*100).toFixed(1)+'%"></span></span><span class="pz-s">'+sh[j].toFixed(1)+'%</span></div>';
+  }).join("")+'</div></div>';
+ /* 3 가격대별 매물분포 */
+ var below=0;
+ for(i=0;i<NB;i++){var bl2=lo+i*w,bh2=bl2+w;
+  if(bh2<=price)below+=sh[i];else if(bl2<price)below+=sh[i]*(price-bl2)/w}
+ var above=100-below;
+ function quantile(q){var c=0;for(var j=0;j<NB;j++){if(c+sh[j]>=q)return sh[j]>0?lo+j*w+(q-c)/sh[j]*w:lo+j*w;c+=sh[j]}return hi}
+ var card3='<div class="kpd-sec"><h4>가격대별 매물분포</h4>'+
+  '<p class="pz-how">계산: 거래대금을 현재가 위쪽 구간과 아래쪽 구간으로 나눈 비율이에요. 위쪽이 클수록 되돌림 때 만날 매물이 많아요.</p>'+
+  '<div class="pz-hero">위쪽 '+above.toFixed(1)+'% · 아래쪽 '+below.toFixed(1)+'%</div>'+
+  '<div class="pz-stack"><div class="pz-above" style="width:'+above.toFixed(1)+'%"></div><div class="pz-below" style="width:'+below.toFixed(1)+'%"></div></div>'+
+  '<div class="pz-stacklab"><span class="pz-up">현재가 위 매물</span><span class="pz-dn">현재가 아래 매물</span></div>'+
+  '<div class="pz-dist">'+sh.map(function(x,j){
+   return '<i class="'+(cen(j)>=price?"pz-above":"pz-below")+'" style="height:'+Math.max(3,x/maxSh*100).toFixed(1)+'%"></i>';
+  }).join("")+'<div class="pz-nowline" style="left:'+nowPct.toFixed(1)+'%"></div></div>'+
+  '<div class="pz-distlab"><span>'+esc(fmt(lo,market))+'</span><span>현재가 '+esc(fmt(price,market))+'</span><span>'+esc(fmt(hi,market))+'</span></div>'+
+  '<div class="pz-stats"><div class="pz-stat"><small>거래대금 10% 지점</small><b>'+esc(fmt(quantile(10),market))+'</b></div>'+
+  '<div class="pz-stat"><small>거래대금 중앙값</small><b>'+esc(fmt(quantile(50),market))+'</b></div>'+
+  '<div class="pz-stat"><small>거래대금 90% 지점</small><b>'+esc(fmt(quantile(90),market))+'</b></div></div></div>';
+ /* 4 수급밀집대 */
+ var dens=sh.map(function(x,j){return Math.sqrt(x*vs[j])});
+ var dTot=dens.reduce(function(s,x){return s+x},0)||1;
+ dens=dens.map(function(x){return x/dTot*100});
+ var peaks=[];
+ for(i=0;i<NB;i++){
+  var l=i>0?dens[i-1]:0,r=i<NB-1?dens[i+1]:0;
+  if(dens[i]>=l&&dens[i]>=r&&dens[i]>3)peaks.push(i);
+ }
+ if(!peaks.length){var mx=0;dens.forEach(function(x,j){if(x>dens[mx])mx=j});peaks=[mx]}
+ peaks.sort(function(a,b){return dens[b]-dens[a]});
+ peaks=peaks.slice(0,5).sort(function(a,b){return cen(b)-cen(a)});
+ var card4='<div class="kpd-sec"><h4>수급밀집대</h4>'+
+  '<p class="pz-how">계산: 구간별 밀집도 = √(거래대금 비중×거래량 비중)을 정규화해, 돈과 물량이 함께 몰린 봉우리 구간만 추렸어요.</p>'+
+  peaks.map(function(j){
+   var c=cen(j),aboveP=c>=price;
+   return '<div class="pz-peak"><div><span class="pz-pp">'+esc(fmt(c,market))+'</span><span class="pz-tag '+(aboveP?"res":"sup")+'">'+(aboveP?"저항 후보":"지지 후보")+'</span>'+
+   '<div class="pz-pm">거래대금 '+sh[j].toFixed(1)+'% · 거래량 '+vs[j].toFixed(1)+'%</div></div>'+
+   '<div><div class="pz-ps">밀집도 '+dens[j].toFixed(1)+'</div><div class="pz-pd '+(aboveP?"pz-up":"pz-dn")+'">현재가 대비 '+pct((c/price-1)*100)+'</div></div></div>';
+  }).join("")+'</div>';
+ return '<div class="lay-pzgrid">'+card1+card2+card3+card4+'</div>'+
+  '<p class="kpd-note">가격대 지표 공통 계산: 하루 거래대금은 대표가격(고가·저가·종가 평균)×거래량으로 잡고, 그날 고가~저가 구간에 겹치는 만큼 가격 구간별로 나눠 쌓았어요. 실제 체결 분포와는 다를 수 있는 근사값이에요.</p>';
+}
 function swings(days,price){
  var ds=days.slice(-120),hi=[],lo=[];
  for(var i=2;i<ds.length-2;i++){
@@ -2566,6 +2711,7 @@ function paint(el,opts,days,period){
   '<div class="lay-railgrid"><div class="lay-maincol"><div class="kpd-tvstage">'+chartBodyHtml+'</div></div>'+
   '<aside class="lay-rail">'+profileSec+'</aside></div>'+
   '<div class="lay-twocol">'+flowSec+srSec+'</div>'+
+  '<div data-kpd-pz></div>'+
   '<p class="kpd-note">지표는 과거 일봉 기준 계산값이라 미래를 보장하지 않아요. 실적 예정일은 트레이딩뷰 기준이라 실제 발표일과 다를 수 있어요.</p>';
  var profileCenterUntil=0;
  function syncProfileBox(){
@@ -2589,6 +2735,8 @@ function paint(el,opts,days,period){
   var ch=el.querySelector("[data-kpd-chart]"),pr=el.querySelector("[data-kpd-profile]");
   if(ch){mountKc(ch,days,nDays(),market);bindTvControls(el,ch,days,market,nDays);}
   if(pr){pr.innerHTML=profileHtml(days,nDays(),market,price,true);bindProfile(pr,market);}
+  var pz=el.querySelector("[data-kpd-pz]");
+  if(pz){var pp=PERIODS.filter(function(x){return x[0]===period})[0];pz.innerHTML=priceZoneHtml(days,nDays(),market,price,pp?pp[1]:"3개월");}
   var seg=el.querySelector("[data-kpd-seg]");
   if(seg)seg.innerHTML=segHtml();
   profileCenterUntil=Date.now()+1500;
