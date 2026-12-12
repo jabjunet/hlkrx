@@ -315,6 +315,17 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}
 *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 </style>
+<style>
+/* 종목 상세 페이지 스크롤 (2026-12-13 사용자 지시 "자꾸 슬라이드되서 안보이잖아 불편해",
+   "전부다 사이트 자체에 스크롤로 내려가게해"):
+   고정 오버레이(#vpmDetail/#kpDetail) 내부 스크롤을 없애고 페이지 흐름에 넣어
+   페이지 스크롤 하나로 맨 아래 칸까지 내려간다. 상세가 열려 있는 동안 종목표 본문은
+   숨기고, 뒤로가면 원래 스크롤 위치로 복귀한다. 매물대 가격대 내부 스크롤(.lay-pscroll)은 유지. */
+body #vpmDetail,body #kpDetail{position:static;inset:auto;z-index:auto;overflow:visible}
+body.kp-detail-open .wrap>*:not(#vpmDetail){display:none!important}
+body.kp-detail-open>footer,body.kp-detail-open2>footer{display:none!important}
+body.kp-detail-open2>.wrap{display:none!important}
+</style>
 </head>
 <body>
 <header class="top">
@@ -865,16 +876,20 @@ document.addEventListener("click",function(e){
 });
 /* ===== 자세히 화면 — #detail 해시로 전환, 뒤로 버튼/브라우저 뒤로가기로 복귀 ===== */
 var vpmDetail=document.getElementById("vpmDetail");
+var __vpmDetailOn=false,__vpmSavedScroll=0;
 function syncVpmDetail(){
  var on=location.hash==="#detail";
  if(vpmDetail)vpmDetail.hidden=!on;
- try{document.body.style.overflow=on?"hidden":""}catch(e){}
+ if(on&&!__vpmDetailOn){__vpmSavedScroll=window.scrollY||0}
+ __vpmDetailOn=on;
+ try{document.body.classList.toggle("kp-detail-open",on)}catch(e){}
  if(on){syncDetailSlots();try{window.scrollTo(0,0)}catch(e){}}
+ else{try{window.scrollTo(0,__vpmSavedScroll)}catch(e){}}
 }
 var dBack=document.querySelector("[data-vpm-back]");
 if(dBack)dBack.addEventListener("click",function(){
  if(location.hash==="#detail")location.hash="";
- else if(vpmDetail)vpmDetail.hidden=true;
+ else if(vpmDetail){vpmDetail.hidden=true;__vpmDetailOn=false;try{document.body.classList.remove("kp-detail-open")}catch(e){}}
 });
 window.addEventListener("hashchange",syncVpmDetail);
 syncVpmDetail();
@@ -2764,16 +2779,16 @@ function paint(el,opts,days,period){
   }).catch(function(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨"});
  })();
 }
-var overlay=null;
+var overlay=null,savedScroll=0;
 function open(opts){
  if(!overlay){
   overlay=document.createElement("div");overlay.id="kpDetail";overlay.hidden=true;
   overlay.innerHTML='<div class="kpd-wrap"><button type="button" class="kpd-back">‹ 뒤로</button><div data-kpd-body></div></div>';
   document.body.appendChild(overlay);
-  overlay.querySelector(".kpd-back").addEventListener("click",function(){overlay.hidden=true;try{document.body.style.overflow=""}catch(e){}});
+  overlay.querySelector(".kpd-back").addEventListener("click",function(){overlay.hidden=true;try{document.body.classList.remove("kp-detail-open2");window.scrollTo(0,savedScroll)}catch(e){}});
  }
- overlay.hidden=false;overlay.scrollTop=0;
- try{document.body.style.overflow="hidden"}catch(e){}
+ savedScroll=window.scrollY||0;overlay.hidden=false;
+ try{document.body.classList.add("kp-detail-open2");window.scrollTo(0,0)}catch(e){}
  render(overlay.querySelector("[data-kpd-body]"),opts);
 }
 window.__kpDetail={render:render,open:open,preload:function(){loadKc(function(){})}};
