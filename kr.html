@@ -729,7 +729,7 @@ function renderDetail(stock,pf,rows){
  if(sb)sb.textContent='자세히 · 차트 · 매물대 전체 · 자금 흐름 · 지지저항';
  if(!window.__kpDetail){setTimeout(function(){renderDetail(stock,pf,rows)},300);return}
  __kpDetail.render(d,{name:stock.name,code:stock.code,perp:stock.perp,market:'kr',
-  tvMarket:'korea',tvTickers:['KRX:'+stock.code],indexYsym:'^KS11',indexName:'코스피',
+  tvMarket:'korea',tvTickers:['KRX:'+stock.code],ysym:stock.ysym,indexYsym:'^KS11',indexName:'코스피',
   defaultPeriod:state.period,getDays:function(){return fetchDays(stock)}});
 }
 function renderPerp(stock){
@@ -2069,6 +2069,18 @@ window.__vpmWallsDetail=function(b){
 .pz-tag.sup{background:var(--sf2);color:var(--mut)}
 @media(max-width:820px){.lay-pzgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.pz-hero{font-size:21px}.pz-row{grid-template-columns:84px minmax(0,1fr) 48px}}
+/* 역대 배당금 (2026-12-13) */
+.dh-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px;margin-top:6px}
+.dh-sub{color:var(--mut);font-size:12px;font-weight:800;margin:8px 0 4px}
+.dh-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;padding:3.5px 0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.dh-row .dh-y{font-weight:700;color:var(--mut)}
+.dh-row .dh-a{font-weight:700;white-space:nowrap}
+.dh-pay{display:flex;justify-content:space-between;gap:10px;padding:5.5px 0;border-bottom:1px dashed var(--bd);font-size:13px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.dh-pay:last-child{border-bottom:none}
+.dh-pay span{color:var(--mut)}
+.dh-pay b{font-weight:700;white-space:nowrap}
+@media(max-width:820px){.dh-grid{grid-template-columns:minmax(0,1fr)}}
+
 
 </style>
 <script>
@@ -2631,6 +2643,80 @@ function priceZoneHtml(days,nDays,market,price,periodLabel){
  return '<div class="lay-pzgrid">'+card1+card2+card3+card4+'</div>'+
   '<p class="kpd-note">가격대 지표 공통 계산: 하루 거래대금은 대표가격(고가·저가·종가 평균)×거래량으로 잡고, 그날 고가~저가 구간에 겹치는 만큼 가격 구간별로 나눠 쌓았어요. 실제 체결 분포와는 다를 수 있는 근사값이에요.</p>';
 }
+
+/* 역대 배당금 (2026-12-13): Yahoo events=div, 배당락일·주당 금액 건별.
+   최근 건 이상값(삼성전자 4,601원 등)은 스캐너 최근 분기값·직전 건 중앙값과
+   대조해 비정상 급증이면 제외한다. 과거 금액은 액면분할 조정값. */
+var dhCache={};
+function dhAmt(v,market){
+ if(market==="kr")return Math.round(v).toLocaleString("ko-KR")+"원";
+ if(v>=1)return "$"+v.toFixed(2);
+ var s=v.toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+ return "$"+s;
+}
+function fetchDivHist(ysym){
+ if(dhCache[ysym])return dhCache[ysym];
+ var now=Math.floor(Date.now()/1000);
+ var y="https://query2.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ysym)+"?period1=0&period2="+now+"&interval=1mo&events=div";
+ var urls=["https://proxy.cors.dev/"+y,"https://cors.tools/proxy?url="+encodeURIComponent(y),"https://api.allorigins.win/raw?url="+encodeURIComponent(y)];
+ function parse(txt){
+  var j=JSON.parse(txt),r=j&&j.chart&&j.chart.result&&j.chart.result[0];
+  if(!r)throw new Error("yh");
+  var divs=(r.events&&r.events.dividends)||{},out=[];
+  Object.keys(divs).forEach(function(k){var d=divs[k];
+   if(d&&d.date>0&&d.amount>0&&d.date<=now)out.push({t:d.date*1000,a:Number(d.amount)})});
+  out.sort(function(a,b){return a.t-b.t});
+  return out;
+ }
+ function attempt(){
+  return new Promise(function(res,rej){
+   var left=urls.length,done=false;
+   urls.forEach(function(u){fetchText(u,9000).then(parse).then(function(d){if(!done){done=true;res(d)}}).catch(function(){left--;if(!left&&!done)rej(new Error("dh"))})});
+  });
+ }
+ var p=attempt().catch(function(){
+  return new Promise(function(res){setTimeout(res,1200)}).then(attempt);
+ });
+ p.catch(function(){if(dhCache[ysym]===p)delete dhCache[ysym]});
+ dhCache[ysym]=p;return p;
+}
+function divHistHtml(list,market,fq){
+ if(!list||!list.length)
+  return '<div class="kpd-sec"><h4>역대 배당금</h4><div class="kpd-empty">배당 이력이 없어요.</div></div>';
+ /* 이상값 제외: 원천 이상값은 최근 1건에 섞인다(삼성전자 4,601원·SK하이닉스 20,000원).
+    마지막 건만 직전 8건 중앙값·스캐너 최근 분기값과 대조한다.
+    정상 인상(NVDA 0.01→0.25달러)은 분기값과 일치해 남는다. */
+ var kept=list.slice(),dropped=0;
+ if(list.length>=4){
+  var lastD=list[list.length-1];
+  var prev=list.slice(-9,-1).map(function(x){return x.a}).sort(function(a,b){return a-b});
+  var med=prev[Math.floor(prev.length/2)];
+  var spike=med>0&&lastD.a>med*8;
+  var bad=fq>0?(spike&&lastD.a>fq*1.8):spike;
+  if(bad){kept=list.slice(0,-1);dropped=1}
+ }
+ if(!kept.length)
+  return '<div class="kpd-sec"><h4>역대 배당금</h4><div class="kpd-empty">배당 이력이 없어요.</div></div>';
+ var byYear={},years=[];
+ kept.forEach(function(d){var y=new Date(d.t).getFullYear();
+  if(byYear[y]==null){byYear[y]=0;years.push(y)}byYear[y]+=d.a});
+ years.sort(function(a,b){return a-b});
+ var showYears=years.slice(-12);
+ var maxY=Math.max.apply(null,showYears.map(function(y){return byYear[y]}))||1;
+ var yearRows=showYears.map(function(y){
+  return '<div class="dh-row"><span class="dh-y">'+y+'년</span><span class="pz-track"><span class="pz-bar" style="width:'+(byYear[y]/maxY*100).toFixed(1)+'%"></span></span><span class="dh-a">'+esc(dhAmt(byYear[y],market))+'</span></div>';
+ }).join("");
+ function ymd(t){var dt=new Date(t);return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
+ var payRows=kept.slice(-8).reverse().map(function(d){
+  return '<div class="dh-pay"><span>배당락 '+ymd(d.t)+'</span><b>'+esc(dhAmt(d.a,market))+'</b></div>';
+ }).join("");
+ var firstY=years[0],lastY=years[years.length-1];
+ return '<div class="kpd-sec"><h4>역대 배당금<span class="pz-chip">'+firstY+'~'+lastY+'년 · '+kept.length+'건</span></h4>'+
+  '<p class="pz-how">연도별 합계는 그해 배당락이 있던 주당배당금을 모두 더한 값이에요. 과거 금액은 액면분할을 반영한 조정값이라 당시 실제 지급액과 다를 수 있어요.</p>'+
+  '<div class="dh-grid"><div><div class="dh-sub">연도별 합계'+(years.length>12?' (최근 12년)':'')+'</div>'+yearRows+'</div>'+
+  '<div><div class="dh-sub">최근 배당</div>'+payRows+'</div></div>'+
+  '<p class="kpd-note">출처: Yahoo 배당 이력(배당락일 기준). 지급일은 포함되지 않아요.'+(dropped?' 원천 데이터의 비정상 급증 '+dropped+'건은 제외했어요.':'')+'</p></div>';
+}
 function swings(days,price){
  var ds=days.slice(-120),hi=[],lo=[];
  for(var i=2;i<ds.length-2;i++){
@@ -2766,7 +2852,7 @@ function paint(el,opts,days,period){
   '<div class="lay-railgrid"><div class="lay-maincol"><div class="kpd-tvstage">'+chartBodyHtml+'</div></div>'+
   '<aside class="lay-rail">'+profileSec+'</aside></div>'+
   '<div class="lay-twocol">'+flowSec+srSec+'</div>'+
-  '<div data-kpd-pz></div>'+
+  '<div data-kpd-pz></div><div data-kpd-divhist></div>'+
   '<p class="kpd-note">지표는 과거 일봉 기준 계산값이라 미래를 보장하지 않아요. 실적 예정일은 트레이딩뷰 기준이라 실제 발표일과 다를 수 있어요.</p>';
  var profileCenterUntil=0;
  function syncProfileBox(){
@@ -2804,11 +2890,24 @@ function paint(el,opts,days,period){
   var b=e.target&&e.target.closest?e.target.closest("button[data-kpd-p]"):null;
   if(!b)return;period=b.getAttribute("data-kpd-p");paintChartProfile();
  });
+ /* 역대 배당금: 스캐너 분기값이 오면 대조해 표시, 늦으면 중앙값 필터만으로 표시 */
+ var dhShown=false;
+ function showDivHist(fq){
+  if(dhShown)return;dhShown=true;
+  var dhEl=el.querySelector("[data-kpd-divhist]");if(!dhEl)return;
+  var ysym=opts.ysym||(market==="kr"?opts.code+".KS":opts.code);
+  fetchDivHist(ysym).then(function(list){
+   if(document.contains(dhEl))dhEl.innerHTML=divHistHtml(list,market,fq);
+  }).catch(function(){
+   if(document.contains(dhEl))dhEl.innerHTML='<div class="kpd-sec"><h4>역대 배당금</h4><div class="kpd-empty">배당 이력을 불러오지 못했어요.</div></div>';
+  });
+ }
+ setTimeout(function(){showDivHist(null)},6000);
  /* 실적·배당 (트레이딩뷰 스캐너) */
  (function(){
   var earnEl=el.querySelector("[data-kpd-earn]"),divEl=el.querySelector("[data-kpd-div]"),dpsEl=el.querySelector("[data-kpd-dps]");
   var tickers=opts.tvTickers||[];
-  function fail(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";if(dpsEl)dpsEl.textContent="조회 안 됨"}
+  function fail(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";if(dpsEl)dpsEl.textContent="조회 안 됨";showDivHist(null)}
   function ymd(ts){var dt=new Date(ts*1000);return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
   fetch("https://scanner.tradingview.com/"+opts.tvMarket+"/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
    body:JSON.stringify({symbols:{tickers:tickers},columns:["earnings_release_next_date","dividends_yield","dps_common_stock_prim_issue_fy","dividends_per_share_fq","dividend_ex_date_upcoming"]})})
@@ -2828,6 +2927,7 @@ function paint(el,opts,days,period){
     if(parts.length&&d[4]>0)txt+=" · 배당락 "+ymd(d[4])+" 예정";
     dpsEl.textContent=txt;
    }
+   showDivHist(d[3]>0?Number(d[3]):null);
   }).catch(fail);
  })();
 }
