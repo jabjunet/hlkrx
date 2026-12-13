@@ -833,11 +833,7 @@ function rowClick(tr,forceOpen){
 }
 window.__vpm2RowClick=function(tr,forceOpen){rowClick(tr,!!forceOpen)};
 window.__vpm2AfterLoad=function(isDefault){
-  if(isDefault&&!autoDone){
-    autoDone=true;
-    var tr=document.querySelector('#stockBody tr[data-tk="NVDA"]')||document.querySelector("#stockBody tr[data-tk]");
-    if(tr)rowClick(tr);
-  }
+  /* 처음 들어갈 때 자동으로 펼치지 않음 (2026-12-13) — 행을 눌렀을 때만 펼침 */
 };
 })();
 
@@ -966,7 +962,7 @@ idxBatch(); setTimeout(idxBatch, 20000); setInterval(idxBatch, 60000);
 /* ---------- 종목표 (TradingView 스캐너) ---------- */
 var COLS=['name','description','close','change','market_cap_basic','volume','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks4')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
+try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks4')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }

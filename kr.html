@@ -495,7 +495,7 @@ var state={idx:0,period:'3m',range:'win'};
 var PERIODS=[['1m','1개월',22],['3m','3개월',66],['6m','6개월',132]];
 var vpmCache={}; /* ysym -> days [{t,h,l,c,v}] */
 var vpmPerpCache={};
-var vpmOpenCode='005930'; /* 기본으로 펼쳐둘 종목 (삼성전자) */
+var vpmOpenCode=null; /* 처음 들어갈 때 자동으로 펼치지 않음 (2026-12-13) — 행을 눌렀을 때만 펼침 */
 var vpmOpenStock=null;
 function fetchText(url,ms,ext){
  return new Promise(function(res,rej){
@@ -1072,7 +1072,7 @@ KRK.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slic
 KRQ.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'Q'}; });
 var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h;}catch(e){}
+try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
