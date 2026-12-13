@@ -354,6 +354,27 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
  .sb-code{display:block;margin-left:0}
  .sb-desc{display:block;margin-left:0;margin-top:2px}
 }
+/* 아래 칸 섹션 배치 (2026-12-13 시안) */
+.sb-sec{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sb-sec h2{font-size:17px;margin:0}
+.sb-sec p{margin:0;color:var(--mut);font-size:12.5px}
+.sb-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.sb-grid .sb-card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
+.sb-s7{grid-column:span 7}.sb-s5{grid-column:span 5}.sb-s4{grid-column:span 4}.sb-s6{grid-column:span 6}
+.sb-bar-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 58px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.sb-bar-row:last-of-type{border-bottom:none}
+.sb-track{height:7px;background:var(--sf2);border-radius:99px;overflow:hidden}
+.sb-fill{height:100%;background:#0d9488;opacity:.55;border-radius:99px}
+html[data-theme="dark"] .sb-fill{background:#2dd4bf}
+.sb-news a{display:block;color:inherit;text-decoration:none;padding:8px 0;border-bottom:1px solid var(--bd)}
+.sb-news a:last-of-type{border-bottom:none}
+.sb-news .t{display:block;font-size:13.5px;line-height:1.45}
+.sb-news .m{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.d1-rest{grid-template-columns:minmax(0,1fr)!important}
+.d1-info{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.d1-info .card{margin-top:0!important;min-width:0}
+.d1-info .card:only-child{grid-column:span 2}
+@media (max-width:980px){.sb-s7,.sb-s5,.sb-s4,.sb-s6{grid-column:span 12}.d1-info{grid-template-columns:1fr}.d1-info .card:only-child{grid-column:span 1}}
 /* 종목표 왼쪽 + 상승/하락 레일 (2026-12-13) */
 .tbl-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start;margin-bottom:12px}
 .tbl-layout #stocksCard{margin-bottom:0;min-width:0}
@@ -424,26 +445,49 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
 </aside>
 </div>
 <div id="sbBoxes">
-<section class="card sb-card">
-<h2>실적·배당 일정</h2><span class="sb-desc">다가오는 실적 발표와 배당락을 날짜순으로</span>
+<div class="sb-sec"><h2>다가오는 일정과 배당</h2><p>언제 무슨 일이 있고, 배당은 얼마 주는지</p></div>
+<div class="sb-grid">
+<section class="card sb-card sb-s7">
+<h2>실적·배당 일정</h2><span class="sb-desc">다가오는 실적 발표와 배당락을 날짜순으로 · 시총 상위 80개 기준</span>
 <table><thead><tr><th>날짜</th><th>종목</th><th class="sb-num">종류</th></tr></thead><tbody id="sbSched"><tr><td colspan="3" class="sb-sub">불러오는 중…</td></tr></tbody></table>
 <p class="note" id="sbSchedNote"></p>
 </section>
-<section class="card sb-card">
-<h2>배당수익률 상위</h2><span class="sb-desc">배당수익률 높은 순 상위 10개</span>
-<table><thead><tr><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">배당수익률</th><th class="sb-num">주당배당금</th></tr></thead><tbody id="sbYield"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
-<p class="note">연간 주당배당금은 직전 회계연도 합계라 최근 인상분이 반영되지 않았을 수 있어요. 최근 분기 배당금이 조회되는 종목은 함께 적었어요.</p>
+<section class="card sb-card sb-s5">
+<h2>배당수익률 상위</h2><span class="sb-desc">시총 상위 80개 중 배당수익률 높은 순</span>
+<div id="sbYield"><p class="note">불러오는 중…</p></div>
+<p class="note">막대는 1위 대비 상대 크기예요. 연간 주당배당금은 직전 회계연도 합계라 최근 인상분이 반영되지 않았을 수 있어요.</p>
 </section>
-<section class="card sb-card">
-<h2>52주 신고가·신저가</h2><span class="sb-desc">52주 고점·저점에 가장 가까운 종목</span>
-<div class="sb-two">
-<div><h3>고점 근접</h3>
-<table><thead><tr><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">52주 고점 대비</th></tr></thead><tbody id="sbHi"><tr><td colspan="3" class="sb-sub">불러오는 중…</td></tr></tbody></table></div>
-<div><h3>저점 근접</h3>
-<table><thead><tr><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">52주 저점 대비</th></tr></thead><tbody id="sbLo"><tr><td colspan="3" class="sb-sub">불러오는 중…</td></tr></tbody></table></div>
 </div>
+<div class="sb-sec"><h2>지금 위치</h2><p>고점·저점에 얼마나 가까운지</p></div>
+<div class="sb-grid">
+<section class="card sb-card sb-s6">
+<h2>52주 고점 근접</h2><span class="sb-desc">고점에 가장 가까운 종목</span>
+<table><tbody id="sbHi"><tr><td class="sb-sub">불러오는 중…</td></tr></tbody></table>
 </section>
-<p class="sb-foot" id="sbFoot"></p>
+<section class="card sb-card sb-s6">
+<h2>52주 저점 근접</h2><span class="sb-desc">저점에 가장 가까운 종목</span>
+<table><tbody id="sbLo"><tr><td class="sb-sub">불러오는 중…</td></tr></tbody></table>
+</section>
+</div>
+<div class="sb-sec"><h2>오늘의 주식 소식</h2><p>지표가 아니라, 회사와 시장에서 실제로 일어난 일</p></div>
+<div class="sb-grid">
+<section class="card sb-card sb-s4">
+<h2>종목 뉴스</h2><span class="sb-desc">주요 종목 최근 헤드라인 · 출처·날짜 병기</span>
+<div class="sb-news" id="sbNews"><p class="note">불러오는 중…</p></div>
+<p class="note">제목을 누르면 원문이 새 탭으로 열려요. 뉴스 RSS에서 가져온 제목이라 본문은 원문에서 확인하세요.</p>
+</section>
+<section class="card sb-card sb-s4">
+<h2>자사주 소각 소식</h2><span class="sb-desc">주주환원으로 주식 수를 줄이는 회사들</span>
+<div class="sb-news" id="sbBuyback"><p class="note">불러오는 중…</p></div>
+<p class="note">자사주를 없애면 전체 주식 수가 줄어서, 남은 주식 한 주의 몫이 커져요.</p>
+</section>
+<section class="card sb-card sb-s4">
+<h2>애널리스트 의견</h2><span class="sb-desc">증권사 의견 분포 · 시총 상위 종목</span>
+<table><tbody id="sbAnalyst"><tr><td class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<p class="note">목표주가는 증권사 평균이라 최근 주가 급변 뒤에는 아직 안 고쳐졌을 수 있어요. 의견 수와 함께 봐야 해요.</p>
+</section>
+</div>
+<p class="sb-foot" id="sbFoot" style="margin-top:12px"></p>
 </div>
 <div class="vpm-detail" id="vpmDetail" hidden><div class="vpm-dwrap"><button type="button" class="vpm-dback" data-vpm-back>‹ 뒤로</button><div class="vpm-dhead"><div><div class="vpm-dtitle"><span data-vpm-dname>삼성전자</span><span class="vpm-dcode" data-vpm-dcode>005930</span></div><div class="sub" data-vpm-dsub>돈 몰린 가격대 자세히 · 최근 3개월 가격대별 거래대금</div></div></div><div data-vpm-detail-body></div></div></div>
 <script>
@@ -980,6 +1024,7 @@ if("MutationObserver" in window){
 cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
 
 </script>
+<div class="sb-sec"><h2>공식 원문</h2><p>공식 자료로 가는 길</p></div>
 <div class="d1-rest">
 <div class="d1-info">
 
@@ -993,18 +1038,6 @@ cfg.stocks.forEach(function(s){if(s.perp)loadPerp(s)});
         <a class="rlink" href="https://ecos.bok.or.kr" target="_blank" rel="noopener">한국은행 ECOS <span>바로가기</span></a>
         <a class="rlink" href="https://www.fsc.go.kr" target="_blank" rel="noopener">금융위원회 <span>바로가기</span></a>
         <p class="note">종목명과 코스피·코스닥 구분은 KRX KIND 상장법인목록 기준이에요.</p>
-      </div>
-      <div class="card" style="margin-top:12px">
-        <h2>시장 한눈에</h2>
-        <div id="mktStats"><p class="note">종목을 불러온 뒤 집계해요.</p></div>
-        <p class="note">불러온 종목(시총 상위 2,400개 중 상장 보통주) 기준 집계예요.</p>
-      </div>
-    
-</div>
-<div class="d1-watch">
-<div class="card">
-        <h2>관심종목 <small id="wlState" style="color:var(--mut);font-weight:400;font-size:11px"></small></h2>
-        <div id="watchList"><p class="note">종목표의 ☆를 누르면 여기에 저장돼요. 로그인하면 기기가 바뀌어도 유지돼요.</p></div>
       </div>
 </div>
 </div>
@@ -1248,7 +1281,7 @@ try{
   firebase.initializeApp({apiKey:"AIzaSyCK_8KrdL-JkTn7UmFz_xsDW4rTTX8Hcj8",authDomain:"kimpwon.com",databaseURL:"https://jabjunet-default-rtdb.firebaseio.com",projectId:"jabjunet",storageBucket:"jabjunet.firebasestorage.app",messagingSenderId:"518844585539",appId:"1:518844585539:web:8ab1132490e672dd8366f6"});
   firebase.auth().onAuthStateChanged(function(u){
     fbUser=u||null;
-    document.getElementById('wlState').textContent=u?'· 로그인됨 (클라우드 저장)':'· 로그인하면 클라우드 저장';
+    (document.getElementById('wlState')||{}).textContent=u?'· 로그인됨 (클라우드 저장)':'· 로그인하면 클라우드 저장';
     if(u){
       firebase.database().ref('users/'+u.uid+'/krWatchlist').once('value').then(function(snap){
         var v=snap.val(); if(Array.isArray(v)){ v.forEach(function(t){ watch.add(t); }); persistWatch(false); }
@@ -1268,7 +1301,7 @@ function refreshStars(){
   });
 }
 function renderWatch(){
-  var el=document.getElementById('watchList');
+  var el=document.getElementById('watchList'); if(!el) return;
   if(!watch.size){ el.innerHTML='<p class="note">종목표의 ☆를 누르면 여기에 저장돼요. 로그인하면 기기가 바뀌어도 유지돼요.</p>'; return; }
   var tks=[...watch];
   el.innerHTML=tks.map(function(tk){
@@ -3142,10 +3175,11 @@ window.__kpDetail={render:render,open:open,preload:function(){loadKc(function(){
    (2026-12-13 미리보기 승인). TradingView 스캐너 1회 조회로 세 칸을 채운다.
    유니버스: 시가총액순 200개 중 보통주(subtype=common) 상위 80개. */
 (function(){
-var MARKET="kr", N=80, CACHE_KEY="kp_kr_stockboxes1";
+var MARKET="kr", N=80, CACHE_KEY="kp_kr_stockboxes2";
 var COLS=["name","description","close","market_cap_basic","type","subtype","exchange",
  "earnings_release_next_date","dividend_ex_date_upcoming","dividends_yield",
- "dps_common_stock_prim_issue_fy","dividends_per_share_fq","price_52_week_high","price_52_week_low","change"];
+ "dps_common_stock_prim_issue_fy","dividends_per_share_fq","price_52_week_high","price_52_week_low","change",
+ "recommendation_buy","recommendation_hold","recommendation_sell","price_target_average"];
 var fails=0;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
@@ -3326,39 +3360,106 @@ function render(rows){
   if(r.ex&&r.ex>horizon)sched.push({ts:r.ex,r:r,kind:"배당락"});
  });
  sched.sort(function(a,b){return a.ts-b.ts});
- $("sbSched").innerHTML=sched.slice(0,10).map(function(s){
-  return '<tr><td class="sb-date">'+fmtDate(s.ts)+'</td><td>'+nameCell(s.r)+'</td><td class="sb-num"><span class="sb-kind'+(s.kind==="배당락"?" sb-div":"")+'">'+s.kind+'</span></td></tr>';
+ var groups=[],gmap={};
+ sched.forEach(function(s){
+  var k=fmtDate(s.ts)+"|"+s.kind;
+  if(!gmap[k]){gmap[k]={ts:s.ts,kind:s.kind,names:[]};groups.push(gmap[k])}
+  gmap[k].names.push(nameOf(s.r));
+ });
+ $("sbSched").innerHTML=groups.slice(0,8).map(function(g){
+  return '<tr><td class="sb-date"><b>'+fmtDate(g.ts)+'</b></td><td>'+esc(g.names.join(" · "))+'</td><td class="sb-num"><span class="sb-kind'+(g.kind==="배당락"?" sb-div":"")+'">'+g.kind+'</span></td></tr>';
  }).join("")||'<tr><td colspan="3" class="sb-sub">다가오는 일정이 없어요.</td></tr>';
  var earnN=rows.filter(function(r){return r.earn>0}).length;
  var exN=rows.filter(function(r){return r.ex&&r.ex>horizon}).length;
  $("sbSchedNote").textContent="실적 예정일은 "+rows.length+"개 중 "+earnN+"개, 배당락 예정일은 공시된 것만 표시돼 "+rows.length+"개 중 "+exN+"개만 조회됐어요. 실제 발표일과 다를 수 있어요.";
- var y=rows.filter(function(r){return r.yield>0}).sort(function(a,b){return b.yield-a.yield}).slice(0,10);
- $("sbYield").innerHTML=y.map(function(r,i){
-  var dps=fmtDps(r.dps)+(r.fq>0?'<div class="sb-sub">최근 분기 '+fmtDps(r.fq)+'</div>':"");
-  return '<tr><td><span class="sb-sub">'+(i+1)+'</span> '+nameCell(r)+'</td><td class="sb-num">'+fmtPrice(r.close)+'</td><td class="sb-num">'+r.yield.toFixed(2)+'%</td><td class="sb-num">'+dps+'</td></tr>';
- }).join("")||'<tr><td colspan="4" class="sb-sub">조회된 배당 종목이 없어요.</td></tr>';
- function w52(list,ext){
-  return list.map(function(r){
+ var y=rows.filter(function(r){return r.yield>0}).sort(function(a,b){return b.yield-a.yield}).slice(0,6);
+ var ymax=y.length?y[0].yield:1;
+ $("sbYield").innerHTML=y.map(function(r){
+  var dps=r.dps>0?'<div class="sb-sub">연간 '+fmtDps(r.dps)+(r.fq>0?' · 최근 분기 '+fmtDps(r.fq):"")+'</div>':"";
+  return '<div class="sb-bar-row"><span>'+nameCell(r)+dps+'</span><div class="sb-track"><div class="sb-fill" style="width:'+Math.max(4,Math.round(r.yield/ymax*100))+'%"></div></div><b class="sb-num">'+r.yield.toFixed(2)+'%</b></div>';
+ }).join("")||'<p class="note">조회된 배당 종목이 없어요.</p>';
+ function w52(list,ext,label,cls){
+  return list.map(function(r,i){
    var pct=(r.close/ext(r)-1)*100;
-   return '<tr><td>'+nameCell(r)+'</td><td class="sb-num">'+fmtPrice(r.close)+'<div class="sb-sub">'+fmtPrice(ext(r))+'</div></td><td class="sb-num">'+(pct>0?"+":"")+pct.toFixed(1)+'%</td></tr>';
+   return '<tr><td>'+nameCell(r)+'<div class="sb-sub">'+fmtPrice(r.close)+'</div></td><td class="sb-num"><span class="pill '+cls+'">'+(i===0?label+" ":"")+(pct>0?"+":"")+pct.toFixed(1)+'%</span></td></tr>';
   }).join("");
  }
  var hi=rows.filter(function(r){return r.close>0&&r.hi>0}).sort(function(a,b){return (b.close/b.hi)-(a.close/a.hi)}).slice(0,5);
  var lo=rows.filter(function(r){return r.close>0&&r.lo>0}).sort(function(a,b){return (a.close/a.lo)-(b.close/b.lo)}).slice(0,5);
- $("sbHi").innerHTML=w52(hi,function(r){return r.hi});
- $("sbLo").innerHTML=w52(lo,function(r){return r.lo});
+ $("sbHi").innerHTML=w52(hi,function(r){return r.hi},"고점 대비","dn");
+ $("sbLo").innerHTML=w52(lo,function(r){return r.lo},"저점 대비","up");
+ var an=rows.filter(function(r){return r.rbuy!=null||r.rhold!=null||r.rsell!=null}).slice(0,5);
+ $("sbAnalyst").innerHTML=an.map(function(r){
+  var tgt=r.target>0?'<div class="sb-sub">목표주가 평균 '+fmtPrice(r.target)+'</div>':"";
+  return '<tr><td>'+nameCell(r)+tgt+'</td><td class="sb-num">매수 '+(r.rbuy||0)+' · 보유 '+(r.rhold||0)+' · 매도 '+(r.rsell||0)+'</td></tr>';
+ }).join("")||'<tr><td class="sb-sub">조회된 의견이 없어요.</td></tr>';
 
  var stamp=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
- $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: 실적·배당·52주 칸은 "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+", 상승·하락 칸은 "+(MARKET==="kr"?"국내 전체 보통주(우선주·스팩 제외)":"미국 전체 상장 종목(우선주·OTC·워런트 제외)")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률 전체 종목 정렬 상위 10개, 거래량 0인 종목 제외).";
+ $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: 실적·배당·52주 칸은 "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+", 애널리스트 의견 recommendation_buy/hold/sell·목표주가 price_target_average, 종목 뉴스·자사주 소식은 빙 뉴스 RSS 제목·출처·날짜, 상승·하락 칸은 "+(MARKET==="kr"?"국내 전체 보통주(우선주·스팩 제외)":"미국 전체 상장 종목(우선주·OTC·워런트 제외)")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률 전체 종목 정렬 상위 10개, 거래량 0인 종목 제외).";
  try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),h:$("sbBoxes").innerHTML}))}catch(e){}
 }
 function fail(){
  if(!$("sbSched").querySelector(".sb-kind")&&++fails<=5){
-  ["sbSched","sbYield","sbHi","sbLo"].forEach(function(id){
+  ["sbSched","sbHi","sbLo","sbAnalyst"].forEach(function(id){
    var el=$(id);if(el&&el.textContent.indexOf("불러오는 중")>-1)el.innerHTML='<tr><td colspan="4" class="sb-sub">불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
   });
   setTimeout(load,10000);
  }
+}
+/* 오늘의 주식 소식 — 종목 뉴스·자사주 소식 (빙 뉴스 RSS, 프록시 경유) */
+function sbFetchText(url,ms){
+ return new Promise(function(res,rej){
+  var c=("AbortController" in window)?new AbortController():null;
+  var t=setTimeout(function(){if(c)c.abort();rej(new Error("timeout"))},ms||9000);
+  fetch(url,c?{signal:c.signal}:undefined).then(function(r){clearTimeout(t);if(!r.ok)throw new Error("http");return r.text()}).then(res).catch(function(e){clearTimeout(t);rej(e)});
+ });
+}
+function sbParseRss(txt){
+ var doc=new DOMParser().parseFromString(txt,"text/xml");
+ var items=doc.getElementsByTagName("item"),out=[];
+ for(var i=0;i<items.length&&out.length<4;i++){
+  (function(it){
+   function tx(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""}
+   var title=tx("title"),link=tx("link");
+   if(!title||!link||!/^https?:\/\//.test(link))return;
+   if(out.some(function(o){return o.title===title}))return;
+   var src=tx("source");
+   if(!src){var sn=it.getElementsByTagNameNS("*","Source")[0];if(sn)src=(sn.textContent||"").trim()}
+   var d=new Date(tx("pubDate"));
+   out.push({title:title,link:link,src:src,t:isNaN(d)?0:d.getTime()});
+  })(items[i]);
+ }
+ if(!out.length)throw new Error("rss");
+ return out;
+}
+function sbNewsInto(id,query,retry){
+ var el=$(id); if(!el)return;
+ var bing="https://www.bing.com/news/search?q="+encodeURIComponent(query)+"&format=rss";
+ var urls=[
+  "https://api.allorigins.win/raw?url="+encodeURIComponent(bing),
+  "https://proxy.cors.dev/"+bing,
+  "https://cors.tools/proxy?url="+encodeURIComponent(bing)
+ ];
+ new Promise(function(res,rej){
+  var left=urls.length,done=false;
+  urls.forEach(function(u){
+   sbFetchText(u,9000).then(sbParseRss).then(function(d){if(!done){done=true;res(d)}})
+    .catch(function(){left--;if(!left&&!done)rej(new Error("news"))});
+  });
+ }).then(function(list){
+  el.innerHTML=list.map(function(n){
+   var meta=n.src||"";
+   if(n.t){var d=new Date(n.t);meta+=(meta?" · ":"")+(d.getMonth()+1)+"월 "+d.getDate()+"일"}
+   return '<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer"><span class="t">'+esc(n.title)+'</span>'+(meta?'<span class="m">'+esc(meta)+'</span>':"")+'</a>';
+  }).join("");
+ }).catch(function(){
+  if(!retry){setTimeout(function(){sbNewsInto(id,query,1)},4000);return}
+  if(el.textContent.indexOf("불러오는 중")>-1)el.innerHTML='<p class="note">뉴스를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>';
+ });
+}
+function loadSbNews(){
+ if(MARKET==="kr"){sbNewsInto("sbNews","코스피 종목 뉴스");sbNewsInto("sbBuyback","자사주 매입 소각")}
+ else{sbNewsInto("sbNews","S&P 500 stocks news");sbNewsInto("sbBuyback","stock buyback announcement")}
 }
 function load(){
  var scan=getScan();
@@ -3366,7 +3467,8 @@ function load(){
  scan({columns:COLS,sort:{sortBy:"market_cap_basic",sortOrder:"desc"},range:[0,200]}).then(function(j){
   var rows=(j.data||[]).map(function(x){var d=x.d;return{
    code:d[0],desc:d[1],close:d[2],cap:d[3],type:d[4],subtype:d[5],exchange:d[6],
-   earn:d[7],ex:d[8],yield:d[9],dps:d[10],fq:d[11],hi:d[12],lo:d[13],chg:d[14]};});
+   earn:d[7],ex:d[8],yield:d[9],dps:d[10],fq:d[11],hi:d[12],lo:d[13],chg:d[14],
+   rbuy:d[15],rhold:d[16],rsell:d[17],target:d[18]};});
   rows=rows.filter(function(r){
    if(!(r.close>0))return false;
    return r.subtype==="common";
@@ -3383,6 +3485,7 @@ try{
 }catch(e){}
 load();
 loadGainers();
+loadSbNews();
 })();
 </script>
 <script>
