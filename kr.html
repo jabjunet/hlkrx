@@ -178,8 +178,7 @@ table.stocks tbody tr.open{background:var(--sf2)}
 #idxRow .idxcard{flex:0 0 148px;scroll-snap-align:start}
 }
 /* [분류 고정·표 접기 2026-11-15] */
-#stocksCard.folded #listNote,#stocksCard.folded #tblWrap,#stocksCard.folded .tblfoot,#stocksCard.folded #tblMore{display:none}
-#tblToggle{margin-left:auto;padding:6px 11px;font-size:13px;line-height:1}
+#tblMore{margin-left:auto}
 </style>
 <style>
 /* kimpwon-portal-theme-2026-11-29: 포털 클래식(라이트)/다크 포털 변수 리맵 — 스타일 전용 오버라이드 */
@@ -357,7 +356,6 @@ body.kp-detail-open2>.wrap{display:none!important}
             <button class="fbtn" type="button">섹터 ▾</button>
             <span class="secmenu" id="secMenu"></span>
           </span>
-          <button class="fbtn" id="tblToggle" type="button" aria-label="종목표 접기/펼치기">▴</button>
           <button class="fbtn" id="tblMore" type="button">전체 보기</button>
         </div>
         <p class="note" id="listNote" style="margin:0 0 6px"></p>
@@ -1104,7 +1102,6 @@ function viewRows(){
   return {rows:rows.slice(0,showAll?80:10), total:rows.length, note:note};
 }
 function applyView(){
-  if(window.__unfoldStocks)window.__unfoldStocks();
   if(!ALL.length) return;
   var v=viewRows();
   $note.textContent=(showAll?'국내주식 '+v.total+'개 종목 · ':'상위 10개 · 전체 '+v.total+'개 종목 · ')+v.note;
@@ -1227,16 +1224,6 @@ function cmF(url){var c=("AbortController" in window)?new AbortController():null
 
 </script>
 
-<script>
-(function(){
-  var card=document.getElementById('stocksCard'), btn=document.getElementById('tblToggle');
-  if(!card||!btn) return;
-  function sync(){ btn.textContent=card.classList.contains('folded')?'\u25BE':'\u25B4'; }
-  btn.addEventListener('click', function(){ card.classList.toggle('folded'); sync(); });
-  window.__unfoldStocks=function(){ if(card.classList.contains('folded')){ card.classList.remove('folded'); sync(); } };
-  sync();
-})();
-</script>
 <style>
 /* ===== 칸 상세 화면 (bxdv, 2026-12-10): 모든 칸을 눌러 새 화면으로 자세히 보기 =====
    지표 상세(kindv) 방식을 재사용한다 — 뒤로가기·현재 값·값 목록·차트·기간별 표·
