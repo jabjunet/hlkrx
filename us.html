@@ -3319,5 +3319,27 @@ load();
 loadGainers();
 })();
 </script>
+<script>
+(function(){
+  // 사이트 안에 iframe으로 들어갈 때 자체 스크롤이 생기지 않게
+  // iframe 높이를 내용 전체 높이로 맞춘다 (스크롤은 사이트 자체 스크롤만)
+  var last=0;
+  function fit(){
+    try{
+      var f=window.frameElement;
+      if(!f)return;
+      f.setAttribute('scrolling','no');
+      var h=Math.max(document.body?document.body.scrollHeight:0,document.documentElement.scrollHeight);
+      if(h>0&&Math.abs(h-last)>2){last=h;f.style.height=h+'px';}
+    }catch(e){}
+  }
+  window.addEventListener('load',fit);
+  window.addEventListener('resize',fit);
+  if(window.MutationObserver&&document.body){
+    new MutationObserver(function(){fit();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden']});
+  }
+  fit();setTimeout(fit,300);setTimeout(fit,1000);setTimeout(fit,2500);
+})();
+</script>
 </body>
 </html>
