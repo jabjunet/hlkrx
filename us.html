@@ -2063,6 +2063,16 @@ window.__vpmWallsDetail=function(b){
 .dh-erow .dh-eq{color:var(--mut);font-size:12px}
 .dh-erow .dh-ea{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:820px){.dh-big3 .dh-v{font-size:18px}.dh-erow .dh-ed{min-width:76px}}
+/* 종목 뉴스 (2026-12-13): 상세 정보 줄 위 빈칸에 작게 */
+.kpd-news{border:1px solid var(--bd);border-radius:12px;background:var(--sf);padding:10px 14px;margin-top:14px}
+.kpd-news[hidden]{display:none!important}
+.kpd-news h4{margin:0 0 6px;font-size:12px;color:var(--mut);font-weight:800}
+.kpd-newslist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 24px}
+.kpd-newslist a{display:flex;align-items:baseline;gap:8px;padding:4px 0;font-size:12.5px;color:var(--tx);text-decoration:none;min-width:0}
+.kpd-newslist a:hover{text-decoration:underline}
+.kpd-newst{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpd-newsm{color:var(--mut);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:820px){.kpd-newslist{grid-template-columns:minmax(0,1fr)}}
 /* 상세 아래 칸 빈칸 없는 배치 (2026-12-13): 메이슨리 */
 .lay-masonry{columns:2;column-gap:14px;margin-top:14px}
 .lay-masonry .kpd-sec{margin:0 0 14px;break-inside:avoid}
@@ -2814,6 +2824,70 @@ function fetchIndex(ysym){
  p.catch(function(){if(idxCache[ysym]===p)delete idxCache[ysym]});
  idxCache[ysym]=p;return p;
 }
+/* 종목 뉴스 (2026-12-13): 빙 뉴스 RSS 우선, 야후 파이낸스 RSS 폴백.
+   구글 뉴스 RSS는 프록시에서 503으로 막혀 쓰지 않는다(실측).
+   실패하면 칸 자체를 숨겨 빈칸이 남지 않는다. */
+var newsCache={};
+function parseRss(txt,query){
+ var doc=new DOMParser().parseFromString(txt,"text/xml");
+ var items=doc.getElementsByTagName("item"),out=[];
+ for(var i=0;i<items.length&&out.length<4;i++){
+  function tx(tag){var e=items[i].getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""}
+  var title=tx("title"),link=tx("link");
+  if(!title||!link||title===query)continue;
+  if(!/^https?:\/\//.test(link))continue;
+  var src=tx("source");
+  if(!src){var sn=items[i].getElementsByTagNameNS("*","Source")[0];if(sn)src=(sn.textContent||"").trim()}
+  var d=new Date(tx("pubDate"));
+  out.push({title:title,link:link,src:src,t:isNaN(d)?0:d.getTime()});
+ }
+ if(!out.length)throw new Error("rss");
+ return out;
+}
+function fetchStockNews(opts){
+ var key=opts.market+":"+opts.code;
+ if(newsCache[key])return newsCache[key];
+ var query=opts.market==="kr"?opts.name:(opts.code+" stock");
+ var bing="https://www.bing.com/news/search?q="+encodeURIComponent(query)+"&format=rss";
+ var ysym=opts.ysym||(opts.market==="kr"?opts.code+".KS":opts.code);
+ var yahoo="https://feeds.finance.yahoo.com/rss/2.0/headline?s="+encodeURIComponent(ysym)+"&region=US&lang=en-US";
+ var urls=[
+  "https://api.allorigins.win/raw?url="+encodeURIComponent(bing),
+  "https://proxy.cors.dev/"+bing,
+  "https://proxy.cors.dev/"+yahoo,
+  "https://cors.tools/proxy?url="+encodeURIComponent(yahoo)
+ ];
+ function attempt(){
+  return new Promise(function(res,rej){
+   var left=urls.length,done=false;
+   urls.forEach(function(u){
+    fetchText(u,9000).then(function(t){return parseRss(t,query)}).then(function(d){
+     if(!done){done=true;res(d)}
+    }).catch(function(){left--;if(!left&&!done)rej(new Error("news"))});
+   });
+  });
+ }
+ var p=attempt().catch(function(){
+  return new Promise(function(res){setTimeout(res,1200)}).then(attempt);
+ });
+ p.catch(function(){if(newsCache[key]===p)delete newsCache[key]});
+ newsCache[key]=p;return p;
+}
+function showStockNews(el,opts){
+ var box=el.querySelector("[data-kpd-news]");
+ if(!box)return;
+ fetchStockNews(opts).then(function(list){
+  if(!document.contains(box)||!list.length)return;
+  box.innerHTML='<h4>'+esc(opts.name)+' 뉴스</h4><div class="kpd-newslist">'+
+   list.map(function(n){
+    var meta=n.src||"";
+    if(n.t){var d=new Date(n.t);meta+=(meta?" · ":"")+(d.getMonth()+1)+"/"+d.getDate()}
+    return '<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer"><span class="kpd-newst">'+esc(n.title)+'</span>'+
+     (meta?'<span class="kpd-newsm">'+esc(meta)+'</span>':"")+'</a>';
+   }).join("")+'</div>';
+  box.hidden=false;
+ }).catch(function(){box.hidden=true});
+}
 function render(el,opts){
  if(!el)return;
  var market=opts.market,period=opts.defaultPeriod||"3m";
@@ -2897,7 +2971,8 @@ function paint(el,opts,days,period){
  var srSec='<div class="kpd-sec"><h4>지지 · 저항</h4><div class="sub">최근 6개월 스윙 고점·저점 기반 가격대</div><div class="kpd-sr">'+
   '<div class="kpd-srbox"><h5>위 저항</h5>'+srRows(sw.res)+'</div>'+
   '<div class="kpd-srbox"><h5>아래 지지</h5>'+srRows(sw.sup)+'</div></div></div>';
- el.innerHTML='<div class="kpd-infobar">'+infoHtml+'</div>'+
+ el.innerHTML='<div class="kpd-news" data-kpd-news hidden></div>'+
+  '<div class="kpd-infobar">'+infoHtml+'</div>'+
   '<div class="lay-railgrid"><div class="lay-maincol"><div class="kpd-tvstage">'+chartBodyHtml+'</div></div>'+
   '<aside class="lay-rail">'+profileSec+'</aside></div>'+
   '<div class="lay-masonry">'+flowSec+srSec+'<div data-kpd-pz class="lay-contents"></div></div>'+
@@ -2979,6 +3054,7 @@ function paint(el,opts,days,period){
    showDivHist(d[3]>0?Number(d[3]):null,(d[1]!=null&&isFinite(d[1]))?Number(d[1]):null);
   }).catch(fail);
  })();
+ showStockNews(el,opts);
 }
 var overlay=null,savedScroll=0;
 function open(opts){
