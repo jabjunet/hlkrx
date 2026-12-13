@@ -294,6 +294,19 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
  .sb-code{display:block;margin-left:0}
  .sb-desc{display:block;margin-left:0;margin-top:2px}
 }
+/* 종목표 왼쪽 + 상승/하락 레일 (2026-12-13) */
+.tbl-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start;margin-bottom:12px}
+.tbl-layout #stocksCard{margin-bottom:0;min-width:0}
+.gain-rail{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gain-card{margin-bottom:0}
+.gain-card .sb-desc{display:block;margin:2px 0 0}
+.gain-card table{margin-top:8px;font-size:13px}
+.gain-card td{padding:6px 5px}
+.gain-row{cursor:pointer}
+.gain-row:hover{background:var(--sf2)}
+.gain-name{display:inline-block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.gain-note{margin:0 2px}
+@media(max-width:1180px){.tbl-layout{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -316,6 +329,7 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
     <div class="idxcard" data-tv="NYMEX:CL1!" data-pre="$"><h3>WTI 원유</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div></div>
   </section>
 <div class="vpm2-strip">2026-12-09 종가 기준 <span>· 엔비디아 $129.72 · 테슬라 $364.57 · 애플 $354.03 · 마이크로소프트 $476.82</span></div>
+<div class="tbl-layout">
 <div class="card" id="stocksCard">
         <div class="filters" id="filters">
           <button class="fbtn on" data-f="cap" type="button">시가총액순</button>
@@ -338,6 +352,18 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
         </div>
         <p class="note tblfoot">거래대금은 거래량×현재가의 근사치예요. 데이터: TradingView 스캐너.</p>
       </div>
+<aside class="gain-rail" id="gainRail" aria-label="가장 많이 상승·하락한 종목">
+<section class="card sb-card gain-card">
+<h2>가장 많이 상승한 종목</h2><span class="sb-desc">최근 거래일 · 시총 상위 60개 중</span>
+<table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainUp"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+</section>
+<section class="card sb-card gain-card">
+<h2>가장 많이 하락한 종목</h2><span class="sb-desc">최근 거래일 · 시총 상위 60개 중</span>
+<table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainDn"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+</section>
+<p class="note gain-note">최근 거래일 등락률 기준이에요. 행을 누르면 종목표에서 그 종목이 펼쳐져요.</p>
+</aside>
+</div>
 <div id="sbBoxes">
 <section class="card sb-card">
 <h2>실적·배당 일정</h2><span class="sb-desc">다가오는 실적 발표와 배당락을 날짜순으로</span>
@@ -2877,7 +2903,7 @@ window.__kpDetail={render:render,open:open,preload:function(){loadKc(function(){
 var MARKET="us", N=60, CACHE_KEY="kp_us_stockboxes1";
 var COLS=["name","description","close","market_cap_basic","type","subtype","exchange",
  "earnings_release_next_date","dividend_ex_date_upcoming","dividends_yield",
- "dps_common_stock_prim_issue_fy","dividends_per_share_fq","price_52_week_high","price_52_week_low"];
+ "dps_common_stock_prim_issue_fy","dividends_per_share_fq","price_52_week_high","price_52_week_low","change"];
 var fails=0;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
@@ -2899,6 +2925,47 @@ function nameOf(r){
  return n;
 }
 function nameCell(r){return '<span class="sb-name">'+esc(nameOf(r))+'</span><span class="sb-code">'+esc(r.code)+'</span>'}
+
+function gainRows(list){
+ return list.map(function(r,i){
+  var cls=r.chg>0?"up":(r.chg<0?"dn":"");
+  return '<tr class="gain-row" data-gain-code="'+esc(r.code)+'" title="종목표에서 펼쳐 보기"><td class="sb-sub">'+(i+1)+'</td><td><span class="sb-name gain-name">'+esc(nameOf(r))+'</span><span class="sb-code">'+esc(r.code)+'</span></td><td class="sb-num">'+fmtPrice(r.close)+'</td><td class="sb-num"><span class="pill '+cls+'">'+(r.chg>0?"+":"")+r.chg.toFixed(2)+'%</span></td></tr>';
+ }).join("");
+}
+function renderGainers(rows){
+ var byChg=rows.filter(function(r){return r.chg!=null&&isFinite(r.chg)});
+ var up=byChg.slice().sort(function(a,b){return b.chg-a.chg}).slice(0,10);
+ var dn=byChg.slice().sort(function(a,b){return a.chg-b.chg}).slice(0,10);
+ var eu=$("gainUp"),ed=$("gainDn");
+ if(eu)eu.innerHTML=gainRows(up)||'<tr><td colspan="4" class="sb-sub">조회된 종목이 없어요.</td></tr>';
+ if(ed)ed.innerHTML=gainRows(dn)||'<tr><td colspan="4" class="sb-sub">조회된 종목이 없어요.</td></tr>';
+ try{localStorage.setItem(CACHE_KEY+"_gain",JSON.stringify({t:Date.now(),h:$("gainRail").innerHTML}))}catch(e){}
+}
+function openGain(code){
+ function find(){return document.querySelector('#stockBody tr[data-tk="'+code+'"]')}
+ function go(tr){
+  tr.scrollIntoView({behavior:"smooth",block:"center"});
+  var dtl=tr.nextElementSibling;
+  if(!(dtl&&dtl.classList.contains("dtl")&&dtl.classList.contains("show")))
+   setTimeout(function(){tr.click()},350);
+ }
+ var tr=find();
+ if(tr){go(tr);return}
+ var cap=document.querySelector('#filters .fbtn[data-f="cap"]');
+ if(cap)cap.click();
+ var more=$("tblMore");
+ if(more&&more.style.display!=="none")more.click();
+ var tries=0;
+ (function poll(){
+  var t=find();
+  if(t){go(t);return}
+  if(++tries<=25)setTimeout(poll,200);
+ })();
+}
+document.addEventListener("click",function(e){
+ var row=e.target.closest?e.target.closest("[data-gain-code]"):null;
+ if(row)openGain(row.getAttribute("data-gain-code"));
+});
 function render(rows){
  var now=Date.now()/1000, horizon=now-86400;
  var sched=[];
@@ -2928,13 +2995,14 @@ function render(rows){
  var lo=rows.filter(function(r){return r.close>0&&r.lo>0}).sort(function(a,b){return (a.close/a.lo)-(b.close/b.lo)}).slice(0,5);
  $("sbHi").innerHTML=w52(hi,function(r){return r.hi});
  $("sbLo").innerHTML=w52(lo,function(r){return r.lo});
+ renderGainers(rows);
  var stamp=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
- $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low.";
+ $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률).";
  try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),h:$("sbBoxes").innerHTML}))}catch(e){}
 }
 function fail(){
  if(!$("sbSched").querySelector(".sb-kind")&&++fails<=5){
-  ["sbSched","sbYield","sbHi","sbLo"].forEach(function(id){
+  ["sbSched","sbYield","sbHi","sbLo","gainUp","gainDn"].forEach(function(id){
    var el=$(id);if(el&&el.textContent.indexOf("불러오는 중")>-1)el.innerHTML='<tr><td colspan="4" class="sb-sub">불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
   });
   setTimeout(load,10000);
@@ -2946,7 +3014,7 @@ function load(){
  scan({columns:COLS,sort:{sortBy:"market_cap_basic",sortOrder:"desc"},range:[0,200]}).then(function(j){
   var rows=(j.data||[]).map(function(x){var d=x.d;return{
    code:d[0],desc:d[1],close:d[2],cap:d[3],type:d[4],subtype:d[5],exchange:d[6],
-   earn:d[7],ex:d[8],yield:d[9],dps:d[10],fq:d[11],hi:d[12],lo:d[13]};});
+   earn:d[7],ex:d[8],yield:d[9],dps:d[10],fq:d[11],hi:d[12],lo:d[13],chg:d[14]};});
   rows=rows.filter(function(r){
    if(!(r.close>0))return false;
    return r.subtype!=="preferred"&&(r.exchange==="NASDAQ"||r.exchange==="NYSE"||r.exchange==="AMEX");
@@ -2958,6 +3026,8 @@ function load(){
 try{
  var c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
  if(c&&c.h&&Date.now()-c.t<259200000)$("sbBoxes").innerHTML=c.h;
+ var g=JSON.parse(localStorage.getItem(CACHE_KEY+"_gain")||"null");
+ if(g&&g.h&&Date.now()-g.t<259200000)$("gainRail").innerHTML=g.h;
 }catch(e){}
 load();
 })();
