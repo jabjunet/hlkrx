@@ -1099,7 +1099,7 @@ document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){
   b.addEventListener('click', function(){ setActive(b.dataset.f); var F=FILTERS[b.dataset.f]; loadStocks(F.spec, F.note); });
 });
 var _mb=document.getElementById('tblMore');
-if(_mb)_mb.addEventListener('click',function(){ showAll=true; _mb.style.display='none'; if(lastSpec)loadStocks(lastSpec,lastNote); });
+if(_mb)_mb.addEventListener('click',function(){ showAll=!showAll; _mb.textContent=showAll?'접기':'전체 보기'; if(lastSpec)loadStocks(lastSpec,lastNote); });
 
 /* ---------- 관심종목 (단순 목록, 로컬 + 로그인 시 Firebase) ---------- */
 var watch=new Set(JSON.parse(localStorage.getItem('kp_us_watch')||'[]'));
@@ -3046,7 +3046,7 @@ function openGain(code,dir,rowEl){
  var f=document.querySelector('#filters .fbtn[data-f="'+(dir==="dn"?"dn":"up")+'"]');
  if(f)f.click();
  var more=$("tblMore");
- if(more&&more.style.display!=="none")more.click();
+ if(more&&more.textContent.trim()==="전체 보기")more.click();
  var tries=0;
  (function poll(){
   var t=find();
