@@ -412,14 +412,14 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
       </div>
 <aside class="gain-rail" id="gainRail" aria-label="가장 많이 상승·하락한 종목">
 <section class="card sb-card gain-card">
-<h2>가장 많이 상승한 종목</h2><span class="sb-desc">최근 거래일 · 시총 상위 80개 중</span>
+<h2>가장 많이 상승한 종목</h2><span class="sb-desc">최근 거래일 · 전체 보통주 중</span>
 <table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainUp"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
 </section>
 <section class="card sb-card gain-card">
-<h2>가장 많이 하락한 종목</h2><span class="sb-desc">최근 거래일 · 시총 상위 80개 중</span>
+<h2>가장 많이 하락한 종목</h2><span class="sb-desc">최근 거래일 · 전체 보통주 중</span>
 <table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainDn"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
 </section>
-<p class="note gain-note">최근 거래일 등락률 기준이에요. 행을 누르면 종목표에서 그 종목이 펼쳐져요.</p>
+<p class="note gain-note">최근 거래일 등락률 기준, 국내 전체 보통주(우선주·스팩·거래량 없는 종목 제외) 중 상승·하락 상위 10개예요. 행을 누르면 종목표에서 그 종목이 펼쳐져요.</p>
 </aside>
 </div>
 <div id="sbBoxes">
@@ -3003,22 +3003,116 @@ function nameOf(r){
 }
 function nameCell(r){return '<span class="sb-name">'+esc(nameOf(r))+'</span><span class="sb-code">'+esc(r.code)+'</span>'}
 
-function gainRows(list){
+/* 상승·하락 레일 — 전체 종목 기준 (2026-12-13)
+   change 정렬 쿼리 2개(상승 desc·하락 asc)로 각 상위 100개를 받아
+   이상 종목(우선주·스팩·워런트·거래량 0 등)을 걸러내고 10개씩 표시한다.
+   시총 상위 안에서만 뽑으면 오른 종목이 2개뿐인 날 하락 종목이 상승 칸에 섞였다. */
+var GAIN_COLS=["name","description","close","change","market_cap_basic","volume","Value.Traded","type","subtype","exchange","sector","industry"];
+var GAIN={}, gainFails=0;
+function getScan(){
+ return (MARKET==="kr"&&typeof scanKR==="function")?scanKR:((MARKET==="us"&&typeof scanTV==="function")?scanTV:null);
+}
+function gainOk(r,dir){
+ if(!(r.close>0)||r.chg==null||!isFinite(r.chg))return false;
+ if(dir==="up"?!(r.chg>0):!(r.chg<0))return false;
+ if(!(r.vol>0))return false; /* 거래량 0 = 거래정지·미거래 종목 제외 */
+ var desc=String(r.desc||"");
+ if(MARKET==="kr"){
+  if(r.subtype!=="common")return false; /* 우선주·ETF·리츠 등 제외, 보통주만 */
+  if(/스팩|SPAC|기업인수목적|Special Purpose Acquisition/i.test(desc)||/스팩/.test(nameOf(r)))return false;
+ }else{
+  if(r.exchange!=="NASDAQ"&&r.exchange!=="NYSE"&&r.exchange!=="AMEX")return false; /* OTC 제외 */
+  if(r.type&&r.type!=="stock")return false; /* ETF·펀드 제외 */
+  if(r.subtype==="preferred"||r.subtype==="warrant"||r.subtype==="unit"||r.subtype==="right")return false;
+  if(/\b(Warrants?|Units?|Rights?)\b/i.test(desc))return false;
+ }
+ return true;
+}
+function gainRows(list,dir){
  return list.map(function(r,i){
   var cls=r.chg>0?"up":(r.chg<0?"dn":"");
-  return '<tr class="gain-row" data-gain-code="'+esc(r.code)+'" title="종목표에서 펼쳐 보기"><td class="sb-sub">'+(i+1)+'</td><td><span class="sb-name gain-name">'+esc(nameOf(r))+'</span><span class="sb-code">'+esc(r.code)+'</span></td><td class="sb-num">'+fmtPrice(r.close)+'</td><td class="sb-num"><span class="pill '+cls+'">'+(r.chg>0?"+":"")+r.chg.toFixed(2)+'%</span></td></tr>';
+  return '<tr class="gain-row" data-gain-code="'+esc(r.code)+'" data-gain-dir="'+dir+'" title="종목표에서 펼쳐 보기"><td class="sb-sub">'+(i+1)+'</td><td><span class="sb-name gain-name">'+esc(nameOf(r))+'</span><span class="sb-code">'+esc(r.code)+'</span></td><td class="sb-num">'+fmtPrice(r.close)+'</td><td class="sb-num"><span class="pill '+cls+'">'+(r.chg>0?"+":"")+r.chg.toFixed(2)+'%</span></td></tr>';
  }).join("");
 }
-function renderGainers(rows){
- var byChg=rows.filter(function(r){return r.chg!=null&&isFinite(r.chg)});
- var up=byChg.slice().sort(function(a,b){return b.chg-a.chg}).slice(0,10);
- var dn=byChg.slice().sort(function(a,b){return a.chg-b.chg}).slice(0,10);
+function renderGainers(up,dn){
+ up.forEach(function(r){GAIN[r.code]=r}); dn.forEach(function(r){GAIN[r.code]=r});
  var eu=$("gainUp"),ed=$("gainDn");
- if(eu)eu.innerHTML=gainRows(up)||'<tr><td colspan="4" class="sb-sub">조회된 종목이 없어요.</td></tr>';
- if(ed)ed.innerHTML=gainRows(dn)||'<tr><td colspan="4" class="sb-sub">조회된 종목이 없어요.</td></tr>';
- try{localStorage.setItem(CACHE_KEY+"_gain",JSON.stringify({t:Date.now(),h:$("gainRail").innerHTML}))}catch(e){}
+ if(eu&&up.length)eu.innerHTML=gainRows(up,"up");
+ if(ed&&dn.length)ed.innerHTML=gainRows(dn,"dn");
+ try{localStorage.setItem(CACHE_KEY+"_gain2",JSON.stringify({t:Date.now(),h:$("gainRail").innerHTML}))}catch(e){}
 }
-function openGain(code){
+function loadGainers(){
+ var scan=getScan();
+ if(!scan){gainFail();return}
+ function one(dir){
+  var filt=(MARKET==="kr")
+   ?[{left:"subtype",operation:"equal",right:"common"}]
+   :[{left:"exchange",operation:"in_range",right:["NASDAQ","NYSE","AMEX"]},{left:"type",operation:"equal",right:"stock"}];
+  return scan({columns:GAIN_COLS,filter:filt,sort:{sortBy:"change",sortOrder:dir==="up"?"desc":"asc"},range:[0,100]})
+   .then(function(j){
+    var seen={},out=[];
+    (j.data||[]).forEach(function(x){var d=x.d;var r={
+     code:d[0],desc:d[1],close:d[2],chg:d[3],cap:d[4],vol:d[5],vt:d[6],type:d[7],subtype:d[8],exchange:d[9],sector:d[10],ind:d[11]};
+     if(out.length<10&&!seen[r.code]&&gainOk(r,dir)){seen[r.code]=1;out.push(r)}});
+    return out;
+   });
+ }
+ Promise.all([one("up"),one("dn")]).then(function(res){
+  if(!res[0].length&&!res[1].length){gainFail();return}
+  gainFails=0;renderGainers(res[0],res[1]);
+ }).catch(gainFail);
+}
+function gainFail(){
+ var eu=$("gainUp");
+ if(eu&&eu.textContent.indexOf("불러오는 중")>-1&&++gainFails<=5){
+  ["gainUp","gainDn"].forEach(function(id){
+   var el=$(id);if(el&&el.textContent.indexOf("불러오는 중")>-1)el.innerHTML='<tr><td colspan="4" class="sb-sub">불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
+  });
+  setTimeout(loadGainers,10000);
+ }
+}
+function insertGainRow(code,rowEl){
+ /* 표 범위(국내 시총 80·미국 60) 밖 종목: 행을 표 맨 위에 직접 넣어 펼친다 */
+ var tb=$("stockBody"); if(!tb)return null;
+ var r=GAIN[code]||{};
+ var name=r.code?nameOf(r):((rowEl&&rowEl.querySelector(".gain-name"))?rowEl.querySelector(".gain-name").textContent:code);
+ var close=r.close, chg=r.chg;
+ if(close==null&&rowEl){var t=rowEl.textContent.match(/[\d,]+(?:\.\d+)?/g);if(t)close=parseFloat(t[1].replace(/,/g,""))}
+ if(chg==null&&rowEl){var m=rowEl.textContent.match(/([+-]?\d+\.\d+)%/);if(m)chg=parseFloat(m[1])}
+ var cls=chg>0?"up":(chg<0?"dn":"");
+ var pill='<span class="pill '+cls+'">'+(chg==null?"–":(chg>0?"+":"")+Number(chg).toFixed(2)+"%")+'</span>';
+ var starOn=(typeof watch!=="undefined"&&watch.has(code));
+ var star='<button class="star'+(starOn?" on":"")+'" data-star="'+esc(code)+'" type="button" title="관심종목">'+(starOn?"★":"☆")+'</button>';
+ var html;
+ if(MARKET==="kr"){
+  var meta=(typeof KRMAP!=="undefined")?KRMAP[code]:null;
+  html='<tr data-tk="'+esc(code)+'"><td class="rank">–</td>'+
+   '<td><span class="sym"><span class="ava">'+esc(name.slice(0,1))+'</span><span><span class="tk">'+esc(name)+'</span><span class="nm">'+esc(code)+(meta?" · "+(meta.m==="K"?"코스피":"코스닥"):"")+(r.sector?" · "+esc(r.sector):"")+'</span></span></span></td>'+
+   '<td class="price">'+(close>0?fmtPrice(close):"–")+'</td><td>'+pill+'</td>'+
+   '<td>'+(typeof fmtWon==="function"?fmtWon(r.vt):"–")+'</td><td>'+(typeof fmtWon==="function"?fmtWon(r.cap):"–")+'</td>'+
+   '<td><span class="indchip">'+esc(r.ind||r.sector||"")+'</span></td><td>'+star+'</td></tr>'+
+   '<tr class="dtl"><td colspan="8"></td></tr>';
+ }else{
+  var vt=(r.vt!=null)?r.vt:(close>0&&r.vol>0?close*r.vol:null);
+  html='<tr data-tk="'+esc(code)+'"><td class="rank">–</td>'+
+   '<td><span class="sym"><span class="ava">'+esc(code.slice(0,2))+'</span><span><span class="tk">'+esc(code)+'</span><span class="nm">'+esc(name)+'</span></span></span></td>'+
+   '<td class="price">'+(close>0?fmtPrice(close):"–")+'</td><td>'+pill+'</td>'+
+   '<td>'+(typeof fmtBig==="function"?fmtBig(vt):"–")+'</td><td>'+(typeof fmtBig==="function"?fmtBig(r.cap):"–")+'</td>'+
+   '<td><span class="indchip">'+esc(r.ind||r.sector||"")+'</span></td><td>'+star+'</td></tr>'+
+   '<tr class="dtl"><td colspan="8"></td></tr>';
+ }
+ if(tb.querySelector("tr[data-tk]"))tb.insertAdjacentHTML("afterbegin",html);
+ else tb.innerHTML=html;
+ var tr=tb.querySelector('tr[data-tk="'+code+'"]');
+ if(tr)tr.addEventListener("click",function(e){
+  var st=e.target.closest?e.target.closest("[data-star]"):null;
+  if(st){e.stopPropagation();if(typeof toggleWatch==="function")toggleWatch(st.dataset.star);return}
+  if(MARKET==="kr"){if(typeof vpmToggleRow==="function")vpmToggleRow(tr)}
+  else if(window.__vpm2RowClick)window.__vpm2RowClick(tr);
+ });
+ return tr;
+}
+function openGain(code,dir,rowEl){
  function find(){return document.querySelector('#stockBody tr[data-tk="'+code+'"]')}
  function go(tr){
   tr.scrollIntoView({behavior:"smooth",block:"center"});
@@ -3028,20 +3122,36 @@ function openGain(code){
  }
  var tr=find();
  if(tr){go(tr);return}
- var cap=document.querySelector('#filters .fbtn[data-f="cap"]');
- if(cap)cap.click();
+ /* 표에 없으면 급상승/급하락 정렬 + 전체보기로 바꾼다.
+    국내는 전체 종목 중 상위 80개, 미국은 정렬 상위 60개가 표에 들어온다. */
+ var f=document.querySelector('#filters .fbtn[data-f="'+(dir==="dn"?"dn":"up")+'"]');
+ if(f)f.click();
  var more=$("tblMore");
  if(more&&more.style.display!=="none")more.click();
  var tries=0;
  (function poll(){
   var t=find();
   if(t){go(t);return}
-  if(++tries<=25)setTimeout(poll,200);
+  if(++tries<=25){setTimeout(poll,200);return}
+  /* 그래도 없으면 행을 직접 넣어 펼친다. 뒤늦게 표가 다시 그려져
+     넣은 행이 사라지면, 표에 들어온 같은 종목을 다시 펼친다. */
+  var ins=insertGainRow(code,rowEl);
+  if(!ins)return;
+  go(ins);
+  var n=0;
+  (function watchIns(){
+   if(document.contains(ins))return;
+   var t2=find();
+   if(t2){go(t2);return}
+   if(++n<=20)setTimeout(watchIns,500);
+  })();
  })();
 }
 document.addEventListener("click",function(e){
  var row=e.target.closest?e.target.closest("[data-gain-code]"):null;
- if(row)openGain(row.getAttribute("data-gain-code"));
+ if(!row)return;
+ var dir=row.getAttribute("data-gain-dir")||(row.closest&&row.closest("#gainDn")?"dn":"up");
+ openGain(row.getAttribute("data-gain-code"),dir,row);
 });
 function render(rows){
  var now=Date.now()/1000, horizon=now-86400;
@@ -3072,21 +3182,21 @@ function render(rows){
  var lo=rows.filter(function(r){return r.close>0&&r.lo>0}).sort(function(a,b){return (a.close/a.lo)-(b.close/b.lo)}).slice(0,5);
  $("sbHi").innerHTML=w52(hi,function(r){return r.hi});
  $("sbLo").innerHTML=w52(lo,function(r){return r.lo});
- renderGainers(rows);
+
  var stamp=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
- $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률).";
+ $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: 실적·배당·52주 칸은 "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+", 상승·하락 칸은 "+(MARKET==="kr"?"국내 전체 보통주(우선주·스팩 제외)":"미국 전체 상장 종목(우선주·OTC·워런트 제외)")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률 전체 종목 정렬 상위 10개, 거래량 0인 종목 제외).";
  try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),h:$("sbBoxes").innerHTML}))}catch(e){}
 }
 function fail(){
  if(!$("sbSched").querySelector(".sb-kind")&&++fails<=5){
-  ["sbSched","sbYield","sbHi","sbLo","gainUp","gainDn"].forEach(function(id){
+  ["sbSched","sbYield","sbHi","sbLo"].forEach(function(id){
    var el=$(id);if(el&&el.textContent.indexOf("불러오는 중")>-1)el.innerHTML='<tr><td colspan="4" class="sb-sub">불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
   });
   setTimeout(load,10000);
  }
 }
 function load(){
- var scan=(MARKET==="kr"&&typeof scanKR==="function")?scanKR:((MARKET==="us"&&typeof scanTV==="function")?scanTV:null);
+ var scan=getScan();
  if(!scan){fail();return}
  scan({columns:COLS,sort:{sortBy:"market_cap_basic",sortOrder:"desc"},range:[0,200]}).then(function(j){
   var rows=(j.data||[]).map(function(x){var d=x.d;return{
@@ -3103,10 +3213,11 @@ function load(){
 try{
  var c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
  if(c&&c.h&&Date.now()-c.t<259200000)$("sbBoxes").innerHTML=c.h;
- var g=JSON.parse(localStorage.getItem(CACHE_KEY+"_gain")||"null");
+ var g=JSON.parse(localStorage.getItem(CACHE_KEY+"_gain2")||"null");
  if(g&&g.h&&Date.now()-g.t<259200000)$("gainRail").innerHTML=g.h;
 }catch(e){}
 load();
+loadGainers();
 })();
 </script>
 </body>
