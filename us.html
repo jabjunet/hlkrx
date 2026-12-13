@@ -250,10 +250,11 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .idxcard{box-shadow:0 1px 
 </style>
 
 <style>
-/* 스크롤바 숨김 (2026-12-12 사용자 지시: 사이트에 슬라이드 다 없애기)
-   스크롤 동작은 그대로 두고 막대만 안 보이게 한다 */
-*{scrollbar-width:none!important;-ms-overflow-style:none!important}
-*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
 </style>
 <style>
 /* 종목 상세 페이지 스크롤 (2026-12-13 사용자 지시 "자꾸 슬라이드되서 안보이잖아 불편해",
@@ -333,6 +334,7 @@ html[data-theme="dark"] .sb-kind.sb-div{color:#2dd4bf}
 <div class="card" id="stocksCard">
         <div class="filters" id="filters">
           <button class="fbtn on" data-f="cap" type="button">시가총액순</button>
+          <button class="fbtn" data-f="vt" type="button">거래대금순</button>
           <button class="fbtn" data-f="up" type="button">급상승</button>
           <button class="fbtn" data-f="dn" type="button">급하락</button>
           <button class="fbtn" data-f="value" type="button">김프원픽 저평가주</button>
@@ -860,6 +862,11 @@ window.__vpm2AfterLoad=function(isDefault){
         <h4>신용스프레드 (등급별 OAS, bp)</h4>
         <div id="indSpread"><p class="note">불러오는 중…</p></div>
       </div>
+      <div class="card" style="margin-top:12px">
+        <h2>시장 한눈에</h2>
+        <div id="mktStats"><p class="note">종목을 불러온 뒤 집계해요.</p></div>
+        <p class="note">시가총액 상위 60개 종목 기준 집계예요.</p>
+      </div>
     
 </div>
 <div class="d1-watch">
@@ -1023,6 +1030,13 @@ function setActive(name){
   document.querySelectorAll('#filters .fbtn[data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f===name); });
 }
 var showAll=false, lastSpec=null, lastNote='', loadFails=0;
+function renderStats(rows){
+  var el=document.getElementById('mktStats'); if(!el||!rows||!rows.length) return;
+  var up=0,dn=0,vt=0;
+  rows.forEach(function(r){ var d=r.d; if(d[3]>0)up++; else if(d[3]<0)dn++; if(d[2]!=null&&d[5]!=null)vt+=d[2]*d[5]; });
+  function row(l,v){ return '<div class="indrow"><span>'+l+'</span><b>'+v+'</b></div>'; }
+  el.innerHTML=row('종목 수',rows.length+'개')+row('상승/하락','<span class="up">'+up+'</span> / <span class="dn">'+dn+'</span>')+row('거래대금 합계',fmtBig(vt));
+}
 var lastRows=null,lastRowsSpec=null;
 function renderStockRows(rows){
     $b.innerHTML=rows.map(function(row, idx){
@@ -1078,6 +1092,7 @@ function loadStocks(spec, note){
   scanTV({columns:COLS, range:[0,60], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
     if(!j.data||!j.data.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
     lastRows=j.data;lastRowsSpec=spec;loadFails=0;
+    if(spec===FILTERS.cap.spec)renderStats(lastRows);
     renderStockRows(lastRows.slice(0,showAll?60:10));
     if(window.__vpm2AfterLoad)window.__vpm2AfterLoad(spec===FILTERS.cap.spec);
     if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks4',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
@@ -1090,6 +1105,7 @@ function loadStocks(spec, note){
 }
 var FILTERS={
  cap:{spec:{sort:{sortBy:'market_cap_basic',sortOrder:'desc'}},note:'미국 상장 종목을 시가총액 순서로 보여줘요.'},
+ vt:{spec:{sort:{sortBy:'Value.Traded',sortOrder:'desc'}},note:'거래대금 순서예요.'},
  up:{spec:{sort:{sortBy:'change',sortOrder:'desc'}},note:'오늘 가장 많이 오르는 종목 순서예요.'},
  dn:{spec:{sort:{sortBy:'change',sortOrder:'asc'}},note:'오늘 가장 많이 내리는 종목 순서예요.'},
  value:{spec:{sort:{sortBy:'market_cap_basic',sortOrder:'desc'},filter:[{left:'market_cap_basic',operation:'greater',right:2000000000},{left:'price_earnings_ttm',operation:'in_range',right:[0.1,15]}]},note:'김프원픽 저평가주: 시총 20억달러 이상이면서 PER 15배 이하인 종목이에요.'},
