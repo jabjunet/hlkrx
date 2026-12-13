@@ -2107,6 +2107,13 @@ window.__vpmWallsDetail=function(b){
 .dh-pay span{color:var(--mut)}
 .dh-pay b{font-weight:700;white-space:nowrap}
 @media(max-width:820px){.dh-grid{grid-template-columns:minmax(0,1fr)}}
+/* 역대 배당금 전체 보기 전환 (2026-12-13) */
+.dh-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dh-seg{margin-left:auto}
+.dh-seg button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 3px rgba(25,31,40,.14)}
+.dh-panel[hidden]{display:none!important}
+.dh-all{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;margin-top:2px}
+@media(max-width:820px){.dh-all{grid-template-columns:minmax(0,1fr)}.dh-seg{margin-left:0}}
 /* 상세 아래 칸 빈칸 없는 배치 (2026-12-13): 메이슨리 */
 .lay-masonry{columns:2;column-gap:14px;margin-top:14px}
 .lay-masonry .kpd-sec{margin:0 0 14px;break-inside:avoid}
@@ -2738,19 +2745,45 @@ function divHistHtml(list,market,fq){
  years.sort(function(a,b){return a-b});
  var showYears=years.slice(-12);
  var maxY=Math.max.apply(null,showYears.map(function(y){return byYear[y]}))||1;
- var yearRows=showYears.map(function(y){
-  return '<div class="dh-row"><span class="dh-y">'+y+'년</span><span class="pz-track"><span class="pz-bar" style="width:'+(byYear[y]/maxY*100).toFixed(1)+'%"></span></span><span class="dh-a">'+esc(dhAmt(byYear[y],market))+'</span></div>';
- }).join("");
+ var maxAllY=Math.max.apply(null,years.map(function(y){return byYear[y]}))||1;
+ function yearRow(y,max){
+  return '<div class="dh-row"><span class="dh-y">'+y+'년</span><span class="pz-track"><span class="pz-bar" style="width:'+(byYear[y]/max*100).toFixed(1)+'%"></span></span><span class="dh-a">'+esc(dhAmt(byYear[y],market))+'</span></div>';
+ }
+ var yearRows=showYears.map(function(y){return yearRow(y,maxY)}).join("");
+ var yearRowsAll=years.map(function(y){return yearRow(y,maxAllY)}).join("");
  function ymd(t){var dt=new Date(t);return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
- var payRows=kept.slice(-8).reverse().map(function(d){
+ function payRow(d){
   return '<div class="dh-pay"><span>배당락 '+ymd(d.t)+'</span><b>'+esc(dhAmt(d.a,market))+'</b></div>';
- }).join("");
+ }
+ var payRows=kept.slice(-8).reverse().map(payRow).join("");
+ var payRowsAll=kept.slice().reverse().map(payRow).join("");
  var firstY=years[0],lastY=years[years.length-1];
- return '<div class="kpd-sec"><h4>역대 배당금<span class="pz-chip">'+firstY+'~'+lastY+'년 · '+kept.length+'건</span></h4>'+
+ return '<div class="kpd-sec" data-dh><div class="dh-head"><h4>역대 배당금<span class="pz-chip">'+firstY+'~'+lastY+'년 · '+kept.length+'건</span></h4>'+
+  '<span class="kpd-seg dh-seg" role="group" aria-label="배당금 보기 방식">'+
+  '<button type="button" class="on" data-dh-view="sum" aria-pressed="true">요약</button>'+
+  '<button type="button" data-dh-view="year" aria-pressed="false">연도별 전체</button>'+
+  '<button type="button" data-dh-view="pay" aria-pressed="false">건별 전체</button></span></div>'+
   '<p class="pz-how">연도별 합계는 그해 배당락이 있던 주당배당금을 모두 더한 값이에요. 과거 금액은 액면분할을 반영한 조정값이라 당시 실제 지급액과 다를 수 있어요.</p>'+
-  '<div class="dh-grid"><div><div class="dh-sub">연도별 합계'+(years.length>12?' (최근 12년)':'')+'</div>'+yearRows+'</div>'+
-  '<div><div class="dh-sub">최근 배당</div>'+payRows+'</div></div>'+
+  '<div class="dh-panel" data-dh-panel="sum"><div class="dh-grid"><div><div class="dh-sub">연도별 합계'+(years.length>12?' (최근 12년)':'')+'</div>'+yearRows+'</div>'+
+  '<div><div class="dh-sub">최근 배당</div>'+payRows+'</div></div></div>'+
+  '<div class="dh-panel" data-dh-panel="year" hidden><div class="dh-sub">연도별 합계 전체 ('+years.length+'년)</div><div class="dh-all">'+yearRowsAll+'</div></div>'+
+  '<div class="dh-panel" data-dh-panel="pay" hidden><div class="dh-sub">건별 전체 ('+kept.length+'건 · 최근 순)</div><div class="dh-all">'+payRowsAll+'</div></div>'+
   '<p class="kpd-note">출처: Yahoo 배당 이력(배당락일 기준). 지급일은 포함되지 않아요.'+(dropped?' 원천 데이터의 비정상 급증 '+dropped+'건은 제외했어요.':'')+'</p></div>';
+}
+/* 역대 배당금 보기 전환: 요약 / 연도별 전체 / 건별 전체 */
+if(!window.__dhViewBound){window.__dhViewBound=true;
+ document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button[data-dh-view]"):null;
+  if(!b)return;
+  var sec=b.closest("[data-dh]");if(!sec)return;
+  var v=b.getAttribute("data-dh-view");
+  sec.querySelectorAll("button[data-dh-view]").forEach(function(x){
+   var on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on?"true":"false");
+  });
+  sec.querySelectorAll("[data-dh-panel]").forEach(function(p){
+   p.hidden=p.getAttribute("data-dh-panel")!==v;
+  });
+ });
 }
 function swings(days,price){
  var ds=days.slice(-120),hi=[],lo=[];
