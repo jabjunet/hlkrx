@@ -11630,7 +11630,8 @@ button.kpc-cbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac)
 .kpc-tip .v{font-size:14px;font-weight:800}
 @media(max-width:720px){.kpc-hint{display:none}button.kpc-cbtn{margin-left:0}}
 .kpc-tblwrap{margin-top:16px}
-#period-page{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--tx);overflow-y:auto;display:none}
+#period-page{position:static;background:var(--bg);color:var(--tx);overflow:visible;display:none}
+body.period-open>main,body.period-open>footer,body.period-open>#bxdv{display:none!important}
 #period-page.open{display:block}
 .pp-inner{max-width:980px;margin:0 auto;padding:18px 16px 60px}
 .pp-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
@@ -11704,7 +11705,7 @@ function restore(){
 }
 function open(wrap,title,cb){
   ensure();
-  if(cur===wrap&&page.classList.contains("open")){titleEl.textContent=title||titleEl.textContent;page.scrollTop=0;return;}
+  if(cur===wrap&&page.classList.contains("open")){titleEl.textContent=title||titleEl.textContent;window.scrollTo(0,0);return;}
   if(cur)restore();
   cur=wrap;onClose=cb||null;
   ph=document.createComment("period-page");
@@ -11713,14 +11714,14 @@ function open(wrap,title,cb){
   wrap.style.display="";
   titleEl.textContent=title||"기간별 데이터";
   scrollY=window.scrollY||window.pageYOffset||0;
-  page.classList.add("open");page.scrollTop=0;
-  document.body.style.overflow="hidden";
+  page.classList.add("open");
+  document.body.classList.add("period-open");window.scrollTo(0,0);
   try{history.pushState({periodPage:1},"",location.href);pushed=true}catch(e){pushed=false}
 }
 function close(fromBtn){
   if(!page||!page.classList.contains("open"))return;
   page.classList.remove("open");
-  document.body.style.overflow="";
+  document.body.classList.remove("period-open");
   restore();
   window.scrollTo(0,scrollY);
   var cb=onClose;onClose=null;
@@ -14140,7 +14141,9 @@ openPage("서울 부동산 핵심 지표",
 +(hh?'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">전국 주택가격지수 차트 (참고)</div>'+chartSVG(hh)+'</div>':"")
 +'<div class="dv">매매 올해 <span class="up">+8.91%</span> <span style="font-size:15px;color:var(--mut)">전세 올해</span> <span class="up" style="font-size:20px">+9.68%</span></div>'
 +'<div class="dd">주간 매매 -0.01% · 전세 +0.09% (전주 대비) · 한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준</div>'
-+'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">서울 지표 · 눌러서 자세히</div>'+rows.map(rowHTML).join("")+'</div>',hh);
++'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">서울 지표 · 눌러서 자세히</div>'+rows.map(rowHTML).join("")+'</div>'
++regionHTML(),hh);
+var _sb=document.getElementById("est-detail");if(_sb)bindRegion(_sb);
 }
 
 function themeBars(themeRows,row){
@@ -14251,7 +14254,7 @@ if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead" data-theme="'+esc(t.title)+'"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
-body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>'+regionHTML():'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
+body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>':'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
 body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);
 var tg=body.querySelector(".estg-card");if(tg){tg.style.cursor="pointer";tg.title="눌러서 시장 온도 자세히 보기";tg.addEventListener("click",function(){openTemp();});}
 var tk=body.querySelector(".estk-card");if(tk){tk.style.cursor="pointer";tk.title="눌러서 핵심 3줄 자세히 보기";tk.addEventListener("click",function(){openKey();});}
@@ -22367,7 +22370,10 @@ if(!view.hidden)start();
 /* ===== 칸 상세 화면 (bxdv, 2026-12-10): 모든 칸을 눌러 새 화면으로 자세히 보기 =====
    지표 상세(kindv) 방식을 재사용한다 — 뒤로가기·현재 값·값 목록·차트·기간별 표·
    설명·관련 칸. 값은 원래 칸에 표시된 그대로만 옮기며 새로 지어내지 않는다. */
-#bxdv{position:fixed;inset:0;z-index:1000;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;color:var(--tx)}
+/* 사이트 자체 스크롤 하나로만 움직인다 (2026-12-14 사용자 재지시): 상세 화면은
+   고정 오버레이가 아니라 페이지 흐름 안에 두고, 열려 있는 동안 본문·푸터만 숨긴다 */
+#bxdv{position:static;background:var(--bg);overflow:visible;color:var(--tx)}
+body.bxdv-open>main,body.bxdv-open>footer{display:none!important}
 #bxdv[hidden]{display:none!important}
 .bxdv-top{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 14px;display:flex;align-items:center;gap:10px}
 .bxdv-back{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
@@ -22747,7 +22753,7 @@ function openBox(b,push){
   curBox=b;savedY=window.scrollY||window.pageYOffset||0;
   fill(b);
   view.hidden=false;isOpen=true;
-  try{document.body.style.overflow="hidden"}catch(e){}
+  try{document.body.classList.add("bxdv-open");window.scrollTo(0,0)}catch(e){}
   if(push){
     pushed=true;
     try{
@@ -22759,7 +22765,7 @@ function openBox(b,push){
 function hideBox(){
   if(!isOpen)return;
   isOpen=false;curBox=null;view.hidden=true;
-  try{document.body.style.overflow=""}catch(e){}
+  try{document.body.classList.remove("bxdv-open")}catch(e){}
   try{window.scrollTo(0,savedY)}catch(e){}
 }
 function goBack(){
