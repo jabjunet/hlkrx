@@ -3315,6 +3315,21 @@ body{background:#f4f6f8}
 #p-estate .est-detail .dclose{float:right;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 #p-estate .est-detail svg{width:100%;height:auto;display:block;margin-top:10px}
 #p-estate .est-detail .dtheme{margin-top:12px;border-top:1px dashed var(--bd);padding-top:10px}
+#period-page .est-detail{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:18px 20px}
+#period-page .est-detail h4{margin:0;font-size:16px;font-weight:800;color:var(--tx)}
+#period-page .est-detail .dv{font-size:26px;font-weight:800;color:var(--tx);margin-top:6px}
+#period-page .est-detail .dd{font-size:13px;color:var(--mut);line-height:1.6;margin-top:4px}
+#period-page .est-detail svg{width:100%;height:auto;display:block;margin-top:10px}
+#period-page .est-detail .dtheme{margin-top:12px;border-top:1px dashed var(--bd);padding-top:10px}
+#period-page .est-detail .erow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 8px;margin:0 -8px;border-top:1px dashed var(--bd);cursor:pointer;border-radius:8px}
+#period-page .est-detail .erow:hover{background:var(--sf2)}
+#period-page .est-detail .erow .el{min-width:0}
+#period-page .est-detail .erow .en{font-size:13.5px;font-weight:700;color:var(--tx)}
+#period-page .est-detail .erow .ed{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.5}
+#period-page .est-detail .erow .es{font-size:11px;color:var(--mut);margin-top:2px}
+#period-page .est-detail .erow .er{text-align:right;flex-shrink:0}
+#period-page .est-detail .erow .ev{font-size:14.5px;font-weight:800;color:var(--tx);white-space:nowrap}
+#period-page .est-detail .erow .ec{font-size:12.5px;font-weight:700;margin-top:2px;white-space:nowrap}
 
 @media (max-width:640px){
 #p-estate .est-g2{grid-template-columns:minmax(0,1fr)}
@@ -11665,7 +11680,7 @@ function restore(){
 }
 function open(wrap,title,cb){
   ensure();
-  if(cur===wrap&&page.classList.contains("open"))return;
+  if(cur===wrap&&page.classList.contains("open")){titleEl.textContent=title||titleEl.textContent;page.scrollTop=0;return;}
   if(cur)restore();
   cur=wrap;onClose=cb||null;
   ph=document.createComment("period-page");
@@ -13962,19 +13977,18 @@ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(h[0])+' 차�
 +'<div class="dd">'+esc(h[0])+' · 조회 2026-12-14</div>';
 }
 function openDetail(theme,row){
-var box=body.querySelector("#est-detail");if(!box)return;
+var box=document.getElementById("est-detail");if(!box)return;
 var h=HIST[cur+"|"+row[0]];
-box.innerHTML='<button type="button" class="dclose">닫기</button>'
+box.innerHTML=''
 +'<div class="dd">'+esc(DATA[cur].label)+' · '+esc(theme)+'</div><h4>'+esc(row[0])+'</h4>'
 +(row[2]?'<div class="dv">'+esc(row[2])+' <span class="'+cls(row[3])+'" style="font-size:15px">'+esc(row[3])+'</span></div>':'<div class="dv"><span class="'+cls(row[3])+'">'+esc(row[3])+'</span></div>')
 +'<div class="dd">'+esc(row[1]||"")+'</div><div class="dd">출처 '+esc(row[4]||"")+'</div>'
 +(h?chartSVG(h):'<div class="dd">과거 추이 원자료를 확인하지 못해 차트는 표시하지 않아요. 현재값과 출처만 보여드려요.</div>')
 +'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">'+esc(theme)+' 지표</div>'
 +DATA[cur].themes.filter(function(t){return t.title===theme;})[0].rows.map(function(r){return rowHTML(r);}).join("")+'</div>';
-box.style.display="block";
-box.querySelector(".dclose").addEventListener("click",function(){box.style.display="none";});
 bindRows(box);
-box.scrollIntoView({behavior:"smooth",block:"nearest"});
+if(window.__periodPage)window.__periodPage.open(box,theme+" · "+row[0]);
+else box.style.display="block";
 }
 function bindRows(scope){
 scope.querySelectorAll(".erow").forEach(function(el){
@@ -14010,7 +14024,7 @@ var filters=["전체"].concat(d.themes.map(function(t){return t.title;}));
 if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
-var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
+var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead" data-theme="'+esc(t.title)+'"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
 body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>':'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
 body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);body.querySelectorAll(".est-thead").forEach(function(el){el.addEventListener("click",function(e){e.stopPropagation();var t=DATA[cur].themes.filter(function(x){return x.title===el.getAttribute("data-theme");})[0];if(t&&t.rows[0])openDetail(t.title,t.rows[0]);});});}
 var tabs=sec.querySelectorAll(".est-tab");
