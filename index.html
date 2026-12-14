@@ -2878,7 +2878,7 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
 #pa .sc-agg{font-size:11px;color:var(--mut);margin:4px 0 0}
 #pa .sc-agg[hidden]{display:none}
 #pa .sc-leg[hidden]{display:none}
-#pa .sc-ln{fill:none;stroke:var(--scpos);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#pa .sc-ln{fill:none;stroke:var(--scpos);stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
 #pa .sc-area{fill:var(--scpos);opacity:.08}
 #pa .sc-dot{fill:var(--scpos);stroke:var(--sf);stroke-width:1.5}
 #pa .sc-grid{stroke:var(--bd);stroke-width:1}
@@ -2960,7 +2960,7 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
 #pa .dv-chart{position:relative;min-height:360px;margin-top:10px}
 @media(max-width:720px){#pa .dv-chart{min-height:200px}}
 #pa .dv-chart svg{display:block;width:100%;height:auto}
-#pa .dv-ln{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#pa .dv-ln{fill:none;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
 #pa .dv-ln1{stroke:var(--dv1)}
 #pa .dv-ln2{stroke:var(--dv2)}
 #pa .dv-ln3{stroke:var(--dv3)}
@@ -3157,10 +3157,10 @@ body{background:#f4f6f8}
 .hd2-c{font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hd2-tick.up .hd2-c{color:var(--h-up)}
 .hd2-tick.dn .hd2-c{color:var(--h-dn)}
-.hd2-sp{width:64px;height:20px;flex:0 1 auto}
-.hd2-sp polyline{stroke:#b7bfc9}
-.hd2-tick.up .hd2-sp polyline{stroke:var(--h-up)}
-.hd2-tick.dn .hd2-sp polyline{stroke:var(--h-dn)}
+.hd2-sp{width:64px;height:20px;flex:0 1 auto;color:#b7bfc9}
+.hd2-sp path.ln{stroke:currentColor}
+.hd2-tick.up .hd2-sp{color:var(--h-up)}
+.hd2-tick.dn .hd2-sp{color:var(--h-dn)}
 /* 3단: 틸 네비 + 검색 */
 .hd2-nav{background:var(--h-nav)}
 .hd2-nav .hd2-in{display:flex;align-items:center;gap:10px;padding-top:6px;padding-bottom:6px}
@@ -3241,7 +3241,7 @@ body{background:#f4f6f8}
 #p-estate .est-spark{margin-top:10px}
 #p-estate .est-spark svg{display:block;width:100%;height:38px}
 #p-estate .est-spark .cap{font-size:11px;color:var(--mut);margin-top:3px}
-#p-estate .est-spark polyline{fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#p-estate .est-spark path.ln{fill:none;stroke:var(--ac);stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
 #p-estate .est-spark .area{fill:var(--ac);opacity:.08;stroke:none}
 #p-estate .est-spark circle{fill:var(--ac)}
 #p-estate .up{color:var(--up)}
@@ -3352,9 +3352,54 @@ return of.apply(this,arguments);
 #pa .cxexwrap{max-height:none!important}
 #cxlistview .cxexwrap{flex:none!important}
 </style>
+<script>/* ===== 선 차트 공통 스타일 (2026-12-14) =====
+   얇은 선 + 부드러운 곡선(제어점 y를 구간 양끝 사이로 클램프해 극값 overshoot 방지)
+   + 선 아래 옅은 그라데이션 면 + 최고·최저 라벨. 캔들·막대·히트맵·청산맵은 쓰지 않는다.
+   내부 예외는 직선/빈 문자열로 떨어져 차트 하나가 전체 렌더링을 막지 않는다 */
+(function(){try{
+var n=0;
+function f(v){return Math.round(v*10)/10}
+function straight(p){return p.map(function(q,i){return (i?"L":"M")+f(q[0])+" "+f(q[1])}).join(" ")}
+function smooth(pts){try{
+if(!pts||pts.length<2)return "";
+var p=[],i;for(i=0;i<pts.length;i++){var x=+pts[i][0],y=+pts[i][1];if(isFinite(x)&&isFinite(y))p.push([x,y])}
+if(p.length<2)return "";
+if(p.length===2||p.length>700)return straight(p);
+var d="M"+f(p[0][0])+" "+f(p[0][1]);
+for(i=0;i<p.length-1;i++){
+var p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+var c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+var lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]);
+c1y=Math.max(lo,Math.min(hi,c1y));c2y=Math.max(lo,Math.min(hi,c2y));
+var xlo=Math.min(p1[0],p2[0]),xhi=Math.max(p1[0],p2[0]);
+c1x=Math.max(xlo,Math.min(xhi,c1x));c2x=Math.max(xlo,Math.min(xhi,c2x));
+d+="C"+f(c1x)+" "+f(c1y)+" "+f(c2x)+" "+f(c2y)+" "+f(p2[0])+" "+f(p2[1]);
+}
+return d;
+}catch(e){try{return straight(pts)}catch(e2){return ""}}}
+function area(pts,baseY){try{
+if(!pts||pts.length<2)return "";
+var d=smooth(pts);if(!d)return "";
+return d+"L"+f(pts[pts.length-1][0])+" "+f(baseY)+"L"+f(pts[0][0])+" "+f(baseY)+"Z";
+}catch(e){return ""}}
+function gid(){return "lcg"+(++n)}
+function grad(id,color,op){return '<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity="'+(op==null?0.16:op)+'"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>'}
+function label(x,y,text,above,W,opts){try{
+opts=opts||{};var fs=opts.fs||10.5,tw=String(text).length*fs*0.62+6;
+var tx=Math.max((opts.pl||2)+tw/2,Math.min(W-(opts.pr||2)-tw/2,x));
+var ty=above?y-(opts.gap||7):y+(opts.gap||7)+fs*0.35;
+if(opts.minY!=null)ty=Math.max(opts.minY,ty);
+if(opts.maxY!=null)ty=Math.min(opts.maxY,ty);
+var col=opts.color||"var(--tx)";
+return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+(opts.r||2.2)+'" fill="'+col+'" stroke="var(--sf)" stroke-width="1.2"/>'
++'<text x="'+f(tx)+'" y="'+f(ty)+'" font-size="'+fs+'" font-weight="700" fill="'+col+'" text-anchor="middle" style="paint-order:stroke;stroke:var(--sf);stroke-width:3px;stroke-linejoin:round">'+text+"</text>";
+}catch(e){return ""}}
+window.__lc={smooth:smooth,area:area,gid:gid,grad:grad,label:label};
+}catch(e){window.__lc={smooth:function(){return ""},area:function(){return ""},gid:function(){return "lcg0"},grad:function(){return ""},label:function(){return ""}}}})();</script>
 </head>
 <body>
-<div class="hd hd2"><div class="hd2-util"><div class="hd2-in"><nav class="hd2-links" aria-label="유틸리티"><button type="button" class="hd2-lk" data-hu="cal">경제 캘린더</button><a class="hd2-lk" href="#/chart">시세 &amp; 차트</a><button type="button" class="hd2-lk" data-hu="calc">김프 계산기</button><button type="button" class="hd2-lk" data-hu="session">거래 세션</button><a class="hd2-lk" href="guide.html">가이드</a></nav><div class="hd2-ustat"><span class="hd2-live"><span class="hd2-dot" aria-hidden="true"></span>실시간</span><span class="hd2-sep" aria-hidden="true">·</span><p class="hd-online" id="site-online" hidden>접속자 <b id="site-online-n">0</b>명</p><div class="hd-ctl"><button type="button" class="thbtn" id="th-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환"><svg class="ic-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ic-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="lgbtn" id="lang-btn" aria-label="Switch to English" title="Switch to English">EN</button></div><div class="acct"><button type="button" class="lgb" id="lg-open">로그인</button><button type="button" class="who" id="lg-who" hidden title="프로필 설정"><span class="wnick" id="lg-who-nick"></span></button></div></div></div></div><div class="hd2-top"><div class="hd2-in"><a class="brand" href="#/" aria-label="홈으로 이동"><span class="brand-txt">kimp<span class="brand-won">won</span></span><span class="brand-sub" aria-hidden="true">MARKET INDICATORS</span></a><div class="hd2-ticks"><div class="hd2-tick" id="hdt-btc"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-btc-tri" aria-hidden="true">▲</span> 비트코인</b><span class="hd2-p" id="hdt-btc-v">—</span></div><div class="hd2-t2"><span class="hd2-s">BTC · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-btc-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-btc-c">—</span></div></div><div class="hd2-tick" id="hdt-eth"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-eth-tri" aria-hidden="true">▲</span> 이더리움</b><span class="hd2-p" id="hdt-eth-v">—</span></div><div class="hd2-t2"><span class="hd2-s">ETH · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-eth-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-eth-c">—</span></div></div><div class="hd2-tick" id="hdt-dxy"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-dxy-tri" aria-hidden="true">▲</span> 달러 인덱스</b><span class="hd2-p" id="hdt-dxy-v">—</span></div><div class="hd2-t2"><span class="hd2-s">DXY</span><span class="hd2-sp" aria-hidden="true"></span><span class="hd2-c" id="hdt-dxy-c">—</span></div></div><div class="hd2-tick" id="hdt-fg"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-fg-tri" aria-hidden="true">▲</span> 공포 · 탐욕</b><span class="hd2-p"><span id="hdt-fg-v">—</span> <span class="hd2-fgw" id="hdt-fg-w"></span></span></div><div class="hd2-t2"><span class="hd2-s">시장 심리</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline id="hdt-fg-pl" points="" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-fg-c">—</span></div></div></div></div></div><div class="hd2-nav"><div class="hd2-in"><div class="tabs" id="tabs"><a href="#/" data-nav="home" data-page="" aria-pressed="true">홈</a><a href="#/crypto" data-nav="crypto" data-page="crypto" aria-pressed="false">암호화폐</a><a href="#/kr" data-nav="krstock" data-page="kr" aria-pressed="false">국내주식</a><a href="#/us" data-nav="usstock" data-page="us" aria-pressed="false">미국주식</a><a href="#/korea" data-nav="kridx" data-page="korea" aria-pressed="false">국내지표</a><a href="#/usa" data-nav="usidx" data-page="usa" aria-pressed="false">해외지표</a><a href="#/estate" data-nav="estate" data-page="estate" aria-pressed="false">부동산</a><a href="#/chart" data-nav="chart" data-page="chart" aria-pressed="false">차트</a><a href="#/macro" data-nav="macro" data-page="macro" aria-pressed="false">거시경제지표</a><a href="/series" data-nav="series" data-page="series" aria-pressed="false">지표</a><a href="#/tax" data-nav="tax" data-page="tax" aria-pressed="false">더보기</a><button data-t="ph" class="tabsec" aria-pressed="true">홈</button><button data-t="pa" class="tabsec" aria-pressed="false">암호화폐</button><button data-t="pb" class="tabsec" aria-pressed="false">해외</button><button data-t="pg" class="tabsec" aria-pressed="false">원자재</button><button data-t="pf" class="tabsec" aria-pressed="false">펀딩비</button><button data-t="pc" class="tabsec" aria-pressed="false">비교</button><button data-t="pi" class="tabsec" aria-pressed="false">지표</button><button data-t="pk" class="tabsec" aria-pressed="false">커뮤니티</button><button data-t="p-kridx" class="tabsec" aria-pressed="false">국내지표</button><button data-t="p-usidx" class="tabsec" aria-pressed="false">해외지표</button><button data-t="p-estate" class="tabsec" aria-pressed="false">부동산</button><button data-t="p-macro" class="tabsec" aria-pressed="false">거시경제지표</button><button data-t="p-chart" class="tabsec" aria-pressed="false">차트</button><button data-t="p-market" class="tabsec" aria-pressed="false">시장</button><button data-t="p-kospi" class="tabsec" aria-pressed="false">코스피</button><button data-t="p-kosdaq" class="tabsec" aria-pressed="false">코스닥</button><button data-t="p-kr" class="tabsec" aria-pressed="false">국내주식</button><button data-t="p-usstock" class="tabsec" aria-pressed="false">미국주식</button><button data-t="p-nasdaq" class="tabsec" aria-pressed="false">나스닥</button><button data-t="p-spx" class="tabsec" aria-pressed="false">S&P</button><button data-t="p-etf" class="tabsec" aria-pressed="false">ETF</button><button data-t="p-calc" class="tabsec" aria-pressed="false">계산기</button><button data-t="p-tax" class="tabsec" aria-pressed="false">세금 계산기</button></div><div class="gsearch"><input id="gq" type="text" placeholder="지표 검색..." aria-label="사이트 검색" autocomplete="off"><div class="gsres" id="gsres" hidden></div></div></div>
+<div class="hd hd2"><div class="hd2-util"><div class="hd2-in"><nav class="hd2-links" aria-label="유틸리티"><button type="button" class="hd2-lk" data-hu="cal">경제 캘린더</button><a class="hd2-lk" href="#/chart">시세 &amp; 차트</a><button type="button" class="hd2-lk" data-hu="calc">김프 계산기</button><button type="button" class="hd2-lk" data-hu="session">거래 세션</button><a class="hd2-lk" href="guide.html">가이드</a></nav><div class="hd2-ustat"><span class="hd2-live"><span class="hd2-dot" aria-hidden="true"></span>실시간</span><span class="hd2-sep" aria-hidden="true">·</span><p class="hd-online" id="site-online" hidden>접속자 <b id="site-online-n">0</b>명</p><div class="hd-ctl"><button type="button" class="thbtn" id="th-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환"><svg class="ic-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ic-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="lgbtn" id="lang-btn" aria-label="Switch to English" title="Switch to English">EN</button></div><div class="acct"><button type="button" class="lgb" id="lg-open">로그인</button><button type="button" class="who" id="lg-who" hidden title="프로필 설정"><span class="wnick" id="lg-who-nick"></span></button></div></div></div></div><div class="hd2-top"><div class="hd2-in"><a class="brand" href="#/" aria-label="홈으로 이동"><span class="brand-txt">kimp<span class="brand-won">won</span></span><span class="brand-sub" aria-hidden="true">MARKET INDICATORS</span></a><div class="hd2-ticks"><div class="hd2-tick" id="hdt-btc"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-btc-tri" aria-hidden="true">▲</span> 비트코인</b><span class="hd2-p" id="hdt-btc-v">—</span></div><div class="hd2-t2"><span class="hd2-s">BTC · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hdt-btc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".20"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path id="hdt-btc-ar" fill="url(#hdt-btc-g)"/><path class="ln" id="hdt-btc-pl" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-btc-c">—</span></div></div><div class="hd2-tick" id="hdt-eth"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-eth-tri" aria-hidden="true">▲</span> 이더리움</b><span class="hd2-p" id="hdt-eth-v">—</span></div><div class="hd2-t2"><span class="hd2-s">ETH · 달러</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hdt-eth-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".20"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path id="hdt-eth-ar" fill="url(#hdt-eth-g)"/><path class="ln" id="hdt-eth-pl" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-eth-c">—</span></div></div><div class="hd2-tick" id="hdt-dxy"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-dxy-tri" aria-hidden="true">▲</span> 달러 인덱스</b><span class="hd2-p" id="hdt-dxy-v">—</span></div><div class="hd2-t2"><span class="hd2-s">DXY</span><span class="hd2-sp" aria-hidden="true"></span><span class="hd2-c" id="hdt-dxy-c">—</span></div></div><div class="hd2-tick" id="hdt-fg"><div class="hd2-t1"><b><span class="hd2-tri" id="hdt-fg-tri" aria-hidden="true">▲</span> 공포 · 탐욕</b><span class="hd2-p"><span id="hdt-fg-v">—</span> <span class="hd2-fgw" id="hdt-fg-w"></span></span></div><div class="hd2-t2"><span class="hd2-s">시장 심리</span><svg class="hd2-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hdt-fg-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".20"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path id="hdt-fg-ar" fill="url(#hdt-fg-g)"/><path class="ln" id="hdt-fg-pl" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="hd2-c" id="hdt-fg-c">—</span></div></div></div></div></div><div class="hd2-nav"><div class="hd2-in"><div class="tabs" id="tabs"><a href="#/" data-nav="home" data-page="" aria-pressed="true">홈</a><a href="#/crypto" data-nav="crypto" data-page="crypto" aria-pressed="false">암호화폐</a><a href="#/kr" data-nav="krstock" data-page="kr" aria-pressed="false">국내주식</a><a href="#/us" data-nav="usstock" data-page="us" aria-pressed="false">미국주식</a><a href="#/korea" data-nav="kridx" data-page="korea" aria-pressed="false">국내지표</a><a href="#/usa" data-nav="usidx" data-page="usa" aria-pressed="false">해외지표</a><a href="#/estate" data-nav="estate" data-page="estate" aria-pressed="false">부동산</a><a href="#/chart" data-nav="chart" data-page="chart" aria-pressed="false">차트</a><a href="#/macro" data-nav="macro" data-page="macro" aria-pressed="false">거시경제지표</a><a href="/series" data-nav="series" data-page="series" aria-pressed="false">지표</a><a href="#/tax" data-nav="tax" data-page="tax" aria-pressed="false">더보기</a><button data-t="ph" class="tabsec" aria-pressed="true">홈</button><button data-t="pa" class="tabsec" aria-pressed="false">암호화폐</button><button data-t="pb" class="tabsec" aria-pressed="false">해외</button><button data-t="pg" class="tabsec" aria-pressed="false">원자재</button><button data-t="pf" class="tabsec" aria-pressed="false">펀딩비</button><button data-t="pc" class="tabsec" aria-pressed="false">비교</button><button data-t="pi" class="tabsec" aria-pressed="false">지표</button><button data-t="pk" class="tabsec" aria-pressed="false">커뮤니티</button><button data-t="p-kridx" class="tabsec" aria-pressed="false">국내지표</button><button data-t="p-usidx" class="tabsec" aria-pressed="false">해외지표</button><button data-t="p-estate" class="tabsec" aria-pressed="false">부동산</button><button data-t="p-macro" class="tabsec" aria-pressed="false">거시경제지표</button><button data-t="p-chart" class="tabsec" aria-pressed="false">차트</button><button data-t="p-market" class="tabsec" aria-pressed="false">시장</button><button data-t="p-kospi" class="tabsec" aria-pressed="false">코스피</button><button data-t="p-kosdaq" class="tabsec" aria-pressed="false">코스닥</button><button data-t="p-kr" class="tabsec" aria-pressed="false">국내주식</button><button data-t="p-usstock" class="tabsec" aria-pressed="false">미국주식</button><button data-t="p-nasdaq" class="tabsec" aria-pressed="false">나스닥</button><button data-t="p-spx" class="tabsec" aria-pressed="false">S&P</button><button data-t="p-etf" class="tabsec" aria-pressed="false">ETF</button><button data-t="p-calc" class="tabsec" aria-pressed="false">계산기</button><button data-t="p-tax" class="tabsec" aria-pressed="false">세금 계산기</button></div><div class="gsearch"><input id="gq" type="text" placeholder="지표 검색..." aria-label="사이트 검색" autocomplete="off"><div class="gsres" id="gsres" hidden></div></div></div>
 </div></div>
 <main>
 
@@ -3950,7 +3995,7 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 <style>
 /* ===== 암호화폐 메인 보완 (2026-11-30 미리보기 1번안) ===== */
 .cxspk{display:block;margin-top:4px}
-.cxspk polyline{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.cxspk path.ln{fill:none;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
 .cxsum{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:13px;color:var(--tx)}
 .cxsearch{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font-size:13px}
 .cxvbar{height:3px;border-radius:2px;background:var(--ac);opacity:.5;margin-top:3px}
@@ -7963,8 +8008,9 @@ if(!j||!j.length)return;
 var cs=[];(j||[]).forEach(function(k){var v=parseFloat(k[4]);if(v>0)cs.push(v)});
 if(cs.length<2)return;
 var mn=Math.min.apply(null,cs),mx=Math.max.apply(null,cs),rg=(mx-mn)||1;
-var pts=cs.map(function(v,i){return (i/(cs.length-1)*70+1).toFixed(1)+","+(18-((v-mn)/rg*16)).toFixed(1)}).join(" ");
-svg.innerHTML='<polyline points="'+pts+'" style="stroke:'+(cs[cs.length-1]>=cs[0]?"var(--up)":"var(--dn)")+'"></polyline>';
+var xy=cs.map(function(v,i){return [i/(cs.length-1)*70+1,18-((v-mn)/rg*16)]});
+var col=cs[cs.length-1]>=cs[0]?"var(--up)":"var(--dn)",gid=__lc.gid();
+svg.innerHTML=__lc.grad(gid,col,0.18)+'<path d="'+__lc.area(xy,20)+'" fill="url(#'+gid+')"/><path class="ln" d="'+__lc.smooth(xy)+'" style="stroke:'+col+'"/>';
 }).catch(function(){})}
 function drawSpark(){spark("cxm-btc-s","BTCUSDT");spark("cxm-eth-s","ETHUSDT")}
 var sumEl=gel("cxsum");
@@ -8479,12 +8525,15 @@ var gv=mn+(mx-mn)*g/2,gy=LY(gv);
 s+='<line class="sc-grid" x1="'+leftPad+'" x2="'+(W-rightPad)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'"></line>';
 s+='<text x="'+(leftPad-6)+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" style="fill:var(--mut);font-size:10.5px">'+scFmtSupply(gv)+"</text>";
 }
-var line="",area="";
-for(i2=0;i2<pts.length;i2++){var px=LX(i2).toFixed(1),py=LY(pts[i2].supply).toFixed(1);line+=(i2?"L":"M")+px+" "+py;area+=(i2?"L":"M")+px+" "+py}
-area+="L"+LX(pts.length-1).toFixed(1)+" "+(topPad+plotH)+" L"+LX(0).toFixed(1)+" "+(topPad+plotH)+" Z";
-s+='<path class="sc-area" d="'+area+'"></path>';
-s+='<path class="sc-ln" d="'+line+'"></path>';
-s+='<circle class="sc-dot" id="sc-dot" cx="-10" cy="-10" r="3.5" style="display:none"></circle>';
+var xy=[],hiI=0,loI=0;
+for(i2=0;i2<pts.length;i2++){xy.push([LX(i2),LY(pts[i2].supply)]);if(pts[i2].supply>pts[hiI].supply)hiI=i2;if(pts[i2].supply<pts[loI].supply)loI=i2}
+var gid=__lc.gid();
+s+=__lc.grad(gid,"var(--scpos)",0.16);
+s+='<path class="sc-area" style="fill:url(#'+gid+');opacity:1" d="'+__lc.area(xy,topPad+plotH)+'"></path>';
+s+='<path class="sc-ln" d="'+__lc.smooth(xy)+'"></path>';
+s+=__lc.label(xy[hiI][0],xy[hiI][1],"최고 "+scFmtSupply(pts[hiI].supply),true,W,{pl:leftPad,pr:rightPad,color:"var(--scpos)",minY:11});
+if(loI!==hiI)s+=__lc.label(xy[loI][0],xy[loI][1],"최저 "+scFmtSupply(pts[loI].supply),false,W,{pl:leftPad,pr:rightPad,color:"var(--scpos)",maxY:topPad+plotH-2});
+s+='<circle class="sc-dot" id="sc-dot" cx="-10" cy="-10" r="2.6" style="display:none"></circle>';
 for(i2=0;i2<pts.length;i2++){
 var hx0=i2===0?leftPad:(LX(i2)+LX(i2-1))/2,hx1=i2===pts.length-1?W-rightPad:(LX(i2)+LX(i2+1))/2;
 s+='<rect data-sci="'+i2+'" x="'+hx0.toFixed(1)+'" y="'+topPad+'" width="'+Math.max(1,hx1-hx0).toFixed(1)+'" height="'+plotH+'" fill="transparent"></rect>';
@@ -8748,11 +8797,17 @@ mx*=1.05;mn=Math.max(0,mn*0.92);
 var W=760,H=300;
 function px(i){return i/(v.length-1)*W}
 function py(x){return H-((x-mn)/(mx-mn))*(H-16)-4}
-var line="";v.forEach(function(p,i){line+=(i?"L":"M")+px(i).toFixed(1)+" "+py(p[1]).toFixed(1)+" "});
+var xy=v.map(function(p,i){return [px(i),py(p[1])]});
+var hiI=0,loI=0;v.forEach(function(p,i){if(p[1]>v[hiI][1])hiI=i;if(p[1]<v[loI][1])loI=i});
 function fmtAx(v){if(v>=1e9)return "$"+(v/1e9).toFixed(v>=1e11?0:1)+"B";if(v>=1e6)return "$"+Math.round(v/1e6)+"M";return "$"+Math.round(v)}
 var grid="";for(var g=0;g<=4;g++){var y=16+g*(H-32)/4;var gv=mn+(H-4-y)/(H-16)*(mx-mn);grid+='<line x1="0" y1="'+y+'" x2="'+W+'" y2="'+y+'" stroke="var(--bd)" stroke-width="1"/><text x="5" y="'+(y-5)+'" font-size="11" fill="var(--mut)">'+fmtAx(gv)+'</text>';}
 var svg=$("stv-chart");
-if(svg)svg.innerHTML=grid+'<path d="'+line+'L'+W+' '+H+' L0 '+H+' Z" fill="rgba(13,148,136,.18)"/><path d="'+line+'" fill="none" stroke="#0d9488" stroke-width="2"/>';
+if(svg){var gid=__lc.gid();svg.innerHTML=grid+__lc.grad(gid,"#0d9488",0.18)
++'<path d="'+__lc.area(xy,H)+'" fill="url(#'+gid+')"/>'
++'<path d="'+__lc.smooth(xy)+'" fill="none" stroke="#0d9488" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>'
++__lc.label(xy[hiI][0],xy[hiI][1],"최고 "+fmtAx(v[hiI][1]),true,W,{color:"#0d9488",minY:12})
++(loI!==hiI?__lc.label(xy[loI][0],xy[loI][1],"최저 "+fmtAx(v[loI][1]),false,W,{color:"#0d9488",maxY:H-4}):"")
++'<circle cx="'+xy[xy.length-1][0].toFixed(1)+'" cy="'+xy[xy.length-1][1].toFixed(1)+'" r="2.2" fill="#0d9488"/>';}
 function fd(ts){var d=new Date(ts*1000);return range>=365?d.getFullYear()+"."+(d.getMonth()+1):(d.getMonth()+1)+"."+d.getDate()}
 var d0=$("stv-d0"),d1=$("stv-d1");if(d0)d0.textContent=fd(v[0][0]);if(d1)d1.textContent=fd(v[v.length-1][0]);
 var dm1=$("stv-dm1"),dm2=$("stv-dm2");if(dm1)dm1.textContent=fd(v[Math.floor(v.length/3)][0]);if(dm2)dm2.textContent=fd(v[Math.floor(v.length*2/3)][0]);
@@ -9054,12 +9109,15 @@ s+='<text x="'+(leftPad-6)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" style=
 }
 for(i=0;i<KEYS.length;i++){
 k=KEYS[i];if(!vis[k]||!wins[k])continue;
-var arr=wins[k],line="",area="";
-for(j=0;j<arr.length;j++){var px=Xt(arr[j].date).toFixed(1),py=Y(arr[j].v).toFixed(1);line+=(j?"L":"M")+px+" "+py;area+=(j?"L":"M")+px+" "+py}
-area+="L"+Xt(arr[arr.length-1].date).toFixed(1)+" "+(topPad+plotH)+" L"+Xt(arr[0].date).toFixed(1)+" "+(topPad+plotH)+" Z";
-s+='<path class="dv-area dv-ar'+CLS[k]+'" d="'+area+'"></path>';
-s+='<path class="dv-ln dv-ln'+CLS[k]+'" d="'+line+'"></path>';
-s+='<circle class="dv-dot dv-dt'+CLS[k]+'" id="dvc-'+k+'-dot" cx="-10" cy="-10" r="4.5" style="display:none"></circle>';
+var arr=wins[k],xy=[],hiI=0,loI=0;
+for(j=0;j<arr.length;j++){xy.push([Xt(arr[j].date),Y(arr[j].v)]);if(arr[j].v>arr[hiI].v)hiI=j;if(arr[j].v<arr[loI].v)loI=j}
+var gid=__lc.gid(),dc="var(--dv"+CLS[k]+")",dnm=(k==="cvi"?"CVI":k.toUpperCase());
+s+=__lc.grad(gid,dc,0.12);
+s+='<path class="dv-area dv-ar'+CLS[k]+'" style="fill:url(#'+gid+');opacity:1" d="'+__lc.area(xy,topPad+plotH)+'"></path>';
+s+='<path class="dv-ln dv-ln'+CLS[k]+'" d="'+__lc.smooth(xy)+'"></path>';
+s+=__lc.label(xy[hiI][0],xy[hiI][1],dnm+" 최고 "+arr[hiI].v.toFixed(1),true,W,{pl:leftPad,pr:rightPad,color:dc,fs:10,minY:11});
+if(loI!==hiI)s+=__lc.label(xy[loI][0],xy[loI][1],dnm+" 최저 "+arr[loI].v.toFixed(1),false,W,{pl:leftPad,pr:rightPad,color:dc,fs:10,maxY:topPad+plotH-2});
+s+='<circle class="dv-dot dv-dt'+CLS[k]+'" id="dvc-'+k+'-dot" cx="-10" cy="-10" r="2.8" style="display:none"></circle>';
 }
 for(i=0;i<base.length;i++){
 var hx0=i===0?leftPad:(Xt(base[i].date)+Xt(base[i-1].date))/2,hx1=i===base.length-1?W-rightPad:(Xt(base[i].date)+Xt(base[i+1].date))/2;
@@ -10201,8 +10259,8 @@ function Y(v){return pT+(1-v/mx)*(H-pT-pB)}
 function bidPath(){if(!bp.length)return "";var d="M"+X(lo).toFixed(1)+" "+Y(bp[0][1]).toFixed(1);for(var i=0;i<bp.length;i++)d+=" L"+X(bp[i][0]).toFixed(1)+" "+Y(bp[i][1]).toFixed(1);d+=" L"+X(mid).toFixed(1)+" "+Y(bp[bp.length-1][1]).toFixed(1)+" L"+X(mid).toFixed(1)+" "+Y(0).toFixed(1)+" L"+X(lo).toFixed(1)+" "+Y(0).toFixed(1)+" Z";return d}
 function askPath(){if(!ap.length)return "";var d="M"+X(mid).toFixed(1)+" "+Y(0).toFixed(1)+" L"+X(mid).toFixed(1)+" "+Y(ap[0][1]).toFixed(1);for(var i=0;i<ap.length;i++)d+=" L"+X(ap[i][0]).toFixed(1)+" "+Y(ap[i][1]).toFixed(1);d+=" L"+X(hi).toFixed(1)+" "+Y(ap[ap.length-1][1]).toFixed(1)+" L"+X(hi).toFixed(1)+" "+Y(0).toFixed(1)+" Z";return d}
 var s='<div class="cxd-chart"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="호가 깊이 누적 차트">';
-var bd=bidPath();if(bd)s+='<path d="'+bd+'" fill="var(--up)" fill-opacity="0.16" stroke="var(--up)" stroke-width="1.4"/>';
-var ad=askPath();if(ad)s+='<path d="'+ad+'" fill="var(--dn)" fill-opacity="0.16" stroke="var(--dn)" stroke-width="1.4"/>';
+var bd=bidPath();if(bd)s+='<path d="'+bd+'" fill="var(--up)" fill-opacity="0.12" stroke="var(--up)" stroke-width="1.2"/>';
+var ad=askPath();if(ad)s+='<path d="'+ad+'" fill="var(--dn)" fill-opacity="0.12" stroke="var(--dn)" stroke-width="1.2"/>';
 s+='<line x1="'+X(mid).toFixed(1)+'" y1="'+pT+'" x2="'+X(mid).toFixed(1)+'" y2="'+(H-pB)+'" stroke="var(--bd)" stroke-dasharray="3 3"/></svg></div>';
 return s}catch(e){return ""}
 }
@@ -10447,13 +10505,19 @@ return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="t
 var mn=Infinity,mx=-Infinity;
 hist.forEach(function(s){if(s.v<mn)mn=s.v;if(s.v>mx)mx=s.v});
 if(mx-mn<4){var mid=(mx+mn)/2;mn=mid-2;mx=mid+2}
-var pts=hist.map(function(s,i){
+var xy=hist.map(function(s,i){
 var x=PAD+i*(W-2*PAD)/(hist.length-1);
 var y=H-PAD-((s.v-mn)/(mx-mn))*(H-2*PAD);
-return x.toFixed(1)+","+y.toFixed(1);
-}).join(" ");
-var lp2=pts.split(" ").pop().split(",");
-return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="var(--ac)" stroke-width="1.6"/><circle cx="'+lp2[0]+'" cy="'+lp2[1]+'" r="3" fill="var(--ac)"/></svg>'
+return [x,y];
+});
+var hiI=0,loI=0;hist.forEach(function(s,i){if(s.v>hist[hiI].v)hiI=i;if(s.v<hist[loI].v)loI=i});
+var gid=__lc.gid(),lp2=xy[xy.length-1];
+return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+__lc.grad(gid,"var(--ac)",0.16)
++'<path d="'+__lc.area(xy,H)+'" fill="url(#'+gid+')"/>'
++'<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--ac)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>'
++'<circle cx="'+xy[hiI][0].toFixed(1)+'" cy="'+xy[hiI][1].toFixed(1)+'" r="1.8" fill="var(--ac)"/>'
++(loI!==hiI?'<circle cx="'+xy[loI][0].toFixed(1)+'" cy="'+xy[loI][1].toFixed(1)+'" r="1.8" fill="var(--ac)"/>':"")
++'<circle cx="'+lp2[0].toFixed(1)+'" cy="'+lp2[1].toFixed(1)+'" r="2.2" fill="var(--ac)"/></svg>'
 +'<div class="cxw-flowlbl"><span>'+fmtT(hist[0].t)+' 롱 '+hist[0].v+'%</span><span>지금 롱 '+hist[hist.length-1].v+'%</span></div>';
 }
 function coinName(coin){
@@ -11997,13 +12061,12 @@ function draw(){
       +xLabel(tk.t,tk.step)+"</text>";
   });
   s+='<line x1="'+PL+'" y1="'+(PT+ph)+'" x2="'+(W-PR)+'" y2="'+(PT+ph)+'" stroke="var(--bd)" stroke-width="1"/>';
-  var line=pts.map(function(p,i){return (i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+  var xy=pts.map(function(p){return [X(p[0]),Y(p[1])]});
   var baseY=Y(Math.max(yLo,Math.min(yHi,0)));
   if(yLo>0)baseY=PT+ph;
   s+='<g clip-path="url(#kpc'+UID+')">';
-  s+='<path d="'+line+" L"+X(pts[pts.length-1][0]).toFixed(1)+","+baseY.toFixed(1)
-    +" L"+X(pts[0][0]).toFixed(1)+","+baseY.toFixed(1)+' Z" fill="url(#kpf'+UID+')"/>';
-  s+='<path d="'+line+'" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s+='<path d="'+__lc.area(xy,baseY)+'" fill="url(#kpf'+UID+')"/>';
+  s+='<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--ac)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
   s+="</g>";
   function marker(p,label,above){
     var xx=X(p[0]),yy=Y(p[1]);
@@ -12011,14 +12074,14 @@ function draw(){
     var tw=text.length*6.1+12;
     var tx=Math.max(PL+2,Math.min(W-PR-tw-2,xx-tw/2));
     var ty=above?Math.max(2,yy-26):Math.min(H-PB-18,yy+8);
-    return '<circle cx="'+xx.toFixed(1)+'" cy="'+yy.toFixed(1)+'" r="3.5" fill="var(--sf)" stroke="var(--ac)" stroke-width="2"/>'
+    return '<circle cx="'+xx.toFixed(1)+'" cy="'+yy.toFixed(1)+'" r="2.6" fill="var(--sf)" stroke="var(--ac)" stroke-width="1.4"/>'
       +'<rect x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" width="'+tw.toFixed(1)+'" height="17" rx="8.5" fill="var(--sf)" stroke="var(--bd)"/>'
       +'<text x="'+(tx+tw/2).toFixed(1)+'" y="'+(ty+12).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--tx)" text-anchor="middle">'+text+"</text>";
   }
   if(hiP!==loP){s+=marker(hiP,"최고",true);s+=marker(loP,"최저",false)}
   else s+=marker(hiP,"최고",true);
   var lastP=pts[pts.length-1];
-  s+='<circle cx="'+X(lastP[0]).toFixed(1)+'" cy="'+Y(lastP[1]).toFixed(1)+'" r="3.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="1.5"/>';
+  s+='<circle cx="'+X(lastP[0]).toFixed(1)+'" cy="'+Y(lastP[1]).toFixed(1)+'" r="2.4" fill="var(--ac)" stroke="var(--sf)" stroke-width="1.2"/>';
   s+='<g id="kcross'+UID+'" style="display:none">'
     +'<line class="cv" y1="'+PT+'" y2="'+(PT+ph)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/>'
     +'<line class="ch" x1="'+PL+'" x2="'+(W-PR)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>'
@@ -12331,17 +12394,21 @@ if(mx===mn){mx+=1;mn-=1}
 var pad=(mx-mn)*0.08;mx+=pad;mn-=pad;
 function X(i){return PL+(W-PL-PR)*i/(pts.length-1)}
 function Y(v){return PT+(H-PT-PB)*(1-(v-mn)/(mx-mn))}
-var line=pts.map(function(p,i){return (i?"L":"M")+X(i).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+var xy=pts.map(function(p,i){return [X(i),Y(p[1])]});
+var hiI=0,loI=0;pts.forEach(function(p,i){if(p[1]>pts[hiI][1])hiI=i;if(p[1]<pts[loI][1])loI=i});
 var sp=DATA[cur].unit;
 var nm=el("kindv-name").textContent;
 var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+nm+' 과거 차트">';
 if(mn<0&&mx>0)s+='<line x1="'+PL+'" y1="'+Y(0)+'" x2="'+(W-PR)+'" y2="'+Y(0)+'" stroke="var(--bd)" stroke-dasharray="3 3"/>';
-s+='<path d="'+line+'" fill="none" stroke="var(--tx)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
-s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(pts[pts.length-1][1])+'" r="3" fill="var(--tx)"/>';
-s+='<text x="'+PL+'" y="13" font-size="11" fill="var(--mut)">최고 '+fmt(sp,mx-pad)+'</text>';
+var gid=__lc.gid();
+s+=__lc.grad(gid,"var(--tx)",0.14);
+s+='<path d="'+__lc.area(xy,H-PB)+'" fill="url(#'+gid+')"/>';
+s+='<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--tx)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
+s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(pts[pts.length-1][1])+'" r="2.2" fill="var(--tx)"/>';
+s+=__lc.label(xy[hiI][0],xy[hiI][1],"최고 "+fmt(sp,pts[hiI][1]),true,W,{pl:PL,pr:PR,minY:12});
 s+='<text x="'+PL+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+pts[0][0].replace(/-/g,".")+'</text>';
 s+='<text x="'+(W-PR)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+pts[pts.length-1][0].replace(/-/g,".")+'</text>';
-s+='<text x="'+(W-PR)+'" y="'+(Y(mn+pad)+14)+'" font-size="11" fill="var(--mut)" text-anchor="end">최저 '+fmt(sp,mn+pad)+'</text>';
+if(loI!==hiI)s+=__lc.label(xy[loI][0],xy[loI][1],"최저 "+fmt(sp,pts[loI][1]),false,W,{pl:PL,pr:PR,maxY:H-PB-2});
 s+="</svg>";
 box.innerHTML=s;
 }
@@ -13103,16 +13170,20 @@ if(mx===mn){mx+=1;mn-=1}
 var pad=(mx-mn)*0.08;mx+=pad;mn-=pad;
 function X(i){return PL+(W-PL-PR)*i/(pts.length-1)}
 function Y(v){return PT+(H-PT-PB)*(1-(v-mn)/(mx-mn))}
-var line=pts.map(function(p,i){return (i?"L":"M")+X(i).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+var xy=pts.map(function(p,i){return [X(i),Y(p[1])]});
+var hiI=0,loI=0;pts.forEach(function(p,i){if(p[1]>pts[hiI][1])hiI=i;if(p[1]<pts[loI][1])loI=i});
 var unit=SPDINFO[cur].unit;
 var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+SPDINFO[cur].name+' 과거 차트">';
 if(mn<0&&mx>0)s+='<line x1="'+PL+'" y1="'+Y(0)+'" x2="'+(W-PR)+'" y2="'+Y(0)+'" stroke="var(--bd)" stroke-dasharray="3 3"/>';
-s+='<path d="'+line+'" fill="none" stroke="var(--tx)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
-s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(pts[pts.length-1][1])+'" r="3" fill="var(--tx)"/>';
-s+='<text x="'+PL+'" y="13" font-size="11" fill="var(--mut)">최고 '+fmt(unit,mx-pad)+'</text>';
+var gid=__lc.gid();
+s+=__lc.grad(gid,"var(--tx)",0.14);
+s+='<path d="'+__lc.area(xy,H-PB)+'" fill="url(#'+gid+')"/>';
+s+='<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--tx)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
+s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(pts[pts.length-1][1])+'" r="2.2" fill="var(--tx)"/>';
+s+=__lc.label(xy[hiI][0],xy[hiI][1],"최고 "+fmt(unit,pts[hiI][1]),true,W,{pl:PL,pr:PR,minY:12});
 s+='<text x="'+PL+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+pts[0][0].replace(/-/g,".")+'</text>';
 s+='<text x="'+(W-PR)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+pts[pts.length-1][0].replace(/-/g,".")+'</text>';
-s+='<text x="'+(W-PR)+'" y="'+(Y(mn+pad)+14)+'" font-size="11" fill="var(--mut)" text-anchor="end">최저 '+fmt(unit,mn+pad)+'</text>';
+if(loI!==hiI)s+=__lc.label(xy[loI][0],xy[loI][1],"최저 "+fmt(unit,pts[loI][1]),false,W,{pl:PL,pr:PR,maxY:H-PB-2});
 s+="</svg>";
 box.innerHTML=s;
 }
@@ -13248,17 +13319,21 @@ if(mx===mn){mx+=1;mn-=1}
 var pad=(mx-mn)*0.08;mx+=pad;mn-=pad;
 function X(i){return PL+(W-PL-PR)*i/(pts.length-1)}
 function Y(v){return PT+(H-PT-PB)*(1-(v-mn)/(mx-mn))}
-var line=pts.map(function(p,i){return (i?"L":"M")+X(i).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+var xy=pts.map(function(p,i){return [X(i),Y(p[1])]});
+var hiI=0,loI=0;pts.forEach(function(p,i){if(p[1]>pts[hiI][1])hiI=i;if(p[1]<pts[loI][1])loI=i});
 var sp=DATA[cur].unit;
 var nm=el("uindv-name").textContent;
 var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+nm+' 과거 차트">';
 if(mn<0&&mx>0)s+='<line x1="'+PL+'" y1="'+Y(0)+'" x2="'+(W-PR)+'" y2="'+Y(0)+'" stroke="var(--bd)" stroke-dasharray="3 3"/>';
-s+='<path d="'+line+'" fill="none" stroke="var(--tx)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
-s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(pts[pts.length-1][1])+'" r="3" fill="var(--tx)"/>';
-s+='<text x="'+PL+'" y="13" font-size="11" fill="var(--mut)">최고 '+fmt(sp,mx-pad)+'</text>';
+var gid=__lc.gid();
+s+=__lc.grad(gid,"var(--tx)",0.14);
+s+='<path d="'+__lc.area(xy,H-PB)+'" fill="url(#'+gid+')"/>';
+s+='<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--tx)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
+s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(pts[pts.length-1][1])+'" r="2.2" fill="var(--tx)"/>';
+s+=__lc.label(xy[hiI][0],xy[hiI][1],"최고 "+fmt(sp,pts[hiI][1]),true,W,{pl:PL,pr:PR,minY:12});
 s+='<text x="'+PL+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+pts[0][0].replace(/-/g,".")+'</text>';
 s+='<text x="'+(W-PR)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+pts[pts.length-1][0].replace(/-/g,".")+'</text>';
-s+='<text x="'+(W-PR)+'" y="'+(Y(mn+pad)+14)+'" font-size="11" fill="var(--mut)" text-anchor="end">최저 '+fmt(sp,mn+pad)+'</text>';
+if(loI!==hiI)s+=__lc.label(xy[loI][0],xy[loI][1],"최저 "+fmt(sp,pts[loI][1]),false,W,{pl:PL,pr:PR,maxY:H-PB-2});
 s+="</svg>";
 box.innerHTML=s;
 }
@@ -14069,25 +14144,27 @@ function draw(){
   s+='<text x="'+xx.toFixed(1)+'" y="'+(H-8)+'" font-size="11" fill="var(--mut)" text-anchor="'+anch+'">'+yv+"년</text>";
  }
  s+='<line x1="'+PL+'" y1="'+(PT+ph)+'" x2="'+(W-PR)+'" y2="'+(PT+ph)+'" stroke="var(--bd)" stroke-width="1"/>';
- var line=vis.map(function(p,i){return (i?"L":"M")+X(miOf(p[0])).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ");
+ var xy=vis.map(function(p){return [X(miOf(p[0])),Y(p[1])]});
  var baseY=yLo>0?(PT+ph):Y(Math.max(yLo,Math.min(yHi,0)));
+ var egid=__lc.gid();
+ s+=__lc.grad(egid,"var(--ac)",0.14);
  s+='<clipPath id="estcclip"><rect x="'+PL+'" y="'+(PT-8)+'" width="'+pw+'" height="'+(ph+16)+'"/></clipPath>';
- s+='<g clip-path="url(#estcclip)"><path d="'+line+" L"+X(miOf(vis[vis.length-1][0])).toFixed(1)+","+baseY.toFixed(1)+" L"+X(miOf(vis[0][0])).toFixed(1)+","+baseY.toFixed(1)+' Z" fill="var(--ac)" opacity="0.10"/>';
- s+='<path d="'+line+'" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>';
+ s+='<g clip-path="url(#estcclip)"><path d="'+__lc.area(xy,baseY)+'" fill="url(#'+egid+')"/>';
+ s+='<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--ac)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></g>';
  function marker(p,label,above){
   var mxp=X(miOf(p[0])),myp=Y(p[1]);
   var text=label+" "+p[1].toLocaleString("ko-KR")+" · "+ymTxt(miOf(p[0]));
   var tw=text.length*6.1+12;
   var tx=Math.max(PL+2,Math.min(W-PR-tw-2,mxp-tw/2));
   var ty=above?Math.max(2,myp-26):Math.min(H-PB-18,myp+8);
-  return '<circle cx="'+mxp.toFixed(1)+'" cy="'+myp.toFixed(1)+'" r="3.5" fill="var(--sf)" stroke="var(--ac)" stroke-width="2"/>'
+  return '<circle cx="'+mxp.toFixed(1)+'" cy="'+myp.toFixed(1)+'" r="2.6" fill="var(--sf)" stroke="var(--ac)" stroke-width="1.4"/>'
    +'<rect x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" width="'+tw.toFixed(1)+'" height="17" rx="8.5" fill="var(--sf)" stroke="var(--bd)"/>'
    +'<text x="'+(tx+tw/2).toFixed(1)+'" y="'+(ty+12).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--tx)" text-anchor="middle">'+text+"</text>";
  }
  if(hiP&&loP&&hiP!==loP){s+=marker(hiP,"최고",true);s+=marker(loP,"최저",false)}
  else if(hiP){s+=marker(hiP,"최고",true)}
  var firstP=core[0],lastP=core[core.length-1];
- s+='<circle cx="'+X(miOf(lastP[0])).toFixed(1)+'" cy="'+Y(lastP[1]).toFixed(1)+'" r="3.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="1.5"/>';
+ s+='<circle cx="'+X(miOf(lastP[0])).toFixed(1)+'" cy="'+Y(lastP[1]).toFixed(1)+'" r="2.4" fill="var(--ac)" stroke="var(--sf)" stroke-width="1.2"/>';
  s+='<g id="estccross" style="display:none"><line id="estccrossV" y1="'+PT+'" y2="'+(PT+ph)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/><line id="estccrossH" x1="'+PL+'" x2="'+(W-PR)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/><circle id="estccrossDot" r="4.5" fill="var(--ac)" stroke="var(--sf)" stroke-width="2"/></g>';
  s+='<rect id="estchit" x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:none;cursor:crosshair"/>';
  var chg=(lastP[1]/firstP[1]-1)*100;
@@ -14661,11 +14738,9 @@ for(i=0;i<pts.length;i++){if(pts[i]<mn)mn=pts[i];if(pts[i]>mx)mx=pts[i]}
 var rg=(mx-mn)||mx*0.01||1;mn-=rg*0.08;mx+=rg*0.08;rg=mx-mn;
 function X(k){return (P+(W-2*P)*k/(pts.length-1)).toFixed(1)}
 function Y(val){return (P+(mx-val)/rg*(H-2*P)).toFixed(1)}
-var line="";
-for(i=0;i<pts.length;i++)line+=(i?"L":"M")+X(i)+" "+Y(pts[i]);
-var area=line+"L"+X(pts.length-1)+" "+H+"L"+X(0)+" "+H+"Z";
-var col=pts[pts.length-1]>=pts[0]?"var(--up)":"var(--dn)",y0=Y(pts[0]);
-return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="'+area+'" style="fill:'+col+'" fill-opacity="0.13"/><line x1="0" y1="'+y0+'" x2="'+W+'" y2="'+y0+'" style="stroke:var(--mut)" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" vector-effect="non-scaling-stroke"/><path d="'+line+'" style="stroke:'+col+';fill:none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'}
+var xy=[];for(i=0;i<pts.length;i++)xy.push([+X(i),+Y(pts[i])]);
+var col=pts[pts.length-1]>=pts[0]?"var(--up)":"var(--dn)",y0=Y(pts[0]),gid=__lc.gid();
+return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true" focusable="false">'+__lc.grad(gid,col,0.16)+'<path d="'+__lc.area(xy,H)+'" fill="url(#'+gid+')"/><line x1="0" y1="'+y0+'" x2="'+W+'" y2="'+y0+'" style="stroke:var(--mut)" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" vector-effect="non-scaling-stroke"/><path d="'+__lc.smooth(xy)+'" style="stroke:'+col+';fill:none" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'}
 function spkHtml(can,pref){
 if(!can)return '<span class="spk" aria-hidden="true"></span>';
 var key=pref+":"+can,c=SPKC[key];
@@ -20553,10 +20628,10 @@ var up=pts.map(function(p){return [X(tms(p[0])),Y(p[2])]});up.push([X(t1),Y(pts[
 var lo=pts.map(function(p){return [X(tms(p[0])),Y(p[1])]});lo.push([X(t1),Y(pts[pts.length-1][1])]);
 /* 범위 밴드: 상단 계단선 → 하단 계단선 역순으로 닫은 영역 */
 var band=stepPath(up)+stepPath(lo.slice().reverse()).replace("M","L")+" Z";
-s+="<path d=\""+band+"\" fill=\"var(--tx)\" opacity=\"0.14\" stroke=\"none\"/>";
+s+="<path d=\""+band+"\" fill=\"var(--tx)\" opacity=\"0.10\" stroke=\"none\"/>";
 var line=stepPath(up);
-s+="<path d=\""+line+"\" fill=\"none\" stroke=\"var(--tx)\" stroke-width=\"2\"/>";
-if(pts.length<=45){pts.forEach(function(p){s+="<circle cx=\""+X(tms(p[0])).toFixed(1)+"\" cy=\""+Y(p[2]).toFixed(1)+"\" r=\"2.6\" fill=\"var(--sf)\" stroke=\"var(--tx)\" stroke-width=\"1.6\"/>"})}
+s+="<path d=\""+line+"\" fill=\"none\" stroke=\"var(--tx)\" stroke-width=\"1.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>";
+if(pts.length<=45){pts.forEach(function(p){s+="<circle cx=\""+X(tms(p[0])).toFixed(1)+"\" cy=\""+Y(p[2]).toFixed(1)+"\" r=\"1.9\" fill=\"var(--sf)\" stroke=\"var(--tx)\" stroke-width=\"1.2\"/>"})}
 if(from==="1990"){
 s+="<text x=\""+(X(tms("1990-01-01"))+4)+"\" y=\""+(Y(8.25)-7)+"\" font-size=\"11.5\" font-weight=\"700\" fill=\"var(--tx)\">최고 8.25% (1990)</text>";
 s+="<text x=\""+X(tms("2011-06-01"))+"\" y=\""+(Y(0.25)-8)+"\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"700\" fill=\"var(--tx)\">0–0.25%</text>";
@@ -20697,10 +20772,10 @@ var up=pts.map(function(p){return [X(tms(p[0])),Y(p[2])]});up.push([X(t1),Y(pts[
 var lo=pts.map(function(p){return [X(tms(p[0])),Y(p[1])]});lo.push([X(t1),Y(pts[pts.length-1][1])]);
 /* 범위 밴드: 상단 계단선 → 하단 계단선 역순으로 닫은 영역 */
 var band=stepPath(up)+stepPath(lo.slice().reverse()).replace("M","L")+" Z";
-s+="<path d=\""+band+"\" fill=\"var(--tx)\" opacity=\"0.14\" stroke=\"none\"/>";
+s+="<path d=\""+band+"\" fill=\"var(--tx)\" opacity=\"0.10\" stroke=\"none\"/>";
 var line=stepPath(up);
-s+="<path d=\""+line+"\" fill=\"none\" stroke=\"var(--tx)\" stroke-width=\"2\"/>";
-if(pts.length<=45){pts.forEach(function(p){s+="<circle cx=\""+X(tms(p[0])).toFixed(1)+"\" cy=\""+Y(p[2]).toFixed(1)+"\" r=\"2.6\" fill=\"var(--sf)\" stroke=\"var(--tx)\" stroke-width=\"1.6\"/>"})}
+s+="<path d=\""+line+"\" fill=\"none\" stroke=\"var(--tx)\" stroke-width=\"1.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>";
+if(pts.length<=45){pts.forEach(function(p){s+="<circle cx=\""+X(tms(p[0])).toFixed(1)+"\" cy=\""+Y(p[2]).toFixed(1)+"\" r=\"1.9\" fill=\"var(--sf)\" stroke=\"var(--tx)\" stroke-width=\"1.2\"/>"})}
 if(from==="1990"){
 s+="<text x=\""+(X(tms("1990-01-01"))+4)+"\" y=\""+(Y(8.25)-7)+"\" font-size=\"11.5\" font-weight=\"700\" fill=\"var(--tx)\">최고 8.25% (1990)</text>";
 s+="<text x=\""+X(tms("2011-06-01"))+"\" y=\""+(Y(0.25)-8)+"\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"700\" fill=\"var(--tx)\">0–0.25%</text>";
@@ -21320,8 +21395,10 @@ return fetch(BN[tryIx||0]+path).then(function(r){if(!r.ok)throw new Error("bn "+
 function spark(pl,vals){
 if(!pl||!vals||vals.length<2)return;
 var mx=Math.max.apply(null,vals),mn=Math.min.apply(null,vals),rg=(mx-mn)||1;
-var pts=vals.map(function(v,i){return (2+i/(vals.length-1)*60).toFixed(1)+","+(18-((v-mn)/rg)*16).toFixed(1)}).join(" ");
-pl.setAttribute("points",pts);
+var xy=vals.map(function(v,i){return [2+i/(vals.length-1)*60,18-((v-mn)/rg)*16]});
+pl.setAttribute("d",__lc.smooth(xy));
+var ar=pl.id?document.getElementById(pl.id.replace(/-pl$/,"-ar")):null;
+if(ar)ar.setAttribute("d",__lc.area(xy,20));
 }
 function setTick(tid,dir){
 var t=el("hdt-"+tid);if(!t)return;
@@ -21410,10 +21487,8 @@ sec.querySelectorAll("[data-spark]").forEach(function(el){
 if(el.querySelector("svg"))return;
 var vals=el.getAttribute("data-spark").split(",").map(Number);
 var pts=points(vals,100,38,3);
-var line=pts.map(function(p){return p[0]+","+p[1]}).join(" ");
-var area="3,38 "+line+" 97,38";
-var last=pts[pts.length-1];
-el.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polygon class="area" points="'+area+'"></polygon><polyline points="'+line+'"></polyline><circle cx="'+last[0]+'" cy="'+last[1]+'" r="2.2"></circle></svg>');
+var last=pts[pts.length-1],gid=__lc.gid();
+el.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true">'+__lc.grad(gid,"var(--ac)",0.16)+'<path class="area" style="fill:url(#'+gid+');opacity:1" d="'+__lc.area(pts,38)+'"></path><path class="ln" d="'+__lc.smooth(pts)+'"></path><circle cx="'+last[0]+'" cy="'+last[1]+'" r="1.8"></circle></svg>');
 });
 })();
 </script>
@@ -21733,14 +21808,18 @@ var diMax=vals.indexOf(rawMax),diMin=vals.indexOf(rawMin);
 if(didx.indexOf(diMax)<0)didx.push(diMax);
 if(didx.indexOf(diMin)<0)didx.push(diMin);
 didx.sort(function(a,b){return a-b});
-var pts=didx.map(function(i){return X(i).toFixed(1)+","+Y(vals[i]).toFixed(1)}).join(" ");
+var xy=didx.map(function(i){return [X(i),Y(vals[i])]});
 var up=vals[vals.length-1]>=vals[0],col=up?"var(--up)":"var(--dn)";
 var h="";
 [0.25,0.5,0.75].forEach(function(f){var y=(ih*f).toFixed(1);h+='<line x1="0" y1="'+y+'" x2="'+iw+'" y2="'+y+'" stroke="var(--bd)" stroke-width="0.6"/>'});
-h+='<polygon points="0,'+ih+" "+pts+" "+iw+","+ih+'" fill="'+col+'" fill-opacity="0.10"/>';
-h+='<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';
+var gid=__lc.gid();
+h+=__lc.grad(gid,col,0.16);
+h+='<path d="'+__lc.area(xy,ih)+'" fill="url(#'+gid+')"/>';
+h+='<path d="'+__lc.smooth(xy)+'" fill="none" stroke="'+col+'" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
 var lx=X(vals.length-1),ly=Y(vals[vals.length-1]);
-h+='<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="3" fill="'+col+'"/>';
+h+='<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="2.2" fill="'+col+'"/>';
+h+=__lc.label(X(diMax),Y(rawMax),"최고 "+fmtUSD(rawMax),true,W,{pl:2,pr:48,color:col,fs:9.5,minY:10});
+if(diMin!==diMax)h+=__lc.label(X(diMin),Y(rawMin),"최저 "+fmtUSD(rawMin),false,W,{pl:2,pr:48,color:col,fs:9.5,maxY:ih-2});
 h+='<text x="'+(iw+5)+'" y="'+(Y(max-pad)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtUSD(max-pad)+"</text>";
 h+='<text x="'+(iw+5)+'" y="'+(Y(min+pad)+3).toFixed(1)+'" font-size="9" fill="var(--mut)">'+fmtUSD(min+pad)+"</text>";
 if(Math.abs(ly-Y(max-pad))>11&&Math.abs(ly-Y(min+pad))>11)h+='<text x="'+(iw+5)+'" y="'+(ly+3).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--tx)">'+fmtUSD(vals[vals.length-1])+"</text>";
@@ -22132,13 +22211,19 @@ series.forEach(function(s){if(s.v<mn)mn=s.v;if(s.v>mx)mx=s.v});
 var smn=mn,smx=mx;
 if(smx-smn<0.4){var mid=(smx+smn)/2;smn=mid-0.2;smx=mid+0.2}
 var W=300,H=56,PAD=6;
-var pts=series.map(function(s,i){
+var xy=series.map(function(s,i){
 var x=PAD+i*(W-2*PAD)/(series.length-1);
 var y=H-PAD-((s.v-smn)/(smx-smn))*(H-2*PAD);
-return x.toFixed(1)+","+y.toFixed(1);
-}).join(" ");
-var lp=pts.split(" ").pop().split(",");
-return h+'<div class="kpstats"><span>최고 <b>'+fmtV(mx)+'</b></span><span>최저 <b>'+fmtV(mn)+'</b></span></div></div><div class="kpchart"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="var(--ac)" stroke-width="1.6"/><circle cx="'+lp[0]+'" cy="'+lp[1]+'" r="3" fill="var(--ac)"/></svg></div><div class="kplbl"><span>'+fmtT(series[0].t)+" "+fmtV(series[0].v)+'</span><span>'+fmtT(cur.t)+' 기준</span></div></div>';
+return [x,y];
+});
+var hiI=0,loI=0;series.forEach(function(s,i){if(s.v>series[hiI].v)hiI=i;if(s.v<series[loI].v)loI=i});
+var gid=__lc.gid(),lp=xy[xy.length-1];
+return h+'<div class="kpstats"><span>최고 <b>'+fmtV(mx)+'</b></span><span>최저 <b>'+fmtV(mn)+'</b></span></div></div><div class="kpchart"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+__lc.grad(gid,"var(--ac)",0.16)
++'<path d="'+__lc.area(xy,H)+'" fill="url(#'+gid+')"/>'
++'<path d="'+__lc.smooth(xy)+'" fill="none" stroke="var(--ac)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>'
++'<circle cx="'+xy[hiI][0].toFixed(1)+'" cy="'+xy[hiI][1].toFixed(1)+'" r="1.8" fill="var(--ac)"/>'
++(loI!==hiI?'<circle cx="'+xy[loI][0].toFixed(1)+'" cy="'+xy[loI][1].toFixed(1)+'" r="1.8" fill="var(--ac)"/>':"")
++'<circle cx="'+lp[0].toFixed(1)+'" cy="'+lp[1].toFixed(1)+'" r="2.2" fill="var(--ac)"/></svg></div><div class="kplbl"><span>'+fmtT(series[0].t)+" "+fmtV(series[0].v)+'</span><span>'+fmtT(cur.t)+' 기준</span></div></div>';
 }
 function draw(){
 var hist=loadHist();
@@ -23131,5 +23216,39 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
   }catch(e){}
 })();
 </script>
+<script>/* 정적 마크업 선 차트(국내지표 겹침·행 스파크라인)도 같은 스타일로: 곡선+옅은 면+얇은 선.
+   차트 하나가 실패해도 나머지와 표 렌더링은 그대로 둔다 */
+(function(){try{
+if(!window.__lc)return;
+var ns="http://www.w3.org/2000/svg";
+document.querySelectorAll(".k5chart svg polyline,.k5sp svg polyline,.u5sp svg polyline").forEach(function(pl){try{
+var pts=(pl.getAttribute("points")||"").trim().split(/\s+/).map(function(t){var a=t.split(",");return [+a[0],+a[1]]}).filter(function(p){return isFinite(p[0])&&isFinite(p[1])});
+if(pts.length<2)return;
+var svg=pl.ownerSVGElement;if(!svg||!pl.parentNode)return;
+var vb=(svg.getAttribute("viewBox")||"0 0 100 100").split(/\s+/).map(Number),H=vb[3]||100;
+var big=!!(svg.closest&&svg.closest(".k5chart"));
+var stroke=pl.getAttribute("stroke")||"var(--mut)";
+if(pts.length>=3){
+var gid=__lc.gid(),defs=document.createElementNS(ns,"defs");
+defs.innerHTML='<linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+stroke+'" stop-opacity=".14"/><stop offset="1" stop-color="'+stroke+'" stop-opacity="0"/></linearGradient>';
+svg.insertBefore(defs,svg.firstChild);
+var ar=document.createElementNS(ns,"path");
+ar.setAttribute("d",__lc.area(pts,big?H-22:H));
+ar.setAttribute("fill","url(#"+gid+")");
+pl.parentNode.insertBefore(ar,pl);
+}
+var path=document.createElementNS(ns,"path");
+path.setAttribute("d",__lc.smooth(pts));
+path.setAttribute("fill","none");
+path.setAttribute("stroke",stroke);
+path.setAttribute("stroke-width",big?"1.3":"1.1");
+path.setAttribute("stroke-linejoin","round");
+path.setAttribute("stroke-linecap","round");
+pl.parentNode.replaceChild(path,pl);
+}catch(e){}});
+document.querySelectorAll(".k5chart svg circle,.k5sp svg circle,.u5sp svg circle").forEach(function(c){try{
+var r=+c.getAttribute("r");if(r>2.2)c.setAttribute("r","2.2");else if(r>1.6)c.setAttribute("r","1.6");
+}catch(e){}});
+}catch(e){}})();</script>
 </body>
 </html>

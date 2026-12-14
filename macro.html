@@ -160,7 +160,7 @@ var CH={},CHN=0;
 function chart(data,color,unit,h){
   if(!data||data.length<2)return '<p class="note">조회 안 됨</p>';
   var id='mc'+(++CHN);
-  CH[id]={data:data,color:color||'#56B4DC',unit:unit||'',h:h||150,a:0,b:data.length-1,per:'all'};
+  CH[id]={id:id,data:data,color:color||'#56B4DC',unit:unit||'',h:h||150,a:0,b:data.length-1,per:'all'};
   var chips=[['6','6개월'],['12','1년'],['36','3년'],['60','5년'],['all','전체']].map(function(p){
     return '<button type="button" data-mc-per="'+p[0]+'"'+(p[0]==='all'?' class="on"':'')+'>'+p[1]+'</button>';
   }).join('');
@@ -188,10 +188,31 @@ function mcSvg(c){
     s+='<text x="'+(P.l-4)+'" y="'+(y(v)+4)+'" font-size="10" fill="var(--mut)" text-anchor="end">'+v.toFixed(Math.abs(v)<10?2:0)+'</text>';
   });
   if(mn<0&&mx>0)s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--mut)" stroke-dasharray="4 3"/>';
-  s+='<polyline fill="none" stroke="'+c.color+'" stroke-width="2.2" points="'+data.map(function(d,i){return x(i).toFixed(1)+','+y(d[1]).toFixed(1)}).join(' ')+'"/>';
+  var pts=data.map(function(d,i){return [x(i),y(d[1])]});
+  var dpath='M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);
+  for(var i=0;i<pts.length-1;i++){
+    var p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+    var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+    var c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+    var lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]);
+    c1y=Math.max(lo,Math.min(hi,c1y));c2y=Math.max(lo,Math.min(hi,c2y));
+    dpath+='C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
+  }
+  var gid='mcg'+(c.id||'x');
+  s+='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c.color+'" stop-opacity=".10"/><stop offset="1" stop-color="'+c.color+'" stop-opacity="0"/></linearGradient></defs>';
+  s+='<path d="'+dpath+'L'+pts[pts.length-1][0].toFixed(1)+','+(H-P.b)+'L'+pts[0][0].toFixed(1)+','+(H-P.b)+'Z" fill="url(#'+gid+')" stroke="none"/>';
+  s+='<path d="'+dpath+'" fill="none" stroke="'+c.color+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>';
   var last=data[data.length-1];
-  s+='<circle cx="'+x(data.length-1)+'" cy="'+y(last[1])+'" r="3.5" fill="'+c.color+'"/>';
-  s+='<g class="mc-cross" style="display:none"><line y1="'+P.t+'" y2="'+(H-P.b)+'" stroke="'+c.color+'" stroke-dasharray="3 3" opacity=".7"/><circle r="4" fill="'+c.color+'" stroke="var(--sf)" stroke-width="1.5"/></g>';
+  var fmt=function(v){return (Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):v.toFixed(Math.abs(v)<10?2:1))+c.unit};
+  var imx=vs.indexOf(mx),imn=vs.indexOf(mn);
+  var lab=function(i,v,above){
+    var lx=Math.max(P.l+14,Math.min(W-P.r-14,x(i)));
+    var ly=above?Math.max(9,y(v)-6):Math.min(H-P.b-2,y(v)+13);
+    return '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="9.5" font-weight="700" fill="'+c.color+'" text-anchor="middle">'+fmt(v)+'</text>';
+  };
+  if(mx>mn){s+=lab(imx,mx,true);s+=lab(imn,mn,false);}
+  s+='<circle cx="'+x(data.length-1)+'" cy="'+y(last[1])+'" r="2.4" fill="'+c.color+'" stroke="var(--sf)" stroke-width="1.1"/>';
+  s+='<g class="mc-cross" style="display:none"><line y1="'+P.t+'" y2="'+(H-P.b)+'" stroke="'+c.color+'" stroke-dasharray="3 3" opacity=".55"/><circle r="3.2" fill="'+c.color+'" stroke="var(--sf)" stroke-width="1.2"/></g>';
   s+='<text x="'+P.l+'" y="'+(H-6)+'" font-size="10" fill="var(--mut)">'+data[0][0].slice(0,7)+'</text>';
   s+='<text x="'+(W-P.r)+'" y="'+(H-6)+'" font-size="10" fill="var(--mut)" text-anchor="end">'+last[0]+' · '+last[1]+c.unit+'</text>';
   return s+'</svg>';
@@ -328,7 +349,7 @@ function cycleSvg(mini){
   return '<svg viewBox="0 0 1000 300" style="width:100%;height:auto;display:block" role="img" aria-label="신용 사이클 곡선">'
   +'<defs><linearGradient id="cg'+(mini?'m':'d')+'" x1="0" x2="1"><stop offset="0" stop-color="#56B4DC"/><stop offset=".55" stop-color="#56B4DC"/><stop offset=".72" stop-color="#56B4DC"/><stop offset="1" stop-color="#56B4DC"/></linearGradient></defs>'
   +[218,406,594,782].map(function(x){return '<line x1="'+x+'" y1="10" x2="'+x+'" y2="272" stroke="rgba(255,255,255,.13)"/>'}).join('')
-  +'<polyline points="'+pts+'" fill="none" stroke="url(#cg'+(mini?'m':'d')+')" stroke-width="5" stroke-linecap="round"/>'
+  +'<polyline points="'+pts+'" fill="none" stroke="url(#cg'+(mini?'m':'d')+')" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>'
   +'<circle cx="575" cy="91" r="13" fill="#12283d" stroke="#56B4DC" stroke-width="4"/><circle cx="575" cy="91" r="4.5" fill="#56B4DC"/>'
   +'<circle cx="698" cy="124" r="13" fill="#12283d" stroke="#2F7FB3" stroke-width="4"/><circle cx="698" cy="124" r="4.5" fill="#2F7FB3"/>'
   +'<text x="575" y="58" fill="#56B4DC" font-size="'+fs+'" font-weight="700" text-anchor="middle">미국 (USA)</text>'

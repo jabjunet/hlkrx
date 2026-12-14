@@ -2210,7 +2210,7 @@ function kcState(ch){
 function kcStyles(st){
  var th=kcTheme();
  var ctype=st.ctype==="bar"?"ohlc":(st.ctype==="line"||st.ctype==="area")?"area":"candle_solid";
- var areaBg=st.ctype==="line"?"rgba(0,0,0,0)":[{offset:0,color:kcRgba(th.dn,0.25)},{offset:1,color:kcRgba(th.dn,0.01)}];
+ var areaBg=st.ctype==="line"?"rgba(0,0,0,0)":[{offset:0,color:kcRgba(th.dn,0.10)},{offset:1,color:kcRgba(th.dn,0.01)}];
  var tip=(window.matchMedia&&matchMedia("(max-width:720px)").matches)
   ?{text:{size:11,color:th.mut,marginLeft:3,marginRight:3},
     custom:[{title:"open",value:"{open}"},{title:"high",value:"{high}"},{title:"low",value:"{low}"},{title:"close",value:"{close}"}]}
@@ -2219,7 +2219,7 @@ function kcStyles(st){
  grid:{horizontal:{color:th.bd},vertical:{color:th.bd}},
  candle:{type:ctype,
   bar:{upColor:th.up,downColor:th.dn,upBorderColor:th.up,downBorderColor:th.dn,upWickColor:th.up,downWickColor:th.dn,noChangeColor:th.mut},
-  area:{lineColor:th.dn,lineSize:2,backgroundColor:areaBg},
+  area:{lineColor:th.dn,lineSize:1.3,smooth:true,backgroundColor:areaBg,point:{show:true,color:th.dn,radius:2.4,rippleColor:kcRgba(th.dn,0.18),rippleRadius:5,animation:false}},
   priceMark:{last:{upColor:th.up,downColor:th.dn,noChangeColor:th.mut}},
   tooltip:tip},
  indicator:{tooltip:{text:{color:th.mut}}},
@@ -2980,8 +2980,29 @@ function paint(el,opts,days,period){
  var obvSvg="";
  if(obv.length>5){
   var mn=Math.min.apply(null,obv),mx=Math.max.apply(null,obv),rg=(mx-mn)||1;
-  var pts=obv.map(function(v,i){return (i/(obv.length-1)*560).toFixed(1)+","+(56-(v-mn)/rg*48).toFixed(1)}).join(" ");
-  obvSvg='<svg viewBox="0 0 560 64" preserveAspectRatio="none" role="img" aria-label="OBV 최근 3개월 추이"><polyline points="'+pts+'" fill="none" stroke="'+(obvDelta!=null&&obvDelta<0?"#1261e8":"#f04438")+'" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+  var obvCol=(obvDelta!=null&&obvDelta<0)?"#1261e8":"#f04438";
+  var op=obv.map(function(v,i){return [4+i/(obv.length-1)*552,50-(v-mn)/rg*34]});
+  var od="M"+op[0][0].toFixed(1)+","+op[0][1].toFixed(1);
+  for(var oi=0;oi<op.length-1;oi++){
+   var o0=op[Math.max(0,oi-1)],o1=op[oi],o2=op[oi+1],o3=op[Math.min(op.length-1,oi+2)];
+   var oc1x=o1[0]+(o2[0]-o0[0])/6,oc1y=o1[1]+(o2[1]-o0[1])/6;
+   var oc2x=o2[0]-(o3[0]-o1[0])/6,oc2y=o2[1]-(o3[1]-o1[1])/6;
+   var olo=Math.min(o1[1],o2[1]),ohi=Math.max(o1[1],o2[1]);
+   oc1y=Math.max(olo,Math.min(ohi,oc1y));oc2y=Math.max(olo,Math.min(ohi,oc2y));
+   od+="C"+oc1x.toFixed(1)+","+oc1y.toFixed(1)+" "+oc2x.toFixed(1)+","+oc2y.toFixed(1)+" "+o2[0].toFixed(1)+","+o2[1].toFixed(1);
+  }
+  window.__obvN=(window.__obvN||0)+1;var ogid="obvg"+window.__obvN;
+  var olab=function(oi2,ov,above){
+   var lx=Math.max(36,Math.min(524,op[oi2][0]));
+   var ly=above?Math.max(10,op[oi2][1]-5):Math.min(62,op[oi2][1]+12);
+   return '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="10.5" font-weight="700" fill="'+obvCol+'" text-anchor="middle">'+fmtShares(ov)+'</text>';
+  };
+  obvSvg='<svg viewBox="0 0 560 64" preserveAspectRatio="none" role="img" aria-label="OBV 최근 3개월 추이">'
+   +'<defs><linearGradient id="'+ogid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+obvCol+'" stop-opacity=".10"/><stop offset="1" stop-color="'+obvCol+'" stop-opacity="0"/></linearGradient></defs>'
+   +'<path d="'+od+'L'+op[op.length-1][0].toFixed(1)+',64L'+op[0][0].toFixed(1)+',64Z" fill="url(#'+ogid+')" stroke="none"/>'
+   +'<path d="'+od+'" fill="none" stroke="'+obvCol+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+   +(mx>mn?olab(obv.indexOf(mx),mx,true)+olab(obv.indexOf(mn),mn,false):"")
+   +'<circle cx="'+op[op.length-1][0].toFixed(1)+'" cy="'+op[op.length-1][1].toFixed(1)+'" r="2.4" fill="'+obvCol+'" stroke="var(--sf2)" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg>';
  }
  var flowHtml='<div class="kpd-flowhead"><h4>자금 흐름</h4><span class="kpd-flowverdict '+verdict[0]+'">'+verdict[1]+'</span></div>'+
   '<div class="kpd-flowgrid">'+vwapTile("VWAP · 1개월",v1)+vwapTile("VWAP · 3개월",v3)+
