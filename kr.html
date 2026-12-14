@@ -2079,7 +2079,7 @@ window.__vpmWallsDetail=function(b){
 .kpd-fobvtop{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .kpd-fobv .kpd-fdist{margin-top:0;margin-bottom:3px}
 .kpd-fspark{margin-top:8px}
-.kpd-fspark svg{width:100%;height:56px;display:block}
+.kpd-fspark svg{width:100%;height:64px;display:block}
 /* 매물대: 차트 칸과 같은 높이, 56구간을 칸 안에서 스크롤 */
 .lay-profile-sec{display:flex;flex-direction:column;height:648px;overflow:hidden}
 .lay-profile-sec [data-kpd-profile]{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -2238,7 +2238,7 @@ function chartSvg(days,nDays,market){
  }
  var cols=["#f5a623","#14b8a6","#8b5cf6"];
  mas.forEach(function(ms,mi){var pts=[];ms.forEach(function(v,i){if(v!=null)pts.push(X(i).toFixed(1)+","+Y(v).toFixed(1))});
-  if(pts.length>1)s+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+cols[mi]+'" stroke-width="1.6"/>'});
+  if(pts.length>1)s+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+cols[mi]+'" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>'});
  var price=ds[ds.length-1].c,yp=Y(price);
  s+='<line x1="'+PL+'" y1="'+yp.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+yp.toFixed(1)+'" stroke="#0d9488" stroke-width="1.2" stroke-dasharray="5 4"/>';
  s+='<text x="'+(W-PR+6)+'" y="'+(yp+4).toFixed(1)+'" font-size="12" font-weight="700" fill="#0d9488">'+esc(fmt(price,market))+'</text>';
@@ -2277,27 +2277,37 @@ function kcStyles(st){
  var th=kcTheme();
  var ctype=st.ctype==="bar"?"ohlc":(st.ctype==="line"||st.ctype==="area")?"area":"candle_solid";
  var areaBg=st.ctype==="line"?"rgba(0,0,0,0)":[{offset:0,color:kcRgba(th.dn,0.10)},{offset:1,color:kcRgba(th.dn,0.01)}];
- var tip=(window.matchMedia&&matchMedia("(max-width:720px)").matches)
-  ?{text:{size:11,color:th.mut,marginLeft:3,marginRight:3},
-    custom:[{title:"open",value:"{open}"},{title:"high",value:"{high}"},{title:"low",value:"{low}"},{title:"close",value:"{close}"}]}
-  :{text:{color:th.mut}};
+ var isLine=(st.ctype==="line"||st.ctype==="area");
+ var mob=(window.matchMedia&&matchMedia("(max-width:720px)").matches);
+ var tip=isLine
+  ?{text:{size:mob?11:12,color:th.mut,marginLeft:3,marginRight:3},
+    custom:[{title:"종가",value:"{close}"}]}
+  :(mob
+   ?{text:{size:11,color:th.mut,marginLeft:3,marginRight:3},
+     custom:[{title:"open",value:"{open}"},{title:"high",value:"{high}"},{title:"low",value:"{low}"},{title:"close",value:"{close}"}]}
+   :{text:{size:12,color:th.mut}});
+ var grid=isLine
+  ?{horizontal:{show:true,color:th.bd,size:1,style:"dashed",dashedValue:[4,4]},vertical:{show:false}}
+  :{horizontal:{color:th.bd},vertical:{color:th.bd}};
+ var chLine=isLine?{color:th.mut,size:1,style:"dashed",dashedValue:[4,4]}:{color:th.mut};
+ var chText={backgroundColor:th.mut,size:11,borderRadius:4,paddingLeft:6,paddingRight:6,paddingTop:3,paddingBottom:3};
  return{
- grid:{horizontal:{color:th.bd},vertical:{color:th.bd}},
+ grid:grid,
  candle:{type:ctype,
   bar:{upColor:th.up,downColor:th.dn,upBorderColor:th.up,downBorderColor:th.dn,upWickColor:th.up,downWickColor:th.dn,noChangeColor:th.mut},
-  area:{lineColor:th.dn,lineSize:1.3,smooth:true,backgroundColor:areaBg,point:{show:true,color:th.dn,radius:2.4,rippleColor:kcRgba(th.dn,0.18),rippleRadius:5,animation:false}},
+  area:{lineColor:th.dn,lineSize:1.3,smooth:true,backgroundColor:areaBg,point:{show:true,color:th.dn,radius:2.2,rippleColor:kcRgba(th.dn,0.16),rippleRadius:4.5,animation:false}},
   priceMark:{last:{upColor:th.up,downColor:th.dn,noChangeColor:th.mut}},
   tooltip:tip},
- indicator:{tooltip:{text:{color:th.mut}}},
- xAxis:{axisLine:{color:th.bd},tickLine:{color:th.bd},tickText:{color:th.mut}},
+ indicator:{tooltip:{text:{size:mob?11:12,color:th.mut,marginLeft:3,marginRight:3}}},
+ xAxis:{axisLine:{color:th.bd},tickLine:{color:th.bd},tickText:{size:mob?10.5:11,color:th.mut,marginStart:4,marginEnd:4}},
  yAxis:{type:st.scale===1?"log":st.scale===2?"percentage":"normal",
-  axisLine:{color:th.bd},tickLine:{color:th.bd},tickText:{color:th.mut}},
- crosshair:{horizontal:{line:{color:th.mut},text:{backgroundColor:th.mut}},
-  vertical:{line:{color:th.mut},text:{backgroundColor:th.mut}}},
+  axisLine:{color:th.bd},tickLine:{color:th.bd},tickText:{size:mob?10.5:11,color:th.mut,marginStart:4,marginEnd:4}},
+ crosshair:{horizontal:{line:chLine,text:chText},
+  vertical:{line:chLine,text:chText}},
  overlay:{line:{size:2},point:{radius:5,activeRadius:7}},
  separator:{color:th.bd}};
 }
-function kcLine(c){return{color:c,size:1,style:"solid",dashedValue:[],smooth:false}}
+function kcLine(c){return{color:c,size:1.3,style:"solid",dashedValue:[],smooth:true}}
 function kcIndSpec(key){
  var th=kcTheme();
  switch(key){
@@ -3047,7 +3057,8 @@ function paint(el,opts,days,period){
  if(obv.length>5){
   var mn=Math.min.apply(null,obv),mx=Math.max.apply(null,obv),rg=(mx-mn)||1;
   var obvCol=(obvDelta!=null&&obvDelta<0)?"#1261e8":"#f04438";
-  var op=obv.map(function(v,i){return [4+i/(obv.length-1)*552,50-(v-mn)/rg*34]});
+  var oW=(window.matchMedia&&matchMedia("(max-width:640px)").matches)?360:560;
+  var op=obv.map(function(v,i){return [6+i/(obv.length-1)*(oW-12),49-(v-mn)/rg*34]});
   var od="M"+op[0][0].toFixed(1)+","+op[0][1].toFixed(1);
   for(var oi=0;oi<op.length-1;oi++){
    var o0=op[Math.max(0,oi-1)],o1=op[oi],o2=op[oi+1],o3=op[Math.min(op.length-1,oi+2)];
@@ -3059,16 +3070,23 @@ function paint(el,opts,days,period){
   }
   window.__obvN=(window.__obvN||0)+1;var ogid="obvg"+window.__obvN;
   var olab=function(oi2,ov,above){
-   var lx=Math.max(36,Math.min(524,op[oi2][0]));
-   var ly=above?Math.max(10,op[oi2][1]-5):Math.min(62,op[oi2][1]+12);
-   return '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="10.5" font-weight="700" fill="'+obvCol+'" text-anchor="middle">'+fmtShares(ov)+'</text>';
+   var otxt=fmtShares(ov),ohalf=otxt.length*3.6+4;
+   var lx=op[oi2][0];
+   if(oi2===op.length-1)lx-=ohalf+9;
+   if(oi2===0)lx+=ohalf+4;
+   lx=Math.max(ohalf+2,Math.min(oW-2-ohalf,lx));
+   var ly=above?Math.max(11,op[oi2][1]-6):Math.min(62,op[oi2][1]+14);
+   return '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="11" font-weight="700" fill="'+obvCol+'" text-anchor="middle" stroke="var(--sf2)" stroke-width="3.5" style="paint-order:stroke" stroke-linejoin="round">'+otxt+'</text>';
   };
-  obvSvg='<svg viewBox="0 0 560 64" preserveAspectRatio="none" role="img" aria-label="OBV 최근 3개월 추이">'
+  var oZero=(mn<0&&mx>0)?'<line x1="6" y1="'+(49-(0-mn)/rg*34).toFixed(1)+'" x2="'+(oW-6)+'" y2="'+(49-(0-mn)/rg*34).toFixed(1)+'" stroke="var(--bd)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>':"";
+  obvSvg='<svg viewBox="0 0 '+oW+' 64" preserveAspectRatio="none" role="img" aria-label="OBV 최근 3개월 추이">'
+   +'<title>OBV 최근 3개월 · 최고 '+fmtShares(mx)+' · 최저 '+fmtShares(mn)+'</title>'
    +'<defs><linearGradient id="'+ogid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+obvCol+'" stop-opacity=".10"/><stop offset="1" stop-color="'+obvCol+'" stop-opacity="0"/></linearGradient></defs>'
-   +'<path d="'+od+'L'+op[op.length-1][0].toFixed(1)+',64L'+op[0][0].toFixed(1)+',64Z" fill="url(#'+ogid+')" stroke="none"/>'
+   +oZero
+   +'<path d="'+od+'L'+op[op.length-1][0].toFixed(1)+',56L'+op[0][0].toFixed(1)+',56Z" fill="url(#'+ogid+')" stroke="none"/>'
    +'<path d="'+od+'" fill="none" stroke="'+obvCol+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
    +(mx>mn?olab(obv.indexOf(mx),mx,true)+olab(obv.indexOf(mn),mn,false):"")
-   +'<circle cx="'+op[op.length-1][0].toFixed(1)+'" cy="'+op[op.length-1][1].toFixed(1)+'" r="2.4" fill="'+obvCol+'" stroke="var(--sf2)" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg>';
+   +'<circle cx="'+op[op.length-1][0].toFixed(1)+'" cy="'+op[op.length-1][1].toFixed(1)+'" r="2.2" fill="'+obvCol+'" stroke="var(--sf2)" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg>';
  }
  var flowHtml='<div class="kpd-flowhead"><h4>자금 흐름</h4><span class="kpd-flowverdict '+verdict[0]+'">'+verdict[1]+'</span></div>'+
   '<div class="kpd-flowgrid">'+vwapTile("VWAP · 1개월",v1)+vwapTile("VWAP · 3개월",v3)+
