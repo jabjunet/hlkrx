@@ -3305,6 +3305,17 @@ body{background:#f4f6f8}
 #p-estate .est-tab{border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:6px 15px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
 #p-estate .est-tab.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #p-estate .est-panel{margin:0}
+#p-estate .erow{cursor:pointer;border-radius:8px;padding-left:8px;padding-right:8px;margin:0 -8px}
+#p-estate .erow:hover{background:var(--sf2)}
+#p-estate .est-thead{cursor:pointer}
+#p-estate .est-detail{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;margin-top:14px}
+#p-estate .est-detail h4{margin:0;font-size:16px;font-weight:800;color:var(--tx)}
+#p-estate .est-detail .dv{font-size:26px;font-weight:800;color:var(--tx);margin-top:6px}
+#p-estate .est-detail .dd{font-size:13px;color:var(--mut);line-height:1.6;margin-top:4px}
+#p-estate .est-detail .dclose{float:right;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#p-estate .est-detail svg{width:100%;height:auto;display:block;margin-top:10px}
+#p-estate .est-detail .dtheme{margin-top:12px;border-top:1px dashed var(--bd);padding-top:10px}
+
 @media (max-width:640px){
 #p-estate .est-g2{grid-template-columns:minmax(0,1fr)}
 #p-estate .est-card.wide .est-cols{grid-template-columns:minmax(0,1fr)}
@@ -11582,6 +11593,7 @@ button.kpc-cbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac)
 .kpc-tblwrap{margin-top:16px}
 .kpc-tblhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .kpc-tblhd b{font-size:14.5px;font-weight:800;color:var(--tx)}
+.kpc-tblclose{margin-left:auto;border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:3px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:28px}
 .kpc-tblrange{font-size:12px;color:var(--mut);font-weight:700}
 .kpc-tblnote{font-size:12px;color:var(--mut);margin:4px 0 0;line-height:1.5}
 .kpc-tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
@@ -11650,7 +11662,7 @@ panel.innerHTML='<div class="kpc-row">'
 +'<p class="kpc-msg"></p>';
 var rangebar=document.createElement("div");
 rangebar.className="kpc-rangebar";
-rangebar.innerHTML='<span class="kpc-range"></span><span class="kpc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화</span>';
+rangebar.innerHTML='<span class="kpc-range"></span><span class="kpc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 눌러 기간별 데이터</span>';
 chips.parentNode.insertBefore(panel,chips.nextSibling);
 chips.parentNode.insertBefore(rangebar,panel.nextSibling);
 chartEl.classList.add("kpc-chartbox");
@@ -11663,7 +11675,7 @@ chartEl.appendChild(tip);
 /* --- 기간별 데이터 표: 차트 아래에 전체 시계열을 날짜·값·전기대비 표로 --- */
 var tblWrap=document.createElement("div");
 tblWrap.className="kpc-tblwrap";
-tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span></div>'
+tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span><button type="button" class="kpc-tblclose">접기</button></div>'
 +'<div class="kpc-tctl" role="group" aria-label="표 기간 선택">'
 +'<button type="button" data-trg="y1" aria-pressed="false">1년</button><button type="button" data-trg="y3" aria-pressed="false">3년</button><button type="button" data-trg="y5" aria-pressed="false">5년</button><button type="button" data-trg="y10" aria-pressed="false">10년</button><button type="button" data-trg="all" aria-pressed="true">전체</button>'
 +'<button type="button" class="kpc-tcbtn" aria-pressed="false" aria-expanded="false">직접 설정</button></div>'
@@ -11678,6 +11690,21 @@ tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class=
 +'<p class="kpc-tempty" style="display:none">고른 기간에 데이터가 없어요. 기간을 넓혀서 다시 골라보세요.</p>'
 +'<button type="button" class="kpc-more"></button>';
 if(statsEl.parentNode)statsEl.parentNode.insertBefore(tblWrap,statsEl.nextSibling);
+/* 기간별 데이터 표는 기본 숨김 — 차트를 누르면 뜨고 다시 누르거나 접기로 닫힌다 */
+tblWrap.style.display="none";
+var tblOpen=false;
+function setTblOpen(o){tblOpen=o;tblWrap.style.display=o?"":"none";chartEl.setAttribute("aria-expanded",String(o))}
+chartEl.setAttribute("aria-expanded","false");
+chartEl.title="눌러서 기간별 데이터 보기/접기";
+tblWrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setTblOpen(false)});
+var tblDown=null;
+chartEl.addEventListener("pointerdown",function(e){tblDown={x:e.clientX,y:e.clientY,t:Date.now()}});
+chartEl.addEventListener("click",function(e){
+  e.stopPropagation();
+  if(e.target&&e.target.closest&&e.target.closest("button,select,a,input,textarea,label"))return;
+  if(tblDown&&(Math.hypot(e.clientX-tblDown.x,e.clientY-tblDown.y)>7||Date.now()-tblDown.t>600))return;
+  setTblOpen(!tblOpen);
+});
 var tblBody=tblWrap.querySelector("tbody"),tblRangeEl=tblWrap.querySelector(".kpc-tblrange"),
     tblNoteEl=tblWrap.querySelector(".kpc-tblnote"),moreBtn=tblWrap.querySelector(".kpc-more");
 var tcbtn=tblWrap.querySelector(".kpc-tcbtn"),tPanel=tblWrap.querySelector(".kpc-tpanel"),
@@ -11817,7 +11844,7 @@ tApplyBtn.addEventListener("click",function(){
 });
 function renderTable(){
   if(!S){tblWrap.style.display="none";return}
-  tblWrap.style.display="";
+  tblWrap.style.display=tblOpen?"":"none";
   tblRowsAll=aggRows();
   tblRange=null;tPreset="all";
   buildTblYearOptions();syncTblChips();closeTblCustom();
@@ -13605,6 +13632,8 @@ var DATA = {
           next: [["다음 가격동향 발표", "12월 15일"], ["기준금리 결정", "2027년 1월 14일"], ["미분양 통계", "12월 31일"]],
           themes: [
             { title: "가격", rows: [
+              ["서울 아파트 매매 올해 누계", "주간 -0.01%, 올해 상승분 대부분 유지", "+8.91%", "올해 누계", "한국부동산원 · 2026.11.30 조사"],
+              ["서울 아파트 전세 올해 누계", "주간 +0.09%, 매매보다 올해 상승 폭 큼", "+9.68%", "올해 누계", "한국부동산원 · 2026.11.30 조사"],
               ["서울 아파트 매매가격지수", "강남·마용성 중심 상승 지속", "132.57", "+0.48%", "한국부동산원 · 2026.11"],
               ["수도권 아파트 매매가격지수", "서울 인접 지역으로 확산", "124.10", "+0.31%", "한국부동산원 · 2026.11"],
               ["전국 주택종합 매매가격지수", "아파트가 상승 견인, 연립은 보합", "118.92", "+0.19%", "한국부동산원 · 2026.11"],
@@ -13634,7 +13663,6 @@ var DATA = {
               ["서울 1순위 청약 경쟁률", "평균 경쟁률, 인기 단지는 세 자릿수", "68.2 : 1", "+9.4", "청약홈 · 2026.11"],
               ["수도권 분양 예정 물량", "연내 분양 예정, 서울·경기 집중", "1.8만 호", "예정", "부동산R114 · 2026.12"],
               ["전국 분양 물량", "당월 일반분양 기준", "2.4만 호", "+12.3%", "부동산R114 · 2026.11"],
-              ["전국 미분양 상세 보기", "전체 6.8만 호 중 준공 후 2.9만 호 (42.6%)", "42.6%", "+0.7%p", "국토교통부 · 2026.10"],
               ["청약통장 가입자 수", "주택청약종합저축 기준", "2,638만 명", "-1.2만 명", "한국부동산원 · 2026.11"]
             ]},
             { title: "전세 · 월세 · 갭", rows: [
@@ -13659,10 +13687,9 @@ var DATA = {
               ["오피스텔 매매가격지수", "수익형 부동산 대표 지표", "102.4", "-0.06%", "한국부동산원 · 2026.11"]
             ]},
             { title: "일정 · 정책", rows: [
-              ["주택가격동향 발표", "한국부동산원 12월 지수", "12월 15일", "D-7", "한국부동산원"],
-              ["기준금리 결정", "금융통화위원회 본회의", "2027년 1월 14일", "D-37", "한국은행"],
-              ["미분양 · 주택통계 발표", "국토부 11월 주택통계", "12월 31일", "D-23", "국토교통부"],
-              ["주요 청약 접수", "수도권 주요 단지 1순위 접수 주간", "12월 12일", "D-4", "청약홈"]
+              ["주택가격동향 발표", "한국부동산원 12월 지수", "12월 15일", "D-1", "한국부동산원"],
+              ["기준금리 결정", "금융통화위원회 본회의", "2027년 1월 14일", "D-31", "한국은행"],
+              ["미분양 · 주택통계 발표", "국토부 11월 주택통계", "12월 31일", "D-17", "국토교통부"],
             ]}
           ]
         },
@@ -13674,6 +13701,7 @@ var DATA = {
           next: [["케이스실러 발표", "12월 30일"], ["FOMC 결정", "1월 28일"], ["기존주택 판매", "12월 19일"]],
           themes: [
             { title: "가격", rows: [
+              ["S&P 케이스실러 전국 주택가격지수", "전년 동월 대비 상승", "334.82", "+1.4%", "S&P 다우존스 · 2026.9"],
               ["기존주택 중위가격", "매물 부족에 고점 부근 유지", "$415,200", "+1.1%", "전미부동산협회 · 2026.10"],
               ["신규주택 중위가격", "건설사 인센티브로 소폭 하락", "$405,300", "-0.9%", "인구조사국 · 2026.10"],
               ["FHFA 주택가격지수", "전월 대비 상승 전환", "436.5", "+0.3%", "연방주택금융청 · 2026.9"]
@@ -13689,16 +13717,15 @@ var DATA = {
             ]},
             { title: "금리", rows: [
               ["모기지 30년 고정금리", "주 평균, 전주 대비 소폭 하락", "6.21%", "-0.08%p", "프레디맥 · 2026.12"],
-              ["연준 기준금리", "상단 기준", "3.75–4.00%", "동결", "연방준비제도 · 2026.12"]
+              ["연준 기준금리", "목표 범위, 실효금리 3.89%", "4.00–4.25%", "+0.25%p", "연방준비제도 · 2026.12.9"]
             ]},
             { title: "임대 · 환산", rows: [
               ["전국 평균 임대수익률", "캡레이트 기준, 상업·주거 평균", "5.4%", "+0.1%p", "주요 리서치 · 2026 Q3"],
               ["뉴욕 맨해튼 캡레이트", "주거용 기준", "4.6%", "+0.1%p", "주요 리서치 · 2026 Q3"],
-              ["기존주택 중위가격 원화 환산", "$415,200 × 1,318.99원 기준", "약 5.48억원", "환율 연동", "환산 · 2026.12"],
               ["전국 렌트 지수", "Zillow 기준 전년 대비", "", "+2.8%", "Zillow · 2026.11"]
             ]},
             { title: "일정 · 정책", rows: [
-              ["FOMC 금리 결정", "연준 마지막 회의", "12월 10일", "D-2", "연방준비제도"],
+              ["FOMC 금리 결정", "다음 회의 1월 26~27일", "2027년 1월 27일", "예정", "연방준비제도"],
               ["기존주택 판매 발표", "11월 판매 동향", "12월 19일", "D-11", "전미부동산협회"],
               ["케이스실러 발표", "10월 가격지수", "12월 30일", "D-22", "S&P 다우존스"]
             ]}
@@ -13712,6 +13739,7 @@ var DATA = {
           next: [["70개 도시 가격 발표", "12월 16일"], ["LPR 고시", "12월 22일"], ["상품방 판매 발표", "12월 16일"]],
           themes: [
             { title: "가격", rows: [
+              ["70개 도시 신규주택 가격지수", "전년 동월 대비 하락", "97.4", "-2.1%", "국가통계국 · 2026.11"],
               ["1선 도시 신규주택 가격", "상하이만 전월 대비 상승", "", "-0.3%", "국가통계국 · 2026.11"],
               ["2선 도시 신규주택 가격", "하락 도시 수 소폭 감소", "", "-0.4%", "국가통계국 · 2026.11"],
               ["1선 도시 중고주택 가격", "신규보다 하락 폭이 큼", "", "-0.6%", "국가통계국 · 2026.11"]
@@ -13744,6 +13772,7 @@ var DATA = {
           next: [["가격지수 발표", "12월 26일"], ["BOJ 결정", "12월 19일"], ["맨션 시황 발표", "12월 18일"]],
           themes: [
             { title: "가격", rows: [
+              ["부동산 가격지수 (주택종합)", "전월 대비 상승", "138.2", "+0.6%", "국토교통성 · 2026.9"],
               ["도쿄 23구 신축 맨션 평균가격", "도심 고가 분양이 평균을 견인", "1억 3,540만엔", "+12.4%", "부동산경제연구소 · 2026.10"],
               ["수도권 맨션 가격지수", "중고 맨션도 동반 상승", "152.7", "+0.8%", "국토교통성 · 2026.9"],
               ["전국 토지 가격지수", "지방은 보합권", "121.3", "+0.2%", "국토교통성 · 2026.9"]
@@ -13762,7 +13791,6 @@ var DATA = {
             ]},
             { title: "임대 · 환산", rows: [
               ["도쿄 23구 임대수익률", "맨션 기준 평균 캡레이트", "4.2%", "-0.1%p", "주요 리서치 · 2026 Q3"],
-              ["도쿄 신축 맨션 원화 환산", "1억 3,540만엔, 100엔=920원 기준", "약 12.5억원", "환율 연동", "환산 · 2026.12"],
               ["도쿄 23구 평균 임대료", "패밀리형 맨션 월세", "21.4만엔", "+1.8%", "주요 리서치 · 2026.10"]
             ]},
             { title: "일정 · 정책", rows: [
@@ -13779,6 +13807,7 @@ var DATA = {
           next: [["주택가격지수 발표", "2027년 1월 9일"], ["ECB 결정", "12월 18일"], ["건축 허가 발표", "12월 20일"]],
           themes: [
             { title: "가격", rows: [
+              ["유로존 주택가격지수", "전년 동기 대비 상승", "172.4", "+3.1%", "Eurostat · 2026 Q3"],
               ["독일 주택가격지수", "2년 하락 뒤 회복 전환", "", "+2.4%", "Eurostat · 2026 Q3"],
               ["프랑스 주택가격지수", "파리 하락이 지수를 눌렀음", "", "-0.8%", "Eurostat · 2026 Q3"],
               ["스페인 주택가격지수", "해외 수요·공급 부족에 강세", "", "+8.6%", "Eurostat · 2026 Q3"]
@@ -13823,6 +13852,58 @@ var META = {
 var cur="kr",filter="전체";
 function cls(c){if(!c)return "flat";if(c.charAt(0)==="+")return "up";if(c.charAt(0)==="-"||c.charAt(0)==="−")return "down";return "flat";}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+var HIST={"kr|전국 주택종합 매매가격지수": ["BIS 명목 주택가격지수 (FRED QKRN628BIS, 2010=100) 분기", [["2016-01", 115.6], ["2016-04", 115.79], ["2016-07", 116.19], ["2016-10", 116.85], ["2017-01", 117.05], ["2017-04", 117.22], ["2017-07", 117.88], ["2017-10", 118.32], ["2018-01", 118.94], ["2018-04", 119.55], ["2018-07", 120.37], ["2018-10", 122.07], ["2019-01", 122.13], ["2019-04", 121.76], ["2019-07", 121.72], ["2019-10", 122.15], ["2020-01", 123.46], ["2020-04", 124.67], ["2020-07", 127.22], ["2020-10", 130.91], ["2021-01", 136.12], ["2021-04", 140.89], ["2021-07", 146.41], ["2021-10", 151.53], ["2022-01", 153.28], ["2022-04", 154.11], ["2022-07", 154.12], ["2022-10", 151.39], ["2023-01", 146.65], ["2023-04", 143.64], ["2023-07", 142.83], ["2023-10", 142.92], ["2024-01", 142.55], ["2024-04", 142.25], ["2024-07", 142.36], ["2024-10", 142.68], ["2025-01", 142.33], ["2025-04", 142.41], ["2025-07", 142.87], ["2025-10", 143.69], ["2026-01", 144.84], ["2026-04", 145.92]]], "us|S&P 케이스실러 전국 주택가격지수": ["S&P 케이스실러 (FRED CSUSHPISA) 월별", [["2016-01", 177.25], ["2016-03", 178.14], ["2016-05", 179.4], ["2016-07", 180.84], ["2016-09", 182.8], ["2016-11", 184.73], ["2017-01", 186.77], ["2017-03", 187.97], ["2017-05", 189.59], ["2017-07", 191.44], ["2017-09", 193.71], ["2017-11", 195.91], ["2018-01", 198.28], ["2018-03", 199.94], ["2018-05", 201.39], ["2018-07", 202.88], ["2018-09", 204.29], ["2018-11", 205.63], ["2019-01", 206.51], ["2019-03", 207.04], ["2019-05", 208.1], ["2019-07", 209.21], ["2019-09", 210.82], ["2019-11", 212.75], ["2020-01", 214.99], ["2020-03", 216.39], ["2020-05", 216.92], ["2020-07", 219.25], ["2020-09", 225.73], ["2020-11", 233.2], ["2021-01", 239.61], ["2021-03", 245.42], ["2021-05", 253.25], ["2021-07", 262.55], ["2021-09", 270.21], ["2021-11", 277.29], ["2022-01", 286.04], ["2022-03", 296.25], ["2022-05", 303.28], ["2022-07", 303.38], ["2022-09", 299.14], ["2022-11", 298.39], ["2023-01", 297.21], ["2023-03", 298.62], ["2023-05", 302.07], ["2023-07", 306.57], ["2023-09", 311.37], ["2023-11", 313.99], ["2024-01", 315.61], ["2024-03", 318.04], ["2024-05", 320.01], ["2024-07", 321.7], ["2024-09", 323.62], ["2024-11", 325.78], ["2025-01", 328.73], ["2025-03", 328.92], ["2025-05", 327.52], ["2025-07", 327.01], ["2025-09", 327.94], ["2025-11", 330.05], ["2026-01", 331.9], ["2026-03", 331.66], ["2026-05", 331.69], ["2026-07", 333.24], ["2026-09", 334.82]]], "us|기존주택 중위가격": ["기존주택 중위가격 (FRED MSPUS, 달러) 분기", [["2016-01", 299800.0], ["2016-04", 306000.0], ["2016-07", 303800.0], ["2016-10", 310900.0], ["2017-01", 313100.0], ["2017-04", 318200.0], ["2017-07", 320500.0], ["2017-10", 337900.0], ["2018-01", 331800.0], ["2018-04", 315600.0], ["2018-07", 330900.0], ["2018-10", 322800.0], ["2019-01", 313000.0], ["2019-04", 322500.0], ["2019-07", 318400.0], ["2019-10", 327100.0], ["2020-01", 329000.0], ["2020-04", 317100.0], ["2020-07", 327900.0], ["2020-10", 338600.0], ["2021-01", 355000.0], ["2021-04", 367800.0], ["2021-07", 395200.0], ["2021-10", 414000.0], ["2022-01", 413500.0], ["2022-04", 437700.0], ["2022-07", 438000.0], ["2022-10", 442600.0], ["2023-01", 429000.0], ["2023-04", 418500.0], ["2023-07", 435400.0], ["2023-10", 423200.0], ["2024-01", 426800.0], ["2024-04", 414500.0], ["2024-07", 415300.0], ["2024-10", 419300.0], ["2025-01", 423100.0], ["2025-04", 416100.0], ["2025-07", 410100.0], ["2025-10", 412300.0], ["2026-01", 408500.0], ["2026-04", 413500.0], ["2026-07", 393300.0]]], "us|주택 착공 (연율)": ["주택 착공 (FRED HOUST, 천 호 연율) 월별", [["2016-01", 1092.0], ["2016-03", 1111.0], ["2016-05", 1148.0], ["2016-07", 1239.0], ["2016-09", 1068.0], ["2016-11", 1140.0], ["2017-01", 1190.0], ["2017-03", 1190.0], ["2017-05", 1157.0], ["2017-07", 1206.0], ["2017-09", 1181.0], ["2017-11", 1273.0], ["2018-01", 1299.0], ["2018-03", 1318.0], ["2018-05", 1357.0], ["2018-07", 1208.0], ["2018-09", 1250.0], ["2018-11", 1181.0], ["2019-01", 1226.0], ["2019-03", 1191.0], ["2019-05", 1293.0], ["2019-07", 1240.0], ["2019-09", 1311.0], ["2019-11", 1353.0], ["2020-01", 1581.0], ["2020-03", 1266.0], ["2020-05", 1039.0], ["2020-07", 1526.0], ["2020-09", 1473.0], ["2020-11", 1543.0], ["2021-01", 1624.0], ["2021-03", 1688.0], ["2021-05", 1600.0], ["2021-07", 1600.0], ["2021-09", 1576.0], ["2021-11", 1707.0], ["2022-01", 1693.0], ["2022-03", 1700.0], ["2022-05", 1546.0], ["2022-07", 1382.0], ["2022-09", 1481.0], ["2022-11", 1434.0], ["2023-01", 1358.0], ["2023-03", 1366.0], ["2023-05", 1609.0], ["2023-07", 1464.0], ["2023-09", 1369.0], ["2023-11", 1522.0], ["2024-01", 1378.0], ["2024-03", 1297.0], ["2024-05", 1329.0], ["2024-07", 1269.0], ["2024-09", 1357.0], ["2024-11", 1300.0], ["2025-01", 1353.0], ["2025-03", 1346.0], ["2025-05", 1289.0], ["2025-07", 1432.0], ["2025-09", 1319.0], ["2025-11", 1319.0], ["2026-01", 1385.0], ["2026-03", 1522.0], ["2026-05", 1182.0], ["2026-07", 1369.0], ["2026-09", 1191.0]]], "us|건축 허가 (연율)": ["건축 허가 (FRED PERMIT, 천 호 연율) 월별", [["2016-01", 1171.0], ["2016-03", 1118.0], ["2016-05", 1205.0], ["2016-07", 1198.0], ["2016-09", 1303.0], ["2016-11", 1230.0], ["2017-01", 1303.0], ["2017-03", 1272.0], ["2017-05", 1208.0], ["2017-07", 1256.0], ["2017-09", 1273.0], ["2017-11", 1299.0], ["2018-01", 1317.0], ["2018-03", 1385.0], ["2018-05", 1338.0], ["2018-07", 1334.0], ["2018-09", 1314.0], ["2018-11", 1340.0], ["2019-01", 1254.0], ["2019-03", 1295.0], ["2019-05", 1347.0], ["2019-07", 1379.0], ["2019-09", 1469.0], ["2019-11", 1535.0], ["2020-01", 1490.0], ["2020-03", 1351.0], ["2020-05", 1251.0], ["2020-07", 1539.0], ["2020-09", 1650.0], ["2020-11", 1692.0], ["2021-01", 1856.0], ["2021-03", 1756.0], ["2021-05", 1705.0], ["2021-07", 1666.0], ["2021-09", 1649.0], ["2021-11", 1770.0], ["2022-01", 1923.0], ["2022-03", 1899.0], ["2022-05", 1711.0], ["2022-07", 1707.0], ["2022-09", 1586.0], ["2022-11", 1424.0], ["2023-01", 1418.0], ["2023-03", 1472.0], ["2023-05", 1579.0], ["2023-07", 1530.0], ["2023-09", 1530.0], ["2023-11", 1513.0], ["2024-01", 1548.0], ["2024-03", 1477.0], ["2024-05", 1405.0], ["2024-07", 1448.0], ["2024-09", 1421.0], ["2024-11", 1512.0], ["2025-01", 1463.0], ["2025-03", 1492.0], ["2025-05", 1416.0], ["2025-07", 1400.0], ["2025-09", 1444.0], ["2025-11", 1414.0], ["2026-01", 1393.0], ["2026-03", 1363.0], ["2026-05", 1410.0], ["2026-07", 1433.0], ["2026-09", 1398.0]]], "us|모기지 30년 고정금리": ["모기지 30년 고정금리 (FRED MORTGAGE30US, %) 주간", [["2016-01", 3.97], ["2016-03", 3.68], ["2016-05", 3.57], ["2016-07", 3.42], ["2016-09", 3.5], ["2016-11", 3.94], ["2017-01", 4.09], ["2017-03", 4.23], ["2017-05", 3.95], ["2017-07", 3.92], ["2017-09", 3.83], ["2017-11", 3.9], ["2018-02", 4.22], ["2018-04", 4.4], ["2018-06", 4.54], ["2018-08", 4.59], ["2018-10", 4.9], ["2018-12", 4.63], ["2019-02", 4.37], ["2019-04", 4.17], ["2019-06", 3.84], ["2019-08", 3.55], ["2019-10", 3.75], ["2019-12", 3.74], ["2020-02", 3.45], ["2020-04", 3.23], ["2020-07", 3.07], ["2020-09", 2.93], ["2020-11", 2.78], ["2021-01", 2.65], ["2021-03", 3.05], ["2021-05", 2.94], ["2021-07", 2.88], ["2021-09", 2.86], ["2021-11", 3.1], ["2022-01", 3.56], ["2022-03", 4.42], ["2022-05", 5.1], ["2022-07", 5.3], ["2022-09", 6.7], ["2022-12", 6.49], ["2023-02", 6.09], ["2023-04", 6.28], ["2023-06", 6.71], ["2023-08", 6.96], ["2023-10", 7.57], ["2023-12", 6.95], ["2024-02", 6.77], ["2024-04", 7.1], ["2024-06", 6.87], ["2024-08", 6.46], ["2024-10", 6.54], ["2024-12", 6.85], ["2025-02", 6.76], ["2025-05", 6.76], ["2025-07", 6.67], ["2025-09", 6.5], ["2025-11", 6.22], ["2026-01", 6.16], ["2026-03", 6.11], ["2026-05", 6.36], ["2026-07", 6.55], ["2026-09", 6.95], ["2026-11", 7.28]]], "us|연준 기준금리": ["연방기금 실효금리 (FRED FEDFUNDS, %) 월별", [["2016-01", 0.34], ["2016-03", 0.36], ["2016-05", 0.37], ["2016-07", 0.39], ["2016-09", 0.4], ["2016-11", 0.41], ["2017-01", 0.65], ["2017-03", 0.79], ["2017-05", 0.91], ["2017-07", 1.15], ["2017-09", 1.15], ["2017-11", 1.16], ["2018-01", 1.41], ["2018-03", 1.51], ["2018-05", 1.7], ["2018-07", 1.91], ["2018-09", 1.95], ["2018-11", 2.2], ["2019-01", 2.4], ["2019-03", 2.41], ["2019-05", 2.39], ["2019-07", 2.4], ["2019-09", 2.04], ["2019-11", 1.55], ["2020-01", 1.55], ["2020-03", 0.65], ["2020-05", 0.05], ["2020-07", 0.09], ["2020-09", 0.09], ["2020-11", 0.09], ["2021-01", 0.09], ["2021-03", 0.07], ["2021-05", 0.06], ["2021-07", 0.1], ["2021-09", 0.08], ["2021-11", 0.08], ["2022-01", 0.08], ["2022-03", 0.2], ["2022-05", 0.77], ["2022-07", 1.68], ["2022-09", 2.56], ["2022-11", 3.78], ["2023-01", 4.33], ["2023-03", 4.65], ["2023-05", 5.06], ["2023-07", 5.12], ["2023-09", 5.33], ["2023-11", 5.33], ["2024-01", 5.33], ["2024-03", 5.33], ["2024-05", 5.33], ["2024-07", 5.33], ["2024-09", 5.13], ["2024-11", 4.64], ["2025-01", 4.33], ["2025-03", 4.33], ["2025-05", 4.33], ["2025-07", 4.33], ["2025-09", 4.22], ["2025-11", 3.88], ["2026-01", 3.64], ["2026-03", 3.64], ["2026-05", 3.63], ["2026-07", 3.63], ["2026-09", 3.75], ["2026-11", 3.88]]], "jp|부동산 가격지수 (주택종합)": ["BIS 명목 주택가격지수 일본 (FRED QJPN628BIS, 2010=100) 분기", [["2016-01", 106.68], ["2016-04", 107.74], ["2016-07", 107.51], ["2016-10", 106.81], ["2017-01", 110.84], ["2017-04", 109.91], ["2017-07", 110.14], ["2017-10", 108.74], ["2018-01", 112.54], ["2018-04", 112.01], ["2018-07", 112.11], ["2018-10", 111.48], ["2019-01", 115.14], ["2019-04", 114.18], ["2019-07", 113.51], ["2019-10", 112.54], ["2020-01", 114.64], ["2020-04", 113.38], ["2020-07", 113.38], ["2020-10", 114.31], ["2021-01", 118.48], ["2021-04", 119.58], ["2021-07", 122.61], ["2021-10", 122.11], ["2022-01", 129.21], ["2022-04", 130.58], ["2022-07", 132.24], ["2022-10", 131.31], ["2023-01", 135.34], ["2023-04", 134.81], ["2023-07", 135.08], ["2023-10", 133.98], ["2024-01", 138.71], ["2024-04", 138.54], ["2024-07", 139.44], ["2024-10", 137.71], ["2025-01", 145.21], ["2025-04", 143.61], ["2025-07", 145.48], ["2025-10", 144.65]]], "cn|70개 도시 신규주택 가격지수": ["BIS 명목 주택가격지수 중국 (FRED QCNN628BIS, 2010=100) 분기", [["2016-01", 111.53], ["2016-04", 113.83], ["2016-07", 116.42], ["2016-10", 119.2], ["2017-01", 120.62], ["2017-04", 122.99], ["2017-07", 124.38], ["2017-10", 125.15], ["2018-01", 125.88], ["2018-04", 127.7], ["2018-07", 131.57], ["2018-10", 134.16], ["2019-01", 135.44], ["2019-04", 137.15], ["2019-07", 138.5], ["2019-10", 139.23], ["2020-01", 139.49], ["2020-04", 140.26], ["2020-07", 141.57], ["2020-10", 142.45], ["2021-01", 143.72], ["2021-04", 145.4], ["2021-07", 145.91], ["2021-10", 144.75], ["2022-01", 143.5], ["2022-04", 142.23], ["2022-07", 141.13], ["2022-10", 139.38], ["2023-01", 138.69], ["2023-04", 138.43], ["2023-07", 136.64], ["2023-10", 134.2], ["2024-01", 131.53], ["2024-04", 128.21], ["2024-07", 124.93], ["2024-10", 122.7], ["2025-01", 121.64], ["2025-04", 120.0], ["2025-07", 118.03], ["2025-10", 115.66], ["2026-01", 113.98], ["2026-04", 112.92]]], "eu|유로존 주택가격지수": ["BIS 명목 주택가격지수 유로지역 (FRED QXMN628BIS, 2010=100) 분기", [["2016-01", 101.1], ["2016-04", 102.66], ["2016-07", 104.24], ["2016-10", 104.77], ["2017-01", 105.54], ["2017-04", 107.1], ["2017-07", 108.78], ["2017-10", 109.68], ["2018-01", 110.77], ["2018-04", 112.39], ["2018-07", 114.2], ["2018-10", 114.96], ["2019-01", 115.41], ["2019-04", 117.31], ["2019-07", 118.87], ["2019-10", 119.93], ["2020-01", 121.3], ["2020-04", 123.29], ["2020-07", 125.08], ["2020-10", 127.05], ["2021-01", 128.85], ["2021-04", 132.44], ["2021-07", 136.63], ["2021-10", 139.17], ["2022-01", 141.72], ["2022-04", 144.91], ["2022-07", 146.25], ["2022-10", 143.78], ["2023-01", 142.53], ["2023-04", 142.86], ["2023-07", 143.19], ["2023-10", 142.15], ["2024-01", 142.41], ["2024-04", 145.07], ["2024-07", 147.38], ["2024-10", 148.26], ["2025-01", 150.25], ["2025-04", 152.74], ["2025-07", 155.09], ["2025-10", 155.78], ["2026-01", 157.13], ["2026-04", 158.82]]], "eu|ECB 예금금리": ["ECB 예금금리 (FRED ECBDFR, %) 일별", [["2016-01", -0.3], ["2016-03", -0.3], ["2016-05", -0.4], ["2016-07", -0.4], ["2016-09", -0.4], ["2016-11", -0.4], ["2017-01", -0.4], ["2017-04", -0.4], ["2017-06", -0.4], ["2017-08", -0.4], ["2017-10", -0.4], ["2017-12", -0.4], ["2018-03", -0.4], ["2018-05", -0.4], ["2018-07", -0.4], ["2018-09", -0.4], ["2018-11", -0.4], ["2019-01", -0.4], ["2019-04", -0.4], ["2019-06", -0.4], ["2019-08", -0.4], ["2019-10", -0.5], ["2019-12", -0.5], ["2020-02", -0.5], ["2020-05", -0.5], ["2020-07", -0.5], ["2020-09", -0.5], ["2020-11", -0.5], ["2021-01", -0.5], ["2021-03", -0.5], ["2021-06", -0.5], ["2021-08", -0.5], ["2021-10", -0.5], ["2021-12", -0.5], ["2022-02", -0.5], ["2022-04", -0.5], ["2022-07", -0.5], ["2022-09", 0.0], ["2022-11", 1.5], ["2023-01", 2.0], ["2023-03", 3.0], ["2023-05", 3.25], ["2023-08", 3.75], ["2023-10", 4.0], ["2023-12", 4.0], ["2024-02", 4.0], ["2024-04", 4.0], ["2024-06", 3.75], ["2024-09", 3.75], ["2024-11", 3.25], ["2025-01", 3.0], ["2025-03", 2.5], ["2025-05", 2.25], ["2025-07", 2.0], ["2025-10", 2.0], ["2025-12", 2.0], ["2026-02", 2.0], ["2026-04", 2.0], ["2026-06", 2.25], ["2026-08", 2.25], ["2026-11", 2.5]]]};
+function chartSVG(h){
+var pts=h[1];if(!pts||pts.length<2)return "";
+var W=720,H=240,PL=8,PR=8,PT=26,PB=24;
+var vals=pts.map(function(p){return p[1];});
+var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+if(mx===mn){mx=mn+1;}
+var pad=(mx-mn)*0.08;mn-=pad;mx+=pad;
+function X(i){return PL+(W-PL-PR)*i/(pts.length-1);}
+function Y(v){return PT+(H-PT-PB)*(1-(v-mn)/(mx-mn));}
+var xy=pts.map(function(p,i){return [X(i),Y(p[1])];});
+var line=(window.__lc&&__lc.smooth)?__lc.smooth(xy):("M"+xy.map(function(p){return p[0].toFixed(1)+" "+p[1].toFixed(1);}).join("L"));
+var area=line+"L"+X(pts.length-1).toFixed(1)+" "+(H-PB)+"L"+X(0).toFixed(1)+" "+(H-PB)+"Z";
+var imx=vals.indexOf(Math.max.apply(null,vals)),imn=vals.indexOf(Math.min.apply(null,vals));
+function fmt(v){return Math.abs(v)>=10000?Math.round(v).toLocaleString(): (Math.round(v*100)/100).toString();}
+function lab(i,txt,above){var x=Math.max(46,Math.min(W-46,X(i)));var y=above?Math.max(14,Y(vals[i])-10):Math.min(H-28,Y(vals[i])+20);
+return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--tx)" style="paint-order:stroke;stroke:var(--sf);stroke-width:3px">'+txt+'</text><circle cx="'+X(i)+'" cy="'+Y(vals[i])+'" r="3" fill="#56B4DC"/>';}
+return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(h[0])+' 차트">'
++'<defs><linearGradient id="estg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'
++'<path d="'+area+'" fill="url(#estg)"/><path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.3"/>'
++lab(imx,"최고 "+fmt(vals[imx])+" · "+pts[imx][0],true)+lab(imn,"최저 "+fmt(vals[imn])+" · "+pts[imn][0],false)
++'<circle cx="'+X(pts.length-1)+'" cy="'+Y(vals[vals.length-1])+'" r="2.5" fill="#56B4DC"/>'
++'<text x="'+PL+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+pts[0][0]+'</text>'
++'<text x="'+(W-PR)+'" y="'+(H-6)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+pts[pts.length-1][0]+'</text></svg>'
++'<div class="dd">'+esc(h[0])+' · 조회 2026-12-14</div>';
+}
+function openDetail(theme,row){
+var box=body.querySelector("#est-detail");if(!box)return;
+var h=HIST[cur+"|"+row[0]];
+box.innerHTML='<button type="button" class="dclose">닫기</button>'
++'<div class="dd">'+esc(DATA[cur].label)+' · '+esc(theme)+'</div><h4>'+esc(row[0])+'</h4>'
++(row[2]?'<div class="dv">'+esc(row[2])+' <span class="'+cls(row[3])+'" style="font-size:15px">'+esc(row[3])+'</span></div>':'<div class="dv"><span class="'+cls(row[3])+'">'+esc(row[3])+'</span></div>')
++'<div class="dd">'+esc(row[1]||"")+'</div><div class="dd">출처 '+esc(row[4]||"")+'</div>'
++(h?chartSVG(h):'<div class="dd">과거 추이 원자료를 확인하지 못해 차트는 표시하지 않아요. 현재값과 출처만 보여드려요.</div>')
++'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">'+esc(theme)+' 지표</div>'
++DATA[cur].themes.filter(function(t){return t.title===theme;})[0].rows.map(function(r){return rowHTML(r);}).join("")+'</div>';
+box.style.display="block";
+box.querySelector(".dclose").addEventListener("click",function(){box.style.display="none";});
+bindRows(box);
+box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function bindRows(scope){
+scope.querySelectorAll(".erow").forEach(function(el){
+el.addEventListener("click",function(e){e.stopPropagation();
+var name=el.querySelector(".en").textContent;
+var found=null;
+DATA[cur].themes.forEach(function(t){t.rows.forEach(function(r){if(r[0]===name)found=[t.title,r];});});
+if(found)openDetail(found[0],found[1]);
+});});
+}
+
 function rowHTML(r){return '<div class="erow"><div class="el"><div class="en">'+esc(r[0])+"</div>"+(r[1]?'<div class="ed">'+esc(r[1])+"</div>":"")+'<div class="es">'+esc(r[4])+'</div></div><div class="er">'+(r[2]?'<div class="ev">'+esc(r[2])+"</div>":"")+'<div class="ec '+cls(r[3])+'">'+esc(r[3])+"</div></div></div>";}
 function seoulHTML(){
 var rows=[
@@ -13848,8 +13929,8 @@ if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
-body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>':'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+"</div></div>";
-body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});}
+body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>':'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
+body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);body.querySelectorAll(".est-thead").forEach(function(el){el.addEventListener("click",function(e){e.stopPropagation();var t=DATA[cur].themes.filter(function(x){return x.title===el.getAttribute("data-theme");})[0];if(t&&t.rows[0])openDetail(t.title,t.rows[0]);});});}
 var tabs=sec.querySelectorAll(".est-tab");
 tabs.forEach(function(t){t.addEventListener("click",function(){tabs.forEach(function(x){x.classList.toggle("on",x===t);});cur=t.getAttribute("data-pn");filter="전체";render();});});
 render();})();</script>
@@ -13972,7 +14053,7 @@ function draw(){
  +'<span class="estc-cgrp"><label>종료</label>'+sel("estc-ceY",csB.y,optsY)+sel("estc-ceM",csB.m,optsM)
  +'<button type="button" class="estc-apply" data-estc-apply>적용</button></span></div>'
  +'<p class="estc-cmsg" data-estc-cmsg></p></div>'
- +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화</span></div>'
+ +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 눌러 기간별 데이터</span></div>'
  +'<div class="estc-wrap"><svg class="estc-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+meta.name+' 장기 차트">'+s+'</svg><div class="estc-tip" data-estc-tip hidden></div></div>'
  +'<p class="estc-src">출처: '+meta.src+(key==="kr"?'<br>서울·수도권·경기·부산 등 지역별 장기 선은 한국부동산원 데이터 연결 후 추가돼요.':"")+'</p></div>';
  /* 직접 설정 선택값 반영 */
@@ -22381,7 +22462,7 @@ function makeTable(host,cfg){
   if(!host||host.__dvt)return null;host.__dvt=true;
   var wrap=document.createElement("div");
   wrap.className="dvt-tblwrap";
-  wrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span></div>'
+  wrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span><button type="button" class="kpc-tblclose">접기</button></div>'
    +'<div class="kpc-tctl" role="group" aria-label="표 기간 선택">'
    +cfg.periods.map(function(p){return '<button type="button" data-trg="'+p[0]+'" aria-pressed="'+String(p[0]===cfg.defPeriod)+'">'+esc(p[1])+'</button>'}).join("")
    +'</div><p class="kpc-tblnote">'+esc(cfg.note||"")+'</p>'
@@ -22389,6 +22470,27 @@ function makeTable(host,cfg){
    +'<p class="kpc-tempty" style="display:none">고른 기간에 데이터가 없어요. 기간을 넓혀서 다시 골라보세요.</p>'
    +'<button type="button" class="kpc-more" style="display:none"></button>';
   host.appendChild(wrap);
+  /* 기간별 데이터 표는 기본 숨김 — 차트를 누르면 뜨고 다시 누르거나 접기로 닫힌다 */
+  var tblOpen=!!cfg.initialOpen;
+  wrap.style.display=tblOpen?"":"none";
+  function setOpen(o){tblOpen=o;wrap.style.display=o?"":"none";if(cfg.onToggle)cfg.onToggle(o)}
+  wrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setOpen(false)});
+  function bindChart(chartEl){
+    if(!chartEl||chartEl.__tblBound)return;chartEl.__tblBound=true;
+    chartEl.style.cursor="pointer";
+    chartEl.title="눌러서 기간별 데이터 보기/접기";
+    chartEl.setAttribute("aria-expanded",String(tblOpen));
+    var down=null;
+    chartEl.addEventListener("pointerdown",function(e){down={x:e.clientX,y:e.clientY,t:Date.now()}});
+    chartEl.addEventListener("click",function(e){
+      e.stopPropagation();
+      if(e.target&&e.target.closest&&e.target.closest("button,select,a,input,textarea,label"))return;
+      if(down&&(Math.hypot(e.clientX-down.x,e.clientY-down.y)>7||Date.now()-down.t>600))return;
+      setOpen(!tblOpen);
+      chartEl.setAttribute("aria-expanded",String(tblOpen));
+    });
+  }
+  if(cfg.chartEl)bindChart(cfg.chartEl);
   var tbody=wrap.querySelector("tbody"),rangeEl=wrap.querySelector(".kpc-tblrange"),
       emptyEl=wrap.querySelector(".kpc-tempty"),moreBtn=wrap.querySelector(".kpc-more");
   var period=cfg.defPeriod,rows=null,shown=30;
@@ -22437,7 +22539,7 @@ function makeTable(host,cfg){
   });
   moreBtn.addEventListener("click",function(){shown=Math.min(rows.length,shown+30);paint()});
   load();
-  return {refresh:function(){load()},setPeriod:function(p){period=p;load()}};
+  return {refresh:function(){load()},setPeriod:function(p){period=p;load()},bindChart:bindChart,setOpen:setOpen,isOpen:function(){return tblOpen}};
 }
 function observe(elm,fn){
   if(!elm||!("MutationObserver" in window))return;
@@ -22474,6 +22576,7 @@ function ymdLabel(ds){
   var defPer=90;
   try{if(typeof window.__dvDays==="function"){var dd=window.__dvDays();if(dd!=null)defPer=dd}}catch(e){}
   var t=makeTable(host,{
+    chartEl:chart,
     periods:[[1,"1일"],[7,"7일"],[30,"30일"],[90,"90일"],[180,"180일"],[365,"1년"],[0,"전체"]],
     defPeriod:defPer,cols:["날짜","BTC DVOL","ETH DVOL","CVI 종합","전기대비 (CVI)"],
     chgIdx:2,diffDec:1,fmtVal:function(v){return v.toFixed(1)},
@@ -22492,6 +22595,9 @@ function ymdLabel(ds){
     if(!host){host=document.createElement("div");host.id="estc-tbl";card.appendChild(host)}
     if(host.__dvt){if(t)t.refresh();return}
     t=makeTable(host,{
+      chartEl:card.querySelector(".estc-chart"),
+      initialOpen:!!window.__estcTblOpen,
+      onToggle:function(o){window.__estcTblOpen=o},
       periods:[[5,"5년"],[10,"10년"],[0,"전체"]],
       defPeriod:0,cols:["날짜","지수","전기대비"],
       chgIdx:0,diffDec:2,fmtVal:function(v){return v.toFixed(2)},
@@ -22544,6 +22650,7 @@ function ymdLabel(ds){
   function fmtB(v){return v>=1e9?"$"+(v/1e9).toFixed(1)+"B":"$"+Math.round(v/1e6)+"M"}
   function fmtBd(d){var a=Math.abs(d);return (d>0?"+":d<0?"−":"")+(a>=1e9?(a/1e9).toFixed(1)+"B":Math.round(a/1e6)+"M")}
   var t=makeTable(host,{
+    chartEl:svg,
     periods:[[30,"30일"],[90,"90일"],[365,"1년"],[0,"전체"]],
     defPeriod:0,cols:["날짜","전체","USDT","USDC","전기대비 (전체)"],
     chgIdx:0,diffDec:1,fmtVal:fmtB,fmtDiff:fmtBd,
@@ -22576,6 +22683,7 @@ function ymdLabel(ds){
   var defPer="7";
   try{if(typeof window.__mcPeriod==="function"){var pp=window.__mcPeriod();if(pp)defPer=pp}}catch(e){}
   var t=makeTable(host,{
+    chartEl:svg,
     periods:[["7","7일"],["30","30일"],["365","1년"],["all","전체"]],
     defPeriod:defPer,cols:["날짜","총시총","전기대비"],
     chgIdx:0,diffDec:1,fmtVal:fmtB,fmtDiff:function(d){return (d>0?"+":d<0?"−":"")+fmtB(Math.abs(d))},
@@ -22602,6 +22710,7 @@ function ymdLabel(ds){
   function fmtP(v){return (v>0?"+":"")+v.toFixed(2)+"%"}
   function fmtPd(d){return (d>0?"+":d<0?"−":"")+Math.abs(d).toFixed(2)+"%p"}
   var t=makeTable(host,{
+    chartEl:box,
     periods:[[60,"1시간"],[360,"6시간"],[0,"전체"]],
     defPeriod:0,cols:["시간","업비트 김프","빗썸 김프","전기대비 (업비트)"],
     chgIdx:0,diffDec:2,fmtVal:fmtP,fmtDiff:fmtPd,
