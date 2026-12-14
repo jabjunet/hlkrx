@@ -11621,7 +11621,7 @@ if(!sec.hidden&&!S.started){S.started=true;loadData()}
 button.kpc-cbtn{margin-left:auto;border-style:dashed}
 button.kpc-cbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff;border-style:solid}
 .kpc-chartbox{position:relative;user-select:none;-webkit-user-select:none}
-.kpc-chartbox svg{display:block;width:100%}
+.kpc-chartbox svg{display:block;width:100%;height:auto;max-height:340px}
 .kpc-hit{touch-action:none;cursor:crosshair}
 .kpc-hit.dragging{cursor:grabbing}
 .kpc-tip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.45;white-space:nowrap;opacity:0;transform:translate(-50%,calc(-100% - 12px));transition:opacity .08s;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.22)}
@@ -12080,8 +12080,9 @@ function xLabel(t,step){
 }
 function draw(){
   if(!S)return;
-  var W=chartEl.clientWidth||320;
-  var H=W<560?300:340;
+  var W=chartEl.clientWidth;
+  if(!W)return; /* 숨겨진 화면에서는 그리지 않는다 (보일 때 ResizeObserver가 다시 그림) */
+  var H=W<560?260:320;
   var pts=visiblePts();
   var mn=Infinity,mx=-Infinity,hiP=pts[0],loP=pts[0];
   pts.forEach(function(p){
@@ -12409,6 +12410,19 @@ var rzT=null;
 window.addEventListener("resize",function(){
   clearTimeout(rzT);rzT=setTimeout(function(){if(S&&chartEl.clientWidth>0)draw()},120);
 });
+/* 상세 화면이 열려 차트 칸 너비가 생기거나 바뀌면 실제 너비로 다시 그린다.
+   숨겨진 상태에서 320 기준으로 그린 차트가 전체 폭으로 늘어나 커지던 문제 방지. */
+if(window.ResizeObserver){
+  var roT=0;
+  new ResizeObserver(function(){
+    if(roT)return;
+    roT=requestAnimationFrame(function(){
+      roT=0;
+      var w=chartEl.clientWidth;
+      if(S&&w>0&&(!geom||Math.abs(geom.W-w)>2))draw();
+    });
+  }).observe(chartEl);
+}
 return {show:show};
 };
 </script>
@@ -14043,16 +14057,17 @@ return '<div class="est-chartbox"><div class="est-chartctl">'
 }
 function bindChartBox(scope,h){
 var box=scope.querySelector(".est-chartbox");if(!box||!h)return;
-var slot=box.querySelector(".est-chartslot"),all=h[1],years=0,frac=1;
+var slot=box.querySelector(".est-chartslot"),all=h[1],all2=h[2]||null,years=0,frac=1;
 function fmt(v){return Math.abs(v)>=10000?Math.round(v).toLocaleString(): (Math.round(v*100)/100).toString();}
 function draw(){
-var pts=all;
-if(years>0){var last=all[all.length-1][0],cut=(+last.slice(0,4)-years)+last.slice(4);pts=all.filter(function(p){return p[0]>=cut});}
-if(frac<1){var n=Math.max(4,Math.round(pts.length*frac));pts=pts.slice(pts.length-n);}
+var pts=all,pts2=all2;
+if(years>0){var last=all[all.length-1][0],cut=(+last.slice(0,4)-years)+last.slice(4);pts=all.filter(function(p){return p[0]>=cut});if(pts2)pts2=pts2.filter(function(p){return p[0]>=cut});}
+if(frac<1){var n=Math.max(4,Math.round(pts.length*frac));pts=pts.slice(pts.length-n);if(pts2)pts2=pts2.slice(pts2.length-n);}
 if(pts.length<2){slot.innerHTML="";return;}
 var W=720,H=240,PL=8,PR=8,PT=26,PB=24;
 var vals=pts.map(function(p){return p[1];});
-var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+var allVals=pts2?vals.concat(pts2.map(function(p){return p[1];})):vals;
+var mn=Math.min.apply(null,allVals),mx=Math.max.apply(null,allVals);
 if(mx===mn){mx=mn+1;}
 var pad=(mx-mn)*0.08;mn-=pad;mx+=pad;
 function X(i){return PL+(W-PL-PR)*i/(pts.length-1);}
@@ -14060,6 +14075,8 @@ function Y(v){return PT+(H-PT-PB)*(1-(v-mn)/(mx-mn));}
 var xy=pts.map(function(p,i){return [X(i),Y(p[1])];});
 var line=(window.__lc&&__lc.smooth)?__lc.smooth(xy):("M"+xy.map(function(p){return p[0].toFixed(1)+" "+p[1].toFixed(1);}).join("L"));
 var area=line+"L"+X(pts.length-1).toFixed(1)+" "+(H-PB)+"L"+X(0).toFixed(1)+" "+(H-PB)+"Z";
+var line2="";
+if(pts2&&pts2.length>1){var xy2=pts2.map(function(p,i){return [X(i),Y(p[1])];});line2=(window.__lc&&__lc.smooth)?__lc.smooth(xy2):("M"+xy2.map(function(p){return p[0].toFixed(1)+" "+p[1].toFixed(1);}).join("L"));}
 var imx=vals.indexOf(Math.max.apply(null,vals)),imn=vals.indexOf(Math.min.apply(null,vals));
 function lab(i,txt,above){var x=Math.max(52,Math.min(W-52,X(i)));var y=above?Math.max(14,Y(vals[i])-10):Math.min(H-28,Y(vals[i])+20);
 return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--tx)" style="paint-order:stroke;stroke:var(--sf);stroke-width:3px">'+txt+'</text><circle cx="'+X(i)+'" cy="'+Y(vals[i])+'" r="3" fill="#56B4DC"/>';}
@@ -14067,7 +14084,7 @@ var chg=vals[0]?(vals[vals.length-1]/vals[0]-1)*100:0;
 slot.innerHTML='<div class="dd" style="margin:2px 0 4px">'+pts[0][0]+' ~ '+pts[pts.length-1][0]+' · 최신 <b style="color:var(--tx)">'+fmt(vals[vals.length-1])+'</b> · 구간 변동 <b class="'+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+chg.toFixed(1)+'%</b></div>'
 +'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(h[0])+' 차트">'
 +'<defs><linearGradient id="estg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'
-+'<path d="'+area+'" fill="url(#estg2)"/><path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.3"/>'
++'<path d="'+area+'" fill="url(#estg2)"/>'+(line2?'<path d="'+line2+'" fill="none" stroke="var(--mut)" stroke-width="1.3" stroke-dasharray="5 4"/>':"")+'<path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.3"/>'
 +lab(imx,"최고 "+fmt(vals[imx])+" · "+pts[imx][0],true)+lab(imn,"최저 "+fmt(vals[imn])+" · "+pts[imn][0],false)
 +'<circle cx="'+X(pts.length-1)+'" cy="'+Y(vals[vals.length-1])+'" r="2.5" fill="#56B4DC"/>'
 +'<g class="est-cross" style="display:none"><line y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--mut)" stroke-dasharray="3 3"/><circle r="4" fill="#56B4DC" stroke="var(--sf)" stroke-width="2"/></g>'
@@ -14130,7 +14147,9 @@ openPage(d.label+" 핵심 3줄",
 }
 var curRegion="서울";
 function regionPickHTML(name){
-return '<div class="estr-pick" role="group" aria-label="지역 선택">'+REGIONS.map(function(r){
+return '<div class="estr-pick" role="group" aria-label="지역 선택">'
++'<button type="button" data-pick-region="전국" class="'+(cur==="전국"?"on":"")+'">전국</button>'
++REGIONS.map(function(r){
 return '<button type="button" data-pick-region="'+esc(r[0])+'" class="'+(r[0]===name?"on":"")+'">'+esc(r[0])+'</button>';}).join("")+'</div>';
 }
 function seoulRows(){
@@ -14155,24 +14174,25 @@ return [
 [name+" 아파트 매매 주간","전주 대비","",fmtPct(r[1]),"한국부동산원 · 2026-11-30 조사"],
 [name+" 아파트 전세 주간","전주 대비","",fmtPct(r[2]),"한국부동산원 · 2026-11-30 조사"],
 ["서울 매매 누계와 차이","서울 "+fmtPct(seoul[3])+" 기준","",(diff>0?"+":"")+diff.toFixed(2)+"%p","한국부동산원 · 2026-11-30 조사"],
-[name+" 아파트 매매가격지수","지역 지수 원자료 미연결","—","","한국부동산원"],
+[name+" 아파트 매매 실거래가격지수","연말 환산 지수 · 2006년 말=100 · 2026.9",String((regionSeries(name==="광주·전남"?"광주":name)||[[0,"—"]]).slice(-1)[0][1]),"","한국부동산원 · KOSIS"],
 [name+" 아파트 전세가격지수","지역 지수 원자료 미연결","—","","한국부동산원"],
 [name+" 아파트 매매 거래량","지역 거래량 원자료 미연결","—","","국토교통부"],
 [name+" 아파트 전세가율","지역 전세가율 원자료 미연결","—","","한국부동산원"]];
 }
 function openRegionDetail(name){
-var r=REGIONS.filter(function(x){return x[0]===name;})[0]||REGIONS[0];
-name=r[0];curRegion=name;
-var hh=HIST["kr|전국 주택종합 매매가격지수"];
-var rows=name==="서울"?seoulRows():regionRows(r);
+var isNat=name==="전국";
+var r=isNat?null:(REGIONS.filter(function(x){return x[0]===name;})[0]||REGIONS[0]);
+if(r)name=r[0];curRegion=name;
+var hh=regionHist(name);
+var rows=isNat?DATA.kr.themes.map(function(t){return t.rows[0];}).filter(Boolean):(name==="서울"?seoulRows():regionRows(r));
 openPage(name+" 부동산 핵심 지표",
 '<div class="dd">국내 · 지역별</div><h4>'+esc(name)+' 부동산 핵심 지표</h4>'
 +regionPickHTML(name)
-+(hh?'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">전국 주택가격지수 차트 (참고)</div>'+chartSVG(hh)+'</div>':"")
-+'<div class="dv">매매 올해 <span class="'+cls(fmtPct(r[3]))+'">'+fmtPct(r[3])+'</span> <span style="font-size:15px;color:var(--mut)">전세 올해</span> <span class="'+cls(fmtPct(r[4]))+'" style="font-size:20px">'+fmtPct(r[4])+'</span></div>'
++(hh?'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">'+esc(name)+' 아파트 매매 실거래가격지수 차트</div>'+chartSVG(hh)+'</div>':"")
++(isNat?'<div class="dd">지역 칩을 누르면 그 지역 아파트 매매 실거래가격지수 차트로 바뀌어요. 지수는 연간 변동률로 환산한 연말 지수(2006년 말=100)예요.</div><div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">전국 지표 · 눌러서 자세히</div>'+rows.map(rowHTML).join("")+'</div>':('<div class="dv">매매 올해 <span class="'+cls(fmtPct(r[3]))+'">'+fmtPct(r[3])+'</span> <span style="font-size:15px;color:var(--mut)">전세 올해</span> <span class="'+cls(fmtPct(r[4]))+'" style="font-size:20px">'+fmtPct(r[4])+'</span></div>'
 +'<div class="dd">주간 매매 '+fmtPct(r[1])+' · 전세 '+fmtPct(r[2])+' (전주 대비) · 한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준'+(name==="광주·전남"?' · 광주·전남은 행정구역 개편으로 통합값이에요':'')+'</div>'
 +'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">'+esc(name)+' 지표 · 눌러서 자세히</div>'+rows.map(rowHTML).join("")+'</div>'
-+regionHTML(name),hh);
+))+regionHTML(name),hh);
 var _sb=document.getElementById("est-detail");
 if(_sb){bindRegion(_sb);bindRegionPick(_sb);}
 }
@@ -14230,6 +14250,12 @@ function rowHTML(r){return '<div class="erow"><div class="el"><div class="en">'+
 var REGIONS=[["서울", -0.01, 0.09, 8.91, 9.68], ["경기", 0.15, 0.14, 7.24, 7.2], ["인천", -0.02, 0.06, 0.74, 5.03], ["부산", -0.02, 0.04, 0.0, 3.62], ["대구", -0.01, 0.06, -0.88, 1.1], ["대전", 0.02, 0.03, 0.26, 1.65], ["울산", -0.01, 0.02, 3.79, 5.32], ["세종", 0.0, 0.16, -0.49, 6.18], ["광주·전남", -0.04, -0.01, 0.49, 0.08], ["강원", -0.04, 0.02, -0.33, 0.08], ["충북", 0.02, 0.07, 1.77, 2.33], ["충남", -0.02, 0.06, -1.53, 1.13], ["전북", 0.01, 0.02, 2.92, 2.84], ["경북", -0.04, -0.01, -0.78, -0.15], ["경남", 0.01, 0.03, 1.47, 2.76], ["제주", -0.06, -0.04, -2.34, -1.9]];
 var regionMode="sale";
 window.__estRegions=REGIONS;
+var REGION_ANNUAL={"전국": [4.6, -4.0, 9.5, 1.7, 6.4, -2.6, 4.4, 5.0, 6.6, 2.9, 1.0, 1.4, 1.9, 17, 18, -17, 3.3, 1.0, 2.7, 4.3], "서울": [5.2, -10, 21, -3.1, -3.0, -7.3, 3.1, 4.2, 9.0, 8.1, 11, 18, 11, 23, 13, -22, 9.6, 7.1, 12, 10], "인천": [21, 5.9, 5.4, -4.4, -5.8, -7.2, 2.4, 4.9, 8.6, 5.2, 1.3, -1.1, -0.2, 14, 35, -22, 2.3, 2.0, -0.6, 0.5], "경기": [6.1, -7.8, 10, -4.1, 0.3, -6.5, 2.8, 4.5, 6.9, 3.5, 0.6, 2.5, 0.9, 24, 31, -22, 5.8, 1.9, 2.7, 6.9], "부산": [3.9, 4.3, 11, 18, 16, -2.7, 3.6, 3.7, 9.7, 11, 0.1, -4.9, 1.0, 17, 11, -13, -0.7, -2.5, -0.1, -0.2], "대구": [-2.9, -6.2, 4.6, 1.8, 14, 6.9, 16, 14, 11, -5.8, 3.8, 3.9, 2.5, 16, 2.8, -19, -1.8, -3.8, -1.7, 0.1], "광주": [1.4, 1.0, 1.6, 7.5, 19, 3.9, 7.7, 9.0, 12, 1.0, 2.3, 9.8, 1.2, 7.5, 19, -11, -0.3, -3.8, -2.5, -1.1], "대전": [-0.8, 0.5, 11, 12, 12, -4.3, 3.9, -0.1, 0.4, 3.0, 0.4, 1.7, 13, 23, 15, -16, 4.4, -1.4, -0.5, 1.9], "울산": [5.1, -3.7, 8.3, 3.5, 19, 4.0, 4.3, 5.9, 11, 0.1, -6.3, -11, -0.6, 16, 9.1, -12, 2.5, 1.3, 4.4, 1.1], "세종": [4.6, -7.1, 0.7, 8.1, 11, 8.5, 7.6, -5.0, -3.1, 4.8, 4.0, 2.8, -1.2, 67, -4.4, -23, 7.2, -4.9, 7.8, -1.2], "강원": [1.7, 1.3, 6.6, 3.9, 15, 1.3, 4.2, 0.5, 9.6, 9.7, 2.7, -6.8, -6.4, 7.8, 20, -2.0, 1.0, -0.5, -1.8, -0.7], "충북": [0.6, 1.4, 4.9, 8.3, 18, 3.9, 6.4, 7.2, -1.9, -3.1, -2.9, -9.5, -5.1, 11, 21, -7.6, 3.3, -1.4, 0.0, 0.7], "충남": [4.8, 5.1, 1.5, 3.3, 10, 4.9, 5.4, 4.8, 0.1, -3.4, -4.6, -6.7, -1.2, 7.2, 16, -8.1, 0.2, -1.0, -1.2, -0.9], "전북": [5.2, 8.1, 8.1, 14, 14, -4.7, 1.9, 0.2, 1.5, 1.9, 1.1, -4.6, -4.1, 7.9, 18, -4.7, -2.3, 1.5, 1.2, 2.0], "전남": [12, 7.7, 9.4, 12, 11, 0.3, -1.3, -0.7, 4.8, 3.2, 6.3, 1.9, 0.8, 6.1, 6.9, -7.3, -0.2, -1.6, -1.7, 1.3], "경북": [1.5, -0.6, 4.4, 1.6, 10, 7.7, 11, 7.9, 1.9, -5.3, -5.3, -8.8, -4.0, 8.8, 12, -5.5, 0.4, -2.0, -0.6, -1.7], "경남": [4.4, 3.7, 5.4, 16, 16, -2.1, 4.2, 5.5, 3.6, -1.7, -7.2, -10, -4.0, 8.7, 12, -6.1, -1.1, -2.6, -1.2, 1.8], "제주": [4.7, 5.5, 7.5, 12, 11, 2.4, 2.8, 15, 33, 13, -1.3, -3.5, -3.6, 3.2, 17, -3.6, 1.3, -1.5, -0.9, 0.1]};
+function regionSeries(name){var a=REGION_ANNUAL[name];if(!a)return null;var v=100,pts=[["2006-12",100]];a.forEach(function(p,i){v*=1+p/100;pts.push([(2007+i)+"-12",Math.round(v*10)/10]);});pts[pts.length-1][0]="2026-09";return pts;}
+window.__estRegionSeries={};Object.keys(REGION_ANNUAL).forEach(function(k){window.__estRegionSeries[k]=regionSeries(k);});
+var REGION_SRC="한국부동산원 아파트 매매 실거래가격지수 (KOSIS DT_KAB_11672_S1) 연간 변동률로 환산한 연말 지수 · 2006년 말=100 · 2026년은 9월까지 · KOSIS 2026-11-17 갱신 · 최근 구간은 잠정치";
+window.__estRegionSrc=REGION_SRC;
+function regionHist(name){if(name==="광주·전남")return [REGION_SRC+" · 광주(파랑)·전남(회색 점선) 두 선",regionSeries("광주"),regionSeries("전남")];var p=regionSeries(name);return p?[REGION_SRC,p]:null;}
 function fmtPct(v){return (v>0?"+":"")+v.toFixed(2)+"%";}
 function regionBars(mode,curName){
 var idx=mode==="sale"?3:4;
@@ -14456,7 +14482,7 @@ function draw(){
  +'<span class="estc-cgrp"><label>종료</label>'+sel("estc-ceY",csB.y,optsY)+sel("estc-ceM",csB.m,optsM)
  +'<button type="button" class="estc-apply" data-estc-apply>적용</button></span></div>'
  +'<p class="estc-cmsg" data-estc-cmsg></p></div>'
- +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 누르면 자세히 보기</span></div>'
+ +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 차트 누르면 자세히 보기</span></div>'
  +'<div class="estc-wrap"><svg class="estc-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+meta.name+' 장기 차트">'+s+'</svg><div class="estc-tip" data-estc-tip hidden></div></div>'
  +'<p class="estc-src">출처: '+meta.src+(key==="kr"?'<br>서울·수도권·경기·부산 등 지역별 장기 선은 한국부동산원 데이터 연결 후 추가돼요.':"")+'</p></div>';
  /* 직접 설정 선택값 반영 */
@@ -14572,18 +14598,13 @@ function draw(){
    var ids=Object.keys(eptrs);
    if(ids.length===1){var p=eptrs[ids[0]];edmode="maybe";esx0=elx=p.x;esy0=ely=p.y;emoved=99;return}
    if(ids.length>0)return;
-   var now=Date.now();
    if(!wasPinch&&emoved<8&&edmode==="maybe"){
-    if(now-elastTap<350){elastTap=0;edmode=null;if(window.__estcTapT){clearTimeout(window.__estcTapT);window.__estcTapT=0}eview={a:geom.fmi,b:geom.lmi};draw();return}
-    elastTap=now;
-    if(e.pointerType!=="mouse"){var bp=nearestE(toVB(e).x);if(bp)showCrossE(bp)}
-    /* 단일 탭/클릭: 두 번 누르기(초기화)와 구분하려고 잠깐 기다렸다 칸 상세 화면으로 넘어간다 */
-    if(window.__estcTapT)clearTimeout(window.__estcTapT);
-    window.__estcTapT=setTimeout(function(){window.__estcTapT=0;
-      var card=slot.querySelector(".estc-card"),id=card&&card.getAttribute("data-bx");
-      if(id&&window.__bxdvOpen)window.__bxdvOpen(id);
-      else if(card){var hd2=card.querySelector(".estc-hd");if(hd2)hd2.click()}
-    },370);
+    /* 단일 탭/클릭: 기다리지 않고 바로 칸 상세 화면으로 넘어간다 */
+    var card=slot.querySelector(".estc-card"),id=card&&card.getAttribute("data-bx");
+    edmode=null;
+    if(id&&window.__bxdvOpen)window.__bxdvOpen(id);
+    else if(card){var hd2=card.querySelector(".estc-hd");if(hd2)hd2.click()}
+    return;
    }
    edmode=null;
   }
@@ -22717,6 +22738,15 @@ function seriesFor(b){
   var S=window.__estcSeries[key],M=window.__estcMeta[key];
   if(!S||!S.pts||S.pts.length<2||!M)return null;
   var pts=S.pts.map(function(p){var y=Math.floor(p[0]/100),m=p[0]%100;return [y+"-"+(m<10?"0":"")+m+"-01",p[1]]});
+  var freq="분기",src=M.src,note="스냅샷";
+  if(key==="kr"&&window.__bxdvRegion&&window.__bxdvRegion!=="전국"&&window.__estRegionSeries){
+    var rn=window.__bxdvRegion==="광주·전남"?"광주":window.__bxdvRegion;
+    var rp=window.__estRegionSeries[rn];
+    if(rp&&rp.length>1){
+      pts=rp.map(function(p){return [p[0]+"-01",p[1]]});
+      freq="연말";src=rn+" 아파트 매매 실거래가격지수 (연말 환산)";note=window.__estRegionSrc||"";
+    }
+  }
   function statsFor(from){
     var sel=pts.filter(function(p){return p[0]>=from});
     if(!sel.length)sel=pts;
@@ -22727,7 +22757,7 @@ function seriesFor(b){
   var last=pts[pts.length-1][0],ly=parseInt(last.slice(0,4),10);
   function yAgo(n){var y=ly-n;return y+"-"+last.slice(5,7)+"-"+last.slice(8,10)}
   var stats={y1:statsFor(yAgo(1)),y3:statsFor(yAgo(3)),y5:statsFor(yAgo(5)),all:statsFor(pts[0][0])};
-  return {series:pts,stats:stats,unit:{dec:2,comma:true},freq:"분기",src:M.src,note:"스냅샷"};
+  return {series:pts,stats:stats,unit:{dec:2,comma:true},freq:freq,src:src,note:note};
 }
 var eng=null;
 function fill(b){
@@ -22812,25 +22842,38 @@ function fill(b){
       if(window.__estcMeta&&window.__estcMeta[ck])el("bxdv-src").textContent=window.__estcMeta[ck].name;
       if(ck==="kr"&&window.__estRegions){
         var regs=window.__estRegions;
-        if(!window.__bxdvRegion)window.__bxdvRegion="서울";
-        var sel=regs.filter(function(x){return x[0]===window.__bxdvRegion;})[0]||regs[0];
+        if(!window.__bxdvRegion)window.__bxdvRegion="전국";
+        var selName=window.__bxdvRegion;
+        var sel=regs.filter(function(x){return x[0]===selName;})[0]||null;
+        if(selName!=="전국"&&!sel){selName="전국";window.__bxdvRegion="전국";}
+        if(selName!=="전국")el("bxdv-src").textContent=(selName==="광주·전남"?"광주":selName)+" 아파트 매매 실거래가격지수 (연말 환산)";
         var fp=function(v){return (v>0?"+":"")+v.toFixed(2)+"%";};
-        var rank=regs.slice().sort(function(a,b2){return b2[3]-a[3];}).map(function(x){return x[0];}).indexOf(sel[0])+1;
+        var rank=sel?regs.slice().sort(function(a,b2){return b2[3]-a[3];}).map(function(x){return x[0];}).indexOf(sel[0])+1:0;
         var mx=Math.max.apply(null,regs.map(function(x){return Math.abs(x[3]);}))||1;
         var bars=regs.slice().sort(function(a,b2){return b2[3]-a[3];}).map(function(x){
           var w=Math.abs(x[3])/mx*50,left=x[3]>=0?50:50-w;
-          return '<div class="bxdv-bar-row" data-bxregion="'+esc(x[0])+'" style="cursor:pointer'+(x[0]===sel[0]?';background:var(--sf2)':"")+'"><span class="bn">'+esc(x[0])+'</span><span class="bxdv-bar-track"><i class="'+(x[3]<0?"neg":"")+'" style="left:'+left+'%;width:'+Math.max(w,0.6)+'%"></i></span><span class="bv">'+fp(x[3])+'</span></div>';
+          return '<div class="bxdv-bar-row" data-bxregion="'+esc(x[0])+'" style="cursor:pointer'+(x[0]===selName?';background:var(--sf2)':"")+'"><span class="bn">'+esc(x[0])+'</span><span class="bxdv-bar-track"><i class="'+(x[3]<0?"neg":"")+'" style="left:'+left+'%;width:'+Math.max(w,0.6)+'%"></i></span><span class="bv">'+fp(x[3])+'</span></div>';
         }).join("");
-        pick.innerHTML='<div class="estr-pick" role="group" aria-label="지역 선택">'
-          +regs.map(function(x){return '<button type="button" data-bxregion="'+esc(x[0])+'" class="'+(x[0]===sel[0]?"on":"")+'">'+esc(x[0])+'</button>';}).join("")
-          +'</div><div class="bxdv-sec"><div class="bxdv-sec-t">'+esc(sel[0])+' 아파트 흐름</div>'
+        var secHtml;
+        if(sel){
+          secHtml='<div class="bxdv-sec"><div class="bxdv-sec-t">'+esc(sel[0])+' 아파트 흐름</div>'
           +'<div class="bxdv-cards">'
           +'<div><small>매매 올해 누계</small><b>'+fp(sel[3])+'</b></div>'
           +'<div><small>전세 올해 누계</small><b>'+fp(sel[4])+'</b></div>'
           +'<div><small>매매 주간</small><b>'+fp(sel[1])+'</b></div>'
           +'<div><small>전세 주간</small><b>'+fp(sel[2])+'</b></div></div>'
-          +'<p class="bxdv-note" style="margin-top:8px">매매 올해 누계 기준 '+regs.length+'개 지역 중 '+rank+'위 · 한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준 (주간은 전주 대비). 위 장기 차트는 전국 주택가격지수 참고예요. 지역 장기 지수는 원자료 미연결이라 —예요.</p>'
+          +'<p class="bxdv-note" style="margin-top:8px">매매 올해 누계 기준 '+regs.length+'개 지역 중 '+rank+'위 · 한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준 (주간은 전주 대비). 위 차트는 '+esc(sel[0])+' 아파트 매매 실거래가격지수 연간 변동률로 환산한 연말 지수(2006년 말=100, 2026년은 9월까지)예요.'
+          +(sel[0]==="광주·전남"?' 광주·전남은 통합 지수 원자료가 없어 차트는 광주 선이고, 전남 연말 환산 지수는 2026.9 기준 '+((window.__estRegionSeries&&window.__estRegionSeries["전남"]||[]).slice(-1)[0]||[])[1]+'예요.':"")
+          +'</p><div class="bxdv-bars">'+bars+'</div></div>';
+        }else{
+          secHtml='<div class="bxdv-sec"><div class="bxdv-sec-t">전국 아파트 흐름</div>'
+          +'<p class="bxdv-note" style="margin-top:8px">위 차트는 전국 주택가격지수 장기 차트예요. 지역 칩을 누르면 그 지역 아파트 매매 실거래가격지수 차트(연말 환산)로 바뀌어요. 아래 막대는 지역별 매매 올해 누계(한국부동산원 주간 아파트가격 동향 2026-11-30 조사)예요.</p>'
           +'<div class="bxdv-bars">'+bars+'</div></div>';
+        }
+        pick.innerHTML='<div class="estr-pick" role="group" aria-label="지역 선택">'
+          +'<button type="button" data-bxregion="전국" class="'+(selName==="전국"?"on":"")+'">전국</button>'
+          +regs.map(function(x){return '<button type="button" data-bxregion="'+esc(x[0])+'" class="'+(x[0]===selName?"on":"")+'">'+esc(x[0])+'</button>';}).join("")
+          +'</div>'+secHtml;
         each(pick.querySelectorAll("[data-bxregion]"),function(btn){
           btn.addEventListener("click",function(){window.__bxdvRegion=btn.getAttribute("data-bxregion");fill(b);});
         });
@@ -22843,7 +22886,7 @@ function fill(b){
           btn.addEventListener("click",function(){
             var t=document.querySelector('#p-estate .est-tab[data-pn="'+btn.getAttribute("data-bxcountry")+'"]');
             if(t)t.click();
-            setTimeout(function(){fill(b);},60);
+            fill(b);
           });
         });
       }
