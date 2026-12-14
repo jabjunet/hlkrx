@@ -14506,8 +14506,6 @@ return '<div class="ests-card"><div class="ests-hd"><span class="ests-ti">'+esc(
 function homeExtraHTML(){
 var d=DATA[cur];
 var nxt=(d.next||[]).map(function(n){return '<div class="erow" style="cursor:default"><div class="el"><div class="en">'+esc(n[0])+'</div></div><div class="er"><div class="ev">'+esc(n[1])+'</div></div></div>';}).join("");
-var rate=cur==="kr"?4.18:(cur==="us"?6.21:3.5);
-var rateSrc=cur==="kr"?"기본 금리 4.18%는 주택담보대출 금리(한국은행 · 2026.10)예요.":(cur==="us"?"기본 금리 6.21%는 모기지 30년 고정금리(프레디맥 · 2026.12)예요.":"금리는 직접 입력해 주세요.");
 var gloss=cur==="kr"?[
 ["전세가율","매매가 대비 전세가 비율이에요. 높을수록 적은 돈으로 매수할 수 있지만, 전세가 하락 시 역전세 위험이 커져요."],
 ["갭(투자금)","매매가에서 전세가를 뺀 금액이에요. 전세를 끼고 살 때 실제로 필요한 돈의 대략적인 크기예요."],
@@ -14523,45 +14521,14 @@ var gloss=cur==="kr"?[
 ["LPR","중국 대출우대금리예요. 5년물이 주택대출 기준금리로 쓰여요."],
 ["주택가격지수(HPI)","기준 시점을 100으로 둔 가격 지수예요. 나라마다 기준 연도가 달라 값 자체는 비교할 수 없고 변동률로 봐요."]
 ];
-return '<div class="est-lower"><div class="est-grid">'
+return '<div class="est-lower"><div class="est-grid single">'
 +'<article class="est-tcard"><div class="est-thead" style="cursor:default"><span class="tt">다가오는 일정</span><span class="tc">'+esc(d.label)+'</span></div>'+nxt
 +'<p class="estr-src">각 기관 발표 일정 기준이에요. 사정에 따라 바뀔 수 있어요.</p></article>'
-+'<article class="est-tcard"><div class="est-thead" style="cursor:default"><span class="tt">부동산 계산기</span><span class="tc">전세가율 · 갭 · 대출</span></div>'
-+'<div class="estx-calc">'
-+'<div><label>매매가 (만원)</label><input type="number" inputmode="numeric" data-calc="price" value="100000"></div>'
-+'<div><label>전세가 (만원)</label><input type="number" inputmode="numeric" data-calc="jeonse" value="55000"></div>'
-+'<div><label>대출액 (만원)</label><input type="number" inputmode="numeric" data-calc="loan" value="40000"></div>'
-+'<div><label>연 금리 (%)</label><input type="number" inputmode="decimal" step="0.01" data-calc="rate" value="'+rate+'"></div>'
-+'<div><label>대출 기간 (년)</label><input type="number" inputmode="numeric" data-calc="years" value="30"></div>'
-+'</div><div class="estx-out" data-calc-out></div>'
-+'<p class="estr-src">'+rateSrc+' 월 상환액은 원리금균등 상환 기준 계산값이에요. 실제 대출 조건과 다를 수 있어요.</p></article>'
 +'</div>'
 +'<article class="est-tcard estx-gloss" style="margin-top:14px"><div class="est-thead" style="cursor:default"><span class="tt">용어 풀이</span><span class="tc">눌러서 펼치기</span></div>'
 +gloss.map(function(g){return '<details><summary>'+esc(g[0])+'</summary><p>'+esc(g[1])+'</p></details>';}).join("")
 +'</article></div>';
 }
-function bindHomeExtra(scope){
-var out=scope.querySelector("[data-calc-out]");if(!out)return;
-function num(k){var el=scope.querySelector('[data-calc="'+k+'"]');return el?parseFloat(el.value)||0:0;}
-function won(man){if(!isFinite(man))return "—";
-if(Math.abs(man)>=10000)return (man/10000).toFixed(2).replace(/\.?0+$/,"")+"억원";
-return Math.round(man).toLocaleString()+"만원";}
-function calc(){
-var price=num("price"),jeonse=num("jeonse"),loan=num("loan"),rate=num("rate")/100/12,n=num("years")*12;
-var ratio=price>0?jeonse/price*100:null,gap=price-jeonse;
-var pay=n>0?(rate>0?loan*rate/(1-Math.pow(1+rate,-n)):loan/n):null;
-var totalInt=pay!=null?pay*n-loan:null;
-out.innerHTML=xCards([
-["전세가율",ratio==null?"—":ratio.toFixed(1)+"%","","전세가 ÷ 매매가"],
-["갭(투자금)",won(gap),"","매매가 − 전세가"],
-["월 상환액",pay==null?"—":won(pay),"","원리금균등"],
-["총 이자",totalInt==null?"—":won(totalInt),"","기간 전체"]
-]);
-}
-scope.querySelectorAll("[data-calc]").forEach(function(el){el.addEventListener("input",calc);});
-calc();
-}
-
 function render(){var d=DATA[cur],m=META[cur],h=d.hero;
 var sig=m.signals.map(function(s){return '<span class="estg-sig"><span class="dot '+s[2]+'"></span>'+esc(s[0])+" <b>"+esc(s[1])+"</b></span>";}).join("");
 var key3=m.key3.map(function(t,i){return '<li><span class="kn">'+(i+1)+"</span><span>"+esc(t)+"</span></li>";}).join("");
@@ -14571,7 +14538,7 @@ var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button ty
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead" data-theme="'+esc(t.title)+'"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
 body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+'<div class="est-chartrow"><div id="estc-slot"></div>'+(cur==="kr"?seoulHTML():coreHTML(cur))+'</div>'+homeExtraHTML()+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
-body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);bindHomeExtra(body);
+body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);
 var tg=body.querySelector(".estg-card");if(tg){tg.style.cursor="pointer";tg.title="눌러서 시장 온도 자세히 보기";tg.addEventListener("click",function(){openTemp();});}
 var tk=body.querySelector(".estk-card");if(tk){tk.style.cursor="pointer";tk.title="눌러서 핵심 3줄 자세히 보기";tk.addEventListener("click",function(){openKey();});}
 body.querySelectorAll(".ests-hd,.ests-big>div").forEach(function(el){el.style.cursor="pointer";el.title="눌러서 핵심 지표 자세히 보기";el.addEventListener("click",function(e){e.stopPropagation();if(cur==="kr")openRegionDetail(curRegion);else openCountryDetail(cur);});});bindRegion(body);body.querySelectorAll(".est-thead").forEach(function(el){el.addEventListener("click",function(e){e.stopPropagation();var t=DATA[cur].themes.filter(function(x){return x.title===el.getAttribute("data-theme");})[0];if(t&&t.rows[0])openDetail(t.title,t.rows[0]);});});}
@@ -14874,6 +14841,17 @@ draw();
 <p class="txc-note txc-foot">추정치예요. 실제 신고는 증권사·거래소 계산 내역으로 확인하세요.</p>
 </div></div>
 <div class="txp-how"><b class="ti">계산 방법</b><ul><li>코인·해외주식: (올해 실현손익 − 250만원) × 22%</li><li>국내주식(대주주): 과세표준 3억원 이하는 22%, 초과분은 27.5%</li><li>국내 일반 투자자의 장내 거래는 비과세예요</li></ul></div>
+<div class="txp-title" style="margin-top:34px"><span class="t">부동산 계산기</span><span class="s">전세가율 · 갭 · 대출 월 상환액을 계산해요</span></div>
+<div class="txp-card">
+<div class="estx-calc">
+<div><label>매매가 (만원)</label><input type="number" inputmode="numeric" data-estcalc="price" value="100000"></div>
+<div><label>전세가 (만원)</label><input type="number" inputmode="numeric" data-estcalc="jeonse" value="55000"></div>
+<div><label>대출액 (만원)</label><input type="number" inputmode="numeric" data-estcalc="loan" value="40000"></div>
+<div><label>연 금리 (%)</label><input type="number" inputmode="decimal" step="0.01" data-estcalc="rate" value="4.18"></div>
+<div><label>대출 기간 (년)</label><input type="number" inputmode="numeric" data-estcalc="years" value="30"></div>
+</div><div class="estx-out" data-estcalc-out></div>
+<p class="txc-note">기본 금리 4.18%는 주택담보대출 금리(한국은행 · 2026.10)예요. 월 상환액은 원리금균등 상환 기준 계산값이에요. 실제 대출 조건과 다를 수 있어요.</p>
+</div>
 </div></section>
 <section id="pg" hidden></section>
 <section id="pf" hidden></section>
@@ -23617,5 +23595,31 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
 </script>
 <script>(function(){var el=document.getElementById('us-rate-sum');if(!el)return;function go(){location.href='/macro#card=worldus';}el.addEventListener('click',go);el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});})();</script>
 <script>(function(){var el=document.querySelector('#p-kridx .k5row[data-ind="kr-baserate"]');if(!el)return;function go(e){e.preventDefault();e.stopPropagation();location.href='/macro#card=worldkr';}el.addEventListener('click',go,true);el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')go(e);},true);})();</script>
+<script>
+/* ===== 더보기 부동산 계산기 (2026-12-14 부동산 홈에서 이동) ===== */
+(function(){
+var sec=document.getElementById("p-tax");if(!sec)return;
+var out=sec.querySelector("[data-estcalc-out]");if(!out)return;
+function num(k){var el=sec.querySelector('[data-estcalc="'+k+'"]');return el?parseFloat(el.value)||0:0;}
+function won(man){if(!isFinite(man))return "—";
+if(Math.abs(man)>=10000)return (man/10000).toFixed(2).replace(/\.?0+$/,"")+"억원";
+return Math.round(man).toLocaleString()+"만원";}
+function card(label,value,note){return '<div class="estx-card"><span>'+label+'</span><b>'+value+'</b><small>'+note+'</small></div>';}
+function calc(){
+var price=num("price"),jeonse=num("jeonse"),loan=num("loan"),rate=num("rate")/100/12,n=num("years")*12;
+var ratio=price>0?jeonse/price*100:null,gap=price-jeonse;
+var pay=n>0?(rate>0?loan*rate/(1-Math.pow(1+rate,-n)):loan/n):null;
+var totalInt=pay!=null?pay*n-loan:null;
+out.innerHTML='<div class="estx-cards" style="display:contents">'
++card("전세가율",ratio==null?"—":ratio.toFixed(1)+"%","전세가 ÷ 매매가")
++card("갭(투자금)",won(gap),"매매가 − 전세가")
++card("월 상환액",pay==null?"—":won(pay),"원리금균등")
++card("총 이자",totalInt==null?"—":won(totalInt),"기간 전체")
++'</div>';
+}
+sec.querySelectorAll("[data-estcalc]").forEach(function(el){el.addEventListener("input",calc);});
+calc();
+})();
+</script>
 </body>
 </html>
