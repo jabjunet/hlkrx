@@ -100,6 +100,30 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 @media(max-width:760px){.wgrid2{grid-template-columns:1fr}.bondcols{grid-template-columns:1fr}.masonry{columns:1}
 .ctable .cnote{display:none}.ctable th:last-child,.ctable td:last-child{display:none}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.callout{position:static;max-width:none;margin:10px 8px}.zones div{font-size:10px}.panel .zones div{font-size:11px}.big{font-size:23px}}
+
+
+.regime{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 2px}
+.regime .rcard{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;cursor:pointer}
+.regime .rcard:hover{border-color:#56B4DC}
+.regime .rt{font-size:12px;color:var(--mut);font-weight:700}
+.regime .rv{font-size:16px;font-weight:800;margin-top:3px;word-break:keep-all}
+.regime .rd{font-size:12px;color:var(--mut);margin-top:2px;word-break:keep-all}
+@media(max-width:760px){.regime{grid-template-columns:1fr 1fr}}
+/* 추가 자료: 읽는 법·용어·FAQ (2026-12-14) */
+.xsec{margin-top:14px}
+.xsec details{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;margin-bottom:14px}
+.xsec summary{cursor:pointer;font-size:16px;font-weight:700;list-style:none}
+.xsec summary::-webkit-details-marker{display:none}
+.xsec summary::after{content:' 펼치기 ›';color:var(--mut);font-size:12.5px;font-weight:600}
+.xsec details[open] summary::after{content:' 접기'}
+.xsec .xbody{margin-top:10px}
+.xsec p,.xsec li{font-size:13.5px;line-height:1.65;word-break:keep-all}
+.xsec ul{padding-left:18px}
+.xlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.xlinks a{background:var(--sf2);border:1px solid var(--bd);color:var(--tx);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;text-decoration:none}
+.xlinks a:hover{border-color:#56B4DC}
+.faq-q{font-weight:700;margin-top:14px}
+.faq-a{color:var(--mut);margin-top:3px}
 </style><style>
 /* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
 *{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
@@ -125,7 +149,7 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
 <script>try{if(window.top===window)document.getElementById("kpPageHeader").classList.add("kp-show")}catch(e){}</script>
 <div class="wrap">
 
-<div id="list"><div id="world"></div><div id="grid"></div></div>
+<div id="list"><div id="world"></div><div id="regime"></div><div id="grid"></div><div id="extra"></div></div>
 <div id="detail"></div>
 </div>
 <script>
@@ -599,6 +623,194 @@ DETAILS.bonds=function(){
   +'<p class="note">'+esc(b.note)+'</p>'
   +'<p class="note">읽는 법: 10년−2년이 마이너스면 경기침체 신호로 보던 구간이고, 지금은 플러스예요. 신용 스프레드가 벌어지면 기업 돈줄이 마른다는 신호예요. 레포 압력·CCC 스프레드·MOVE 지수는 아래 카드에서 따로 봐요. 출처 FRED(미국 일별, 주요국 10년물은 OECD 월평균). 중국·인도 10년물은 조회가 막혀 "조회 안 됨"으로 표시해요.</p>';
 };
+
+
+/* 테마별 한눈에 판정: 카드 요약값(SUM)을 그대로 써서 갱신 크론과 같이 움직여요 */
+(function(){
+  var items=[
+    ['유동성·자금','netliq',SUM.netliq.val,SUM.netliq.chg+' · 기준 '+SUM.netliq.date],
+    ['침체·경기','recession',SUM.recession.val,SUM.recession.chg+' · 기준 '+SUM.recession.date],
+    ['신용·위험','ccc','CCC '+SUM.ccc.val,SUM.ccc.chg+' · 기준 '+SUM.ccc.date],
+    ['해외 리스크','yen','달러/엔 '+SUM.yen.val,SUM.yen.chg]
+  ];
+  document.getElementById('regime').innerHTML='<div class="ghead" style="margin-top:18px"><h2>테마별 한눈에</h2><span>카드를 누르면 상세가 열려요</span></div><div class="regime">'
+   +items.map(function(x){return '<div class="rcard" data-card="'+x[1]+'" tabindex="0" role="button" aria-label="'+esc(x[0])+' 상세 열기"><div class="rt">'+esc(x[0])+'</div><div class="rv">'+esc(x[2])+'</div><div class="rd">'+esc(x[3])+'</div></div>'}).join('')
+   +'</div>';
+})();
+/* ===== 추가 자료 (2026-12-14): 읽는 법·용어·관계·갱신 주기·FAQ =====
+   숫자는 위 카드·상세에 이미 표시된 값과 기준일만 인용해요. 새 숫자는 넣지 않았어요. */
+function xLinks(items){
+  return '<div class="xlinks">'+items.map(function(x){
+    return '<a href="#card='+x[0]+'">'+esc(x[1])+' ›</a>';
+  }).join('')+'</div>';
+}
+var READ={
+credit:{rows:[['무엇을 보나','대출 부도·연체율, 은행 대출 태도, 신용스프레드를 합쳐 신용이 풀리는 국면인지 조이는 국면인지 판정해요.'],
+['점수가 높으면','확장 쪽이에요. 돈 빌리기 쉽고 부실이 적은 상태예요.'],
+['점수가 낮으면','수축 쪽이에요. 심사 강화와 연체 상승이 겹치면 실물경제로 번질 수 있어요.'],
+['주의','점수는 김프원 자체 산정이에요. 한 지표만 보지 말고 스프레드·연체·대출 태도가 같은 방향인지 같이 봐요.']],
+links:[['ccc','CCC 스프레드'],['bonds','채권 한눈에'],['nfci','금융여건지수']]},
+netliq:{rows:[['무엇을 보나','시장에 실제로 돌아다닐 수 있는 달러의 양을 대략 보여줘요.'],
+['오르면','유동성이 풀리는 쪽이라 위험자산에 우호적인 환경으로 해석해요.'],
+['내리면','돈이 흡수되는 쪽이에요. 역레포나 재무부 잔고(TGA)가 늘면 시장 돈이 줄어요.'],
+['주의','공식 지표가 아니라 세 값을 뺀 자체 계산이에요. 주가와 항상 같이 움직이지는 않아요.']],
+links:[['repo','레포 압력'],['rmp','연준 RMP 현황'],['nfci','금융여건지수']]},
+recession:{rows:[['무엇을 보나','수익률곡선 역전, Sahm rule, 뉴욕연은 모형을 같이 봐요.'],
+['금리차가 음수면','장단기 역전으로, 과거에는 침체가 뒤따른 경우가 많았어요.'],
+['Sahm rule 0.5 이상','실업률이 빠르게 오르기 시작했다는 침체 시작 신호로 봐요.'],
+['주의','역전 뒤 침체까지 시차가 길고, 역전이 풀리는 시점에 오히려 침체가 온 사례도 있어요.']],
+links:[['bonds','채권 한눈에'],['nfci','금융여건지수'],['coppergold','구리/금 비율']]},
+nfci:{rows:[['무엇을 보나','신용·레버리지·리스크 지표 105개를 합친 금융 스트레스 방향이에요.'],
+['0 아래면','역사적 평균보다 금융여건이 완화적인 상태예요.'],
+['0 위면','평균보다 긴축적인 상태예요. 급등하면 스트레스 신호로 봐요.'],
+['주의','주간 지표라 며칠 늦게 나와요. 실시간 판단은 MOVE·스프레드와 같이 봐요.']],
+links:[['move','MOVE 지수'],['ccc','CCC 스프레드'],['repo','레포 압력']]},
+coppergold:{rows:[['무엇을 보나','산업 금속 구리와 안전자산 금의 상대 가격이에요.'],
+['오르면','경기 확장·금리 상승 기대 쪽으로 해석해요.'],
+['내리면','경기 둔화·안전선호 쪽으로 해석해요.'],
+['주의','구리 공급 충격이나 금 매수세 같은 개별 요인으로도 움직여요. 단독 신호로 쓰지 마세요.']],
+links:[['bei','기대인플레이션'],['recession','경기침체 확률'],['bonds','채권 한눈에']]},
+move:{rows:[['무엇을 보나','미국 국채 옵션에서 뽑은 금리 변동성 기대예요. 채권시장의 VIX예요.'],
+['100 아래','차분한 편이에요.'],
+['130 위','금리 변동성이 큰 구간이에요. 급등은 금융 스트레스 신호로 봐요.'],
+['주의','발표 직후 일시 급등은 흔해요. 며칠 이상 높은 수준이 유지되는지가 중요해요.']],
+links:[['nfci','금융여건지수'],['bonds','채권 한눈에'],['repo','레포 압력']]},
+bei:{rows:[['무엇을 보나','채권시장이 예상하는 앞으로의 평균 물가상승률이에요.'],
+['2% 근처면','연준 목표에 기대가 고정된 안정 상태예요.'],
+['2%를 크게 넘으면','물가 기대가 풀리는 신호라 금리 인상 압력이 커져요.'],
+['주의','유동성·위험 프리미엄이 섞여 있어 순수한 기대값은 아니에요.']],
+links:[['coppergold','구리/금 비율'],['bonds','채권 한눈에'],['worldus','미국']]},
+repo:{rows:[['무엇을 보나','국채 담보로 하루 돈을 빌리는 금리(SOFR)가 연준이 주는 금리(IORB)보다 얼마나 비싼지예요.'],
+['0 안팎','정상적인 조달 상태예요.'],
+['+10bp 초과 지속','준비금이 부족해 조달 압력이 생긴 신호일 수 있어요.'],
+['주의','월말·분기말·연말에는 은행 대차대조표 조정으로 일시적으로 튀어요. 지속 여부가 핵심이에요.']],
+links:[['rmp','연준 RMP 현황'],['netliq','순유동성'],['nfci','금융여건지수']]},
+ccc:{rows:[['무엇을 보나','신용등급이 가장 낮은 기업들의 차입 비용이에요. 부실은 약한 기업부터 와요.'],
+['전체 하이일드와 같이 벌어지면','신용시장 전체가 조이는 중이에요.'],
+['CCC만 따로 벌어지면','약한 기업부터 자금줄이 마르는 선행 신호로 봐요.'],
+['주의','표본이 작아 개별 기업 이슈로도 크게 움직여요. 격차 추세를 봐요.']],
+links:[['credit','신용 사이클'],['bonds','채권 한눈에'],['aipriv','AI 인프라·사모신용']]},
+yen:{rows:[['무엇을 보나','엔을 빌려 해외에 투자하는 캐리 거래의 방아쇠가 될 환율과 일본 금리예요.'],
+['달러/엔이 오르면','엔 약세예요. 캐리 거래가 유지되기 쉬운 환경이에요.'],
+['엔이 급등하면','캐리 청산이 몰리며 글로벌 자산이 같이 흔들릴 수 있어요.'],
+['주의','일본 금리 상승 속도와 엔 방향을 같이 봐야 해요. 금리만 오르고 엔이 약하면 캐리는 버텨요.']],
+links:[['worldjp','일본'],['bonds','채권 한눈에'],['nfci','금융여건지수']]},
+china:{rows:[['무엇을 보나','지방정부 부채(LGFV)를 직접 보여주는 지표가 없어 주택가격과 위안화로 대신 감시해요.'],
+['주택가격이 내리면','토지 매각 수입이 줄어 지방정부 재정이 압박받아요.'],
+['위안이 약해지면','자본 유출 압력 신호로 봐요.'],
+['주의','대리 지표예요. LGFV 부실 규모 자체는 이 화면으로 알 수 없어요.']],
+links:[['worldcn','중국'],['coppergold','구리/금 비율']]},
+aipriv:{rows:[['무엇을 보나','사모신용에 대출하는 상장 BDC와 AI 인프라 종목 주가로 시장 평가를 대신 봐요.'],
+['BDC 주가가 내리면','사모신용 부실 우려가 커졌다는 시장 평가예요.'],
+['네오클라우드 주가가 급락하면','AI 인프라 부채 부담에 대한 우려로 해석해요.'],
+['주의','주가 대리 지표예요. 펀드 NAV·부실률 같은 실제 값은 공개 지표가 없어요.']],
+links:[['ccc','CCC 스프레드'],['credit','신용 사이클']]}
+};
+function readHtml(id){
+  var r=READ[id];if(!r)return '';
+  return '<h3>읽는 법</h3>'+tbl(['구분','설명'],r.rows)
+  +'<h3>함께 보면 좋은 지표</h3>'+xLinks(r.links);
+}
+Object.keys(READ).forEach(function(id){
+  var origFn=DETAILS[id];
+  if(origFn)DETAILS[id]=function(){return origFn()+readHtml(id);};
+});
+/* 나라·RMP·유럽·채권 상세 보충 */
+(function(){
+  var countryRead='<h3>읽는 법</h3>'+tbl(['구분','설명'],[
+    ['기준금리','그 나라 돈값의 기준이에요. 오르면 대출·채권 금리가 따라 오르고 통화가 강해지는 쪽으로 작용해요.'],
+    ['달러 대비 환율','달러 강세 구간에서는 대부분 나라 통화가 약해져요. 금리차가 벌어지면 약세 압력이 커져요.'],
+    ['상태 표시','인상·동결·완화 같은 정책 방향 요약이에요. "예상"은 시장 전망이라 결정과 다를 수 있어요.']])
+    +'<h3>함께 보면 좋은 지표</h3>'+xLinks([['bonds','채권 한눈에'],['rmp','연준 RMP 현황'],['europe','유럽 경제상황']]);
+  WORLD.countries.forEach(function(c){
+    var f=DETAILS[c.id];
+    if(f)DETAILS[c.id]=function(){return f()+countryRead;};
+  });
+  var fr=DETAILS.rmp;
+  DETAILS.rmp=function(){return fr()
+    +'<h3>RMP와 QE, 뭐가 다른가요</h3>'+tbl(['구분','RMP (준비금 관리 매입)','QE (양적완화)'],[
+      ['목적','은행 준비금 수준 유지, 단기금리 안정','장기금리를 눌러 경기 부양'],
+      ['사는 것','단기 국채(빌) 중심','장기 국채·주택저당증권'],
+      ['규모','준비금 수요에 맞춘 소규모·정기적','대규모·비정기적'],
+      ['금리 정책과 관계','인상과 병행 가능','보통 금리 인하·동결과 병행']])
+    +'<p class="note">그래서 금리를 올리면서 국채를 사는 조합이 가능해요. RMP는 돈줄 배관을 관리하는 조치이고, QE는 돈값을 직접 누르는 조치예요.</p>'
+    +'<h3>함께 보면 좋은 지표</h3>'+xLinks([['repo','레포 압력'],['netliq','순유동성'],['bonds','채권 한눈에']]);};
+  var fe=DETAILS.europe;
+  DETAILS.europe=function(){return fe()
+    +'<h3>읽는 법</h3>'+tbl(['구분','설명'],[
+      ['물가와 ECB','물가가 목표 2%를 크게 웃돌면 ECB는 성장 둔화를 감수하고 금리를 올려요.'],
+      ['유로/달러','유로가 약하면 수입 물가가 올라 ECB의 인상 압력이 더 커져요.'],
+      ['성장','성장이 버티면 인상 여력이 있고, 꺾이면 인상 종료·인하 전환이 빨라져요.']])
+    +'<h3>함께 보면 좋은 지표</h3>'+xLinks([['worldeu','유럽 (유로존)'],['bonds','채권 한눈에'],['worldus','미국']]);};
+  var fb=DETAILS.bonds;
+  DETAILS.bonds=function(){return fb()
+    +'<h3>용어 풀이</h3>'+tbl(['용어','뜻'],[
+      ['10년물 국채금리','정부가 10년 빌릴 때 주는 금리. 주택대출·회사채 금리의 기준이 돼요.'],
+      ['수익률곡선','만기별 금리를 이은 선. 장기 금리가 단기보다 낮으면 역전으로, 침체 신호로 봐왔어요.'],
+      ['실질금리','명목금리에서 기대인플레이션을 뺀 값. 물가 빼고 남는 진짜 돈값이에요.'],
+      ['신용 스프레드 (OAS)','회사채 금리가 국채보다 얼마나 비싼지. 벌어지면 기업 돈줄이 마른다는 신호예요.'],
+      ['bp (베이시스포인트)','0.01%p예요. 100bp = 1%p예요.']])
+    +'<h3>함께 보면 좋은 지표</h3>'+xLinks([['recession','경기침체 확률'],['ccc','CCC 스프레드'],['move','MOVE 지수'],['repo','레포 압력']]);};
+})();
+/* 목록 아래: 읽는 순서·관계·용어·갱신 주기·FAQ */
+document.getElementById('extra').innerHTML=
+ '<div class="xsec">'
+ +'<details><summary>이 페이지 읽는 순서</summary><div class="xbody">'
+ +'<p>위에서 아래로 읽으면 돼요. <b>나라별 표</b>에서 각국 금리 방향을 보고, <b>RMP·유럽</b>에서 지금 돈줄이 풀리는지 조이는지 확인하고, <b>채권 한눈에</b>에서 시장이 매긴 돈값을 본 뒤, 아래 <b>테마 카드 12개</b>로 유동성·침체·신용·해외 리스크를 나눠 봐요. 카드를 누르면 상세와 읽는 법이 열려요.</p>'
+ +'<ul><li>돈이 풀리나: 순유동성 · 레포 압력 · 금융여건지수</li>'
+ +'<li>경기가 꺾이나: 경기침체 확률 · 구리/금 · 기대인플레이션 · MOVE</li>'
+ +'<li>못 갚을 위험: 신용 사이클 · CCC 스프레드 · AI 인프라·사모신용</li>'
+ +'<li>밖에서 오는 충격: 일본 엔캐리 · 중국 LGFV·부동산</li></ul>'
+ +'<p class="note">숫자는 각 카드의 기준일 기준이에요. 지표마다 발표 주기가 달라 기준일이 서로 다를 수 있어요.</p>'
+ +'</div></details>'
+ +'<details><summary>지표끼리 어떻게 이어지나</summary><div class="xbody">'
+ +tbl(['흐름','이어지는 방식'],[
+   ['연준 금리·RMP → 레포 압력·순유동성','준비금이 넉넉하면 단기 조달금리가 안정되고 시장 유동성이 늘어요.'],
+   ['유동성 → 신용 스프레드','돈이 풀리면 약한 기업도 빌릴 수 있어 스프레드가 좁아지고, 조이면 CCC부터 벌어져요.'],
+   ['기대인플레이션 → 기준금리','물가 기대가 2%를 크게 넘으면 중앙은행이 금리를 더 올릴 압력을 받아요.'],
+   ['수익률곡선 역전 → 침체 확률','장단기 금리 역전은 과거 침체에 앞서 나타난 경우가 많았어요.'],
+   ['엔 급등 → 글로벌 자산','엔캐리 청산이 몰리면 해외 자산 매도가 같이 나올 수 있어요.'],
+   ['중국 주택 하락 → 지방정부 재정','토지 매각 수입이 줄면 LGFV 부채 상환 여력이 약해져요.']])
+ +'</div></details>'
+ +'<details><summary>용어 풀이</summary><div class="xbody">'
+ +tbl(['용어','뜻'],[
+   ['기준금리','중앙은행이 정하는 돈값의 기준. 대출·예금·채권 금리가 이걸 따라 움직여요.'],
+   ['bp','베이시스포인트. 0.01%p예요. 25bp 인상은 0.25%p 인상이라는 뜻이에요.'],
+   ['스프레드 (OAS)','회사채 금리가 국채보다 비싼 정도. 벌어지면 신용 위험이 커졌다는 신호예요.'],
+   ['역레포','머니마켓펀드가 연준에 돈을 맡기는 거래. 잔액이 늘면 시장 돈이 흡수돼요.'],
+   ['TGA','미국 재무부 잔고. 여기에 돈이 쌓이면 그만큼 시장 유동성이 줄어요.'],
+   ['BEI','물가연동국채와 명목국채 금리차에서 뽑은 시장 기대인플레이션이에요.'],
+   ['LGFV','중국 지방정부 융자플랫폼. 지방정부 대신 빚을 내는 회사로, 부채 규모가 쟁점이에요.'],
+   ['BDC','중소기업에 대출하는 상장 투자회사. 사모신용 시장 평가를 대신 보여줘요.'],
+   ['캐리 거래','금리 낮은 나라 돈을 빌려 금리 높은 자산에 투자하는 거래. 환율이 급변하면 청산이 몰려요.'],
+   ['실질금리','명목금리에서 기대인플레이션을 뺀 값. 물가 빼고 남는 진짜 돈값이에요.']])
+ +'</div></details>'
+ +'<details><summary>언제 바뀌나 — 발표·갱신 주기</summary><div class="xbody">'
+ +tbl(['지표','주기','출처'],[
+   ['나라별 기준금리·환율','중앙은행 결정 때 · 환율은 매일','각국 중앙은행, 시장 종가'],
+   ['연준 RMP','오퍼레이션 일정 발표 때','뉴욕연준'],
+   ['채권 한눈에 (미국)','매일','FRED'],
+   ['주요국 10년물','월평균','OECD (FRED 경유)'],
+   ['순유동성','주간','FRED (WALCL·RRPONTSYD·WTREGEN)'],
+   ['경기침체 확률 구성 지표','매일~월간','FRED (T10Y2Y·T10Y3M·SAHMREALTIME·RECPROUSM156N)'],
+   ['금융여건지수 (NFCI)','주간','시카고연은 (FRED)'],
+   ['기대인플레이션','매일','FRED (T10YIE·T5YIFR)'],
+   ['레포 압력','매일','FRED (SOFR·IORB)'],
+   ['CCC·하이일드 스프레드','매일','ICE BofA (FRED)'],
+   ['구리/금 · MOVE · 엔캐리 · AI·사모신용','매일 (거래일)','야후 일봉'],
+   ['중국 주택가격','분기','BIS (FRED 경유)']])
+ +'<p class="note">이 페이지는 매일 오전에 최신 발표값으로 갱신해요. 카드마다 기준일을 적어뒀으니 인용할 때 기준일을 같이 적어주세요.</p>'
+ +'</div></details>'
+ +'<details><summary>자주 묻는 질문</summary><div class="xbody">'
+ +'<p class="faq-q">지금 주요국 기준금리는 얼마인가요?</p><p class="faq-a">맨 위 나라별 표에 미국·유럽·영국·일본·중국·인도·한국 기준금리와 상태, 한 줄 요약을 모아뒀어요. 나라를 누르면 상세와 읽는 법이 열려요.</p>'
+ +'<p class="faq-q">연준 RMP는 양적완화(QE)인가요?</p><p class="faq-a">아니에요. RMP는 은행 준비금 수준을 유지하려고 단기 국채를 사는 배관 관리 조치라 금리 인상과 병행할 수 있어요. QE는 장기금리를 누르려는 대규모 매입이에요. RMP 카드 상세에 비교표를 넣었어요.</p>'
+ +'<p class="faq-q">수익률곡선이 역전되면 경기침체가 오나요?</p><p class="faq-a">과거에는 역전 뒤 침체가 뒤따른 경우가 많았지만 시차가 길고 예외도 있어요. 이 페이지는 금리차와 함께 Sahm rule, 뉴욕연은 침체확률을 같이 봐요.</p>'
+ +'<p class="faq-q">신용 스프레드가 벌어지면 왜 위험한가요?</p><p class="faq-a">기업이 국채보다 훨씬 비싸게 빌려야 한다는 뜻이라 약한 기업부터 자금줄이 말라요. CCC 스프레드가 전체 하이일드보다 먼저 벌어지는지 봐요.</p>'
+ +'<p class="faq-q">순유동성은 공식 지표인가요?</p><p class="faq-a">아니에요. 연준 총자산에서 역레포와 재무부 잔고(TGA)를 뺀 김프원 자체 계산이에요. 구성 시리즈와 산정 방식을 카드 상세에 적어뒀어요.</p>'
+ +'<p class="faq-q">숫자를 인용해도 되나요?</p><p class="faq-a">네. 카드마다 기준일과 출처를 적어뒀으니 인용할 때 기준일을 같이 적어주세요. 원자료는 FRED 등 출처에서 확인할 수 있어요.</p>'
+ +'</div></details>'
+ +'</div>';
+
 function render(){
   var m=location.hash.match(/card=([a-z]+)/);
   var list=document.getElementById('list'),det=document.getElementById('detail');
