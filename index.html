@@ -11817,13 +11817,14 @@ function setTblOpen(o){
   }
 }
 chartEl.setAttribute("aria-expanded","false");
-chartEl.title=(chartEl.closest&&chartEl.closest("#bxdv"))?"눌러서 기간별 데이터 보기":"눌러서 기간별 데이터 화면 보기";
-if(chartEl.closest&&chartEl.closest("#bxdv")){var _h=rangebar.querySelector(".kpc-hint");if(_h)_h.textContent="휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 누르면 기간별 데이터"}
+chartEl.title=(chartEl.closest&&chartEl.closest("#bxdv"))?"":"눌러서 기간별 데이터 화면 보기";
+if(chartEl.closest&&chartEl.closest("#bxdv")){var _h=rangebar.querySelector(".kpc-hint");if(_h)_h.textContent="휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화"}
 tblWrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setTblOpen(false)});
 var tblDown=null;
 chartEl.addEventListener("pointerdown",function(e){tblDown={x:e.clientX,y:e.clientY,t:Date.now()}});
 chartEl.addEventListener("click",function(e){
   e.stopPropagation();
+  if(chartEl.closest&&chartEl.closest("#bxdv"))return; /* 상세 안에서는 기간표가 이미 펼쳐져 있다 */
   if(e.target&&e.target.closest&&e.target.closest("button,select,a,input,textarea,label"))return;
   if(tblDown&&(Math.hypot(e.clientX-tblDown.x,e.clientY-tblDown.y)>7||Date.now()-tblDown.t>600))return;
   setTblOpen(true);
@@ -14278,7 +14279,7 @@ function draw(){
  +'<span class="estc-cgrp"><label>종료</label>'+sel("estc-ceY",csB.y,optsY)+sel("estc-ceM",csB.m,optsM)
  +'<button type="button" class="estc-apply" data-estc-apply>적용</button></span></div>'
  +'<p class="estc-cmsg" data-estc-cmsg></p></div>'
- +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 누르면 기간별 데이터 화면</span></div>'
+ +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 누르면 자세히 보기</span></div>'
  +'<div class="estc-wrap"><svg class="estc-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+meta.name+' 장기 차트">'+s+'</svg><div class="estc-tip" data-estc-tip hidden></div></div>'
  +'<p class="estc-src">출처: '+meta.src+(key==="kr"?'<br>서울·수도권·경기·부산 등 지역별 장기 선은 한국부동산원 데이터 연결 후 추가돼요.':"")+'</p></div>';
  /* 직접 설정 선택값 반영 */
@@ -14399,9 +14400,13 @@ function draw(){
     if(now-elastTap<350){elastTap=0;edmode=null;if(window.__estcTapT){clearTimeout(window.__estcTapT);window.__estcTapT=0}eview={a:geom.fmi,b:geom.lmi};draw();return}
     elastTap=now;
     if(e.pointerType!=="mouse"){var bp=nearestE(toVB(e).x);if(bp)showCrossE(bp)}
-    /* 단일 탭/클릭: 두 번 누르기(초기화)와 구분하려고 잠깐 기다렸다 기간별 데이터 화면을 연다 */
+    /* 단일 탭/클릭: 두 번 누르기(초기화)와 구분하려고 잠깐 기다렸다 칸 상세 화면으로 넘어간다 */
     if(window.__estcTapT)clearTimeout(window.__estcTapT);
-    window.__estcTapT=setTimeout(function(){window.__estcTapT=0;if(window.__estcOpenTbl)window.__estcOpenTbl()},370);
+    window.__estcTapT=setTimeout(function(){window.__estcTapT=0;
+      var card=slot.querySelector(".estc-card"),id=card&&card.getAttribute("data-bx");
+      if(id&&window.__bxdvOpen)window.__bxdvOpen(id);
+      else if(card){var hd2=card.querySelector(".estc-hd");if(hd2)hd2.click()}
+    },370);
    }
    edmode=null;
   }
@@ -22558,25 +22563,32 @@ function fill(b){
     cw.hidden=false;
     if(!eng)eng=window.__kpChart({chips:el("bxdv-chips"),chart:el("bxdv-chart"),stats:el("bxdv-stats")});
     if(eng)eng.show(ser,ser.unit,ser.freq);
+    /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 기간별 데이터 표를 처음부터 펼친다 */
+    var ktw=cw.querySelector(".kpc-tblwrap");
+    if(ktw){ktw.style.display="";var kcb=ktw.querySelector(".kpc-tblclose");if(kcb&&kcb.parentNode)kcb.parentNode.removeChild(kcb)}
   }else if(cw){cw.hidden=true}
   var body=el("bxdv-body");body.innerHTML="";body.appendChild(cloneBox(elm,b.kind));
+  /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 복사본 안 기간표도 펼쳐서 보여준다
+     (복사본 버튼은 리스너가 없어 동작하지 않으므로 뺀다) */
+  each(body.querySelectorAll(".dvt-tblwrap,.kpc-tblwrap"),function(w){
+    if(w.querySelectorAll("tr").length>1){w.style.display="";
+      each(w.querySelectorAll("button,select,input"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});}
+  });
   if(b.key==="estc"){
     each(body.querySelectorAll(".estc-controls,.estc-custom,.estc-hint"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});
-    /* 칸 전체 내용 안에서는 다른 화면으로 넘어가지 않고 기간별 데이터를 그 안에서 표시 */
-    var etbl=body.querySelector(".kpc-tblwrap"); /* 복사본은 id가 지워져 클래스로 찾는다 */
-    if(etbl&&etbl.querySelectorAll("tr").length>1){etbl.id="bxdv-estc-tbl";etbl.style.display="none";
-      each(etbl.querySelectorAll("button,select,input"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});}
-    else{ /* 복사본 표가 비어 있으면 같은 화면 위쪽 공용 기간별 표를 그 안에서 펼친다 */
-      if(etbl&&etbl.parentNode)etbl.parentNode.removeChild(etbl);
-      etbl=el("bxdv-chartwrap").querySelector(".kpc-tblwrap");}
-    var cch=body.querySelector(".estc-chart");
-    if(cch){cch.style.cursor="pointer";cch.title="눌러서 기간별 데이터 보기";
-      cch.addEventListener("click",function(){
-        if(!etbl)return;
-        var show=etbl.style.display==="none";
-        etbl.style.display=show?"":"none";
-        if(show&&etbl.scrollIntoView)etbl.scrollIntoView({behavior:"smooth",block:"nearest"});
-      });}
+    /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 기간별 데이터는 위 공용 표가
+       처음부터 펼쳐져 있고, 복사본의 중복 표는 뺀다. 공용 표가 없을 때만
+       복사본 표를 펼친 채로 보여준다. */
+    var etbl=body.querySelector(".kpc-tblwrap,.dvt-tblwrap"); /* 복사본은 id가 지워져 클래스로 찾는다 */
+    var ktw2=el("bxdv-chartwrap").querySelector(".kpc-tblwrap");
+    if(etbl){
+      if(ktw2&&ktw2.style.display!=="none"&&!el("bxdv-chartwrap").hidden){
+        if(etbl.parentNode)etbl.parentNode.removeChild(etbl);
+      }else if(etbl.querySelectorAll("tr").length>1){
+        etbl.id="bxdv-estc-tbl";etbl.style.display="";
+        each(etbl.querySelectorAll("button,select,input"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});
+      }else if(etbl.parentNode)etbl.parentNode.removeChild(etbl);
+    }
   }
   if(b.key==="sc"){each(body.querySelectorAll(".dv-allbtn"),function(n){if(n.parentNode)n.parentNode.removeChild(n)})} /* 복사본의 버튼은 리스너가 복사되지 않아 눌러도 안 열림 — 차트가 위에 직접 뜨므로 빼기 */
   el("bxdv-interp").textContent=INTERP[b.key||""]||KIND_TXT[b.kind]||KIND_TXT.box;
@@ -22599,6 +22611,7 @@ function fill(b){
 var isOpen=false,pushed=false,savedY=0,curBox=null;
 function baseSlug(sec){if(SECSLUG[sec])return SECSLUG[sec];var h=(location.hash||"").replace(/^#\/?/,"").split(/[?&#]/)[0];return h}
 function openBox(b,push){
+  if(isOpen&&curBox===b)return;
   curBox=b;savedY=window.scrollY||window.pageYOffset||0;
   fill(b);
   view.hidden=false;isOpen=true;
@@ -22858,7 +22871,7 @@ function ymdLabel(ds){
     if(!host){host=document.createElement("div");host.id="estc-tbl";card.appendChild(host)}
     if(host.__dvt){if(t)t.refresh();return}
     t=makeTable(host,{
-      chartEl:card.querySelector(".estc-chart"),title:"집값 장기 차트 기간별 데이터",
+      chartEl:null,title:"집값 장기 차트 기간별 데이터",
       onToggle:function(o){window.__estcTblOpen=o},
       periods:[[5,"5년"],[10,"10년"],[0,"전체"]],
       defPeriod:0,cols:["날짜","지수","전기대비"],
