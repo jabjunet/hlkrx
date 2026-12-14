@@ -22569,29 +22569,37 @@ function fill(b){
     if(ktw){ktw.style.display="";var kcb=ktw.querySelector(".kpc-tblclose");if(kcb&&kcb.parentNode)kcb.parentNode.removeChild(kcb)}
   }else if(cw){cw.hidden=true}
   var body=el("bxdv-body");body.innerHTML="";body.appendChild(cloneBox(elm,b.kind));
-  /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 복사본 안 기간표도 펼쳐서 보여준다
-     (복사본 버튼은 리스너가 없어 동작하지 않으므로 뺀다) */
-  each(body.querySelectorAll(".dvt-tblwrap,.kpc-tblwrap"),function(w){
-    if(w.querySelectorAll("tr").length>1){w.style.display="";
-      each(w.querySelectorAll("button,select,input"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});}
-  });
-  if(b.key==="estc"){
-    each(body.querySelectorAll(".estc-controls,.estc-custom,.estc-hint"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});
-    /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 기간별 데이터는 위 공용 표가
-       처음부터 펼쳐져 있고, 복사본의 중복 표는 뺀다. 공용 표가 없을 때만
-       복사본 표를 펼친 채로 보여준다. */
-    var etbl=body.querySelector(".kpc-tblwrap,.dvt-tblwrap"); /* 복사본은 id가 지워져 클래스로 찾는다 */
-    var ktw2=el("bxdv-chartwrap").querySelector(".kpc-tblwrap");
-    if(etbl){
-      if(ktw2&&ktw2.style.display!=="none"&&!el("bxdv-chartwrap").hidden){
-        if(etbl.parentNode)etbl.parentNode.removeChild(etbl);
-      }else if(etbl.querySelectorAll("tr").length>1){
-        etbl.id="bxdv-estc-tbl";etbl.style.display="";
-        each(etbl.querySelectorAll("button,select,input"),function(n){if(n.parentNode)n.parentNode.removeChild(n)});
-      }else if(etbl.parentNode)etbl.parentNode.removeChild(etbl);
+  /* ===== 중복 정리 (2026-12-14): 차트 하나 맨 위, 기간별 표 하나 그 아래 =====
+     공용 차트가 뜨면 kv 행 목록은 기간표와 같은 행의 반복이라 비우고,
+     복사본 안의 같은 차트·기간표·죽은 조작 버튼·제목 머리글을 걷어낸다.
+     복사본에 남는 실질 내용이 없으면 '칸 전체 내용' 섹션 자체를 숨긴다. */
+  var bodySec=el("bxdv-bodysec"),cloneSrc="";
+  bodySec.hidden=false;
+  var secT=bodySec.querySelector(".bxdv-sec-t");if(secT)secT.textContent="상세 내용";
+  function rm(n){if(n&&n.parentNode)n.parentNode.removeChild(n)}
+  var hasChart=!!(ser&&window.__kpChart&&!cw.hidden);
+  if(hasChart){
+    kvBox.innerHTML="";
+    each(body.querySelectorAll(".estc-src,.sc-src,.pabox-sub"),function(n){var t=txt(n);if(t&&cloneSrc.indexOf(t)<0)cloneSrc+=(cloneSrc?" ":"")+t});
+    each(body.querySelectorAll("svg,canvas,.kpc-tblwrap,.dvt-tblwrap,.estc-wrap,.sc-chart,.estc-controls,.estc-custom,.estc-range,.estc-hd,.pabox-hd,button,select,input"),rm);
+    var keep=body.querySelectorAll("table tr,.erow,.k5rrow,.u5rrow,.kw-kv,.sc-sum-it,.mc,.stat,.cell,.sumcell,.ovc,.idxcard,li");
+    if(!keep.length){bodySec.hidden=true;body.innerHTML=""}
+  }else{
+    /* 복사본이 행 목록을 그대로 보여주면 kv 중복 목록은 비운다 */
+    if(body.querySelectorAll("table tr,.erow,.k5rrow,.u5rrow,.kw-kv").length>=3)kvBox.innerHTML="";
+    /* 한 행/타일짜리 칸은 현재값+kv가 본문이라 복사본을 숨긴다 */
+    if((b.kind==="coin"||b.kind==="whale"||b.kind==="stock"||b.kind==="cell"||b.kind==="index")&&(kvs.length||nv)){
+      bodySec.hidden=true;body.innerHTML="";
+    }else{
+      /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 복사본 안 기간표도 펼쳐서
+         보여준다 (복사본 버튼은 리스너가 없어 동작하지 않으므로 뺀다) */
+      each(body.querySelectorAll(".dvt-tblwrap,.kpc-tblwrap"),function(w){
+        if(w.querySelectorAll("tr").length>1){w.style.display="";
+          each(w.querySelectorAll("button,select,input"),rm);}
+      });
+      if(b.key==="sc")each(body.querySelectorAll(".dv-allbtn"),rm);
     }
   }
-  if(b.key==="sc"){each(body.querySelectorAll(".dv-allbtn"),function(n){if(n.parentNode)n.parentNode.removeChild(n)})} /* 복사본의 버튼은 리스너가 복사되지 않아 눌러도 안 열림 — 차트가 위에 직접 뜨므로 빼기 */
   el("bxdv-interp").textContent=INTERP[b.key||""]||KIND_TXT[b.kind]||KIND_TXT.box;
   var rel=el("bxdv-rel"),relSec=el("bxdv-relsec"),relHtml="",n=0;
   boxes.forEach(function(o){
@@ -22606,6 +22614,7 @@ function fill(b){
   });
   var note="이 화면의 값은 원래 칸에 표시된 값을 그대로 옮긴 것으로, 연 시점 기준입니다. 실시간 값은 원래 화면에서 계속 바뀔 수 있어요.";
   if(ser)note+=" 차트·통계 출처: "+ser.src+". "+(ser.note||"")+" 기준 스냅샷이라 칸 값과 기준일이 다를 수 있습니다.";
+  if(cloneSrc&&note.indexOf(cloneSrc)<0)note+=" "+cloneSrc;
   if(/추정/.test(elm.textContent||""))note+=" 이 칸에 '추정'으로 표시된 규모는 실측이 아니라 추정치입니다.";
   el("bxdv-note").textContent=note;
 }
