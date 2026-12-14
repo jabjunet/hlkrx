@@ -13741,6 +13741,47 @@ try{run();}catch(e){}
 .ests-rows .es{display:inline;margin-left:6px}
 .ests-big small{display:block;font-size:11px;color:var(--mut);margin-top:0;text-align:right;white-space:nowrap;line-height:1.45}
 .ests-src{font-size:11.5px;color:var(--mut);line-height:1.6;margin-top:8px}
+/* ===== 지역별 흐름 + 상세 시각화 (2026-12-14) ===== */
+.estr-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-top:12px}
+.estr-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.estr-ti{font-size:15px;font-weight:800}
+.estr-sub{font-size:12px;color:var(--mut)}
+.estr-seg{margin-left:auto;display:flex;gap:6px}
+.estr-seg button{border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.estr-seg button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.estr-bars{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}
+.estr-row{display:grid;grid-template-columns:44px 1fr 64px;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:13px}
+.estr-row:hover{background:var(--sf2)}
+.estr-row .rn{font-weight:700}
+.estr-track{position:relative;height:10px;background:var(--sf2);border-radius:5px}
+.estr-track i{position:absolute;top:0;height:100%;border-radius:5px;background:#56B4DC}
+.estr-track i.neg{background:#d92d20;opacity:.75}
+.estr-track .zero{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--bd)}
+.estr-row .rv{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.estr-src{font-size:11.5px;color:var(--mut);line-height:1.6;margin-top:10px}
+@media(max-width:860px){.estr-bars{grid-template-columns:1fr}}
+.est-bars{margin:10px 0 4px}
+.est-bar-row{display:grid;grid-template-columns:minmax(90px,34%) 1fr 76px;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:13px}
+.est-bar-row.cur{background:var(--sf2);font-weight:800}
+.est-bar-row .bn{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est-bar-row.cur .bn{color:var(--tx)}
+.est-bar-track{position:relative;height:10px;background:var(--sf2);border-radius:5px}
+.est-bar-track i{position:absolute;top:0;height:100%;border-radius:5px;background:#56B4DC}
+.est-bar-track i.neg{background:#d92d20;opacity:.75}
+.est-bar-row .bv{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.bxdv-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.bxdv-cards>div{background:var(--sf2);border-radius:10px;padding:10px 12px;min-width:0}
+.bxdv-cards small{display:block;color:var(--mut);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bxdv-cards b{display:block;font-size:15px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.bxdv-bars{margin-top:12px}
+.bxdv-bar-row{display:grid;grid-template-columns:minmax(90px,34%) 1fr 92px;align-items:center;gap:8px;padding:5px 6px;font-size:13px}
+.bxdv-bar-row .bn{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bxdv-bar-track{position:relative;height:10px;background:var(--sf2);border-radius:5px}
+.bxdv-bar-track i{position:absolute;top:0;height:100%;border-radius:5px;background:#56B4DC}
+.bxdv-bar-track i.neg{background:#d92d20;opacity:.75}
+.bxdv-bar-row .bv{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:720px){.bxdv-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:860px){.est-chartrow{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.estc-hint{display:none}}
 </style>
@@ -13832,6 +13873,7 @@ var DATA = {
             { title: "가격", rows: [
               ["S&P 케이스실러 전국 주택가격지수", "전년 동월 대비 상승", "334.82", "+1.4%", "S&P 다우존스 · 2026.9"],
               ["기존주택 중위가격", "매물 부족에 고점 부근 유지", "$415,200", "+1.1%", "전미부동산협회 · 2026.10"],
+              ["케이스실러 20개 도시 지수", "대도시 가격 흐름, 전국보다 상승 폭 큼", "346.88", "+2.6%", "S&P 다우존스 · 2026.9"],
               ["신규주택 중위가격", "건설사 인센티브로 소폭 하락", "$405,300", "-0.9%", "인구조사국 · 2026.10"],
               ["FHFA 주택가격지수", "전월 대비 상승 전환", "436.5", "+0.3%", "연방주택금융청 · 2026.9"]
             ]},
@@ -13849,6 +13891,7 @@ var DATA = {
               ["연준 기준금리", "목표 범위, 실효금리 3.89%", "4.00–4.25%", "+0.25%p", "연방준비제도 · 2026.12.9"]
             ]},
             { title: "임대 · 환산", rows: [
+              ["전국 임대 공실률", "공실이 늘면 임대료 상승 압력 완화", "7.6%", "+0.5%p", "인구조사국 · 2026 Q3"],
               ["전국 평균 임대수익률", "캡레이트 기준, 상업·주거 평균", "5.4%", "+0.1%p", "주요 리서치 · 2026 Q3"],
               ["뉴욕 맨해튼 캡레이트", "주거용 기준", "4.6%", "+0.1%p", "주요 리서치 · 2026 Q3"],
               ["전국 렌트 지수", "Zillow 기준 전년 대비", "", "+2.8%", "Zillow · 2026.11"]
@@ -13987,6 +14030,7 @@ Object.assign(HIST,{"kr|기준금리": ["한국 단기금리 (OECD · FRED IRSTC
 (function(){var nat=HIST["kr|전국 주택종합 매매가격지수"];if(!nat)return;
 ["서울 아파트 매매가격지수","수도권 아파트 매매가격지수","강남 3구 아파트 지수","마용성 아파트 지수"].forEach(function(n){
 HIST["kr|"+n]=["전국 주택가격지수 (BIS · FRED QKRN628BIS, 2010=100) 분기 — 서울·수도권 흐름 참고용 전국 지수",nat[1]];});})();
+Object.assign(HIST,{"us|케이스실러 20개 도시 지수": ["S&P 케이스실러 20개 도시 (FRED SPCS20RSA) 월별", [["2016-01", 184.69], ["2016-03", 186.09], ["2016-05", 187.42], ["2016-07", 188.75], ["2016-09", 190.38], ["2016-11", 192.49], ["2017-01", 195.04], ["2017-03", 196.58], ["2017-05", 198.03], ["2017-07", 199.95], ["2017-09", 202.33], ["2017-11", 204.8], ["2018-01", 207.39], ["2018-03", 209.44], ["2018-05", 210.57], ["2018-07", 211.78], ["2018-09", 212.96], ["2018-11", 214.07], ["2019-01", 214.57], ["2019-03", 214.45], ["2019-05", 215.18], ["2019-07", 216.03], ["2019-09", 217.54], ["2019-11", 219.69], ["2020-01", 221.52], ["2020-03", 222.69], ["2020-05", 222.51], ["2020-07", 224.91], ["2020-09", 232.31], ["2020-11", 240.21], ["2021-01", 246.74], ["2021-03", 252.73], ["2021-05", 260.43], ["2021-07", 269.65], ["2021-09", 276.83], ["2021-11", 284.43], ["2022-01", 294.02], ["2022-03", 306.34], ["2022-05", 313.36], ["2022-07", 312.58], ["2022-09", 306.16], ["2022-11", 304.47], ["2023-01", 302.45], ["2023-03", 303.45], ["2023-05", 307.69], ["2023-07", 312.99], ["2023-09", 318.69], ["2023-11", 321.71], ["2024-01", 323.27], ["2024-03", 326.2], ["2024-05", 328.68], ["2024-07", 331.39], ["2024-09", 333.47], ["2024-11", 335.8], ["2025-01", 338.58], ["2025-03", 339.51], ["2025-05", 337.81], ["2025-07", 337.31], ["2025-09", 338.19], ["2025-11", 340.75], ["2026-01", 342.91], ["2026-03", 342.81], ["2026-05", 343.71], ["2026-07", 345.6], ["2026-09", 346.88]]], "us|전국 임대 공실률": ["임대 공실률 (FRED RRVRUSQ156N, %) 분기", [["2016-01", 7.0], ["2016-04", 6.7], ["2016-07", 6.8], ["2016-10", 6.9], ["2017-01", 7.0], ["2017-04", 7.3], ["2017-07", 7.5], ["2017-10", 6.9], ["2018-01", 7.0], ["2018-04", 6.8], ["2018-07", 7.1], ["2018-10", 6.6], ["2019-01", 7.0], ["2019-04", 6.8], ["2019-07", 6.8], ["2019-10", 6.4], ["2020-01", 6.6], ["2020-04", 5.7], ["2020-07", 6.4], ["2020-10", 6.5], ["2021-01", 6.8], ["2021-04", 6.2], ["2021-07", 5.8], ["2021-10", 5.6], ["2022-01", 5.8], ["2022-04", 5.6], ["2022-07", 6.0], ["2022-10", 5.8], ["2023-01", 6.4], ["2023-04", 6.3], ["2023-07", 6.6], ["2023-10", 6.6], ["2024-01", 6.6], ["2024-04", 6.6], ["2024-07", 6.9], ["2024-10", 6.9], ["2025-01", 7.1], ["2025-04", 7.0], ["2025-07", 7.1], ["2025-10", 7.2], ["2026-01", 7.3], ["2026-04", 7.3], ["2026-07", 7.6]]]});
 function chartSVG(h){
 return '<div class="est-chartbox"><div class="est-chartctl">'
 +'<span class="est-seg">'+[["1","1년"],["3","3년"],["5","5년"],["0","전체"]].map(function(p){return '<button type="button" data-ep="'+p[0]+'"'+(p[0]==="0"?' class="on"':"")+">"+p[1]+"</button>"}).join("")+'</span>'
@@ -14098,6 +14142,20 @@ openPage("서울 부동산 핵심 지표",
 +'<div class="dd">주간 매매 -0.01% · 전세 +0.09% (전주 대비) · 한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준</div>'
 +'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">서울 지표 · 눌러서 자세히</div>'+rows.map(rowHTML).join("")+'</div>',hh);
 }
+
+function themeBars(themeRows,row){
+function parse(v){var m=String(v||"").replace(/,/g,"").match(/([+-]?[0-9]*\.?[0-9]+)\s*([^0-9\s]*)$/);return m?{n:parseFloat(m[1]),u:m[2]||""}:null;}
+var cur=parse(row[2])||parse(row[3]);
+if(!cur)return "";
+var items=themeRows.map(function(r){var p=parse(r[2])||parse(r[3]);return p&&p.u===cur.u?{r:r,n:p.n}:null;}).filter(Boolean);
+if(items.length<3)return "";
+var mx=Math.max.apply(null,items.map(function(x){return Math.abs(x.n);}))||1;
+var hasNeg=items.some(function(x){return x.n<0;});
+return '<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">같은 테마 지표 비교'+(cur.u?" ("+esc(cur.u)+")":"")+'</div><div class="est-bars">'
++items.map(function(x){var w=Math.abs(x.n)/mx*(hasNeg?50:100),left=hasNeg?(x.n>=0?50:50-w):0;
+return '<div class="est-bar-row'+(x.r[0]===row[0]?" cur":"")+'"><span class="bn">'+esc(x.r[0])+'</span><span class="est-bar-track"><i class="'+(x.n<0?"neg":"")+'" style="left:'+left+'%;width:'+Math.max(w,0.8)+'%"></i></span><span class="bv">'+esc(x.r[2]||x.r[3])+'</span></div>';}).join("")
++'</div></div>';
+}
 function openDetail(theme,row){
 var box=document.getElementById("est-detail");if(!box)return;
 var h=HIST[cur+"|"+row[0]];
@@ -14105,7 +14163,7 @@ var themeObj=DATA[cur].themes.filter(function(t){return t.title===theme;})[0];
 var themeRows=themeObj?themeObj.rows:[row];
 box.innerHTML=''
 +'<div class="dd">'+esc(DATA[cur].label)+' · '+esc(theme)+'</div><h4>'+esc(row[0])+'</h4>'
-+(h?chartSVG(h):'<div class="dd">과거 추이 원자료를 확인하지 못해 차트는 표시하지 않아요. 현재값과 출처만 보여드려요.</div>')
++(h?chartSVG(h):themeBars(themeRows,row)+'<div class="dd">과거 추이 원자료를 확인하지 못해 추이 차트 대신 같은 테마 지표와 비교해 보여드려요.</div>')
 +(row[2]?'<div class="dv">'+esc(row[2])+' <span class="'+cls(row[3])+'" style="font-size:15px">'+esc(row[3])+'</span></div>':'<div class="dv"><span class="'+cls(row[3])+'">'+esc(row[3])+'</span></div>')
 +'<div class="dd">'+esc(row[1]||"")+'</div><div class="dd">출처 '+esc(row[4]||"")+'</div>'
 +'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">'+esc(theme)+' 지표</div>'
@@ -14127,6 +14185,48 @@ openDetail("서울",[name,q(".ed"),q(".ev"),q(".ec"),q(".es")]);
 }
 
 function rowHTML(r){return '<div class="erow"><div class="el"><div class="en">'+esc(r[0])+"</div>"+(r[1]?'<div class="ed">'+esc(r[1])+"</div>":"")+'<div class="es">'+esc(r[4])+'</div></div><div class="er">'+(r[2]?'<div class="ev">'+esc(r[2])+"</div>":"")+'<div class="ec '+cls(r[3])+'">'+esc(r[3])+"</div></div></div>";}
+
+var REGIONS=[["서울", -0.01, 0.09, 8.91, 9.68], ["경기", 0.15, 0.14, 7.24, 7.2], ["인천", -0.02, 0.06, 0.74, 5.03], ["부산", -0.02, 0.04, 0.0, 3.62], ["대구", -0.01, 0.06, -0.88, 1.1], ["대전", 0.02, 0.03, 0.26, 1.65], ["울산", -0.01, 0.02, 3.79, 5.32], ["세종", 0.0, 0.16, -0.49, 6.18], ["광주·전남", -0.04, -0.01, 0.49, 0.08], ["강원", -0.04, 0.02, -0.33, 0.08], ["충북", 0.02, 0.07, 1.77, 2.33], ["충남", -0.02, 0.06, -1.53, 1.13], ["전북", 0.01, 0.02, 2.92, 2.84], ["경북", -0.04, -0.01, -0.78, -0.15], ["경남", 0.01, 0.03, 1.47, 2.76], ["제주", -0.06, -0.04, -2.34, -1.9]];
+var regionMode="sale";
+function fmtPct(v){return (v>0?"+":"")+v.toFixed(2)+"%";}
+function regionBars(mode,curName){
+var idx=mode==="sale"?3:4;
+var rows=REGIONS.slice().sort(function(a,b){return b[idx]-a[idx];});
+var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r[idx]);}))||1;
+var zeroPct=50;
+return '<div class="estr-bars">'+rows.map(function(r){
+var v=r[idx],w=Math.abs(v)/mx*50,left=v>=0?zeroPct:zeroPct-w;
+return '<div class="estr-row" data-region="'+esc(r[0])+'"'+(curName===r[0]?' style="background:var(--sf2)"':"")+'><span class="rn">'+esc(r[0])+'</span><span class="estr-track"><span class="zero" style="left:'+zeroPct+'%"></span><i class="'+(v<0?"neg":"")+'" style="left:'+left+'%;width:'+Math.max(w,0.6)+'%"></i></span><span class="rv '+(v>0?"up":v<0?"down":"flat")+'">'+fmtPct(v)+'</span></div>';
+}).join("")+'</div>';
+}
+function regionHTML(){
+return '<div class="estr-card"><div class="estr-hd"><span class="estr-ti">지역별 올해 흐름</span><span class="estr-sub">아파트 올해 누계 · 눌러서 지역 자세히</span>'
++'<span class="estr-seg"><button type="button" data-rm="sale" class="'+(regionMode==="sale"?"on":"")+'">매매</button><button type="button" data-rm="rent" class="'+(regionMode==="rent"?"on":"")+'">전세</button></span></div>'
++'<div data-region-bars>'+regionBars(regionMode)+'</div>'
++'<p class="estr-src">한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준 올해 누계예요. 광주·전남은 행정구역 개편으로 통합값이에요.</p></div>';
+}
+function bindRegion(scope){
+scope.querySelectorAll("[data-rm]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();regionMode=b.getAttribute("data-rm");
+scope.querySelectorAll("[data-rm]").forEach(function(x){x.classList.toggle("on",x===b);});
+var box=scope.querySelector("[data-region-bars]");if(box){box.innerHTML=regionBars(regionMode);bindRegionRows(box);}});});
+bindRegionRows(scope);
+}
+function bindRegionRows(scope){
+scope.querySelectorAll("[data-region]").forEach(function(el){el.addEventListener("click",function(e){e.stopPropagation();openRegion(el.getAttribute("data-region"));});});
+}
+function openRegion(name){
+var r=REGIONS.filter(function(x){return x[0]===name;})[0];if(!r)return;
+var seoul=REGIONS[0];
+var rank=REGIONS.slice().sort(function(a,b){return b[3]-a[3];}).map(function(x){return x[0];}).indexOf(name)+1;
+var cards=[["매매 올해 누계",fmtPct(r[3])],["전세 올해 누계",fmtPct(r[4])],["매매 주간",fmtPct(r[1])],["전세 주간",fmtPct(r[2])]];
+openPage(name+" 부동산",
+'<div class="dd">국내 · 지역별</div><h4>'+esc(name)+' 아파트 흐름</h4>'
++'<div class="bxdv-cards">'+cards.map(function(c){return '<div><small>'+esc(c[0])+'</small><b class="'+cls(c[1])+'">'+esc(c[1])+'</b></div>';}).join("")+'</div>'
++'<div class="dd">매매 올해 누계 기준 '+REGIONS.length+'개 지역 중 '+rank+'위 · 서울 '+fmtPct(seoul[3])+'와 비교하면 '+(r[3]>=seoul[3]?"높아요":"낮아요")+'</div>'
++'<div class="dtheme"><div class="dd" style="font-weight:700;color:var(--tx)">지역별 매매 올해 누계 비교</div>'+regionBars("sale",name)+'</div>'
++'<div class="dd">한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준 (주간은 전주 대비, 누계는 올해 누적). 광주·전남은 통합값이에요.</div>');
+var box=document.getElementById("est-detail");if(box)bindRegionRows(box);
+}
 function seoulHTML(){
 var rows=[
 ["서울 아파트 매매가격지수","강남·마용성 중심 상승 지속","132.57","+0.48%","한국부동산원 · 2026.11"],
@@ -14151,11 +14251,11 @@ if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead" data-theme="'+esc(t.title)+'"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
-body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>':'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
+body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>'+regionHTML():'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
 body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);
 var tg=body.querySelector(".estg-card");if(tg){tg.style.cursor="pointer";tg.title="눌러서 시장 온도 자세히 보기";tg.addEventListener("click",function(){openTemp();});}
 var tk=body.querySelector(".estk-card");if(tk){tk.style.cursor="pointer";tk.title="눌러서 핵심 3줄 자세히 보기";tk.addEventListener("click",function(){openKey();});}
-body.querySelectorAll(".ests-hd,.ests-big>div").forEach(function(el){el.style.cursor="pointer";el.title="눌러서 서울 지표 자세히 보기";el.addEventListener("click",function(e){e.stopPropagation();openSeoul();});});body.querySelectorAll(".est-thead").forEach(function(el){el.addEventListener("click",function(e){e.stopPropagation();var t=DATA[cur].themes.filter(function(x){return x.title===el.getAttribute("data-theme");})[0];if(t&&t.rows[0])openDetail(t.title,t.rows[0]);});});}
+body.querySelectorAll(".ests-hd,.ests-big>div").forEach(function(el){el.style.cursor="pointer";el.title="눌러서 서울 지표 자세히 보기";el.addEventListener("click",function(e){e.stopPropagation();openSeoul();});});bindRegion(body);body.querySelectorAll(".est-thead").forEach(function(el){el.addEventListener("click",function(e){e.stopPropagation();var t=DATA[cur].themes.filter(function(x){return x.title===el.getAttribute("data-theme");})[0];if(t&&t.rows[0])openDetail(t.title,t.rows[0]);});});}
 var tabs=sec.querySelectorAll(".est-tab");
 tabs.forEach(function(t){t.addEventListener("click",function(){tabs.forEach(function(x){x.classList.toggle("on",x===t);});cur=t.getAttribute("data-pn");filter="전체";render();});});
 render();})();</script>
@@ -22344,6 +22444,7 @@ tr[data-bx] td:last-child::after{content:" ›";color:var(--mut)}
 <div class="spd-stats" id="bxdv-stats"></div>
 </div>
 <div class="bxdv-now" id="bxdv-now" hidden><b id="bxdv-val"></b><span id="bxdv-valsub"></span></div>
+<div id="bxdv-visual"></div>
 <div id="bxdv-kvs"></div>
 <div class="bxdv-sec" id="bxdv-bodysec"><div class="bxdv-sec-t">칸 전체 내용</div><div id="bxdv-body"></div></div>
 <div class="bxdv-sec"><div class="bxdv-sec-t">어떻게 읽어요</div><p class="bxdv-interp" id="bxdv-interp"></p></div>
@@ -22559,6 +22660,27 @@ function fill(b){
   else nowEl.hidden=true;
   var kvs=kvPairs(elm),kvBox=el("bxdv-kvs");
   kvBox.innerHTML=kvs.map(function(p){return '<div class="bxdv-kvrow"><span>'+esc(p[0])+'</span><b>'+esc(p[1])+'</b></div>'}).join("");
+
+  /* 글만 있는 상세가 되지 않게: kv를 숫자 카드 + 같은 단위 막대로 보여준다 */
+  var vis=el("bxdv-visual");
+  if(vis){
+    var cards=kvs.slice(0,8).map(function(p){return '<div><small>'+esc(p[0])+'</small><b>'+esc(p[1])+'</b></div>';}).join("");
+    function pnum(v){var m=String(v||"").replace(/,/g,"").match(/([+-]?[0-9]*\.?[0-9]+)\s*([^0-9\s·()]*)/);return m?{n:parseFloat(m[1]),u:m[2]||""}:null;}
+    var groups={};
+    kvs.forEach(function(p){var q=pnum(p[1]);if(q&&isFinite(q.n)){(groups[q.u]=groups[q.u]||[]).push({k:p[0],v:p[1],n:q.n});}});
+    var best=null;Object.keys(groups).forEach(function(u){if(groups[u].length>=3&&(!best||groups[u].length>best.length))best=groups[u];});
+    var bars="";
+    if(best){
+      var mx=Math.max.apply(null,best.map(function(x){return Math.abs(x.n);}))||1;
+      var hasNeg=best.some(function(x){return x.n<0;});
+      bars='<div class="bxdv-sec"><div class="bxdv-sec-t">한눈에 비교</div><div class="bxdv-bars">'
+      +best.map(function(x){var w=Math.abs(x.n)/mx*(hasNeg?50:100),left=hasNeg?(x.n>=0?50:50-w):0;
+        return '<div class="bxdv-bar-row"><span class="bn">'+esc(x.k)+'</span><span class="bxdv-bar-track"><i class="'+(x.n<0?"neg":"")+'" style="left:'+left+'%;width:'+Math.max(w,0.8)+'%"></i></span><span class="bv">'+esc(x.v)+'</span></div>';}).join("")
+      +'</div></div>';
+    }
+    vis.innerHTML=(cards?'<div class="bxdv-cards">'+cards+'</div>':"")+bars;
+    vis.hidden=!cards&&!bars;
+  }
   var ser=seriesFor(b),cw=el("bxdv-chartwrap");
   if(ser&&window.__kpChart){
     cw.hidden=false;
@@ -22579,7 +22701,7 @@ function fill(b){
   function rm(n){if(n&&n.parentNode)n.parentNode.removeChild(n)}
   var hasChart=!!(ser&&window.__kpChart&&!cw.hidden);
   if(hasChart){
-    kvBox.innerHTML="";
+    kvBox.innerHTML="";if(vis)vis.hidden=true;
     each(body.querySelectorAll(".estc-src,.sc-src,.pabox-sub"),function(n){var t=txt(n);if(t&&cloneSrc.indexOf(t)<0)cloneSrc+=(cloneSrc?" ":"")+t});
     each(body.querySelectorAll("svg,canvas,.kpc-tblwrap,.dvt-tblwrap,.estc-wrap,.sc-chart,.estc-controls,.estc-custom,.estc-range,.estc-hd,.pabox-hd,button,select,input"),rm);
     var keep=body.querySelectorAll("table tr,.erow,.k5rrow,.u5rrow,.kw-kv,.sc-sum-it,.mc,.stat,.cell,.sumcell,.ovc,.idxcard,li");
