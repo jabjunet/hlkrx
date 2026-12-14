@@ -13570,6 +13570,22 @@ try{run();}catch(e){}
 .estc-tip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.45;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .estc-tip-d{opacity:.6;font-weight:600}
 .estc-tip-v{font-size:14px;font-weight:800}
+.est-chartrow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}
+.est-chartrow .estc-card{margin-bottom:10px}
+.ests-card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px;min-width:0}
+.ests-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ests-ti{font-size:15px;font-weight:800;color:var(--tx)}
+.ests-sub{font-size:12px;color:var(--mut)}
+.ests-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0 4px}
+.ests-big>div{background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:9px 11px}
+.ests-big span{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
+.ests-big b{font-size:19px;font-variant-numeric:tabular-nums}
+.ests-rows .erow{padding:7px 0}
+.ests-rows .ed{display:inline}
+.ests-rows .es{display:inline;margin-left:6px}
+.ests-big small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.ests-src{font-size:11.5px;color:var(--mut);line-height:1.6;margin-top:8px}
+@media(max-width:860px){.est-chartrow{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.estc-hint{display:none}}
 </style>
 
@@ -13808,6 +13824,22 @@ var cur="kr",filter="전체";
 function cls(c){if(!c)return "flat";if(c.charAt(0)==="+")return "up";if(c.charAt(0)==="-"||c.charAt(0)==="−")return "down";return "flat";}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function rowHTML(r){return '<div class="erow"><div class="el"><div class="en">'+esc(r[0])+"</div>"+(r[1]?'<div class="ed">'+esc(r[1])+"</div>":"")+'<div class="es">'+esc(r[4])+'</div></div><div class="er">'+(r[2]?'<div class="ev">'+esc(r[2])+"</div>":"")+'<div class="ec '+cls(r[3])+'">'+esc(r[3])+"</div></div></div>";}
+function seoulHTML(){
+var rows=[
+["서울 아파트 매매가격지수","강남·마용성 중심 상승 지속","132.57","+0.48%","한국부동산원 · 2026.11"],
+["서울 아파트 전세가격지수","매물 부족에 상승 폭 확대","115.28","+0.21%","한국부동산원 · 2026.11"],
+["서울 아파트 매매 거래량","신고가 거래 비중 확대","0.8만 건","+11.2%","국토교통부 · 2026.10"],
+["서울 아파트 전세가율","매매 대비 전세 비율","54.8%","-0.3%p","한국부동산원 · 2026.11"],
+["강남 3구 아파트 지수","서울 상승을 이끄는 핵심 지역","148.2","+0.71%","한국부동산원 · 2026.11"],
+["마용성 아파트 지수","마포·용산·성동 평균 흐름","141.5","+0.55%","한국부동산원 · 2026.11"],
+["서울 신고가 거래 비중","직전 최고가를 넘긴 거래 비율","18.7%","+2.3%p","국토교통부 실거래 · 2026.11"],
+["서울 1순위 청약 경쟁률","평균 경쟁률, 인기 단지는 세 자릿수","68.2 : 1","+9.4","청약홈 · 2026.11"],
+];
+return '<div class="ests-card"><div class="ests-hd"><span class="ests-ti">서울 부동산 핵심 지표</span><span class="ests-sub">지역별 · 서울 먼저</span></div>'
++'<div class="ests-big"><div><span>올해 아파트 매매 누계</span><b class="up">+8.91%</b><small>주간 <span class="down">-0.01%</span> · 전주 대비</small></div><div><span>올해 아파트 전세 누계</span><b class="up">+9.68%</b><small>주간 <span class="up">+0.09%</span> · 전주 대비</small></div></div>'
++'<div class="ests-rows">'+rows.map(rowHTML).join("")+'</div>'
++'<p class="ests-src">주간·올해 누계는 한국부동산원 주간 아파트가격 동향 2026-11-30 조사 기준, 나머지는 각 행 출처·기준월 기준이에요. 다른 지역은 차례로 추가돼요.</p></div>';
+}
 function render(){var d=DATA[cur],m=META[cur],h=d.hero;
 var sig=m.signals.map(function(s){return '<span class="estg-sig"><span class="dot '+s[2]+'"></span>'+esc(s[0])+" <b>"+esc(s[1])+"</b></span>";}).join("");
 var key3=m.key3.map(function(t,i){return '<li><span class="kn">'+(i+1)+"</span><span>"+esc(t)+"</span></li>";}).join("");
@@ -13816,7 +13848,7 @@ if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
-body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+'<div id="estc-slot"></div><div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+"</div></div>";
+body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+(cur==="kr"?'<div class="est-chartrow"><div id="estc-slot"></div>'+seoulHTML()+'</div>':'<div id="estc-slot"></div>')+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+"</div></div>";
 body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});}
 var tabs=sec.querySelectorAll(".est-tab");
 tabs.forEach(function(t){t.addEventListener("click",function(){tabs.forEach(function(x){x.classList.toggle("on",x===t);});cur=t.getAttribute("data-pn");filter="전체";render();});});
@@ -13875,7 +13907,7 @@ function draw(){
  if(core.length<2)core=vis.slice();
  /* 실측 너비로 그려 폰에서도 축 글자가 읽히는 크기를 유지한다 */
  var W=Math.max(300,Math.min(1280,slot.clientWidth?slot.clientWidth-30:720));
- var H=W<560?258:300,PL=46,PR=14,PT=26,PB=28,pw=W-PL-PR,ph=H-PT-PB;
+ var H=W<560?258:(slot.parentNode&&slot.parentNode.classList&&slot.parentNode.classList.contains('est-chartrow')?400:300),PL=46,PR=14,PT=26,PB=28,pw=W-PL-PR,ph=H-PT-PB;
  var mn=Infinity,mx=-Infinity,hiP=null,loP=null;
  core.forEach(function(p){if(p[1]<mn){mn=p[1];loP=p}if(p[1]>mx){mx=p[1];hiP=p}});
  if(mx===mn){mx+=1;mn-=1}
