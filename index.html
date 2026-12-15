@@ -23919,6 +23919,24 @@ calc();
 .am-in{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd,#eef0f2);font-size:14px}
 .am-in input{width:170px;padding:8px 10px;border:1px solid var(--bd,#dfe3e8);border-radius:10px;background:var(--sf,#fff);color:inherit;font:inherit;text-align:right}
 .am-res{font-size:20px;font-weight:800;color:#0d9488;margin:12px 0 4px}
+.am-split{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start;margin-top:8px}
+.am-side{border:1px solid var(--bd);border-radius:10px;padding:6px;background:var(--sf)}
+.am-side .am-grp{color:var(--mut);font-size:12px;font-weight:600;padding:8px 10px 3px}
+.am-side button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--tx);font:inherit;font-size:13px;padding:8px 10px;border-radius:7px;cursor:pointer}
+.am-side button.on{background:var(--sf2);font-weight:600}
+.am-side button.on span:first-child{color:#0d9488}
+.am-pane{border:1px solid var(--bd);border-radius:10px;padding:14px;background:var(--sf);min-width:0}
+.am-pane h4{font-size:14px;margin:0 0 2px;font-weight:700}
+.am-pane .am-desc{color:var(--mut);font-size:13px;margin:0 0 12px}
+.am-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.am-field label{display:block;font-size:13px;color:var(--mut);margin-bottom:5px}
+.am-inrow{display:flex;align-items:center;gap:6px}
+.am-inrow input{flex:1;min-width:0;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;color:var(--tx);font:inherit;font-size:14px;padding:8px 10px;text-align:right}
+.am-inrow input:focus{outline:none;border-color:#0d9488}
+.am-inrow .am-unit{color:var(--mut);font-size:12px;white-space:nowrap}
+.am-pane .am-result{border-top:1px solid var(--bd);margin-top:14px;padding-top:12px}
+@media(max-width:640px){.am-split{grid-template-columns:1fr}.am-side{display:flex;flex-wrap:wrap;gap:2px}.am-side .am-grp{display:none}.am-side button{width:auto}.am-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.am-fields{grid-template-columns:1fr}}
 .am-gloss{border-top:1px solid var(--bd,#eef0f2);padding:9px 2px}.am-gloss summary{cursor:pointer;font-size:14px;font-weight:700}.am-gloss p{font-size:13px;color:var(--mut,#8b95a1);line-height:1.65;margin:6px 0 2px}
 .am-cal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .am-cal-nav{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -23982,16 +24000,42 @@ function card(title,sub,items,onclick){
 function mount(secId,node){var s=document.getElementById(secId);if(!s)return;var w=document.createElement('div');w.className='am-wrap';w.appendChild(node);s.appendChild(w);}
 // 자료 정리 (2026-12-15 사용자 지시): 가이드·계산기는 더보기, 일정은 캘린더, 추가 자료 지표 칸은 제거
 function guideCard(items){return card('질문형 가이드','궁금한 것부터 답해요',items.map(function(g){return{title:g.title,date:'',source:'',value:'',_g:g}}),function(x){var g=x._g;openDetail('<p class="am-note">가이드</p><h2>'+esc(g.question||g.title)+'</h2><p style="line-height:1.8;white-space:pre-line">'+esc(g.answer||'')+'</p>'+(g.source?'<p class="am-note">출처 '+esc(g.source)+'</p>':''));});}
-function calcCard(items){return card('계산기','입력하면 바로 계산돼요 · 추정치',items.map(function(c){return{title:c.title,date:'',source:'',value:'',_c:c}}),function(x){calcDetail(x._c)});}
+function calcSplit(items){
+  var GROUPS=[['일·돈',['salary-takehome','severance','unemployment-benefit','national-pension','compound']],['세금',['year-end-tax']],['부동산',['dsr-limit','cheongyak-score']]];
+  var byId={};items.forEach(function(c){byId[c.id]=c});
+  var vals={};items.forEach(function(c){vals[c.id]={};(c.inputs||[]).forEach(function(i){vals[c.id][i.key]=i.default})});
+  var cur=items.length?items[0].id:null;
+  var d=document.createElement('div');d.className='am-card';
+  function paneHTML(c){
+    var fields=(c.inputs||[]).map(function(i){return '<div class="am-field"><label>'+esc(i.label)+'</label><div class="am-inrow"><input type="number" inputmode="decimal" data-k="'+esc(i.key)+'" value="'+esc(vals[c.id][i.key])+'"><span class="am-unit">'+esc(i.unit||'')+'</span></div></div>'}).join('');
+    return '<h4>'+esc(c.title)+'</h4><p class="am-desc">'+esc(c.desc||'')+'</p><div class="am-fields">'+fields+'</div>'
+      +'<div class="am-result"><div class="am-res" id="am-split-res" style="margin:0"></div>'
+      +'<p class="am-note">'+esc(c.formula||'')+'</p>'
+      +'<p class="am-note">추정치예요. 실제 금액은 조건에 따라 달라질 수 있어요.</p></div>';
+  }
+  function render(){
+    var side=GROUPS.map(function(g){
+      var btns=g[1].filter(function(id){return byId[id]}).map(function(id){var c=byId[id];return '<button type="button" class="'+(id===cur?'on':'')+'" data-pick="'+esc(id)+'"><span>'+esc(c.title)+'</span><span>›</span></button>'}).join('');
+      return btns?'<div class="am-grp">'+esc(g[0])+'</div>'+btns:'';
+    }).join('');
+    d.innerHTML='<h3>계산기</h3><p class="am-sub">왼쪽에서 고르고 오른쪽에서 바로 계산해요 · 추정치</p>'
+      +'<div class="am-split"><div class="am-side">'+side+'</div><div class="am-pane">'+(byId[cur]?paneHTML(byId[cur]):'')+'</div></div>';
+    d.querySelectorAll('[data-pick]').forEach(function(b){b.addEventListener('click',function(){cur=b.getAttribute('data-pick');render()})});
+    var c=byId[cur];if(!c)return;
+    function run(){var res=d.querySelector('#am-split-res');if(res)res.textContent=compute(c.id,vals[c.id]);}
+    d.querySelectorAll('input[data-k]').forEach(function(el){el.addEventListener('input',function(){vals[c.id][el.getAttribute('data-k')]=parseFloat(el.value)||0;run()})});
+    run();
+  }
+  render();
+  return d;
+}
 function pick(list,ids){return ids.map(function(id){return list.filter(function(x){return x.id===id})[0]}).filter(Boolean);}
-// 더보기: 질문형 가이드 12개 + 계산기 8개를 두 칸으로 나란히
+// 더보기: 계산기 8개 시안2(왼쪽 목록·오른쪽 계산) + 질문형 가이드 12개
 (function(){
   var s=document.getElementById('p-tax');if(!s)return;
   var w=document.createElement('div');w.className='am-wrap';
-  var g=document.createElement('div');g.className='am-grid';
-  g.appendChild(guideCard(DATA.guides));
-  g.appendChild(calcCard(DATA.calculators));
-  w.appendChild(g);
+  w.appendChild(calcSplit(DATA.calculators));
+  w.appendChild(guideCard(DATA.guides));
   var gloss=[["전세가율", "매매가 대비 전세가 비율이에요. 높을수록 적은 돈으로 매수할 수 있지만, 전세가 하락 시 역전세 위험이 커져요."], ["갭(투자금)", "매매가에서 전세가를 뺀 금액이에요. 전세를 끼고 살 때 실제로 필요한 돈의 대략적인 크기예요."], ["매매수급동향지수", "100보다 크면 매수 우위, 작으면 매도 우위예요. KB부동산이 중개업소 조사로 만들어요."], ["미분양·준공 후 미분양", "팔리지 않은 분양 물량이에요. 준공 후 미분양은 다 짓고도 안 팔린 물량이라 공급 부담 신호로 봐요."], ["아파트 매매 실거래가격지수", "실제 거래 가격으로 만든 지수예요. 호가 기반 지수보다 실거래 흐름에 가깝고, 최근 구간은 잠정치예요."], ["전월세 전환율", "전세금을 월세로 바꿀 때 적용하는 비율이에요. 높을수록 전세 대비 월세 부담이 커요."], ["케이스실러 지수", "미국 주택 가격의 대표 지수예요. 같은 집의 반복 거래 가격을 비교해 만들어요."], ["모기지 금리", "주택담보대출 금리예요. 금리가 오르면 같은 월 상환액으로 살 수 있는 집값이 내려가요."], ["매물 재고(개월분)", "지금 매물이 현재 판매 속도로 몇 개월이면 팔리는지예요. 적을수록 매도자 우위예요."], ["캡레이트(임대수익률)", "연 임대수익을 가격으로 나눈 비율이에요. 높을수록 가격 대비 임대수익이 커요."], ["LPR", "중국 대출우대금리예요. 5년물이 주택대출 기준금리로 쓰여요."], ["주택가격지수(HPI)", "기준 시점을 100으로 둔 가격 지수예요. 나라마다 기준 연도가 달라 값 자체는 비교할 수 없고 변동률로 봐요."]];
   var gc=document.createElement('div');gc.className='am-card';gc.style.marginTop='14px';
   gc.innerHTML='<h3>용어 풀이</h3><p class="am-sub">부동산 용어 · 눌러서 펼치기</p>'+gloss.map(function(x){return '<details class="am-gloss"><summary>'+esc(x[0])+'</summary><p>'+esc(x[1])+'</p></details>';}).join('');
