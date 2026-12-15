@@ -23935,6 +23935,12 @@ calc();
 .am-inrow input:focus{outline:none;border-color:#0d9488}
 .am-inrow .am-unit{color:var(--mut);font-size:12px;white-space:nowrap}
 .am-pane .am-result{border-top:1px solid var(--bd);margin-top:14px;padding-top:12px}
+.am-big2{font-size:18px;font-weight:700}
+.am-lines{margin-top:6px;font-size:13px;color:var(--mut)}
+.am-lines div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.am-lines b{color:var(--tx);font-weight:500;text-align:right}
+.am-est{color:var(--mut);font-size:12px;margin:10px 0 0}
+.am-field label .am-hint{font-size:12px}
 @media(max-width:640px){.am-split{grid-template-columns:1fr}.am-side{display:flex;flex-wrap:wrap;gap:2px}.am-side .am-grp{display:none}.am-side button{width:auto}.am-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:400px){.am-fields{grid-template-columns:1fr}}
 .am-gloss{border-top:1px solid var(--bd,#eef0f2);padding:9px 2px}.am-gloss summary{cursor:pointer;font-size:14px;font-weight:700}.am-gloss p{font-size:13px;color:var(--mut,#8b95a1);line-height:1.65;margin:6px 0 2px}
@@ -24000,41 +24006,106 @@ function card(title,sub,items,onclick){
 function mount(secId,node){var s=document.getElementById(secId);if(!s)return;var w=document.createElement('div');w.className='am-wrap';w.appendChild(node);s.appendChild(w);}
 // 자료 정리 (2026-12-15 사용자 지시): 가이드·계산기는 더보기, 일정은 캘린더, 추가 자료 지표 칸은 제거
 function guideCard(items){return card('질문형 가이드','궁금한 것부터 답해요',items.map(function(g){return{title:g.title,date:'',source:'',value:'',_g:g}}),function(x){var g=x._g;openDetail('<p class="am-note">가이드</p><h2>'+esc(g.question||g.title)+'</h2><p style="line-height:1.8;white-space:pre-line">'+esc(g.answer||'')+'</p>'+(g.source?'<p class="am-note">출처 '+esc(g.source)+'</p>':''));});}
-function calcSplit(items){
-  var GROUPS=[['일·돈',['salary-takehome','severance','unemployment-benefit','national-pension','compound']],['세금',['year-end-tax']],['부동산',['dsr-limit','cheongyak-score']]];
-  var byId={};items.forEach(function(c){byId[c.id]=c});
-  var vals={};items.forEach(function(c){vals[c.id]={};(c.inputs||[]).forEach(function(i){vals[c.id][i.key]=i.default})});
-  var cur=items.length?items[0].id:null;
+function calcSplit(){
+  var fmtN=function(n){return Math.round(n).toLocaleString("ko-KR")};
+  var man=function(n){
+    if(Math.abs(n)>=10000){var e=n/10000;return (Math.round(e*100)/100).toLocaleString("ko-KR")+"억 원"}
+    return fmtN(n)+"만 원";
+  };
+var CALCS=[
+ {id:"salary",name:"연봉 실수령액",desc:"연봉으로 한 달 받는 돈 계산",grp:"일·돈",
+  fields:[{k:"annual",label:"연봉",unit:"만 원",v:5000},{k:"nontax",label:"비과세액 (식대 등)",unit:"만 원/월",v:20,hint:"모르면 20"}],
+  calc:function(f){var gross=f.annual/12,taxable=Math.max(0,gross-f.nontax);
+    var pension=Math.min(taxable,590)*0.045,health=taxable*0.03545,care=health*0.1295,emp=taxable*0.009;
+    var yr=taxable*12,taxYr=yr<=1400?yr*0.06:yr<=5000?84+(yr-1400)*0.15:yr<=8800?624+(yr-5000)*0.24:1536+(yr-8800)*0.35;
+    var income=Math.max(0,taxYr/12-8),local=income*0.1,ded=pension+health+care+emp+income+local;
+    return{big:"한 달 약 "+man(gross-ded),lines:[["세전 월급",man(gross)],["국민연금·건강보험 등",man(pension+health+care+emp)],["소득세·지방소득세",man(income+local)]]}}},
+ {id:"tax",name:"코인·해외주식 세금",desc:"250만 원 공제 후 22%",grp:"세금",
+  fields:[{k:"profit",label:"1년 실현손익",unit:"만 원",v:1000}],
+  calc:function(f){var base=Math.max(0,f.profit-250),tax=base*0.22;
+    return{big:"세금 약 "+man(tax),lines:[["번 돈",man(f.profit)],["기본공제","250만 원"],["과세 금액",man(base)]]}}},
+ {id:"jeonse",name:"전세가율·갭",desc:"집값 대비 전세금 비율",grp:"부동산",
+  fields:[{k:"price",label:"매매가",unit:"만 원",v:80000},{k:"jeonse",label:"전세금",unit:"만 원",v:50000}],
+  calc:function(f){var r=f.price>0?f.jeonse/f.price*100:0;
+    return{big:"전세가율 "+r.toFixed(1)+"%",lines:[["매매가 − 전세금 (갭)",man(f.price-f.jeonse)],["수준",r>=70?"높은 편":r>=50?"보통":"낮은 편"]]}}},
+ {id:"loan",name:"대출 월 상환액",desc:"원리금균등 기준 매달 낼 돈",grp:"부동산",
+  fields:[{k:"principal",label:"대출금",unit:"만 원",v:30000},{k:"rate",label:"금리",unit:"% / 년",v:4.5,step:0.1},{k:"years",label:"기간",unit:"년",v:30}],
+  calc:function(f){var r=f.rate/100/12,n=f.years*12,m=r>0?f.principal*r/(1-Math.pow(1+r,-n)):f.principal/n;
+    return{big:"한 달 약 "+man(m),lines:[["총 상환액",man(m*n)],["총 이자",man(m*n-f.principal)]]}}},
+ {id:"dsr",name:"DSR 대출 한도",desc:"DSR 40% 기준 최대 대출금",grp:"부동산",
+  fields:[{k:"income",label:"연봉 (세전)",unit:"만 원",v:6000},{k:"existing",label:"기존 연간 상환액",unit:"만 원/년",v:0,hint:"없으면 0"},{k:"rate",label:"금리",unit:"% / 년",v:4.5,step:0.1},{k:"years",label:"기간",unit:"년",v:30}],
+  calc:function(f){var room=Math.max(0,f.income*0.4-f.existing)/12,r=f.rate/100/12,n=f.years*12;
+    var p=r>0?room*(1-Math.pow(1+r,-n))/r:room*n;
+    return{big:"최대 약 "+man(p),lines:[["월 상환 여력",man(room)],["기준","DSR 40%"]]}}},
+ {id:"severance",name:"퇴직금",desc:"월급 × 근속연수 대략 계산",grp:"일·돈",
+  fields:[{k:"monthly",label:"월급 (세전)",unit:"만 원",v:350},{k:"years",label:"근속 기간",unit:"년",v:5,step:0.5}],
+  calc:function(f){return{big:"약 "+man(f.monthly*f.years),lines:[["계산법","월급 × 근속연수"],["세금","공제 전 금액"]]}}},
+ {id:"unemp",name:"실업급여",desc:"하루 금액과 총액 대략 계산",grp:"일·돈",
+  fields:[{k:"monthly",label:"퇴직 전 월급",unit:"만 원",v:300},{k:"days",label:"수급 일수",unit:"일",v:180,hint:"120~270일"}],
+  calc:function(f){var daily=Math.min(6.6,f.monthly*0.6/30);
+    return{big:"총 약 "+man(daily*f.days),lines:[["하루 금액",man(daily)],["30일 기준",man(daily*30)]]}}},
+ {id:"pension",name:"국민연금",desc:"월급과 가입 기간으로 대략 계산",grp:"일·돈",
+  fields:[{k:"monthly",label:"월급",unit:"만 원",v:350},{k:"years",label:"가입 기간",unit:"년",v:30}],
+  calc:function(f){return{big:"한 달 약 "+man(Math.min(f.monthly,590)*f.years*0.01),lines:[["가입 기간",f.years+"년"]]}}},
+ {id:"yearend",name:"연말정산 환급",desc:"카드·의료비·기부금 공제 대략 계산",grp:"세금",
+  fields:[{k:"salary",label:"총급여",unit:"만 원",v:5000},{k:"card",label:"신용카드 사용액",unit:"만 원",v:2000},{k:"medical",label:"의료비",unit:"만 원",v:100},{k:"donate",label:"기부금",unit:"만 원",v:0}],
+  calc:function(f){var cardDed=Math.min(300,Math.max(0,f.card-f.salary*0.25)*0.15);
+    var medDed=Math.max(0,f.medical-f.salary*0.03)*0.15,donDed=f.donate*0.15;
+    return{big:"환급 약 "+man(cardDed+medDed+donDed),lines:[["카드 공제",man(cardDed)],["의료비 공제",man(medDed)],["기부금 공제",man(donDed)]]}}},
+ {id:"cheongyak",name:"청약 가점",desc:"무주택·부양가족·통장 기간, 만점 84점",grp:"부동산",
+  fields:[{k:"nohouse",label:"무주택 기간",unit:"년",v:5},{k:"family",label:"부양가족 수",unit:"명",v:1,hint:"본인 제외"},{k:"account",label:"통장 가입 기간",unit:"년",v:5}],
+  calc:function(f){var a=Math.min(32,2+Math.floor(f.nohouse)*2),b=Math.min(35,5+f.family*5),c=Math.min(17,1+Math.floor(f.account));
+    return{big:(a+b+c)+"점 / 84점",lines:[["무주택 기간",a+"점"],["부양가족",b+"점"],["통장 가입 기간",c+"점"]]}}},
+ {id:"compound",name:"복리·목표 금액",desc:"매달 모으면 나중에 얼마인지 계산",grp:"일·돈",
+  fields:[{k:"seed",label:"지금 가진 돈",unit:"만 원",v:1000},{k:"monthly",label:"매달 넣는 돈",unit:"만 원",v:50},{k:"rate",label:"수익률",unit:"% / 년",v:5,step:0.5},{k:"years",label:"기간",unit:"년",v:10}],
+  calc:function(f){var r=f.rate/100/12,n=f.years*12;
+    var fv=f.seed*Math.pow(1+r,n)+(r>0?f.monthly*(Math.pow(1+r,n)-1)/r:f.monthly*n);
+    var put=f.seed+f.monthly*n;
+    return{big:"약 "+man(fv),lines:[["넣은 돈",man(put)],["늘어난 돈",man(fv-put)]]}}}
+];
+  var GROUPS=["일·돈","세금","부동산"];
+  var vals={};CALCS.forEach(function(c){vals[c.id]={};c.fields.forEach(function(fl){vals[c.id][fl.k]=fl.v})});
+  var cur="salary";
+  function byId(id){for(var i=0;i<CALCS.length;i++)if(CALCS[i].id===id)return CALCS[i];return CALCS[0]}
   var d=document.createElement('div');d.className='am-card';
   function paneHTML(c){
-    var fields=(c.inputs||[]).map(function(i){return '<div class="am-field"><label>'+esc(i.label)+'</label><div class="am-inrow"><input type="number" inputmode="decimal" data-k="'+esc(i.key)+'" value="'+esc(vals[c.id][i.key])+'"><span class="am-unit">'+esc(i.unit||'')+'</span></div></div>'}).join('');
-    return '<h4>'+esc(c.title)+'</h4><p class="am-desc">'+esc(c.desc||'')+'</p><div class="am-fields">'+fields+'</div>'
-      +'<div class="am-result"><div class="am-res" id="am-split-res" style="margin:0"></div>'
-      +'<p class="am-note">'+esc(c.formula||'')+'</p>'
-      +'<p class="am-note">추정치예요. 실제 금액은 조건에 따라 달라질 수 있어요.</p></div>';
+    var fields=c.fields.map(function(fl){
+      return '<div class="am-field"><label>'+esc(fl.label)+(fl.hint?' <span class="am-hint">('+esc(fl.hint)+')</span>':'')+'</label>'
+        +'<div class="am-inrow"><input type="number" inputmode="decimal" data-k="'+esc(fl.k)+'" value="'+esc(vals[c.id][fl.k])+'" step="'+(fl.step||1)+'"><span class="am-unit">'+esc(fl.unit)+'</span></div></div>';
+    }).join('');
+    return '<h4>'+esc(c.name)+'</h4><p class="am-desc">'+esc(c.desc)+'</p><div class="am-fields">'+fields+'</div>'
+      +'<div class="am-result"><div id="am-split-res"></div>'
+      +'<p class="am-est">추정치예요. 실제 금액은 조건에 따라 달라질 수 있어요.</p></div>';
   }
   function render(){
     var side=GROUPS.map(function(g){
-      var btns=g[1].filter(function(id){return byId[id]}).map(function(id){var c=byId[id];return '<button type="button" class="'+(id===cur?'on':'')+'" data-pick="'+esc(id)+'"><span>'+esc(c.title)+'</span><span>›</span></button>'}).join('');
-      return btns?'<div class="am-grp">'+esc(g[0])+'</div>'+btns:'';
+      var btns=CALCS.filter(function(c){return c.grp===g}).map(function(c){
+        return '<button type="button" class="'+(c.id===cur?'on':'')+'" data-pick="'+esc(c.id)+'"><span>'+esc(c.name)+'</span><span>›</span></button>';
+      }).join('');
+      return '<div class="am-grp">'+esc(g)+'</div>'+btns;
     }).join('');
-    d.innerHTML='<h3>계산기</h3><p class="am-sub">왼쪽에서 고르고 오른쪽에서 바로 계산해요 · 추정치</p>'
-      +'<div class="am-split"><div class="am-side">'+side+'</div><div class="am-pane">'+(byId[cur]?paneHTML(byId[cur]):'')+'</div></div>';
+    d.innerHTML='<h3>계산기</h3>'
+      +'<div class="am-split"><div class="am-side">'+side+'</div><div class="am-pane">'+paneHTML(byId(cur))+'</div></div>';
     d.querySelectorAll('[data-pick]').forEach(function(b){b.addEventListener('click',function(){cur=b.getAttribute('data-pick');render()})});
-    var c=byId[cur];if(!c)return;
-    function run(){var res=d.querySelector('#am-split-res');if(res)res.textContent=compute(c.id,vals[c.id]);}
-    d.querySelectorAll('input[data-k]').forEach(function(el){el.addEventListener('input',function(){vals[c.id][el.getAttribute('data-k')]=parseFloat(el.value)||0;run()})});
+    var c=byId(cur);
+    function run(){
+      var r=c.calc(vals[c.id]),el=d.querySelector('#am-split-res');if(!el)return;
+      var h='<div class="am-big2">'+esc(r.big)+'</div><div class="am-lines">';
+      r.lines.forEach(function(l){h+='<div><span>'+esc(l[0])+'</span><b>'+esc(l[1])+'</b></div>'});
+      el.innerHTML=h+'</div>';
+    }
+    d.querySelectorAll('input[data-k]').forEach(function(el){el.addEventListener('input',function(){var v=parseFloat(el.value);vals[c.id][el.getAttribute('data-k')]=isNaN(v)?0:v;run()})});
     run();
   }
   render();
   return d;
 }
 function pick(list,ids){return ids.map(function(id){return list.filter(function(x){return x.id===id})[0]}).filter(Boolean);}
-// 더보기: 계산기 8개 시안2(왼쪽 목록·오른쪽 계산) + 질문형 가이드 12개
+// 더보기: 계산기 11개 시안2(왼쪽 목록·오른쪽 계산, 시안 deobogi-gyesangi-sian3b 그대로) + 질문형 가이드 12개
 (function(){
   var s=document.getElementById('p-tax');if(!s)return;
   var w=document.createElement('div');w.className='am-wrap';
-  w.appendChild(calcSplit(DATA.calculators));
+  w.appendChild(calcSplit());
   w.appendChild(guideCard(DATA.guides));
   var gloss=[["전세가율", "매매가 대비 전세가 비율이에요. 높을수록 적은 돈으로 매수할 수 있지만, 전세가 하락 시 역전세 위험이 커져요."], ["갭(투자금)", "매매가에서 전세가를 뺀 금액이에요. 전세를 끼고 살 때 실제로 필요한 돈의 대략적인 크기예요."], ["매매수급동향지수", "100보다 크면 매수 우위, 작으면 매도 우위예요. KB부동산이 중개업소 조사로 만들어요."], ["미분양·준공 후 미분양", "팔리지 않은 분양 물량이에요. 준공 후 미분양은 다 짓고도 안 팔린 물량이라 공급 부담 신호로 봐요."], ["아파트 매매 실거래가격지수", "실제 거래 가격으로 만든 지수예요. 호가 기반 지수보다 실거래 흐름에 가깝고, 최근 구간은 잠정치예요."], ["전월세 전환율", "전세금을 월세로 바꿀 때 적용하는 비율이에요. 높을수록 전세 대비 월세 부담이 커요."], ["케이스실러 지수", "미국 주택 가격의 대표 지수예요. 같은 집의 반복 거래 가격을 비교해 만들어요."], ["모기지 금리", "주택담보대출 금리예요. 금리가 오르면 같은 월 상환액으로 살 수 있는 집값이 내려가요."], ["매물 재고(개월분)", "지금 매물이 현재 판매 속도로 몇 개월이면 팔리는지예요. 적을수록 매도자 우위예요."], ["캡레이트(임대수익률)", "연 임대수익을 가격으로 나눈 비율이에요. 높을수록 가격 대비 임대수익이 커요."], ["LPR", "중국 대출우대금리예요. 5년물이 주택대출 기준금리로 쓰여요."], ["주택가격지수(HPI)", "기준 시점을 100으로 둔 가격 지수예요. 나라마다 기준 연도가 달라 값 자체는 비교할 수 없고 변동률로 봐요."]];
   var gc=document.createElement('div');gc.className='am-card';gc.style.marginTop='14px';
