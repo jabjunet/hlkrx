@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>거시경제지표 | 김프원</title>
-<link rel="canonical" href="https://kimpwon.com/macro"><meta property="og:type" content="website"><meta property="og:site_name" content="김프원"><meta property="og:title" content="거시경제지표 | 김프원"><meta property="og:description" content="나라별 기준금리 이력, 연준 유동성, 채권 금리와 신용 스프레드를 출처·기준일과 함께 보여주는 김프원 거시경제지표 화면입니다."><meta property="og:url" content="https://kimpwon.com/macro">
-<meta name="description" content="나라별 기준금리 이력, 연준 유동성, 채권 금리와 신용 스프레드를 출처·기준일과 함께 보여주는 김프원 거시경제지표 화면입니다.">
+<link rel="canonical" href="https://kimpwon.com/macro"><meta property="og:type" content="website"><meta property="og:site_name" content="김프원"><meta property="og:title" content="거시경제지표 | 김프원"><meta property="og:description" content="나라별 기준금리 이력, 연준 유동성과 테마별 판정을 출처·기준일과 함께 보여주는 김프원 거시경제지표 화면입니다. 채권은 채권 페이지로 옮겼어요."><meta property="og:url" content="https://kimpwon.com/macro">
+<meta name="description" content="나라별 기준금리 이력, 연준 유동성과 테마별 판정을 출처·기준일과 함께 보여주는 김프원 거시경제지표 화면입니다. 채권은 채권 페이지로 옮겼어요.">
 <script>try{var _t=new URLSearchParams(location.search).get('theme');if(_t==='dark'||_t==='light')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -376,7 +376,7 @@ html[data-theme="light"]{--up:#D64541;--dn:#2563EB;--acc:#1D7FA8}
 html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPageHeader nav a.on{color:#2dd4bf}
 @media (prefers-color-scheme:dark){#kpPageHeader nav a:hover,#kpPageHeader nav a.on{color:#2dd4bf}}
 </style>
-<header id="kpPageHeader"><div class="kp-hwrap"><a class="kp-logo" href="/#/"><span>kimp</span><b>won</b></a><nav><a href="/#/">홈</a><a href="/#/crypto">암호화폐</a><a href="/#/kr">국내주식</a><a href="/#/us">미국주식</a><a href="/#/korea">국내지표</a><a href="/#/usa">해외지표</a><a href="/#/estate">부동산</a><a href="/#/macro" class="on">거시경제지표</a><a href="/series">지표</a></nav></div></header>
+<header id="kpPageHeader"><div class="kp-hwrap"><a class="kp-logo" href="/#/"><span>kimp</span><b>won</b></a><nav><a href="/#/">홈</a><a href="/#/crypto">암호화폐</a><a href="/#/kr">국내주식</a><a href="/#/us">미국주식</a><a href="/#/korea">국내지표</a><a href="/#/usa">해외지표</a><a href="/#/bond">채권</a><a href="/#/estate">부동산</a><a href="/#/macro" class="on">거시경제지표</a><a href="/series">지표</a></nav></div></header>
 <script>try{if(window.top===window)document.getElementById("kpPageHeader").classList.add("kp-show")}catch(e){}</script>
 <div class="wrap">
 
@@ -816,10 +816,9 @@ function cardHtml(c){
   +'<p class="line">'+esc(s.line)+'</p><p class="asof">기준 '+esc(s.date)+'</p></article>';
 }
 var GROUPS=[
- {t:'유동성·자금',d:'돈이 얼마나 풀려 있나',ids:['netliq','repo','nfci']},
- {t:'침체·경기',d:'경기가 꺾이는 신호가 있나',ids:['recession','coppergold','bei','move']},
- {t:'신용·위험',d:'빌린 돈을 못 갚을 위험',ids:['credit','ccc','aipriv']},
- {t:'해외 리스크',d:'밖에서 오는 충격',ids:['yen','china']},
+ {t:'유동성·자금',d:'돈이 얼마나 풀려 있나',ids:['netliq','nfci']},
+ {t:'침체·경기',d:'경기가 꺾이는 신호가 있나',ids:['coppergold']},
+ {t:'해외 리스크',d:'밖에서 오는 충격',ids:['china']},
  {t:'미국 vs 한국 국면 비교',d:'두 나라가 사이클 어디쯤인지',ids:['cmpbiz','cmprate','cmpprice','cmphouse']}
 ];
 document.getElementById('grid').innerHTML=GROUPS.map(function(g){
@@ -861,13 +860,7 @@ function worldHtml(){
   +'<article class="card" data-card="europe" tabindex="0" role="button" aria-label="유럽 경제상황 요약 상세 열기">'
   +'<h2>'+esc(e.title)+'<span class="go">자세히 ›</span></h2><p class="wnote">'+esc(e.note)+'</p></article>'
   +'</div>'
-  +'<article class="card" data-card="bonds" tabindex="0" role="button" aria-label="채권 한눈에 상세 열기">'
-  +'<h2>'+esc(b.title)+' <span class="wtag">'+esc(b.tag)+'</span><span class="go">자세히 ›</span></h2>'
-  +'<div class="bondcols"><div><h3>주요국 10년물</h3>'+wRows(b.ten)+'</div>'
-  +'<div><h3>미국 수익률곡선</h3>'+wRows(b.curve)+'</div>'
-  +'<div><h3>스프레드·실질금리</h3>'+wRows(b.spreads)+'</div></div>'
-  +'<p class="wnote">'+esc(b.note)+'</p><p class="asof">기준 '+esc(b.asof)+'</p></article>'
-  +'<p class="asof" style="margin:10px 0 4px">출처: 각국 중앙은행 결정·공식 통계 보도, 뉴욕연준 오퍼레이션 일정(12/11), 환율은 2026-12-12 종가 기준, 국채금리는 FRED. 금리 인상 "예상"은 시장 전망이며 결정이 아니에요.</p>';
+  +'<p class="asof" style="margin:10px 0 4px">출처: 각국 중앙은행 결정·공식 통계 보도, 뉴욕연준 오퍼레이션 일정(12/11), 환율은 2026-12-12 종가 기준, 금리 인상 "예상"은 시장 전망이며 결정이 아니에요.</p>';
 }
 document.getElementById('world').innerHTML=worldHtml();
 
@@ -1560,9 +1553,9 @@ CMP.forEach(function(m){
 (function(){
   var items=[
     ['유동성·자금','netliq',SUM.netliq.val,SUM.netliq.chg+' · 기준 '+SUM.netliq.date],
-    ['침체·경기','recession',SUM.recession.val,SUM.recession.chg+' · 기준 '+SUM.recession.date],
-    ['신용·위험','ccc','CCC '+SUM.ccc.val,SUM.ccc.chg+' · 기준 '+SUM.ccc.date],
-    ['해외 리스크','yen','달러/엔 '+SUM.yen.val,SUM.yen.chg]
+    ['금융여건','nfci',SUM.nfci.val,SUM.nfci.chg+' · 기준 '+SUM.nfci.date],
+    ['침체·경기','coppergold',SUM.coppergold.val,SUM.coppergold.chg+' · 기준 '+SUM.coppergold.date],
+    ['해외 리스크','china',SUM.china.val,SUM.china.chg+' · 기준 '+SUM.china.date]
   ];
   document.getElementById('regime').innerHTML='<div class="ghead" style="margin-top:18px"><h2>테마별 한눈에</h2><span>카드를 누르면 상세가 열려요</span></div><div class="regime">'
    +items.map(function(x){return '<div class="rcard" data-card="'+x[1]+'" tabindex="0" role="button" aria-label="'+esc(x[0])+' 상세 열기"><div class="rt">'+esc(x[0])+'</div><div class="rv">'+esc(x[2])+'</div><div class="rd">'+esc(x[3])+'</div></div>'}).join('')
@@ -1571,8 +1564,9 @@ CMP.forEach(function(m){
 /* ===== 추가 자료 (2026-12-14): 읽는 법·용어·관계·갱신 주기·FAQ =====
    숫자는 위 카드·상세에 이미 표시된 값과 기준일만 인용해요. 새 숫자는 넣지 않았어요. */
 function xLinks(items){
+  var BOND={bonds:1,credit:1,ccc:1,move:1,bei:1,repo:1,recession:1,aipriv:1,yen:1};
   return '<div class="xlinks">'+items.map(function(x){
-    return '<a href="#card='+x[0]+'">'+esc(x[1])+' ›</a>';
+    return '<a href="'+(BOND[x[0]]?'/bond#card='+x[0]:'#card='+x[0])+'">'+esc(x[1])+' ›</a>';
   }).join('')+'</div>';
 }
 var READ={
@@ -1687,11 +1681,11 @@ Object.keys(READ).forEach(function(id){
 document.getElementById('extra').innerHTML=
  '<div class="xsec">'
  +'<details><summary>이 페이지 읽는 순서</summary><div class="xbody">'
- +'<p>위에서 아래로 읽으면 돼요. <b>나라별 표</b>에서 각국 금리 방향을 보고, <b>RMP·유럽</b>에서 지금 돈줄이 풀리는지 조이는지 확인하고, <b>채권 한눈에</b>에서 시장이 매긴 돈값을 본 뒤, 아래 <b>테마 카드 12개</b>로 유동성·침체·신용·해외 리스크를 나눠 봐요. 카드를 누르면 상세와 읽는 법이 열려요.</p>'
- +'<ul><li>돈이 풀리나: 순유동성 · 레포 압력 · 금융여건지수</li>'
- +'<li>경기가 꺾이나: 경기침체 확률 · 구리/금 · 기대인플레이션 · MOVE</li>'
- +'<li>못 갚을 위험: 신용 사이클 · CCC 스프레드 · AI 인프라·사모신용</li>'
- +'<li>밖에서 오는 충격: 일본 엔캐리 · 중국 LGFV·부동산</li></ul>'
+ +'<p>위에서 아래로 읽으면 돼요. <b>나라별 표</b>에서 각국 금리 방향을 보고, <b>RMP·유럽</b>에서 지금 돈줄이 풀리는지 조이는지 확인한 뒤, 아래 카드로 유동성·침체·해외 리스크를 나눠 봐요. 채권 금리와 신용 스프레드는 <b>채권 페이지</b>로 옮겼어요. 카드를 누르면 상세와 읽는 법이 열려요.</p>'
+ +'<ul><li>돈이 풀리나: 순유동성 · 금융여건지수</li>'
+ +'<li>경기가 꺾이나: 구리/금 비율</li>'
+ +'<li>밖에서 오는 충격: 중국 LGFV·부동산</li>'
+ +'<li>채권·신용: 채권 페이지에서 봐요</li></ul>'
  +'<p class="note">숫자는 각 카드의 기준일 기준이에요. 지표마다 발표 주기가 달라 기준일이 서로 다를 수 있어요.</p>'
  +'</div></details>'
  +'<details><summary>지표끼리 어떻게 이어지나</summary><div class="xbody">'
@@ -1744,6 +1738,7 @@ document.getElementById('extra').innerHTML=
 
 function render(){
   var m=location.hash.match(/card=([a-z]+)/);
+  if(m&&({bonds:1,credit:1,ccc:1,move:1,bei:1,repo:1,recession:1,aipriv:1,yen:1})[m[1]]){location.replace('/bond#card='+m[1]);return;}
   var list=document.getElementById('list'),det=document.getElementById('detail');
   if(m&&DETAILS[m[1]]){
     det.innerHTML='<button class="backbtn" id="backbtn" type="button">‹ 목록으로</button><div class="dcard">'+DETAILS[m[1]]()+'</div>';
