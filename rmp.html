@@ -89,6 +89,23 @@ footer a{color:var(--accent);text-decoration:none}
  ]
 }
 </script>
+
+<style id="kp-mobile2">
+/* 모바일 표 가독성 후속 (2026-12-16): 3열 이상 긴 글 표를 카드형으로(data-l 라벨).
+   2열 항목·값 표는 그대로. 데스크톱 무변경 */
+@media(max-width:760px){
+ table.kp-mcard{display:block;width:100%;font-size:14.5px;line-height:1.65}
+ table.kp-mcard thead{display:none}
+ table.kp-mcard tr:has(>th){display:none}
+ table.kp-mcard tbody,table.kp-mcard tr{display:block}
+ table.kp-mcard tbody tr{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 15px 14px;margin:0 0 10px}
+ table.kp-mcard tbody td{display:block;width:auto;padding:10px 0 0;border-bottom:0;word-break:keep-all}
+ table.kp-mcard tbody td::before{content:attr(data-l);display:block;color:var(--muted);font-size:12px;font-weight:700;line-height:1.4;margin-bottom:3px}
+ table.kp-mcard tbody td:not([data-l])::before,table.kp-mcard tbody td[data-l=""]::before{display:none}
+ table.kp-mcard tbody td:first-child{padding:0 0 9px;border-bottom:1px solid var(--line);font-size:15px;font-weight:800;line-height:1.45}
+ table.kp-mcard tbody td:first-child::before{display:none}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -257,6 +274,38 @@ footer a{color:var(--accent);text-decoration:none}
     });
   }
   refresh();
+})();
+</script>
+
+<script id="kp-mobile2-js">
+/* 모바일 카드형 표 라벨 부착: 3열 이상 표만. 실패해도 표는 그대로 뜬다(행 단위 방어). */
+(function(){
+ function label(t){
+  try{
+   if(!t||t.__kpMcard)return;
+   var ths=t.querySelectorAll('thead th, tr:first-child th');
+   if(ths.length<3)return;
+   var heads=[];
+   for(var i=0;i<ths.length;i++)heads.push((ths[i].textContent||'').replace(/\s+/g,' ').trim());
+   var rows=t.querySelectorAll('tbody tr');
+   if(!rows.length)rows=t.querySelectorAll('tr');
+   for(var r=0;r<rows.length;r++){
+    try{
+     var cells=rows[r].children;
+     if(!cells.length||cells[0].tagName==='TH')continue;
+     for(var c=1;c<cells.length;c++){
+      if(cells[c]&&cells[c].tagName==='TD'&&heads[c])cells[c].setAttribute('data-l',heads[c]);
+     }
+    }catch(e){}
+   }
+   t.classList.add('kp-mcard');
+   t.__kpMcard=true;
+  }catch(e){}
+ }
+ try{
+  var ts=document.querySelectorAll('table');
+  for(var i=0;i<ts.length;i++)label(ts[i]);
+ }catch(e){}
 })();
 </script>
 </body>
