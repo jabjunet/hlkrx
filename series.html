@@ -28,6 +28,10 @@ h1{font-size:28px;margin:4px 0 6px}.sub{color:var(--muted);margin:0 0 18px;line-
 .card h3{margin:6px 0 8px;font-size:16px;line-height:1.35}
 .card .val{font-size:24px;font-weight:800}
 .card .meta{color:var(--muted);font-size:13px;margin-top:4px}
+.card .spark{margin:10px 0 2px}
+.card .spark svg{width:100%;height:44px;display:block}
+.card .meta{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.card .meta .rng{white-space:nowrap}
 .up{color:var(--up)}.down{color:var(--down)}
 .back{color:var(--teal);cursor:pointer;font-size:14px;font-weight:700}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:14px}
@@ -87,6 +91,63 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function last(s){return s.data[s.data.length-1]}
 function prevYear(s){var d=last(s)[0];var target=(+d.slice(0,4)-1)+d.slice(4);var best=null;for(var i=0;i<s.data.length;i++){if(s.data[i][0]<=target)best=s.data[i]}return best}
 function changeHtml(s){var l=last(s),p=s.data[s.data.length-2];if(!p)return'';var d=l[1]-p[1];var cls=d>0?'up':d<0?'down':'';var sign=d>0?'+':'';return '<span class="'+cls+'">'+sign+fmt(d)+'</span>'}
+/* 스파크라인 (2026-12-15 차트 추가): 연한 파랑 #56B4DC, 얇은 선, 옅은 그라데이션, 작은 끝점 */
+var sparkSeq=0;
+function sparkHtml(data,label){
+ try{
+  var pts=[];
+  (data||[]).forEach(function(p){if(Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='number'&&isFinite(p[1]))pts.push(p)});
+  if(pts.length<2)return '';
+  if(pts.length>140){
+   var ds=[pts[0]],bs=Math.ceil(pts.length/70);
+   for(var i=0;i<pts.length;i+=bs){
+    var imn=i,imx=i;
+    for(var j=i;j<Math.min(i+bs,pts.length);j++){if(pts[j][1]<pts[imn][1])imn=j;if(pts[j][1]>pts[imx][1])imx=j}
+    var a=Math.min(imn,imx),b=Math.max(imn,imx);
+    if(ds[ds.length-1]!==pts[a])ds.push(pts[a]);
+    if(b!==a&&ds[ds.length-1]!==pts[b])ds.push(pts[b]);
+   }
+   if(ds[ds.length-1]!==pts[pts.length-1])ds.push(pts[pts.length-1]);
+   pts=ds;
+  }
+  var mn=pts[0][1],mx=pts[0][1];
+  pts.forEach(function(p){if(p[1]<mn)mn=p[1];if(p[1]>mx)mx=p[1]});
+  var W=240,H=44,P=3,T=4,B=H-4,rg=mx-mn;
+  var lo=rg>0?mn-rg*0.08:mn-1,hi=rg>0?mx+rg*0.08:mx+1;
+  var xy=pts.map(function(p,i){return [P+i*(W-2*P)/(pts.length-1),B-(p[1]-lo)/(hi-lo)*(B-T)]});
+  var d='M'+xy[0][0].toFixed(1)+','+xy[0][1].toFixed(1);
+  for(var k=0;k<xy.length-1;k++){
+   var p0=xy[Math.max(0,k-1)],p1=xy[k],p2=xy[k+1],p3=xy[Math.min(xy.length-1,k+2)];
+   var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+   var c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+   var glo=Math.min(p1[1],p2[1]),ghi=Math.max(p1[1],p2[1]);
+   c1y=Math.max(glo,Math.min(ghi,c1y));c2y=Math.max(glo,Math.min(ghi,c2y));
+   d+='C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
+  }
+  var gid='spg'+(++sparkSeq)+Math.random().toString(36).slice(2,8);
+  var zero=(mn<0&&mx>0)?'<line x1="'+P+'" y1="'+(B-(0-lo)/(hi-lo)*(B-T)).toFixed(1)+'" x2="'+(W-P)+'" y2="'+(B-(0-lo)/(hi-lo)*(B-T)).toFixed(1)+'" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>':'';
+  return '<div class="spark"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(label)+'">'
+   +'<title>'+esc(label+' · '+pts[0][0]+' ~ '+pts[pts.length-1][0])+'</title>'
+   +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".18"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'
+   +zero
+   +'<path d="'+d+'L'+xy[xy.length-1][0].toFixed(1)+','+(H-1)+'L'+xy[0][0].toFixed(1)+','+(H-1)+'Z" fill="url(#'+gid+')" stroke="none"/>'
+   +'<path d="'+d+'" fill="none" stroke="#56B4DC" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+   +'<circle cx="'+xy[xy.length-1][0].toFixed(1)+'" cy="'+xy[xy.length-1][1].toFixed(1)+'" r="2.2" fill="#56B4DC" stroke="var(--card)" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg></div>';
+ }catch(e){return ''}
+}
+function sparkSlice(data,years){
+ var pts=[];
+ (data||[]).forEach(function(p){if(Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='number'&&isFinite(p[1]))pts.push(p)});
+ if(years&&pts.length>1){
+  var lastD=pts[pts.length-1][0];
+  if(/^\d{4}-\d{2}-\d{2}$/.test(lastD)){
+   var cut=(+lastD.slice(0,4)-years)+lastD.slice(4);
+   var sliced=pts.filter(function(p){return p[0]>=cut});
+   if(sliced.length>1)pts=sliced;
+  }
+ }
+ return pts;
+}
 function cats(){var c=['전체'];SERIES.forEach(function(s){if(c.indexOf(s.cat)<0)c.push(s.cat)});return c}
 function renderList(){
  document.title='경제 지표 허브 — 김프원';
@@ -96,7 +157,7 @@ function renderList(){
  var q=state.q.trim().toLowerCase();
  var list=SERIES.filter(function(s){return (state.cat==='전체'||s.cat===state.cat)&&(!q||(s.name+' '+s.id+' '+s.cat).toLowerCase().indexOf(q)>=0)});
  if(!list.length)h+='<div class="empty">검색 결과가 없어요.</div>';
- h+='<div class="grid">'+list.map(function(s){var l=last(s);return '<div class="card" data-id="'+s.id+'"><div class="cat">'+esc(s.cat)+'</div><h3>'+esc(s.name)+'</h3><div class="val">'+fmt(l[1])+' <small style="font-size:13px;color:var(--muted)">'+esc(s.unit)+'</small></div><div class="meta">'+l[0]+' · 직전 대비 '+changeHtml(s)+'</div></div>'}).join('')+'</div>';
+ h+='<div class="grid">'+list.map(function(s){var l=last(s);var sd=sparkSlice(s.data,5);var rng=sd.length?(sd[0][0]!==s.data[0][0]?'최근 5년':sd[0][0].slice(0,4)+'년~'):'';return '<div class="card" data-id="'+s.id+'"><div class="cat">'+esc(s.cat)+'</div><h3>'+esc(s.name)+'</h3><div class="val">'+fmt(l[1])+' <small style="font-size:13px;color:var(--muted)">'+esc(s.unit)+'</small></div>'+sparkHtml(sd,s.name+' '+(rng||'추이'))+'<div class="meta"><span>'+l[0]+' · 직전 대비 '+changeHtml(s)+'</span>'+(rng?'<span class="rng">'+rng+'</span>':'')+'</div></div>'}).join('')+'</div>';
  h+='<p class="info" style="margin-top:20px">데이터 출처: FRED(미국 세인트루이스 연방준비은행) 공개 데이터. 각 지표의 원 출처는 지표 화면에 표시해요.</p>';
  app.innerHTML=h;
  var input=document.getElementById('q');
@@ -401,11 +462,14 @@ function renderUserList(){
  if(!userItems.length){el.innerHTML='<div class="empty">아직 올라온 지표가 없어요. 첫 지표를 올려 보세요.</div>';return}
  el.innerHTML='<div class="grid">'+userItems.map(function(u){
   var v=userLatest(u);
+  var sd=sparkSlice(u.data,0);
+  var rng=sd.length>1?sd[0][0].slice(0,7)+' ~ '+sd[sd.length-1][0].slice(0,7):'';
   return '<div class="card" data-ukey="'+esc(u.key)+'"><div class="cat">사람들이 올린 지표</div>'
    +'<h3>'+esc(u.name)+'</h3>'
    +(v==null?'':'<div class="val">'+fmt(v)+' <small style="font-size:13px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>')
+   +(sd.length>1?sparkHtml(sd,u.name+' 추이'):'')
    +'<div class="desc">'+esc(u.desc)+'</div>'
-   +'<div class="meta">'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</div></div>';
+   +'<div class="meta"><span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</span>'+(rng?'<span class="rng">'+esc(rng)+'</span>':'')+'</div></div>';
  }).join('')+'</div>';
  el.querySelectorAll('[data-ukey]').forEach(function(c){
   c.onclick=function(){location.hash='user/'+c.getAttribute('data-ukey')};
