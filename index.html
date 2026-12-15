@@ -16291,8 +16291,20 @@ ixDrawOne(it[0]);
 });
 var cb=el("ixcats");if(cb)cb.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.ixcat===ixCat))});
 }
-window.__ixShowCat=function(k){ixCat=k;ixRenderTiles()};
-(function(){var cb=el("ixcats");if(cb)cb.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!b.dataset.ixcat)return;ixCat=b.dataset.ixcat;ixRenderTiles()})})();
+window.__ixShowCat=function(k){ixCat=k;ixRenderTiles();ixFetchAll()};
+(function(){var cb=el("ixcats");if(cb)cb.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!b.dataset.ixcat)return;ixCat=b.dataset.ixcat;ixRenderTiles();ixFetchAll()})})();
+/* 암호화폐 4개는 따로 작게 조회한다: 전체 33개 한 번 조회가 늦거나 실패하면
+   비트코인만 지난 값으로 보이고 이더리움·테더·서클이 '—'로 남던 문제 방지.
+   실패하면 잠시 뒤 다시 시도한다 */
+var ixCryptoTries=0;
+function ixFetchCrypto(){
+var ticks=["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:USDTUSD","BINANCE:USDCUSDT"];
+var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},8000):0;
+fetch("https://scanner.tradingview.com/crypto/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({symbols:{tickers:ticks},columns:["close","change"]}),signal:_c?_c.signal:undefined}).then(function(r){if(_t)clearTimeout(_t);if(!r.ok)throw new Error("tv "+r.status);return r.json()}).then(function(j){
+var got=0;(j.data||[]).forEach(function(x){if(!x||!x.d||!(x.d[0]>0))return;var id=IXTICK[x.s];if(!id)return;if(!IXS[id])IXS[id]={v:null,c:null};IXS[id].v=x.d[0];if(!isNaN(x.d[1]))IXS[id].c=x.d[1];ixDrawOne(id);got++});
+if(got<4&&ixCryptoTries<3){ixCryptoTries++;setTimeout(ixFetchCrypto,3000)}else ixCryptoTries=0;
+}).catch(function(){if(_t)clearTimeout(_t);if(ixCryptoTries<3){ixCryptoTries++;setTimeout(ixFetchCrypto,3000)}});
+}
 function ixFetchAll(){
 var ticks=[];Object.keys(IXTICK).forEach(function(t){ticks.push(t)});
 var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},8000):0;
@@ -16328,7 +16340,7 @@ var d=(j.data||[])[0];if(!d||!d.d||!fxApply(parseFloat(d.d[0]),parseFloat(d.d[1]
 var _c2=("AbortController" in window)?new AbortController():null;var _t2=_c2?setTimeout(function(){try{_c2.abort()}catch(e){}},8000):0;
 fetch("https://open.er-api.com/v6/latest/USD",_c2?{signal:_c2.signal}:undefined).then(function(r){if(_t2)clearTimeout(_t2);return r.json()}).catch(function(e){if(_t2)clearTimeout(_t2);throw e}).then(function(j){
 fxApply(j&&j.rates?parseFloat(j.rates.KRW):NaN,null,0,0)}).catch(function(){var _f=document.getElementById("k5v-fx");if(_f&&_f.textContent.indexOf("불러오는 중")>-1)_f.textContent="—"})})}
-ixRenderTiles();ixFetchAll();fxFetch();
+ixRenderTiles();ixFetchAll();ixFetchCrypto();fxFetch();
 el("fx").addEventListener("input",function(){var v=num(el("fx").value);if(v>0){if(!IXS.fx)IXS.fx={v:null,c:null};IXS.fx.v=v;ixDrawOne("fx")}});
 setInterval(function(){if(!document.hidden)ixFetchAll()},60000);
 setInterval(function(){if(!document.hidden)fxFetch()},15000);
