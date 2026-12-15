@@ -16291,19 +16291,29 @@ ixDrawOne(it[0]);
 });
 var cb=el("ixcats");if(cb)cb.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.ixcat===ixCat))});
 }
-window.__ixShowCat=function(k){ixCat=k;ixRenderTiles();ixFetchAll()};
-(function(){var cb=el("ixcats");if(cb)cb.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!b.dataset.ixcat)return;ixCat=b.dataset.ixcat;ixRenderTiles();ixFetchAll()})})();
+window.__ixShowCat=function(k){ixCat=k;ixRenderTiles();ixFetchAll();if(k==="crypto")ixFetchCrypto()};
+(function(){var cb=el("ixcats");if(cb)cb.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!b.dataset.ixcat)return;ixCat=b.dataset.ixcat;ixRenderTiles();ixFetchAll();if(ixCat==="crypto")ixFetchCrypto()})})();
 /* 암호화폐 4개는 따로 작게 조회한다: 전체 33개 한 번 조회가 늦거나 실패하면
    비트코인만 지난 값으로 보이고 이더리움·테더·서클이 '—'로 남던 문제 방지.
    실패하면 잠시 뒤 다시 시도한다 */
 var ixCryptoTries=0;
-function ixFetchCrypto(){
-var ticks=["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:USDTUSD","BINANCE:USDCUSDT"];
+function ixCryptoApply(id,v,c){if(!(v>0))return false;if(!IXS[id])IXS[id]={v:null,c:null};IXS[id].v=v;if(c!=null&&!isNaN(c))IXS[id].c=c;ixDrawOne(id);return true}
+function ixCryptoFallback(){
+/* TradingView 스캐너가 막히거나 늦는 환경(확인용 브라우저 등)에서는 코인게코로 바로 채운다 */
+var map={bitcoin:"btc",ethereum:"eth",tether:"usdt","usd-coin":"usdc"};
 var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},8000):0;
-fetch("https://scanner.tradingview.com/crypto/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({symbols:{tickers:ticks},columns:["close","change"]}),signal:_c?_c.signal:undefined}).then(function(r){if(_t)clearTimeout(_t);if(!r.ok)throw new Error("tv "+r.status);return r.json()}).then(function(j){
-var got=0;(j.data||[]).forEach(function(x){if(!x||!x.d||!(x.d[0]>0))return;var id=IXTICK[x.s];if(!id)return;if(!IXS[id])IXS[id]={v:null,c:null};IXS[id].v=x.d[0];if(!isNaN(x.d[1]))IXS[id].c=x.d[1];ixDrawOne(id);got++});
+fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,usd-coin&vs_currencies=usd&include_24hr_change=true",_c?{signal:_c.signal}:undefined).then(function(r){if(_t)clearTimeout(_t);if(!r.ok)throw new Error("cg "+r.status);return r.json()}).then(function(j){
+var got=0;Object.keys(map).forEach(function(k){var d=j&&j[k];if(d&&ixCryptoApply(map[k],parseFloat(d.usd),parseFloat(d.usd_24h_change)))got++});
 if(got<4&&ixCryptoTries<3){ixCryptoTries++;setTimeout(ixFetchCrypto,3000)}else ixCryptoTries=0;
 }).catch(function(){if(_t)clearTimeout(_t);if(ixCryptoTries<3){ixCryptoTries++;setTimeout(ixFetchCrypto,3000)}});
+}
+function ixFetchCrypto(){
+var ticks=["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:USDTUSD","BINANCE:USDCUSDT"];
+var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},6000):0;
+fetch("https://scanner.tradingview.com/crypto/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({symbols:{tickers:ticks},columns:["close","change"]}),signal:_c?_c.signal:undefined}).then(function(r){if(_t)clearTimeout(_t);if(!r.ok)throw new Error("tv "+r.status);return r.json()}).then(function(j){
+var got=0;(j.data||[]).forEach(function(x){if(!x||!x.d)return;var id=IXTICK[x.s];if(id&&ixCryptoApply(id,x.d[0],x.d[1]))got++});
+if(got<4)ixCryptoFallback();else ixCryptoTries=0;
+}).catch(function(){if(_t)clearTimeout(_t);ixCryptoFallback()});
 }
 function ixFetchAll(){
 var ticks=[];Object.keys(IXTICK).forEach(function(t){ticks.push(t)});
@@ -16342,7 +16352,7 @@ fetch("https://open.er-api.com/v6/latest/USD",_c2?{signal:_c2.signal}:undefined)
 fxApply(j&&j.rates?parseFloat(j.rates.KRW):NaN,null,0,0)}).catch(function(){var _f=document.getElementById("k5v-fx");if(_f&&_f.textContent.indexOf("불러오는 중")>-1)_f.textContent="—"})})}
 ixRenderTiles();ixFetchAll();ixFetchCrypto();fxFetch();
 el("fx").addEventListener("input",function(){var v=num(el("fx").value);if(v>0){if(!IXS.fx)IXS.fx={v:null,c:null};IXS.fx.v=v;ixDrawOne("fx")}});
-setInterval(function(){if(!document.hidden)ixFetchAll()},60000);
+setInterval(function(){if(!document.hidden){ixFetchAll();ixFetchCrypto()}},60000);
 setInterval(function(){if(!document.hidden)fxFetch()},15000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){fxFetch();ixFetchAll()}});
 </script>
