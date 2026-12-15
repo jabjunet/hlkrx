@@ -192,10 +192,19 @@ function sgHtml(data,unit,label,opts){
   var recent=esc(startDate)+' '+val(pts[si][1],unit)+' → '+esc(lastP[0])+' '+val(lastP[1],unit)
     +' <b class="'+rCls+'">'+magText(rMag)+'</b> '+rWord
     +(hi[1]>lo[1]?' <small>(구간 고점 '+val(hi[1],unit)+' · '+esc(hi[0]<startDate?startDate:hi[0])+', 저점 '+val(lo[1],unit)+' · '+esc(lo[0]<startDate?startDate:lo[0])+')</small>':'');
+  var avgAll=pts.reduce(function(a,p){return a+p[1]},0)/pts.length;
+  var hiAll=pts[maxI],loAll=pts[minI];
+  var posPct=(hiAll[1]>loAll[1])?Math.round((lastP[1]-loAll[1])/(hiAll[1]-loAll[1])*100):50;
+  var streak=0,sdir=0;
+  for(var sj=pts.length-1;sj>0;sj--){var sd=pts[sj][1]-pts[sj-1][1];if(sd===0)break;var sdd=sd>0?1:-1;if(sdir===0)sdir=sdd;if(sdd!==sdir)break;streak++;}
+  var nowPos='<b>'+val(lastP[1],unit)+'</b> · 전체 평균 '+val(avgAll,unit)+' · 최저~최고 범위에서 '+posPct+'% 지점'
+    +(streak>=2?' · 최근 '+streak+'회 연속 '+(sdir>0?'상승':'하락'):'')
+    +' <small>(고점 '+esc(hiAll[0])+' '+val(hiAll[1],unit)+', 저점 '+esc(loAll[0])+' '+val(loAll[1],unit)+')</small>';
   return '<div class="surge" aria-label="급등·급락 구간 요약">'
     +'<div class="surge-h"><b>급등·급락 구간'+(label?' · '+esc(label):'')+'</b><span>'+esc(opts.sub||'전체 기간 · 차트 데이터로 계산')+'</span></div>'
     +row('가장 크게 오른 구간',bestUp,'surge-up','전체 기간에 오른 구간이 없어요.')
     +row('가장 크게 내린 구간',bestDn,'surge-dn','전체 기간에 내린 구간이 없어요.')
+    +'<div class="surge-row"><span class="surge-k">지금 위치</span><span class="surge-v">'+nowPos+'</span></div>'
     +'<div class="surge-row"><span class="surge-k">'+(hasYear?'최근 1년 흐름':'최근 구간 흐름')+'</span><span class="surge-v">'+recent+'</span></div>'
     +'<p class="surge-note">저점→이후 고점과 고점→이후 저점 중 폭이 가장 큰 구간이에요.'
     +(usePct?'':' 폭은 % 대신 차이로 적었어요.')
@@ -434,7 +443,8 @@ function renderDetail(s){
  h+='</div>';
  app.innerHTML=h;
  document.getElementById('back').onclick=function(){location.hash=''};
- document.getElementById('csv').onclick=function(){downloadCsv(s)};
+ function downloadCsv(s){try{var rows=[['date','value']];(s.data||[]).forEach(function(p){rows.push([p[0],p[1]])});var csv=rows.map(function(r){return r.join(',')}).join('\n');var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(s.id||'series')+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);}catch(e){}}
+document.getElementById('csv').onclick=function(){downloadCsv(s)};
  app.querySelectorAll('[data-period]').forEach(function(b){b.onclick=function(){state.period=b.getAttribute('data-period');renderDetail(s)}});
  drawChart(s);
 }
