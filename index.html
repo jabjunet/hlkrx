@@ -22755,6 +22755,10 @@ tr[data-bx]{cursor:pointer}
 tr[data-bx]:hover td{background:var(--sf2)}
 .ixt[data-bx] b::after{content:" ›";color:var(--mut);font-weight:400}
 .mc[data-bx] .mc-v::after{content:" ›";color:var(--mut);font-weight:400}
+#ph .mc[data-bx],#ph .ixt[data-bx],.hd2-tick[data-bx]{transition:background .15s}
+#ph .mc[data-bx]:hover,#ph .ixt[data-bx]:hover,.hd2-tick[data-bx]:hover{background:var(--sf2)}
+#ph .hmgrp[data-bx] .hm-sec-t::after{content:" ›";color:var(--mut);font-weight:400}
+[data-bx]:focus-visible{outline:2px solid var(--ac,#56B4DC);outline-offset:2px}
 tr[data-bx] td:last-child::after{content:" ›";color:var(--mut)}
 
 </style>
@@ -22795,7 +22799,7 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 function each(list,fn){for(var i=0;i<list.length;i++)fn(list[i],i)}
 var SEC={"": "김프원", "ph": "홈", "pa": "암호화폐", "p-kridx": "국내지표", "p-usidx": "해외지표", "p-estate": "부동산", "pi": "지표", "p-macro": "거시경제지표", "p-chart": "차트", "pb": "ETF", "p-tax": "세금 계산기"};
 var SECSLUG={"ph": "home", "pa": "crypto", "p-kridx": "domestic", "p-usidx": "overseas", "p-estate": "estate", "pi": "indicators", "p-macro": "macro", "p-chart": "chart", "pb": "etf"};
-var WIRE=[{"s": "#cxxbox tbody tr", "kind": "coin", "sec": "pa"}, {"s": "#cxdxbox tbody tr", "kind": "coin", "sec": "pa"}, {"s": "#cxbody-krex tbody tr", "kind": "coin", "sec": "pa"}, {"s": "#dvbox", "kind": "box", "sec": "pa", "key": "dv"}, {"s": "#scbox", "kind": "box", "sec": "pa", "key": "sc"}, {"s": "#p-estate .estc-card", "kind": "chart", "sec": "p-estate", "key": "estc", "series": "estc", "via": ".estc-hd"}, {"s": "#p-estate .est-tcard .erow", "kind": "cell", "sec": "p-estate"}];
+var WIRE=[{"s": "#ph .hmgrp", "kind": "group", "sec": "ph"}, {"s": "#ph .hmgrp .mc", "kind": "cell", "sec": "ph"}, {"s": "#ph .ixtiles .ixt", "kind": "index", "sec": "ph"}, {"s": ".hd2-tick", "kind": "cell", "sec": "ph"}, {"s": "#cxxbox tbody tr", "kind": "coin", "sec": "pa"}, {"s": "#cxdxbox tbody tr", "kind": "coin", "sec": "pa"}, {"s": "#cxbody-krex tbody tr", "kind": "coin", "sec": "pa"}, {"s": "#dvbox", "kind": "box", "sec": "pa", "key": "dv"}, {"s": "#scbox", "kind": "box", "sec": "pa", "key": "sc"}, {"s": "#p-estate .estc-card", "kind": "chart", "sec": "p-estate", "key": "estc", "series": "estc", "via": ".estc-hd"}, {"s": "#p-estate .est-tcard .erow", "kind": "cell", "sec": "p-estate"}];
 var INTERP={"lqm": "청산 벽은 현재가 주변의 롱·숏 청산 집중 구간을 미결제약정(OI)과 레버리지 분포에서 역산한 추정치입니다. 위쪽 벽은 숏 청산, 아래쪽 벽은 롱 청산이 모인 가격대예요. 같은 데이터를 2가지 보기(히트맵·청산 맵)로 바꿔 볼 수 있어요.", "kwbox": "코인별로 총공급·유통량·잠긴 물량(베스팅)·기관 보유를 함께 보여줍니다. 코인 이름을 누르면 그 코인 전용 화면으로 이동합니다.", "exh": "거래소 지갑에 들어 있는 자산 총액 순으로 보여줍니다. 거래소를 누르면 그 거래소의 코인별 보유량 화면으로 이동합니다.", "estg": "시장 온도는 0~100 스냅샷 점수입니다. 신호 칩과 핵심 3줄이 그 근거예요. 수치 자체는 정적 스냅샷이라 실시간 값은 아닙니다.", "estc": "공식 주택가격지수 스냅샷을 장기 차트로 보여줍니다. 기간 버튼으로 범위를 바꾸고, 아래 표에서 분기별 수치와 전기대비를 확인할 수 있어요.", "dv": "DVOL은 옵션 시장에서 읽은 내재 변동성(공포지수)입니다. CVI는 BTC·ETH DVOL을 시가총액 가중으로 합친 종합값이에요.", "sc": "스테이블코인 공급이 늘면 달러 자금이 코인 시장으로 들어오는 신호로 읽습니다. 표는 위 차트와 같은 공급량 시계열입니다.", "krex": "업비트·빗썸 기준 김프와 거래대금입니다. 업비트는 초당 호출 제한이 있어 값이 늦게 찰 수 있어요. 김프는 해외 가격 대비 국내 가격의 비싼 정도를 뜻합니다.", "macro": "이 섹션은 같은 주제의 거시 지표를 묶어 보여줍니다. 차트가 있는 행을 누르면 800일 차트 모달이 열립니다."};
 var KIND_TXT={
 "index":"이 타일은 현재 값과 전일 대비 등락률을 보여줍니다. 방향은 등락률의 부호로, 크기는 %로 읽습니다. 같은 지수는 국내·해외 지표 페이지에서 더 긴 흐름으로 확인할 수 있습니다.",
@@ -22827,7 +22831,7 @@ function titleOf(elm,kind){
   }else if(elm.classList&&elm.classList.contains("indrow")){
     var _sp=elm.querySelector("span");if(_sp)t=txt(_sp);
   }else{
-    t=pickText(elm,["h3","h2",".hm-sec-t",".pabox-ti",".lqm-ti",".exh-ti",".kw-ti",".estc-ti",".tt",".cxttl-t",".kr1-lb",".mc-l",".sec-t",".k5hd h3",".vpm-strip-head b",".rname",".en"]);
+    t=pickText(elm,["h3","h2",".hm-sec-t",".pabox-ti",".lqm-ti",".exh-ti",".kw-ti",".estc-ti",".tt",".cxttl-t",".kr1-lb",".mc-l",".sec-t",".k5hd h3",".vpm-strip-head b",".rname",".en",".hd2-t1 b","small"]);
   }
   return (t||"자세히 보기").slice(0,60);
 }
@@ -22836,7 +22840,7 @@ function nowVal(elm,kind){
   var v="",sub="";
   function g(sel){var n=elm.querySelector(sel);return n?txt(n):""}
   if(kind==="index"){v=g("b");sub=g(".ixc")}
-  else if(kind==="cell"){v=g(".mc-v")||g(".p")||g(".v")||g("b");sub=g(".mc-s")||g(".c")||g(".d")||g("small")}
+  else if(kind==="cell"){v=g(".mc-v")||g(".hd2-p")||g(".p")||g(".v")||g("b");sub=g(".mc-s")||g(".hd2-c")||g(".c")||g(".d")||g("small")}
   else if(kind==="card"){var r=elm.querySelector(".k5rrow,.u5rrow");if(r){v=txt(r.querySelector("b"));sub=txt(r.querySelector("span"))}}
   else if(kind==="coin"||kind==="whale"||kind==="stock"){var tds=elm.querySelectorAll("td");if(tds.length>1)v=txt(tds[1]);if(tds.length>2)sub=txt(tds[2])}
   else{
@@ -22897,9 +22901,9 @@ function kvPairs(elm){
       if(add(lt,vt))done=true;
     }
   });
-  if(elm.classList&&(elm.classList.contains("mc")||elm.classList.contains("ovc")||elm.classList.contains("cxl-tile")||elm.classList.contains("idxcard")||elm.classList.contains("lqsum-it")||elm.classList.contains("dv-it"))){
-    var lab2=elm.querySelector(".mc-l,.l,.lab,label,small,.sl");
-    var val2=elm.querySelector(".mc-v,.v,b,.val,.sv");
+  if(elm.classList&&(elm.classList.contains("mc")||elm.classList.contains("ovc")||elm.classList.contains("cxl-tile")||elm.classList.contains("idxcard")||elm.classList.contains("lqsum-it")||elm.classList.contains("dv-it")||elm.classList.contains("ixt")||elm.classList.contains("hd2-tick"))){
+    var lab2=elm.querySelector(".mc-l,.l,.lab,label,small,.sl,.hd2-t1 b");
+    var val2=elm.querySelector(".mc-v,.hd2-p,.v,b,.val,.sv");
     if(lab2&&val2)add(txt(lab2),txt(val2));
   }
   return out;
@@ -23212,6 +23216,7 @@ function syncFromHash(){
 window.addEventListener("hashchange",function(){setTimeout(syncFromHash,0)});
 window.addEventListener("popstate",function(){setTimeout(syncFromHash,0)});
 el("bxdv-back").addEventListener("click",function(){goBack()});
+document.addEventListener("keydown",function(e){if(isOpen)return;if(e.key!=="Enter"&&e.key!==" ")return;var t=e.target&&e.target.closest?e.target.closest("[data-bx]"):null;if(!t||t.tagName==="A"||t.tagName==="BUTTON")return;for(var i=0;i<boxes.length;i++){if(boxes[i].el===t){e.preventDefault();openBox(boxes[i],true);break}}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&isOpen)goBack()});
 document.addEventListener("click",function(e){
   if(isOpen)return;
@@ -23238,13 +23243,14 @@ function wire(){
       if(elm.__bxWired)return;elm.__bxWired=true;
       var kind=w.kind||"box";
       var title=titleOf(elm,kind);
-      var sec=sectionOf(elm);
+      var sec=sectionOf(elm)||w.sec||"";
       var key=slug((sec?sec+"-":"")+title);
       if(used[key]){var n=2;while(used[key+"-"+n])n++;key=key+"-"+n}
       used[key]=1;
       var b={el:elm,id:key,title:title,kind:kind,sec:sec,grp:(SEC[sec]!==undefined?sec:""),key:w.key||"",series:w.series||""};
       boxes.push(b);byIdMap[key]=b;
       elm.setAttribute("data-bx",key);
+      if(sec==="ph"&&elm.tagName!=="A"&&elm.tagName!=="BUTTON"){elm.setAttribute("tabindex","0");elm.setAttribute("role","button");elm.setAttribute("aria-label",title+" 자세히 보기")}
       if(w.via)elm.setAttribute("data-bx-via",w.via);
 
     });
