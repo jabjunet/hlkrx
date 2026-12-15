@@ -23951,7 +23951,7 @@ function calCard(m){
       var ds=y+'-'+pad(mo+1)+'-'+pad(day);
       cells+='<button type="button" class="am-cal-cell'+(evs.length?' am-cal-has':'')+(sel===ds?' am-cal-sel':'')+'" data-d="'+ds+'">'
         +'<span class="am-cal-num">'+day+'</span>'
-        +(evs.length?'<span class="am-cal-ev">'+esc(evs[0].label)+(evs.length>1?' 외 '+(evs.length-1)+'건':'')+'</span>':'')
+        +(evs.length?(m.multi?evs.map(function(e){return '<span class="am-cal-ev">'+esc(e.label)+'</span>'}).join(''):'<span class="am-cal-ev">'+esc(evs[0].label)+(evs.length>1?' 외 '+(evs.length-1)+'건':'')+'</span>'):'')
         +'</button>';
     }
     var selHtml='';
@@ -23977,7 +23977,25 @@ function calCard(m){
   render();
   return d;
 }
-var MAT_PLACE={'p-macro':['fomc-2027','bok-2027','ecb-2027'],'p-usidx':['us-cpi-jobs-2027'],'p-kridx':['kr-all-2027'],
+// 거시경제: FOMC·금통위·ECB 캘린더 3개를 1개로 합침 (날짜·일정 그대로, 이름으로 구분)
+(function(){
+  var pre={'fomc-2027':'FOMC','bok-2027':'한국은행','ecb-2027':'ECB'};
+  var items=[];
+  ['fomc-2027','bok-2027','ecb-2027'].forEach(function(id){
+    var m=pick(DATA.materials,[id])[0];if(!m)return;
+    (m.items||[]).forEach(function(it){
+      var label=it.label;
+      if(id==='fomc-2027'&&label.indexOf('FOMC')<0)label='FOMC '+label;
+      else if(id==='bok-2027')label=(label.indexOf('통화정책방향')===0?'금통위 ':'한국은행 ')+label;
+      items.push({date:it.date,label:label});
+    });
+  });
+  items.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  DATA.materials.push({id:'central-bank-2027',title:'2027년 중앙은행 회의 일정',multi:true,
+    desc:'FOMC(연준 2027년 회의 일정, 10월은 통화정책 전략 회의로 금리 결정 없음) · 한국은행 금통위 통화정책방향 결정회의 8회와 금융안정회의 4회(2026-10-29 발표) · ECB 통화정책회의 결정일 8회를 한 달력에 모았어요.',
+    items:items});
+})();
+var MAT_PLACE={'p-macro':['central-bank-2027'],'p-usidx':['us-cpi-jobs-2027'],'p-kridx':['kr-all-2027'],
  'p-kr':['market-holidays-2027'],'p-usstock':['market-holidays-2027']};
 Object.keys(MAT_PLACE).forEach(function(sec){pick(DATA.materials,MAT_PLACE[sec]).forEach(function(m){mount(sec,calCard(m));});});
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
