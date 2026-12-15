@@ -14944,18 +14944,18 @@ draw();
 <div class="txc-tabs" role="tablist"><button type="button" class="txc-tab" data-txctab="coin" aria-pressed="true">코인</button><button type="button" class="txc-tab" data-txctab="stock" aria-pressed="false">주식</button></div>
 <div class="txc-pane" data-txcpane="coin">
 <label class="txc-lb">올해 실현손익 (원)<input id="txc-coin-in" type="text" inputmode="numeric" placeholder="예: 5,000,000" autocomplete="off"></label>
-<div class="txc-rows"><div><span>공제액</span><b>2,500,000원</b></div><div><span>과세표준</span><b id="txc-coin-base">0원</b></div><div class="txc-tot"><span>예상 세액</span><b id="txc-coin-tax">0원</b></div></div>
+<div class="txc-rows"><div><span>공제액</span><b>2,500,000원</b></div><div><span>과세표준</span><b id="txc-coin-base">0원</b></div><div class="txc-tot"><span>예상 세액</span><b id="txc-coin-tax">0원</b></div><div><span>실효세율 (실현손익 대비)</span><b id="txc-coin-eff">—</b></div><div><span>세후 손익</span><b id="txc-coin-net">0원</b></div></div>
 <p class="txc-note">2027년 소득부터 과세, 첫 신고 2028년 5월. 법안 계류 중이라 바뀔 수 있어요.</p>
 </div>
 <div class="txc-pane" data-txcpane="stock" hidden>
 <label class="txc-lb">구분<select id="txc-stock-kind"><option value="overseas">해외주식</option><option value="major">국내주식(대주주)</option></select></label>
 <label class="txc-lb">올해 실현손익 (원)<input id="txc-stock-in" type="text" inputmode="numeric" placeholder="예: 5,000,000" autocomplete="off"></label>
-<div class="txc-rows"><div><span>공제액</span><b>2,500,000원</b></div><div><span>과세표준</span><b id="txc-stock-base">0원</b></div><div class="txc-tot"><span>예상 세액</span><b id="txc-stock-tax">0원</b></div></div>
+<div class="txc-rows"><div><span>공제액</span><b>2,500,000원</b></div><div><span>과세표준</span><b id="txc-stock-base">0원</b></div><div class="txc-tot"><span>예상 세액</span><b id="txc-stock-tax">0원</b></div><div><span>실효세율 (실현손익 대비)</span><b id="txc-stock-eff">—</b></div><div><span>세후 손익</span><b id="txc-stock-net">0원</b></div></div>
 <p class="txc-note">국내 일반 투자자 장내 거래는 비과세예요. 해외주식 신고는 내년 5월.</p>
 </div>
 <p class="txc-note txc-foot">추정치예요. 실제 신고는 증권사·거래소 계산 내역으로 확인하세요.</p>
 </div></div>
-<div class="txp-how"><b class="ti">계산 방법</b><ul><li>코인·해외주식: (올해 실현손익 − 250만원) × 22%</li><li>국내주식(대주주): 과세표준 3억원 이하는 22%, 초과분은 27.5%</li><li>국내 일반 투자자의 장내 거래는 비과세예요</li></ul></div>
+<div class="txp-how"><b class="ti">계산 방법</b><ul><li>코인·해외주식: (올해 실현손익 − 250만원) × 22%</li><li>국내주식(대주주): 과세표준 3억원 이하는 22%, 초과분은 27.5%</li><li>국내 일반 투자자의 장내 거래는 비과세예요</li><li>실효세율 = 예상 세액 ÷ 실현손익 (250만원 공제 때문에 22%보다 낮아요). 세후 손익 = 실현손익 − 예상 세액</li></ul></div>
 <div class="txp-title" style="margin-top:34px"><span class="t">부동산 계산기</span><span class="s">전세가율 · 갭 · 대출 월 상환액을 계산해요</span></div>
 <div class="txp-card">
 <div class="estx-calc">
@@ -23953,10 +23953,10 @@ function fmt(n){var s=Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,","
 function taxFlat(profit){var base=Math.max(0,profit-2500000);return{base:base,tax:Math.round(base*0.22)}}
 function taxMajor(profit){var base=Math.max(0,profit-2500000);var t=Math.round(Math.min(base,300000000)*0.22+Math.max(0,base-300000000)*0.275);return{base:base,tax:t}}
 function calc(){
-var cIn=document.getElementById("txc-coin-in"),cB=document.getElementById("txc-coin-base"),cT=document.getElementById("txc-coin-tax");
-if(cIn&&cB&&cT){var r=taxFlat(parseNum(cIn.value));cB.textContent=fmt(r.base);cT.textContent=fmt(r.tax)}
-var kind=document.getElementById("txc-stock-kind"),sIn=document.getElementById("txc-stock-in"),sB=document.getElementById("txc-stock-base"),sT=document.getElementById("txc-stock-tax");
-if(kind&&sIn&&sB&&sT){var r2=kind.value==="major"?taxMajor(parseNum(sIn.value)):taxFlat(parseNum(sIn.value));sB.textContent=fmt(r2.base);sT.textContent=fmt(r2.tax)}
+var cIn=document.getElementById("txc-coin-in"),cB=document.getElementById("txc-coin-base"),cT=document.getElementById("txc-coin-tax"),cE=document.getElementById("txc-coin-eff"),cN=document.getElementById("txc-coin-net");
+if(cIn&&cB&&cT){var cp=parseNum(cIn.value),r=taxFlat(cp);cB.textContent=fmt(r.base);cT.textContent=fmt(r.tax);if(cE)cE.textContent=cp>0?(r.tax/cp*100).toFixed(1)+"%":"—";if(cN)cN.textContent=fmt(cp-r.tax)}
+var kind=document.getElementById("txc-stock-kind"),sIn=document.getElementById("txc-stock-in"),sB=document.getElementById("txc-stock-base"),sT=document.getElementById("txc-stock-tax"),sE=document.getElementById("txc-stock-eff"),sN=document.getElementById("txc-stock-net");
+if(kind&&sIn&&sB&&sT){var sp=parseNum(sIn.value),r2=kind.value==="major"?taxMajor(sp):taxFlat(sp);sB.textContent=fmt(r2.base);sT.textContent=fmt(r2.tax);if(sE)sE.textContent=sp>0?(r2.tax/sp*100).toFixed(1)+"%":"—";if(sN)sN.textContent=fmt(sp-r2.tax)}
 }
 function commaInput(inp){inp.addEventListener("input",function(){
 var raw=inp.value.replace(/[^0-9\-]/g,"");

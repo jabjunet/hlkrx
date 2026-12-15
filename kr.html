@@ -451,22 +451,22 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
         <p class="note" id="listNote" style="margin:0 0 6px"></p>
         <div style="overflow-x:auto" id="tblWrap">
         <table class="stocks">
-          <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가</th><th>등락률</th><th>거래대금</th><th>시가총액</th><th>산업</th><th></th></tr></thead>
+          <thead><tr><th style="text-align:center">순위</th><th>종목</th><th>현재가 (원)</th><th>등락률</th><th>거래대금 (원)</th><th>시가총액 (원)</th><th>산업</th><th></th></tr></thead>
           <tbody id="stockBody"><tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr></tbody>
         </table>
         </div>
-        <p class="note tblfoot">가격·시총·거래대금은 TradingView 스캐너 기준이고, 종목명·시장 구분은 KRX KIND 상장목록 기준이에요.</p>
+        <p class="note tblfoot" id="tblFoot">가격·시총·거래대금은 TradingView 스캐너 기준이고, 종목명·시장 구분은 KRX KIND 상장목록 기준이에요. 등락률은 전일 종가 대비예요.</p>
       </div>
 
 </div>
 <aside class="gain-rail" id="gainRail" aria-label="가장 많이 상승·하락한 종목">
 <section class="card sb-card gain-card">
 <h2>가장 많이 상승한 종목</h2><span class="sb-desc">최근 거래일 · 전체 보통주 중</span>
-<table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainUp"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가 (원)</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainUp"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
 </section>
 <section class="card sb-card gain-card">
 <h2>가장 많이 하락한 종목</h2><span class="sb-desc">최근 거래일 · 전체 보통주 중</span>
-<table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainDn"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<table><thead><tr><th></th><th>종목</th><th class="sb-num">현재가 (원)</th><th class="sb-num">등락률</th></tr></thead><tbody id="gainDn"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
 </section>
 <p class="note gain-note">최근 거래일 등락률 기준, 국내 전체 보통주(우선주·스팩·거래량 없는 종목 제외) 중 상승·하락 상위 10개예요. 행을 누르면 종목표에서 그 종목이 펼쳐져요.</p>
 </aside>
@@ -1133,7 +1133,7 @@ KRK.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slic
 KRQ.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'Q'}; });
 var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1)$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');}catch(e){}
+window.__kpTblTime=function(t,cached){try{var f=document.getElementById('tblFoot');if(!f||!t)return;if(!f.getAttribute('data-base'))f.setAttribute('data-base',f.textContent);var d=new Date(t),s=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);f.textContent=(cached?'이전에 불러온 값 · '+s+' 기준 · 새 값을 불러오는 중이에요. ':'값 기준 '+s+' 불러온 값이에요. ')+f.getAttribute('data-base')}catch(e){}};try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1){$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');__kpTblTime(_u.t,true)}}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -1213,7 +1213,7 @@ function loadUniverse(){
     ALL=(j.data||[]).map(rowOf).filter(function(r){ return r.mkt && r.price>0; });
     if(ALL.length)univFails=0;
     if(full){univFull=true;renderStats()}
-    applyView();
+    applyView(); if(window.__kpTblTime)__kpTblTime(Date.now(),false);
     if(full&&curFilter==='cap'){try{localStorage.setItem('kp_kr_univ3',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }
   function full(){

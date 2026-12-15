@@ -88,6 +88,8 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .ctable tbody tr{cursor:pointer}
 .ctable tbody tr:hover td{background:var(--sf2)}
 .ctable .crate{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctable .cfx{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctable .cfx span{color:var(--mut);font-size:12px}
 .ctable .cnote{color:var(--mut);font-size:13px}
 .wgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;margin-bottom:14px}
 .bondcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 26px;margin-top:2px}
@@ -759,14 +761,16 @@ function wCard(c){
 function worldHtml(){
   var r=WORLD.rmp,e=WORLD.europe,b=WORLD.bonds;
   var crows=WORLD.countries.map(function(c){
+    var fx=null;(c.rows||[]).forEach(function(r){if(!fx&&/달러|유로|파운드/.test(r[0]))fx=r});
     return '<tr data-card="'+c.id+'" tabindex="0" role="button" aria-label="'+esc(c.name)+' 상세 열기">'
     +'<td><b>'+esc(c.name)+'</b></td><td class="crate">'+esc(c.rate)+'</td>'
+    +'<td class="cfx">'+(fx?'<span>'+esc(fx[0])+'</span> <b>'+esc(fx[1])+'</b>':'—')+'</td>'
     +'<td><span class="wtag">'+esc(c.tag)+'</span></td><td class="cnote">'+esc(c.note)+'</td></tr>';
   }).join('');
   return '<h1 class="whead">거시경제 세계 한눈에</h1>'
   +'<div class="wsub">나라별 기준금리 · 달러 대비 환율 · 경제상황 요약 — '+esc(WORLD.asof)+' · 나라를 누르면 상세가 열려요</div>'
   +'<article class="card" style="cursor:default;margin-bottom:14px"><h2>나라별 기준금리·환율</h2>'
-  +'<div class="tbl"><table class="ctable"><thead><tr><th>나라</th><th>기준금리</th><th>상태</th><th>한 줄</th></tr></thead><tbody>'
+  +'<div class="tbl"><table class="ctable"><thead><tr><th>나라</th><th>기준금리</th><th>환율</th><th>상태</th><th>한 줄</th></tr></thead><tbody>'
   +crows+'</tbody></table></div></article>'
   +'<div class="wgrid2">'
   +'<article class="card" data-card="rmp" tabindex="0" role="button" aria-label="연준 RMP 현황 상세 열기">'

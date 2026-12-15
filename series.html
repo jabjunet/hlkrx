@@ -103,7 +103,7 @@ function fmt(v){if(v==null||isNaN(v))return '—';return Math.abs(v)>=1000?v.toL
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function last(s){return s.data[s.data.length-1]}
 function prevYear(s){var d=last(s)[0];var target=(+d.slice(0,4)-1)+d.slice(4);var best=null;for(var i=0;i<s.data.length;i++){if(s.data[i][0]<=target)best=s.data[i]}return best}
-function changeHtml(s){var l=last(s),p=s.data[s.data.length-2];if(!p)return'';var d=l[1]-p[1];var cls=d>0?'up':d<0?'down':'';var sign=d>0?'+':'';return '<span class="'+cls+'">'+sign+fmt(d)+'</span>'}
+function diffUnit(s){if(s.unit==='%'||s.unit==='%p')return '%p';if(String(s.unit).indexOf('지수')===0)return '지수';return s.unit} function changeHtml(s){var l=last(s),p=s.data[s.data.length-2];if(!p)return'';var d=l[1]-p[1];var cls=d>0?'up':d<0?'down':'';var sign=d>0?'+':'';var u=diffUnit(s);return '<span class="'+cls+'">'+sign+fmt(d)+(u==='%p'?'%p':' '+esc(u))+'</span>'} function yoyPct(s){var py=prevYear(s),l=last(s);return py&&py[1]!==0?((l[1]/py[1]-1)*100):null}
 /* 급등·급락 구간 요약: 차트 시계열에서 직접 계산해요 (원인은 적지 않고 숫자만).
    가장 크게 오른 구간 = 저점→이후 고점, 내린 구간 = 고점→이후 저점 중 폭이 가장 큰 구간.
    % 단위 지표와 값이 음수·0 근처인 지표는 % 대신 차이(%p 등)로 적어요. */
@@ -277,7 +277,7 @@ function renderList(){
  var q=state.q.trim().toLowerCase();
  var list=SERIES.filter(function(s){return (state.cat==='전체'||s.cat===state.cat)&&(!q||(s.name+' '+s.id+' '+s.cat).toLowerCase().indexOf(q)>=0)});
  if(!list.length)h+='<div class="empty">검색 결과가 없어요.</div>';
- h+='<div class="grid">'+list.map(function(s){var l=last(s);var sd=sparkSlice(s.data,5);var rng=sd.length?(sd[0][0]!==s.data[0][0]?'최근 5년':sd[0][0].slice(0,4)+'년~'):'';return '<div class="card" data-id="'+s.id+'"><div class="cat">'+esc(s.cat)+'</div><h3>'+esc(s.name)+'</h3><div class="val">'+fmt(l[1])+' <small style="font-size:13px;color:var(--muted)">'+esc(s.unit)+'</small></div>'+sparkHtml(sd,s.name+' '+(rng||'추이'))+'<div class="meta"><span>'+l[0]+' · 직전 대비 '+changeHtml(s)+'</span>'+(rng?'<span class="rng">'+rng+'</span>':'')+'</div></div>'}).join('')+'</div>';
+ h+='<div class="grid">'+list.map(function(s){var l=last(s);var sd=sparkSlice(s.data,5);var rng=sd.length?(sd[0][0]!==s.data[0][0]?'최근 5년':sd[0][0].slice(0,4)+'년~'):'';return '<div class="card" data-id="'+s.id+'"><div class="cat">'+esc(s.cat)+'</div><h3>'+esc(s.name)+'</h3><div class="val">'+fmt(l[1])+' <small style="font-size:13px;color:var(--muted)">'+esc(s.unit)+'</small></div>'+sparkHtml(sd,s.name+' '+(rng||'추이'))+'<div class="meta"><span>'+l[0]+' · 직전 대비 '+changeHtml(s)+(s.id==='CPIAUCSL'&&yoyPct(s)!=null?' · 전년 동월 '+(yoyPct(s)>0?'+':'')+yoyPct(s).toFixed(1)+'%':'')+'</span>'+(rng?'<span class="rng">'+rng+'</span>':'')+'</div></div>'}).join('')+'</div>';
  h+='<p class="info" style="margin-top:20px">데이터 출처: FRED(미국 세인트루이스 연방준비은행) 공개 데이터. 각 지표의 원 출처는 지표 화면에 표시해요.</p>';
  app.innerHTML=h;
  var input=document.getElementById('q');
@@ -427,11 +427,11 @@ function renderDetail(s){
  var h='<span class="back" id="back">← 지표 목록</span>';
  h+='<div class="panel"><div style="color:var(--teal);font-weight:700;font-size:13px">'+esc(s.cat)+' · '+esc(s.id)+'</div>';
  h+='<h1>'+esc(s.name)+'</h1><p class="sub">'+esc(s.desc)+'</p>';
- h+='<div class="big">'+fmt(l[1])+' <small style="font-size:16px;color:var(--muted)">'+esc(s.unit)+'</small></div>';
+ h+='<div class="big">'+fmt(l[1])+' <small style="font-size:16px;color:var(--muted)">'+esc(s.unit)+'</small></div>'; if(s.id==='CPIAUCSL'&&yoy!=null&&py)h+='<div style="margin:-2px 0 6px;font-size:15px;color:var(--muted)">전년 동월 대비 <b style="color:var(--text);font-size:21px">'+(yoy>0?'+':'')+yoy.toFixed(1)+'%</b> ('+l[0].slice(0,7)+' 지수 '+fmt(l[1])+' ÷ '+py[0].slice(0,7)+' '+fmt(py[1])+')</div>';
  h+='<div class="stats">';
  h+='<div class="stat"><div class="k">최근 데이터 날짜</div><div class="v">'+l[0]+'</div></div>';
  h+='<div class="stat"><div class="k">직전 대비</div><div class="v">'+changeHtml(s)+'</div></div>';
- h+='<div class="stat"><div class="k">1년 전 대비</div><div class="v">'+(yoy==null?'—':(yoy>0?'+':'')+yoy.toFixed(1)+'%')+'</div></div>';
+ h+='<div class="stat"><div class="k">1년 전 대비</div><div class="v">'+(py==null?'—':((s.unit==='%'||s.unit==='%p')?((l[1]-py[1]>0?'+':'')+fmt(l[1]-py[1])+'%p'):(yoy==null?'—':(yoy>0?'+':'')+yoy.toFixed(1)+'%')))+'</div></div>';
  h+='<div class="stat"><div class="k">데이터 시작</div><div class="v">'+s.data[0][0]+'</div></div></div>';
  h+='<div class="btns">'+[['1','1년'],['5','5년'],['all','전체']].map(function(x){return '<button class="btn'+(state.period===x[0]?' on':'')+'" data-period="'+x[0]+'">'+x[1]+'</button>'}).join('');
  h+='<button class="btn primary" id="csv" style="margin-left:auto">CSV 내려받기</button></div>';
