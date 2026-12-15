@@ -329,19 +329,14 @@ html[data-theme="dark"] .sb-fill{background:#2dd4bf}
 .gain-name{display:inline-block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .gain-note{margin:0 2px}
 @media(max-width:1180px){.tbl-layout{grid-template-columns:minmax(0,1fr)}}
-/* 업종별 등락 (2026-12-15) */
-.tbl-left{display:flex;flex-direction:column;gap:12px;min-width:0}
-.tbl-left #stocksCard{margin-bottom:0}
-.sec-card{margin-bottom:0}
-.sec-card .sb-desc{display:block;margin:2px 0 0}
-.sec-row{display:grid;grid-template-columns:150px minmax(0,1fr) 66px;align-items:center;gap:10px;padding:5px 0;font-size:13px}
-.sec-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sec-name .sb-code{margin-left:4px}
-.sec-bar{height:14px;background:var(--sf2);border-radius:4px;position:relative}
-.sec-bar i{position:absolute;top:0;height:100%;border-radius:4px}
-.sec-bar .sec-mid{position:absolute;left:50%;top:-2px;width:1px;height:18px;background:var(--bd)}
-.sec-val{text-align:right;font-weight:700}
-@media(max-width:640px){.sec-row{grid-template-columns:108px minmax(0,1fr) 58px;gap:8px}}
+/* 종목표 칸 높이를 오른쪽 레일에 맞춤 (2026-12-15, 업종별 등락 삭제) */
+.tbl-layout{align-items:stretch}
+.tbl-left{display:flex;flex-direction:column;min-width:0}
+.tbl-left #stocksCard{margin-bottom:0;flex:1;display:flex;flex-direction:column}
+.tbl-left #tblWrap{flex:1;display:flex}
+.tbl-left table.stocks{height:100%}
+@media(max-width:1180px){.tbl-left table.stocks{height:auto}}
+
 
 </style>
 </head>
@@ -407,11 +402,6 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
         <p class="note tblfoot">거래대금은 거래량×현재가의 근사치예요. 데이터: TradingView 스캐너.</p>
       </div>
 
-<section class="card sb-card sec-card" id="sectorCard">
-<h2>업종별 등락</h2><span class="sb-desc">시가총액 상위 300종목을 업종별 시가총액 가중평균 · TradingView 스캐너</span>
-<div id="sectorRows"><p class="note">불러오는 중…</p></div>
-<p class="note">막대가 가운데선 오른쪽이면 상승, 왼쪽이면 하락이에요. 등락률 높은 업종부터 정렬했어요.</p>
-</section>
 </div>
 <aside class="gain-rail" id="gainRail" aria-label="가장 많이 상승·하락한 종목">
 <section class="card sb-card gain-card">
@@ -3495,56 +3485,6 @@ try{
  if(g&&g.h&&Date.now()-g.t<259200000)$("gainRail").innerHTML=g.h;
 }catch(e){}
 
-/* ---------- 업종별 등락 (2026-12-15) ---------- */
-var SEC_KO={'Electronic Technology':'전자·반도체','Technology Services':'IT 서비스','Finance':'금융','Health Technology':'바이오·헬스케어','Health Services':'바이오·헬스케어','Consumer Durables':'자동차·내구소비재','Retail Trade':'유통·소매','Consumer Services':'소비자 서비스','Consumer Non-Durables':'필수소비재','Communications':'통신','Producer Manufacturing':'제조·배터리','Process Industries':'화학·소재','Industrial Services':'산업 서비스','Transportation':'운송','Non-Energy Minerals':'광물·금속','Commercial Services':'상업 서비스','Distribution Services':'도매·유통','Utilities':'유틸리티','Energy Minerals':'에너지','Construction':'건설'};
-var sectorFails=0;
-function renderSectors(list){
- var el=$("sectorRows"); if(!el||!list.length)return;
- var max=0; list.forEach(function(s){max=Math.max(max,Math.abs(s.chg))}); if(!max)max=1;
- el.innerHTML=list.map(function(s){
-  var w=Math.abs(s.chg)/max*50, left=s.chg>=0?50:50-w, col=s.chg>=0?'#dc2626':'#2563eb';
-  var cls=s.chg>0?'up':(s.chg<0?'dn':'');
-  return '<div class="sec-row"><span class="sec-name">'+esc(s.name)+'<span class="sb-code">'+s.n+'종목</span></span><div class="sec-bar"><span class="sec-mid"></span><i style="left:'+left+'%;width:'+w+'%;background:'+col+'"></i></div><b class="sec-val '+cls+'">'+(s.chg>0?'+':'')+s.chg.toFixed(2)+'%</b></div>';
- }).join("");
- try{localStorage.setItem(CACHE_KEY+"_sector1",JSON.stringify({t:Date.now(),h:el.innerHTML}))}catch(e){}
-}
-function sectorFail(){
- var el=$("sectorRows");
- if(el&&el.textContent.indexOf("불러오는 중")>-1&&++sectorFails<=5){
-  el.innerHTML='<p class="note">업종별 등락을 불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</p>';
-  setTimeout(loadSectors,10000);
- }
-}
-function loadSectors(){
- var scan=getScan(); if(!scan){sectorFail();return}
- var filt=(MARKET==="kr")
-  ?[{left:"subtype",operation:"equal",right:"common"}]
-  :[{left:"exchange",operation:"in_range",right:["NASDAQ","NYSE","AMEX"]},{left:"type",operation:"equal",right:"stock"}];
- scan({columns:GAIN_COLS,filter:filt,sort:{sortBy:"market_cap_basic",sortOrder:"desc"},range:[0,300]})
- .then(function(j){
-  var agg={},seen={};
-  (j.data||[]).forEach(function(x){var d=x.d; if(!d)return;
-   var code=d[0],chg=d[3],cap=d[4],sector=d[10];
-   if(seen[code]||chg==null||!isFinite(chg)||!(cap>0)||!sector)return;
-   seen[code]=1;
-   var name=SEC_KO[sector]||sector;
-   var a=agg[name]||(agg[name]={name:name,sum:0,cap:0,n:0});
-   a.sum+=chg*cap; a.cap+=cap; a.n++;
-  });
-  var list=Object.keys(agg).map(function(k){var a=agg[k];return{name:a.name,chg:a.sum/a.cap,n:a.n}})
-   .sort(function(a,b){return b.chg-a.chg});
-  if(!list.length){sectorFail();return}
-  sectorFails=0;renderSectors(list);
- }).catch(sectorFail);
-}
-try{
- var sc=JSON.parse(localStorage.getItem(CACHE_KEY+"_sector1")||"null");
- var se=$("sectorRows");
- if(sc&&sc.h&&Date.now()-sc.t<259200000&&se&&se.textContent.indexOf("불러오는 중")>-1)se.innerHTML=sc.h;
-}catch(e){}
-load();
-loadGainers();
-loadSectors();
 loadSbNews();
 })();
 </script>
