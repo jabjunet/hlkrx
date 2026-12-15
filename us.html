@@ -1317,13 +1317,41 @@ function fredLast(id){
   }
   return next();
 }
+/* OFR 금융스트레스는 FRED에 없어 OFR 공식 CSV를 같은 프록시 경로로 받음 (2026-12-15 확인: FRED OFRFSI 404) */
+function ofrLast(){
+  var url='https://www.financialresearch.gov/financial-stress-index/data/fsi.csv';
+  var routes=[
+    function(u){ return 'https://proxy.cors.dev/'+u; },
+    function(u){ return 'https://cors.tools/proxy?url='+encodeURIComponent(u); },
+    function(u){ return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u); },
+    function(u){ return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u); },
+    function(u){ return u; }
+  ];
+  var k=0;
+  function parse(t){
+    var lines=String(t).trim().split('\n'); var series=[];
+    for(var i=1;i<lines.length;i++){
+      var m=/^(\d{4}-\d{2}-\d{2}),(-?[0-9]*\.?[0-9]+),/.exec(lines[i].trim());
+      if(m) series.push([m[1], parseFloat(m[2])]);
+    }
+    if(!series.length) return null;
+    var lastP=series[series.length-1];
+    return {d:lastP[0], v:lastP[1], series:series};
+  }
+  function next(){
+    if(k>=routes.length) return Promise.resolve(null);
+    var u=routes[k++](url);
+    return fetchTO(u, 7000).then(function(t){ var r=parse(t); return r||next(); }).catch(function(){ return next(); });
+  }
+  return next();
+}
 function indSave(){try{var o=JSON.parse(localStorage.getItem('kp_us_ind1')||'{}');o.t=Date.now();var s=document.getElementById('indStress'),p=document.getElementById('indSpread');if(s&&s.innerHTML.indexOf('불러오는 중')<0)o.s=s.innerHTML;if(p&&p.innerHTML.indexOf('불러오는 중')<0)o.p=p.innerHTML;localStorage.setItem('kp_us_ind1',JSON.stringify(o))}catch(e){}}
 try{var _in=JSON.parse(localStorage.getItem('kp_us_ind1')||'null');if(_in&&Date.now()-_in.t<86400000){var _s=document.getElementById('indStress'),_p=document.getElementById('indSpread');if(_s&&_in.s&&_s.innerHTML.indexOf('불러오는 중')>-1)_s.innerHTML=_in.s;if(_p&&_in.p&&_p.innerHTML.indexOf('불러오는 중')>-1)_p.innerHTML=_in.p}}catch(e){}
 (function(){
-  var S=[['OFR 금융스트레스','OFRFSI'],['시카고연은 NFCI','NFCI'],['VIX 공포지수','VIXCLS']];
+  var S=[['OFR 금융스트레스','OFR'],['시카고연은 NFCI','NFCI'],['VIX 공포지수','VIXCLS']];
   var sEl=document.getElementById('indStress');
   if(sEl&&sEl.innerHTML.indexOf('불러오는 중')>-1){sEl.innerHTML=S.map(function(x){return '<div class="indrow"><span>'+x[0]+'</span><b>–</b></div>'}).join('')+'<p class="note">0보다 크면 금융 스트레스가 평균보다 높다는 뜻이에요 (OFR·NFCI).</p>'}
-  S.forEach(function(x,i){fredLast(x[1]).then(function(r){if(!r||!sEl)return;var rows=sEl.querySelectorAll('.indrow');indSet(rows[i],r.v.toFixed(2)+' <small>'+r.d+'</small>',indSparkHtml(r.series,x[0]+' 추이'));indSave()})});
+  S.forEach(function(x,i){(x[1]==='OFR'?ofrLast():fredLast(x[1])).then(function(r){if(!r||!sEl)return;var rows=sEl.querySelectorAll('.indrow');indSet(rows[i],r.v.toFixed(2)+' <small>'+r.d+'</small>',indSparkHtml(r.series,x[0]+' 추이'));indSave()})});
   var G=[['하이일드 전체','BAMLH0A0HYM2',0],['AAA','BAMLC0A1CAAA',1],['AA','BAMLC0A2CAA',1],['A','BAMLC0A3CA',1],['BBB','BAMLC0A4CBBB',1],['BB','BAMLH0A1HYBB',1],['B','BAMLH0A2HYB',1],['CCC 이하','BAMLH0A3HYC',1]];
   var gEl=document.getElementById('indSpread');
   if(gEl&&gEl.innerHTML.indexOf('불러오는 중')>-1){gEl.innerHTML=G.map(function(x){return '<div class="indrow"><span>'+x[0]+(x[2]?'등급':'')+'</span><b>–</b></div>'}).join('')+'<p class="note">ICE BofA 지수 기준 OAS (FRED 제공). 등급이 낮을수록, 수치가 오를수록 신용 위험이 커진 거예요.</p>'}
