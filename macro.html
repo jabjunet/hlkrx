@@ -705,11 +705,77 @@ function cycleSvg(mini){
   +'<circle cx="575" cy="91" r="13" fill="#12283d" stroke="#56B4DC" stroke-width="4"/><circle cx="575" cy="91" r="4.5" fill="#56B4DC"/>'
   +'<circle cx="698" cy="124" r="13" fill="#12283d" stroke="#2F7FB3" stroke-width="4"/><circle cx="698" cy="124" r="4.5" fill="#2F7FB3"/>'
   +'<text x="575" y="58" fill="#56B4DC" font-size="'+fs+'" font-weight="700" text-anchor="middle">미국 (USA)</text>'
-  +'<text x="682" y="92" fill="#2F7FB3" font-size="'+fs+'" font-weight="700" text-anchor="end">한국 (KOREA)</text></svg>'
+  +'<text x="698" y="168" fill="#2F7FB3" font-size="'+fs+'" font-weight="700" text-anchor="middle">한국 (KOREA)</text></svg>'
   +'<div class="zones"><div>회복기<span>Recovery</span></div><div>확장기<span>Expansion</span></div><div>정점 부근<span>Peak / Late-Cycle</span></div><div>하강·수축기<span>Downturn</span></div><div>저점·구조조정<span>Trough / Bottom</span></div></div>';
 }
+
+/* 미국 vs 한국 국면 비교: 사이트에 이미 표시된 실제 값으로 점수를 계산해요.
+   점수 0~100, 곡선 위 위치 = 점수. 산식은 각 상세에 그대로 적어요. */
+function cmpClamp(v,a,b){return Math.max(a,Math.min(b,v));}
+var CMP=[
+ {id:'cmpbiz',title:'미국 vs 한국 경기 사이클',
+  zones:[['침체','Recession'],['회복기','Recovery'],['확장기','Expansion'],['확장 후반','Late Expansion'],['과열·둔화 전환','Overheating']],
+  usScore:Math.round(50+Math.min(20,4.3*4)+Math.min(10,(4.5-4.0)*5)+2),
+  krScore:Math.round(50+Math.min(20,4.47*4)+Math.min(10,(4.5-2.0)*5)-4),
+  usPhase:'확장 후반',krPhase:'확장 후반 · 선행지표 하락 주의',
+  line:'두 나라 다 성장은 강한데, 한국은 선행종합지수가 2개월 연속 내려 앞으로를 조심해서 봐야 해요.',
+  asof:'미국 2026년 3분기 GDP·11월 고용 / 한국 2026년 3분기 GDP·10월 지표',
+  usRows:[['실질 GDP (3분기, 연율)','+4.3%'],['실업률 (11월)','4.0%'],['10년−2년 금리차 (12/14)','+0.14%p'],['Sahm rule','-0.03 (기준 0.5 아래)']],
+  krRows:[['실질 GDP (3분기, 전기비)','+1.1% (연율 환산 약 +4.5%)'],['실업률 (10월)','2.0%'],['선행종합지수 순환변동치 (10월)','103.7 · 전월 -0.4p, 2개월 연속 하락'],['동행종합지수 순환변동치 (10월)','101.8 · 전월 -0.4p']],
+  formula:'점수 = 50 + 성장 기여(연율 성장률×4, 최대 20) + 고용 기여((4.5−실업률)×5, 최대 10) + 선행 신호(미국 수익률곡선 정상화 +2, 한국 선행지수 하락 −4). 한국 성장률은 전기비 +1.1%를 연율로 환산(약 +4.5%)했어요.',
+  src:'출처: 미국 BEA·BLS·FRED, 한국은행·국가데이터처. 사이트 국내·해외지표에 표시된 값 그대로예요.'},
+ {id:'cmprate',title:'미국 vs 한국 금리 사이클',
+  zones:[['완화·저금리','Easing'],['중립 부근','Neutral'],['긴축 진입','Tightening'],['강한 긴축','Restrictive'],['정점 부근','Peak']],
+  usScore:Math.round(4.125/6*100),krScore:Math.round(3.25/6*100),
+  usPhase:'강한 긴축 · 인상 재개',krPhase:'긴축 진입 · 인상 중',
+  line:'미국은 4.00–4.25%로 한국 3.25%보다 1.00%p 높고, 두 나라 다 최근 회의에서 올렸어요.',
+  asof:'미국 12/9 결정 / 한국 11/26 결정',
+  usRows:[['기준금리','4.00–4.25% (중간값 4.125%)'],['최근 결정','12/9 +25bp 인상'],['실효 연방기금금리 (12/10)','4.14%'],['10년물 국채금리','4.88%']],
+  krRows:[['기준금리','3.25%'],['최근 결정','11/26 +25bp 인상'],['다음 회의','2027년 1월 14일'],['10년물 국고채금리','4.21% (2026-10 월평균)']],
+  formula:'점수 = 기준금리(미국은 구간 중간값) ÷ 6% × 100. 6%를 정점 부근으로 보는 김프원 자체 기준이에요. 방향(인상 중)은 점수에 넣지 않고 국면 이름에 적었어요.',
+  src:'출처: 연준·한국은행 결정, FRED. 한미 기준금리차는 미국 상단 기준 −100bp예요.'},
+ {id:'cmpprice',title:'미국 vs 한국 물가 국면',
+  zones:[['안정','Stable'],['목표 부근','Near Target'],['상승 압력','Pressure'],['고물가','High Inflation'],['과열','Overheating']],
+  usScore:Math.round(3.7/5*100),krScore:Math.round(2.7/5*100),
+  usPhase:'고물가 구간',krPhase:'상승 압력 구간',
+  line:'미국 물가는 전년비 +3.7%로 한국 +2.7%보다 높고, 근원물가는 두 나라 다 +2.9%로 같아요.',
+  asof:'두 나라 모두 2026년 11월',
+  usRows:[['소비자물가 전년비 (11월)','+3.7%'],['근원 소비자물가 전년비','+2.9%'],['기대인플레이션 (12/14)','2.08%']],
+  krRows:[['소비자물가 전년비 (11월)','+2.7%'],['근원 소비자물가 전년비','+2.9% (10월 +2.8%에서 상승)'],['소비자물가지수','120.40 (2020=100)']],
+  formula:'점수 = 소비자물가 전년비 ÷ 5% × 100. 전년비 5%를 과열 구간으로 보는 김프원 자체 기준이에요. 근원물가는 점수에 넣지 않고 표에 같이 적었어요.',
+  src:'출처: 미국 BLS, 국가데이터처. 사이트 국내·해외지표에 표시된 값 그대로예요.'},
+ {id:'cmphouse',title:'미국 vs 한국 부동산 국면',
+  zones:[['하락·조정','Correction'],['둔화','Cooling'],['완만한 상승','Mild Rise'],['상승세','Rising'],['과열','Overheating']],
+  usScore:Math.round(cmpClamp(50+2.1*4,0,100)),krScore:Math.round(cmpClamp(50+8.91*4,0,100)),
+  usPhase:'완만한 상승',krPhase:'과열 구간 (서울 기준)',
+  line:'미국 집값은 전년비 +2.1%로 완만한데, 서울 아파트는 올해 +8.91% 올라 속도가 훨씬 빨라요.',
+  asof:'미국 2026년 9월 / 한국 서울 2026-11-30 기준 올해 누적',
+  usRows:[['케이스-실러 주택가격 전년비 (9월)','+2.1%'],['지수 수준','334.82']],
+  krRows:[['서울 아파트 매매 올해 누적','+8.91% (주간 -0.01%)'],['서울 전세 올해 누적','+9.68% (주간 +0.09%)'],['전국 아파트 매매가격지수 (11월)','118.92 · 전월 +0.19%'],['서울 전세가율','54.8%']],
+  formula:'점수 = 50 + 집값 상승률×4. 미국은 전년비, 한국은 서울 올해 누적 상승률을 썼어요. 기준 기간이 달라 직접 비교에는 한계가 있어 표에 기준을 그대로 적었어요.',
+  src:'출처: S&P 케이스-실러, 한국부동산원. 사이트 부동산·해외지표에 표시된 값 그대로예요.'}
+];
+function cmpSvg(c,mini){
+  var pts="30,250 90,224 150,194 210,164 270,137 330,114 390,98 450,88 500,85 550,88 610,98 670,114 730,137 790,164 850,194 910,224 970,250";
+  var fs=mini?23:17;
+  function xy(score){var x=30+cmpClamp(score,0,100)/100*940;var y=85+165*Math.pow((x-500)/470,2);return [x,y];}
+  var u=xy(c.usScore),k=xy(c.krScore);
+  return '<svg viewBox="0 0 1000 300" style="width:100%;height:auto;display:block" role="img" aria-label="'+esc(c.title)+' 곡선">'
+  +[218,406,594,782].map(function(x){return '<line x1="'+x+'" y1="10" x2="'+x+'" y2="272" stroke="rgba(255,255,255,.13)"/>'}).join('')
+  +'<polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>'
+  +'<circle cx="'+u[0].toFixed(0)+'" cy="'+u[1].toFixed(0)+'" r="13" fill="#12283d" stroke="#56B4DC" stroke-width="4"/><circle cx="'+u[0].toFixed(0)+'" cy="'+u[1].toFixed(0)+'" r="4.5" fill="#56B4DC"/>'
+  +'<circle cx="'+k[0].toFixed(0)+'" cy="'+k[1].toFixed(0)+'" r="13" fill="#12283d" stroke="#2F7FB3" stroke-width="4"/><circle cx="'+k[0].toFixed(0)+'" cy="'+k[1].toFixed(0)+'" r="4.5" fill="#2F7FB3"/>'
+  +'<text x="'+u[0].toFixed(0)+'" y="'+(u[1]-34).toFixed(0)+'" fill="#56B4DC" font-size="'+fs+'" font-weight="700" text-anchor="middle">미국 (USA)</text>'
+  +'<text x="'+k[0].toFixed(0)+'" y="'+(k[1]+46).toFixed(0)+'" fill="#2F7FB3" font-size="'+fs+'" font-weight="700" text-anchor="middle">한국 (KOREA)</text></svg>'
+  +'<div class="zones">'+c.zones.map(function(z){return '<div>'+esc(z[0])+'<span>'+esc(z[1])+'</span></div>'}).join('')+'</div>';
+}
+
 var CARDS=[
  {id:'credit',title:'미국 vs 한국 신용 사이클',custom:true},
+ {id:'cmpbiz',title:'미국 vs 한국 경기 사이클',cmp:true},
+ {id:'cmprate',title:'미국 vs 한국 금리 사이클',cmp:true},
+ {id:'cmpprice',title:'미국 vs 한국 물가 국면',cmp:true},
+ {id:'cmphouse',title:'미국 vs 한국 부동산 국면',cmp:true},
  {id:'netliq',title:'순유동성',key:'netliq',color:'#56B4DC',unit:'조$'},
  {id:'recession',title:'경기침체 확률',key:'t10y2y',color:'#56B4DC',unit:'%p'},
  {id:'nfci',title:'금융여건지수 (NFCI)',key:'nfci',color:'#56B4DC',unit:''},
@@ -732,6 +798,16 @@ function cardHtml(c){
     +'<p class="line">미국은 기업대출이 강하지만 하이일드 스프레드가 벌어지는 중이고, 한국은 연체율 상승과 대출 태도 강화가 겹쳐 있어요.</p>'
     +'<p class="asof">기준: 미국 2026-12-11 · 한국 2026-12-01 등 지표별 상이</p></article>';
   }
+  if(c.cmp){
+    var m=CMP.filter(function(x){return x.id===c.id})[0];
+    return '<article class="card" data-card="'+c.id+'" tabindex="0" role="button" aria-label="'+esc(c.title)+' 상세 열기">'
+    +'<h2>'+esc(c.title)+'<span class="go">자세히 ›</span></h2>'
+    +'<div class="mini-panel">'+cmpSvg(m,true)+'</div>'
+    +'<div class="phase"><span class="us">미국 '+esc(m.usPhase)+'<span class="score">'+m.usScore+'점</span></span>'
+    +'<span class="kr">한국 '+esc(m.krPhase)+'<span class="score">'+m.krScore+'점</span></span></div>'
+    +'<p class="line">'+esc(m.line)+'</p>'
+    +'<p class="asof">기준: '+esc(m.asof)+'</p></article>';
+  }
   var s=SUM[c.id];
   return '<article class="card" data-card="'+c.id+'" tabindex="0" role="button" aria-label="'+esc(c.title)+' 상세 열기">'
   +'<h2>'+esc(c.title)+'<span class="go">자세히 ›</span></h2>'
@@ -743,7 +819,8 @@ var GROUPS=[
  {t:'유동성·자금',d:'돈이 얼마나 풀려 있나',ids:['netliq','repo','nfci']},
  {t:'침체·경기',d:'경기가 꺾이는 신호가 있나',ids:['recession','coppergold','bei','move']},
  {t:'신용·위험',d:'빌린 돈을 못 갚을 위험',ids:['credit','ccc','aipriv']},
- {t:'해외 리스크',d:'밖에서 오는 충격',ids:['yen','china']}
+ {t:'해외 리스크',d:'밖에서 오는 충격',ids:['yen','china']},
+ {t:'미국 vs 한국 국면 비교',d:'두 나라가 사이클 어디쯤인지',ids:['cmpbiz','cmprate','cmpprice','cmphouse']}
 ];
 document.getElementById('grid').innerHTML=GROUPS.map(function(g){
   var cards=g.ids.map(function(id){return cardHtml(CARDS.filter(function(c){return c.id===id})[0])}).join('');
@@ -1461,6 +1538,23 @@ DETAILS.bonds=function(){
   +'<p class="note">읽는 법: 10년−2년이 마이너스면 경기침체 신호로 보던 구간이고, 지금은 플러스예요. 신용 스프레드가 벌어지면 기업 돈줄이 마른다는 신호예요. 레포 압력·CCC 스프레드·MOVE 지수는 아래 카드에서 따로 봐요. 출처 FRED(미국 일별, 주요국 10년물은 OECD 월평균). 중국·인도 10년물은 조회가 막혀 "조회 안 됨"으로 표시해요.</p>';
 };
 
+
+
+CMP.forEach(function(m){
+  DETAILS[m.id]=function(){
+    return '<h2>'+esc(m.title)+' 현 위치 비교</h2><p class="dsub">실제 지표로 계산한 점수예요. 산식은 아래에 그대로 적었어요.</p>'
+    +'<div class="panel">'+cmpSvg(m,false)
+    +'<div class="callout co-us"><b class="t">미국 — '+esc(m.usPhase)+'<span class="score">'+m.usScore+'점</span></b></div>'
+    +'<div class="callout co-kr"><b class="t">한국 — '+esc(m.krPhase)+'<span class="score">'+m.krScore+'점</span></b></div></div>'
+    +'<p class="line">'+esc(m.line)+'</p>'
+    +'<h3>미국 지표</h3>'+tbl(['지표','현재값'],m.usRows)
+    +'<h3>한국 지표</h3>'+tbl(['지표','현재값'],m.krRows)
+    +'<p class="note">산정 방식: '+esc(m.formula)+'</p>'
+    +'<p class="note">'+esc(m.src)+' 기준: '+esc(m.asof)+'.</p>'
+    +'<h3>구간 읽는 법</h3>'+tbl(['구간','뜻'],m.zones.map(function(z,i){return [z[0],(i*20)+'~'+((i+1)*20)+'점 구간이에요.']}))
+    +'<h3>함께 보면 좋은 지표</h3>'+xLinks([['credit','신용 사이클'],['bonds','채권 한눈에'],['worldus','미국'],['worldkr','한국']]);
+  };
+});
 
 /* 테마별 한눈에 판정: 카드 요약값(SUM)을 그대로 써서 갱신 크론과 같이 움직여요 */
 (function(){
