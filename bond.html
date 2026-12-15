@@ -98,11 +98,13 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .bondcols h3{font-size:13px;color:var(--mut);font-weight:700;margin:8px 0 0}
 /* 채권 상세 차트 (수익률곡선·주요국 10년물 막대) */
 .bondcharts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;align-items:start}
-.bondchart{min-width:0;border:1px solid var(--bd);border-radius:12px;padding:14px 16px 10px;background:var(--sf2)}
+.bondchart{min-width:0;position:relative;padding:6px 2px 2px}
+.bondtip{position:absolute;display:none;pointer-events:none;background:rgba(10,25,40,.92);color:#eaf2f8;border:1px solid #56B4DC;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.45;white-space:nowrap;z-index:5;font-variant-numeric:tabular-nums}
+.bondchart rect.bbar{transition:opacity .12s}.bondchart rect.bbar:hover{opacity:1}
 .bondchart h3{margin:0 0 2px;font-size:15px}
 .bondchart svg{display:block;width:100%;height:auto}
 .bondchart .bcap{color:var(--mut);font-size:12px;line-height:1.55;margin-top:2px;word-break:keep-all}
-@media(max-width:760px){.bondcharts{grid-template-columns:1fr}.bondchart{padding:12px 12px 8px}}
+@media(max-width:760px){.bondcharts{grid-template-columns:1fr}}
 .ghead{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px}
 .ghead h2{font-size:17px;font-weight:800}
 .ghead span{color:var(--mut);font-size:12.5px}
@@ -1463,9 +1465,9 @@ function bondCurveSvg(curve){
     pts.push({lab:lab,val:v,txt:String(r[1]),yrs:yrs});
   });
   if(pts.length<2)return '';
-  var W=560,H=300,P={l:52,r:34,t:34,b:42};
+  var W=460,H=190,P={l:46,r:16,t:18,b:27};
   var vs=pts.map(function(p){return p.val}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
-  var pad=Math.max((mx-mn)*0.22,0.08),lo=mn-pad,hi=mx+pad;
+  var pad=(mx-mn)*0.12||0.1,lo=mn-pad,hi=mx+pad;
   var useLog=pts.every(function(p){return p.yrs>0});
   var lx=pts.map(function(p,i){return useLog?Math.log(p.yrs)/Math.LN10:i});
   var l0=Math.min.apply(null,lx),l1=Math.max.apply(null,lx);if(l1===l0)l1=l0+1;
@@ -1481,21 +1483,28 @@ function bondCurveSvg(curve){
     c1y=Math.max(ylo,Math.min(yhi,c1y));c2y=Math.max(ylo,Math.min(yhi,c2y));
     d+='C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
   }
-  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="미국 수익률곡선 차트">';
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="미국 수익률곡선 차트">';
   [mn,(mn+mx)/2,mx].forEach(function(v){
     s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>';
-    s+='<text x="'+(P.l-8)+'" y="'+(Y(v)+5).toFixed(1)+'" font-size="14" fill="var(--mut)" text-anchor="end">'+v.toFixed(2)+'</text>';
+    s+='<text x="'+(P.l-7)+'" y="'+(Y(v)+3.5).toFixed(1)+'" font-size="10.5" fill="var(--mut)" text-anchor="end">'+v.toFixed(2)+'</text>';
   });
-  s+='<defs><linearGradient id="bondCurveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".12"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>';
+  s+='<defs><linearGradient id="bondCurveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".10"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>';
   s+='<path d="'+d+'L'+xy[xy.length-1][0].toFixed(1)+','+(H-P.b)+'L'+xy[0][0].toFixed(1)+','+(H-P.b)+'Z" fill="url(#bondCurveGrad)" stroke="none"/>';
   s+='<path d="'+d+'" fill="none" stroke="#56B4DC" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>';
+  var imx=vs.indexOf(mx),imn=vs.indexOf(mn);
+  var lab=function(i,above){
+    var t=pts[i].txt,tw=t.length*6.4;
+    var tx=Math.max(P.l+tw/2,Math.min(W-P.r-tw/2,xy[i][0]));
+    var ty=above?Math.max(11,xy[i][1]-7):Math.min(H-P.b-3,xy[i][1]+15);
+    return '<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="10.5" font-weight="700" fill="#56B4DC" stroke="var(--sf)" stroke-width="3.5" style="paint-order:stroke" text-anchor="middle">'+esc(t)+'</text>';
+  };
+  if(mx>mn){s+=lab(imx,true);if(Math.abs(xy[imx][0]-xy[imn][0])>52||Math.abs(xy[imx][1]-xy[imn][1])>20)s+=lab(imn,false);}
   pts.forEach(function(p,i){
-    var below=(i===0&&p.val===mn)||(i>0&&i<pts.length-1&&p.val<pts[i-1].val&&p.val<pts[i+1].val);
     var anchor=i===0?'start':(i===pts.length-1?'end':'middle');
-    var tx=i===0?xy[i][0]-4:(i===pts.length-1?xy[i][0]+4:xy[i][0]);
-    s+='<circle cx="'+xy[i][0].toFixed(1)+'" cy="'+xy[i][1].toFixed(1)+'" r="'+(i===pts.length-1?'3':'2.6')+'" fill="#56B4DC" stroke="var(--sf2)" stroke-width="1.2"/>';
-    s+='<text x="'+tx.toFixed(1)+'" y="'+(below?xy[i][1]+24:xy[i][1]-12).toFixed(1)+'" font-size="15" font-weight="700" fill="#56B4DC" stroke="var(--sf2)" stroke-width="3.5" style="paint-order:stroke" text-anchor="'+anchor+'">'+esc(p.txt)+'</text>';
-    s+='<text x="'+tx.toFixed(1)+'" y="'+(H-14)+'" font-size="14" fill="var(--mut)" text-anchor="'+anchor+'">'+esc(p.lab)+'</text>';
+    var tx=i===0?xy[i][0]-2:(i===pts.length-1?xy[i][0]+2:xy[i][0]);
+    s+='<circle cx="'+xy[i][0].toFixed(1)+'" cy="'+xy[i][1].toFixed(1)+'" r="'+(i===pts.length-1?'2.4':'2')+'" fill="#56B4DC" stroke="var(--sf)" stroke-width="1.1"/>';
+    s+='<text x="'+tx.toFixed(1)+'" y="'+(H-7)+'" font-size="10.5" fill="var(--mut)" text-anchor="'+anchor+'">'+esc(p.lab)+'</text>';
+    s+='<circle cx="'+xy[i][0].toFixed(1)+'" cy="'+xy[i][1].toFixed(1)+'" r="12" fill="transparent" data-btip="만기 '+esc(p.lab)+' · '+esc(p.txt)+'"><title>만기 '+esc(p.lab)+' · '+esc(p.txt)+'</title></circle>';
   });
   return s+'</svg>';
 }
@@ -1508,21 +1517,21 @@ function bondTenSvg(ten){
   });
   if(!rows.length)return {svg:'',missing:missing};
   rows.sort(function(a,b){return b.val-a.val});
-  var W=560,rowH=46,P={l:78,r:86,t:16,b:36};
-  var H=P.t+P.b+rows.length*rowH;
+  var W=460,H=190,P={l:46,r:16,t:18,b:27};
   var mx=Math.max.apply(null,rows.map(function(r){return r.val}));
-  var hi=mx>0?mx*1.04:1;
-  var X=function(v){return P.l+(W-P.l-P.r)*Math.max(0,v)/hi};
-  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="주요국 10년물 국채금리 막대 차트">';
-  [0,hi/2,hi].forEach(function(v){
-    s+='<line x1="'+X(v).toFixed(1)+'" x2="'+X(v).toFixed(1)+'" y1="'+P.t+'" y2="'+(H-P.b+6)+'" stroke="var(--grid)" stroke-width="1"/>';
-    s+='<text x="'+X(v).toFixed(1)+'" y="'+(H-10)+'" font-size="13" fill="var(--mut)" text-anchor="middle">'+v.toFixed(1)+'%</text>';
+  var hi=mx>0?mx*1.12:1;
+  var Y=function(v){return P.t+(H-P.t-P.b)*(1-v/hi)};
+  var slot=(W-P.l-P.r)/rows.length,bw=Math.min(52,slot*0.58);
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="주요국 10년물 국채금리 막대 차트">';
+  [0,hi/2,mx].forEach(function(v){
+    s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>';
+    s+='<text x="'+(P.l-7)+'" y="'+(Y(v)+3.5).toFixed(1)+'" font-size="10.5" fill="var(--mut)" text-anchor="end">'+v.toFixed(1)+'%</text>';
   });
   rows.forEach(function(r,i){
-    var y=P.t+i*rowH+7,bh=26;
-    s+='<text x="'+(P.l-10)+'" y="'+(y+bh/2+5)+'" font-size="15" font-weight="600" fill="var(--tx)" text-anchor="end">'+esc(r.name)+'</text>';
-    s+='<rect x="'+P.l+'" y="'+y+'" width="'+Math.max(2,X(r.val)-P.l).toFixed(1)+'" height="'+bh+'" rx="4" fill="#56B4DC" opacity=".82"/>';
-    s+='<text x="'+(X(r.val)+9).toFixed(1)+'" y="'+(y+bh/2+5)+'" font-size="15" font-weight="700" fill="var(--tx)">'+esc(r.txt)+'</text>';
+    var cx=P.l+slot*i+slot/2,x=cx-bw/2,y=Y(r.val);
+    s+='<rect class="bbar" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(H-P.b-y).toFixed(1)+'" rx="3" fill="#56B4DC" opacity=".82" data-btip="'+esc(r.name)+' 10년물 · '+esc(r.txt)+'"><title>'+esc(r.name)+' 10년물 · '+esc(r.txt)+'</title></rect>';
+    s+='<text x="'+cx.toFixed(1)+'" y="'+(y-6).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--tx)" text-anchor="middle">'+esc(r.txt)+'</text>';
+    s+='<text x="'+cx.toFixed(1)+'" y="'+(H-7)+'" font-size="10.5" fill="var(--mut)" text-anchor="middle">'+esc(r.name)+'</text>';
   });
   return {svg:s+'</svg>',missing:missing};
 }
@@ -1532,10 +1541,26 @@ function bondChartsHtml(b){
     if(!curve&&!ten.svg)return '';
     var cap='금리 높은 순이에요.'+(ten.missing.length?' '+'조회 안 됨('+esc(ten.missing.join('·'))+')은 막대에서 뺐어요.':'');
     return '<div class="bondcharts">'
-      +(curve?'<div class="bondchart"><h3>미국 수익률곡선</h3>'+curve+'<p class="bcap">가로축은 만기예요(로그 간격). 점마다 현재 금리를 적었어요.</p></div>':'')
-      +(ten.svg?'<div class="bondchart"><h3>주요국 10년물 국채금리</h3>'+ten.svg+'<p class="bcap">'+cap+'</p></div>':'')
+      +(curve?'<div class="bondchart"><h3>미국 수익률곡선</h3>'+curve+'<div class="bondtip"></div><p class="bcap">가로축은 만기예요(로그 간격). 점에 올리면 금리가 보여요.</p></div>':'')
+      +(ten.svg?'<div class="bondchart"><h3>주요국 10년물 국채금리</h3>'+ten.svg+'<div class="bondtip"></div><p class="bcap">'+cap+' 막대에 올리면 금리가 보여요.</p></div>':'')
       +'</div>';
   }catch(e){return '';}
+}
+if(!window._bondTip){
+  window._bondTip=true;
+  document.addEventListener('pointermove',function(e){
+    var t=e.target.closest?e.target.closest('[data-btip]'):null;
+    document.querySelectorAll('.bondtip').forEach(function(x){x.style.display='none';});
+    if(!t)return;
+    var box=t.closest('.bondchart');if(!box)return;
+    var tip=box.querySelector('.bondtip');if(!tip)return;
+    tip.textContent=t.getAttribute('data-btip');
+    tip.style.display='block';
+    var wr=box.getBoundingClientRect();
+    var tx=e.clientX-wr.left+12,ty=e.clientY-wr.top-34;
+    if(tx+tip.offsetWidth>wr.width)tx=e.clientX-wr.left-tip.offsetWidth-12;
+    tip.style.left=Math.max(0,tx)+'px';tip.style.top=Math.max(0,ty)+'px';
+  },true);
 }
 DETAILS.bonds=function(){
   var b=WORLD.bonds;
