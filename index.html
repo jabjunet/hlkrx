@@ -23272,6 +23272,133 @@ window.__bxdvBoxes=function(){return boxes.map(function(b){return {id:b.id,title
 
 </script>
 <script>
+/* ===== 홈 칸 클릭 이동先 (2026-12-15 사용자 지시 "다른 페이지에 있는거면 거기로 넘어가게바꿔") =====
+   홈 칸 98개 중 다른 페이지(국내지표·해외지표·거시경제·부동산·암호화폐·국내/미국주식)에
+   이미 있는 96개는 bxdv 상세 대신 그 페이지의 해당 행 상세/칸으로 바로 넘어간다.
+   다른 페이지에 없는 시장 비교 그룹·닛케이 225만 기존 bxdv 상세를 유지한다. */
+(function(){
+"use strict";
+if(window.__homeLinkDone)return;window.__homeLinkDone=true;
+/* 이동先 표: [페이지, 지표키/행이름] — 페이지만 있으면 그 페이지로 */
+var USA={ // 해외지표 행 상세 (#/usa?ind=)
+"미국 기준금리 (실효)":"us-fedrate","미국 10년물 금리":"us-ust10","장단기 금리차 (10년−2년)":"us-t10y2y",
+"VIX 공포지수":"us-vix","기대인플레이션 (10년)":"us-expinf","달러 인덱스":"us-dxy",
+"채권 · 미국 10년물 금리":"us-ust10","원자재 · 금":"us-gold","금":"us-gold","VIX (공포지수)":"us-vix",
+"CPI 소비자물가":"us-cpiyoy","Core CPI 근원물가":"us-corecpiy","PCE 물가지수":"us-pceyoy",
+"Core PCE 근원 PCE":"us-corepcey","PPI 생산자물가":"us-ppiyoy","NFP 비농업 고용":"us-nfp",
+"신규 실업수당 청구":"us-claims","GDP 성장률":"us-gdp","ISM 제조업 PMI":"us-pmim",
+"ISM 서비스업 PMI":"us-pmis","소비자신뢰지수":"us-michigan","평균 시간당 임금":"us-wage"};
+var USA_GRP={ // 그룹에 따라 갈리는 동명 타일
+"물가|소매판매":"us-retail","소비|소매판매":"us-retail","고용|실업률":"us-unrate"};
+var KOR={ // 국내지표 행 상세 (#/korea?ind=)
+"수출":"kr-exp","반도체 수출":"kr-semi","전산업생산지수":"kr-indtot","소매판매":"kr-retail",
+"실질 GDP 성장률":"kr-gdp","소비자물가 (CPI)":"kr-cpi","취업자 수":"kr-emp","실업률":"kr-unrate",
+"선행종합지수":"kr-leading","소비자심리지수":"kr-ccsi","경상수지":"kr-ca","외환보유액":"kr-reserves",
+"한국은행 기준금리":"kr-baserate","외환 · 원/달러":"kr-usdkrw","원/달러":"kr-usdkrw"};
+var EST={ // 부동산 행 이름 (행이 있으면 그 행 상세까지, 없으면 부동산 페이지)
+"아파트 매매가격지수":"전국 주택종합 매매가격지수","아파트 전세가격지수":"전국 아파트 전세가격지수",
+"주택 매매 거래량":"아파트 매매 거래량","매매수급지수":"매매수급동향지수","전세가율":"아파트 전세가율 (전국)",
+"주택 인허가 실적":"전국 주택 인허가","주택 착공":"전국 주택 착공","전국 미분양 주택":"전국 미분양 주택",
+"주택담보대출 금리":"주택담보대출 금리","가계대출 증가":"가계대출 잔액","부동산 소비심리지수":"주택 매매 소비심리지수"};
+var PAGE={ // 페이지로만 이동
+"거시경제":"macro","유동성":"macro","중앙은행 기준금리":"macro","하이일드 신용 스프레드":"macro",
+"연준 순유동성":"macro","미 유동성 구성 · 지준-TGA-RRP-SOFR":"macro","연준 총자산":"macro",
+"미국 M2":"macro","재무부 TGA 잔고":"macro",
+"물가":"usa","고용":"usa","성장":"usa","경기":"usa","소비":"usa","임금":"usa",
+"GDP Now":"usa","ECI 고용비용지수":"usa","원자재 · WTI 원유":"usa",
+"국내지표":"korea","부동산":"estate",
+"전세수급지수":"estate","주택 입주 (준공)":"estate","LTV / DSR":"estate","PIR (서울 아파트)":"estate",
+"주택구입부담지수 (K-HAI)":"estate","토지가격 변동률":"estate","상업용 부동산 공실률":"estate",
+"주식 · S&P 500":"us","주식 · 나스닥 100":"us","부동산 · 미국 리츠 (VNQ)":"us",
+"S&P 500":"us","나스닥 종합":"us","나스닥 100":"us","코스피":"kr","코스닥":"kr",
+"암호화폐 · 비트코인":"crypto","비트코인":"crypto","이더리움":"crypto","공포 · 탐욕":"crypto"};
+var MACRO_CARD={"FED · 미국":"worldus","ECB · 유로존":"worldeu","BOJ · 일본":"worldjp","BOK · 한국":"worldkr"};
+function txt(n){return n?String(n.textContent||"").replace(/\s+/g," ").trim():""}
+function titleOf(t){
+  var a=t.getAttribute("aria-label")||"";
+  if(a)return a.replace(/\s*자세히 보기$/,"").replace(/^▲\s*/,"").trim();
+  var n=t.querySelector(".mc-l,.hm-sec-t,.hd2-t1 b,small");
+  return txt(n).replace(/^▲\s*/,"").trim();
+}
+function groupOf(t){
+  var g=t.closest?t.closest(".hmgrp"):null;
+  return g?txt(g.querySelector(".hm-sec-t")):"";
+}
+function dest(t){
+  var title=titleOf(t),grp=groupOf(t);
+  if(MACRO_CARD[title])return{href:"/macro#card="+MACRO_CARD[title]};
+  if(title==="스테이블코인 총공급")return{hash:"#/crypto?cx=stable"};
+  var key=USA_GRP[grp+"|"+title]||USA[title];
+  if(key)return{page:"usa",ind:key,sel:'#p-usidx .u5row[data-ind="'+key+'"]'};
+  if(grp==="국내지표"||KOR[title]){var k2=KOR[title];if(k2)return{page:"korea",ind:k2,sel:'#p-kridx .k5row[data-ind="'+k2+'"]'}}
+  if(grp==="부동산"||EST[title])return{page:"estate",row:EST[title]||""};
+  if(PAGE[title])return{page:PAGE[title]};
+  return null; /* 시장 비교 그룹·닛케이 225 등 다른 페이지에 없는 칸은 bxdv 상세 유지 */
+}
+var homeScrollY=0;
+function go(d){
+  homeScrollY=window.scrollY||window.pageYOffset||0;
+  try{sessionStorage.setItem("__homeScrollY",String(homeScrollY))}catch(e){}
+  if(d.href){location.href=d.href;return}
+  if(d.hash){location.hash=d.hash;return}
+  if(d.ind){
+    /* 주소 한 칸(#/페이지?ind=)으로 바로 들어가 뒤로 한 번이면 홈으로 복귀 */
+    try{history.pushState(null,"","#/"+d.page+"?ind="+d.ind)}catch(e){}
+    try{window.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){try{window.dispatchEvent(new Event("hashchange"))}catch(e2){}}
+    setTimeout(function(){
+      var row=document.querySelector(d.sel);
+      if(row)row.click()
+    },60);
+    return;
+  }
+  location.hash="#/"+d.page;
+  if(d.row){
+    var tries=0;
+    (function tryRow(){
+      tries++;
+      var rows=document.querySelectorAll("#p-estate .erow"),target=null;
+      for(var i=0;i<rows.length;i++){var en=rows[i].querySelector(".en");if(en&&txt(en)===d.row){target=rows[i];break}}
+      if(target&&target.hasAttribute("data-bx")){target.click();return}
+      if(tries<8)setTimeout(tryRow,300);
+      else if(target)target.click();
+    })();
+  }
+}
+function handle(e){
+  if(!e.target||!e.target.closest)return;
+  var t=e.target.closest("#ph [data-bx], .hd2-tick[data-bx]");
+  if(!t)return;
+  var inner=e.target.closest("a,button,input,select,textarea,label");
+  if(inner&&inner!==t)return;
+  var d=dest(t);
+  if(!d)return; /* 이동先 없으면 기존 bxdv 상세로 */
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  go(d);
+}
+document.addEventListener("click",handle,true);
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"&&e.key!==" ")return;
+  handle(e);
+},true);
+/* 홈으로 돌아오면 원래 스크롤 자리 복원 */
+window.addEventListener("popstate",function(){
+  setTimeout(function(){
+    var h=location.hash||"";
+    if(h===""||h==="#"||h==="#/"||h.indexOf("#/home")===0){
+      var y=homeScrollY;
+      if(!y){try{y=parseInt(sessionStorage.getItem("__homeScrollY")||"0",10)||0}catch(e){}}
+      if(y)window.scrollTo(0,y);
+    }
+  },80);
+});
+window.__homeLinkDest=function(title,grp){
+  var fake={getAttribute:function(){return title+" 자세히 보기"},closest:function(){return grp?{querySelector:function(){return{textContent:grp}}}:null},querySelector:function(){return null}};
+  return dest(fake);
+};
+})();
+</script>
+
+<script>
 /* ===== 차트 아래 기간별 데이터 표 (2026-12-10) =====
    지표 상세의 '기간별 데이터' 표 패턴(기간 선택 칩 + 역순 정렬 + '더 보기' 확장)을
    차트 칸 아래에 그대로 둔다. 표 값은 각 차트에 쓰이는 실제 시계열 그대로이며,
