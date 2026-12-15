@@ -16266,7 +16266,14 @@ IXCATS.forEach(function(cat){cat.items.forEach(function(it){if(!IXDEF[it[0]])IXD
 /* 첫 화면이 전부 비지 않게 기존 타일이 쓰던 스냅샷 값으로 시작하고, 조회가 닿으면 바로 덮는다 */
 var IXS={
 ks:{v:5290.53,c:-0.98},kq:{v:699.66,c:0.45},ndx:{v:28289.19,c:-0.3},spx:{v:7592.4,c:-0.35},
-fx:{v:null,c:null},oil:{v:88.48,c:-0.29}};
+fx:{v:null,c:null},oil:{v:88.48,c:-0.29},
+/* 암호화폐 4개 지난 값 스냅샷(2026-12-15 15:46 KST 실측): 조회가 닿으면 바로 덮고,
+   기기에 저장된 지난 값이 있으면 그게 이 스냅샷보다 우선한다 */
+btc:{v:43800.59,c:-4.23},eth:{v:1359.82,c:-1.79},usdt:{v:0.99895,c:-0.03},usdc:{v:1.00072,c:0.01}};
+/* 기기에 저장해 둔 암호화폐 지난 값을 먼저 칠한다(네 개 전부) */
+try{var _ixSaved=JSON.parse(localStorage.getItem("kpw-ix-crypto-v1")||"null");
+if(_ixSaved)["btc","eth","usdt","usdc"].forEach(function(id){var d=_ixSaved[id];
+if(d&&d.v>0)IXS[id]={v:d.v,c:(d.c!=null&&!isNaN(d.c))?d.c:null}})}catch(e){}
 var ixCat="main";
 function ixDrawOne(id){
 var ve=el("ixt2-"+id+"-v"),ce=el("ixt2-"+id+"-c");if(!ve||!ce)return;
@@ -16296,25 +16303,79 @@ window.__ixShowCat=function(k){ixCat=k;ixRenderTiles();ixFetchAll();if(k==="cryp
 /* 암호화폐 4개는 따로 작게 조회한다: 전체 33개 한 번 조회가 늦거나 실패하면
    비트코인만 지난 값으로 보이고 이더리움·테더·서클이 '—'로 남던 문제 방지.
    실패하면 잠시 뒤 다시 시도한다 */
-var ixCryptoTries=0;
-function ixCryptoApply(id,v,c){if(!(v>0))return false;if(!IXS[id])IXS[id]={v:null,c:null};IXS[id].v=v;if(c!=null&&!isNaN(c))IXS[id].c=c;ixDrawOne(id);return true}
-function ixCryptoFallback(){
-/* TradingView 스캐너가 막히거나 늦는 환경(확인용 브라우저 등)에서는 코인게코로 바로 채운다 */
+var ixCryptoTries=0,ixCryptoBusy=false,ixCryptoTimer=0;
+function ixCryptoSave(){
+try{var o={};["btc","eth","usdt","usdc"].forEach(function(id){var d=IXS[id];
+if(d&&d.v>0)o[id]={v:d.v,c:d.c,ts:Date.now()}});
+localStorage.setItem("kpw-ix-crypto-v1",JSON.stringify(o))}catch(e){}}
+function ixCryptoApply(id,v,c){v=parseFloat(v);if(!(v>0))return false;
+if(!IXS[id])IXS[id]={v:null,c:null};IXS[id].v=v;
+if(c!=null&&!isNaN(c))IXS[id].c=parseFloat(c);
+ixDrawOne(id);ixCryptoSave();return true}
+function ixFetchJson(url,opts,ms){
+var _c=("AbortController" in window)?new AbortController():null;
+var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},ms||6000):0;
+opts=opts||{};if(_c)opts.signal=_c.signal;
+return fetch(url,opts).then(function(r){if(_t)clearTimeout(_t);
+if(!r.ok)throw new Error("http "+r.status);return r.json()})
+.catch(function(e){if(_t)clearTimeout(_t);throw e})}
+/* 소스별 조회: 각 소스가 채운 코인 id 집합을 돌려준다. 전부 실제 CORS 허용 확인한 공개 API만 쓴다 */
+function ixSrcTV(){
+return ixFetchJson("https://scanner.tradingview.com/crypto/scan",
+{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+body:JSON.stringify({symbols:{tickers:["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:USDTUSD","BINANCE:USDCUSDT"]},columns:["close","change"]})},5000)
+.then(function(j){var got={};(j.data||[]).forEach(function(x){if(!x||!x.d)return;
+var id=IXTICK[x.s];if(id&&ixCryptoApply(id,x.d[0],x.d[1]))got[id]=1});return got})}
+function ixSrcCG(){
 var map={bitcoin:"btc",ethereum:"eth",tether:"usdt","usd-coin":"usdc"};
-var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},8000):0;
-fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,usd-coin&vs_currencies=usd&include_24hr_change=true",_c?{signal:_c.signal}:undefined).then(function(r){if(_t)clearTimeout(_t);if(!r.ok)throw new Error("cg "+r.status);return r.json()}).then(function(j){
-var got=0;Object.keys(map).forEach(function(k){var d=j&&j[k];if(d&&ixCryptoApply(map[k],parseFloat(d.usd),parseFloat(d.usd_24h_change)))got++});
-if(got<4&&ixCryptoTries<3){ixCryptoTries++;setTimeout(ixFetchCrypto,3000)}else ixCryptoTries=0;
-}).catch(function(){if(_t)clearTimeout(_t);if(ixCryptoTries<3){ixCryptoTries++;setTimeout(ixFetchCrypto,3000)}});
-}
+return ixFetchJson("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,usd-coin&vs_currencies=usd&include_24hr_change=true",null,6000)
+.then(function(j){var got={};Object.keys(map).forEach(function(k){var d=j&&j[k];
+if(d&&ixCryptoApply(map[k],d.usd,d.usd_24h_change))got[map[k]]=1});return got})}
+function ixSrcKraken(){
+var map={XXBTZUSD:"btc",XBTUSD:"btc",XETHZUSD:"eth",ETHUSD:"eth",USDTZUSD:"usdt",USDTUSD:"usdt",USDCUSD:"usdc"};
+return ixFetchJson("https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,USDTUSD,USDCUSD",null,6000)
+.then(function(j){var got={},res=(j&&j.result)||{};
+Object.keys(res).forEach(function(k){var id=map[k],d=res[k];if(!id||!d||!d.c)return;
+var v=parseFloat(d.c[0]),o=parseFloat(d.o);
+if(ixCryptoApply(id,v,(o>0)?(v-o)/o*100:null))got[id]=1});return got})}
+function ixSrcBinance(){
+/* 바이낸스 공개 데이터(data-api.binance.vision): BTC·ETH·USDC는 USDT 기준, 테더는 코인베이스 USDT-USD로 채운다 */
+var map={BTCUSDT:"btc",ETHUSDT:"eth",USDCUSDT:"usdc"};
+var p1=ixFetchJson("https://data-api.binance.vision/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(["BTCUSDT","ETHUSDT","USDCUSDT"])),null,6000)
+.then(function(j){var got={};(j||[]).forEach(function(x){var id=map[x.symbol];
+if(id&&ixCryptoApply(id,x.lastPrice,parseFloat(x.priceChangePercent)))got[id]=1});return got})
+.catch(function(){return {}});
+var p2=ixFetchJson("https://api.exchange.coinbase.com/products/USDT-USD/stats",null,6000)
+.then(function(j){var got={},v=parseFloat(j&&j.last),o=parseFloat(j&&j.open);
+if(ixCryptoApply("usdt",v,(o>0)?(v-o)/o*100:null))got.usdt=1;return got})
+.catch(function(){return {}});
+return Promise.all([p1,p2]).then(function(rs){var got={};
+rs.forEach(function(r){Object.keys(r).forEach(function(k){got[k]=1})});return got})}
+function ixCryptoRetry(){
+/* 네 개 다 못 채우면 간격을 늘리며 최대 8번까지 다시 시도한다(2·4·8·15·30·30·30·30초) */
+if(ixCryptoTries>=8){ixCryptoTries=0;return}
+var waits=[2000,4000,8000,15000,30000,30000,30000,30000];
+var w=waits[Math.min(ixCryptoTries,waits.length-1)];ixCryptoTries++;
+if(ixCryptoTimer)clearTimeout(ixCryptoTimer);
+ixCryptoTimer=setTimeout(function(){ixCryptoTimer=0;ixFetchCrypto()},w)}
 function ixFetchCrypto(){
-var ticks=["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:USDTUSD","BINANCE:USDCUSDT"];
-var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},6000):0;
-fetch("https://scanner.tradingview.com/crypto/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({symbols:{tickers:ticks},columns:["close","change"]}),signal:_c?_c.signal:undefined}).then(function(r){if(_t)clearTimeout(_t);if(!r.ok)throw new Error("tv "+r.status);return r.json()}).then(function(j){
-var got=0;(j.data||[]).forEach(function(x){if(!x||!x.d)return;var id=IXTICK[x.s];if(id&&ixCryptoApply(id,x.d[0],x.d[1]))got++});
-if(got<4)ixCryptoFallback();else ixCryptoTries=0;
-}).catch(function(){if(_t)clearTimeout(_t);ixCryptoFallback()});
-}
+if(ixCryptoBusy)return;ixCryptoBusy=true;
+var got={};
+function merge(r){Object.keys(r||{}).forEach(function(k){got[k]=1});
+return ["btc","eth","usdt","usdc"].every(function(id){return got[id]})}
+function stage(fn){return function(done){
+if(done)return true;
+return fn().then(merge).catch(function(){return false})}}
+ixSrcTV().then(merge).catch(function(){return false})
+.then(stage(function(){
+/* 코인게코·크라켄 동시 조회: 먼저 닿는 쪽이 채우고, 늦게 와도 같은 값으로 덮을 뿐이다 */
+return Promise.all([ixSrcCG().catch(function(){return {}}),ixSrcKraken().catch(function(){return {}})])
+.then(function(rs){var g={};rs.forEach(function(r){Object.keys(r).forEach(function(k){g[k]=1})});return g})}))
+.then(stage(ixSrcBinance))
+.then(function(done){ixCryptoBusy=false;
+if(done){ixCryptoTries=0;if(ixCryptoTimer){clearTimeout(ixCryptoTimer);ixCryptoTimer=0}}
+else ixCryptoRetry()})
+.catch(function(){ixCryptoBusy=false;ixCryptoRetry()})}
 function ixFetchAll(){
 var ticks=[];Object.keys(IXTICK).forEach(function(t){ticks.push(t)});
 var _c=("AbortController" in window)?new AbortController():null;var _t=_c?setTimeout(function(){try{_c.abort()}catch(e){}},8000):0;
@@ -16324,6 +16385,7 @@ Object.keys(IXTICK).forEach(function(t){
 var d=m[t];if(!d||!(d[0]>0))return;var id=IXTICK[t];if(!IXS[id])IXS[id]={v:null,c:null};
 IXS[id].v=d[0];if(!isNaN(d[1]))IXS[id].c=d[1];ixDrawOne(id);
 });
+ixCryptoSave();
 }).catch(function(){});
 }
 /* 달러/원 실시간 환율: TradingView 환율 스캔(FX:USDKRW)의 현재가를 1차로, 무료 환율 API를 2차로 불러와
