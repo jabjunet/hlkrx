@@ -500,7 +500,7 @@ var STOCKS=[
  {name:"애플",code:"AAPL",ysym:"AAPL",stooq:"aapl.us",perp:"xyz:AAPL"},
  {name:"마이크로소프트",code:"MSFT",ysym:"MSFT",stooq:"msft.us",perp:"xyz:MSFT"}
 ];
-var PERIODS=[['1m','1개월',22],['3m','3개월',66],['6m','6개월',132]];
+var PERIODS=[['1m','1개월',22],['3m','3개월',66],['6m','6개월',132],['1y','1년',252],['all','전체',9999]];
 var cache={}, perpCache={}, state={};
 var autoDone=false;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -702,6 +702,10 @@ function candleSvg(days,price){
     if(y2-y1<1.5)y2=y1+1.5;
     s+='<rect x="'+(x-bw/2).toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(y2-y1).toFixed(1)+'" fill="'+col+'"/>';
   });
+  days.forEach(function(d,i){
+    var dd2=new Date(d.t),slotW=iw/days.length;
+    s+='<rect x="'+(padL+i*slotW).toFixed(1)+'" y="'+padT+'" width="'+slotW.toFixed(1)+'" height="'+ih+'" fill="transparent" data-kpz-tip="'+dd2.getFullYear()+'-'+(dd2.getMonth()+1)+'-'+dd2.getDate()+' 시 $'+fnum(d.o)+' 고 $'+fnum(d.h)+' 저 $'+fnum(d.l)+' 종 $'+fnum(d.c)+'"/>';
+  });
   var yp=Math.max(padT+2,Math.min(padT+ih-2,Y(price)));
   s+='<line x1="'+padL+'" y1="'+yp.toFixed(1)+'" x2="'+(W-padR).toFixed(1)+'" y2="'+yp.toFixed(1)+'" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="4 3"/>';
   s+='<text x="'+(W-padR+5)+'" y="'+(Y(hi0)+3.5).toFixed(1)+'" font-size="10" fill="#6b7280">$'+fnum(hi0)+"</text>";
@@ -712,7 +716,7 @@ function candleSvg(days,price){
   function dstr(t){var d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()}
   s+='<text x="'+padL+'" y="'+(H-6)+'" font-size="10" fill="#6b7280">'+dstr(days[0].t)+"</text>";
   s+='<text x="'+(W-padR-30)+'" y="'+(H-6)+'" font-size="10" fill="#6b7280">'+dstr(days[days.length-1].t)+"</text>";
-  return '<div class="vpm2-chart"><svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" width="100%" role="img" aria-label="일봉 캔들 차트">'+s+"</svg></div>";
+  return '<div class="vpm2-chart" data-kpz><svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" width="100%" role="img" aria-label="일봉 캔들 차트">'+s+'</svg><div class="kpz-btns"><button type="button" data-kpz-zoom="in" aria-label="확대">＋</button><button type="button" data-kpz-zoom="out" aria-label="축소">－</button></div></div>';
 }
 /* ---------- 매물대 미니 ---------- */
 function profileHtml(stock,pf,periodLabel,range){
@@ -1402,7 +1406,8 @@ document.getElementById('cmpBtn').addEventListener('click', function(){
     var box=document.createElement('div');box.id='cmpChart';
     box.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">'
       +SERIES.map(function(x,i){return '<button type="button" data-cmpk="'+x[0]+'" aria-pressed="'+(i===0)+'">'+x[1]+'</button>'}).join('')
-      +'</div><div id="cmpChartSvg"></div>';
+      +'<span style="margin-left:auto;display:inline-flex;gap:4px"><button type="button" data-kpz-zoom="in" aria-label="확대">＋</button><button type="button" data-kpz-zoom="out" aria-label="축소">－</button></span>'
+      +'</div><div id="cmpChartSvg" data-kpz></div>';
     box.querySelectorAll('button').forEach(function(b){
       b.style.cssText='border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer';
     });
@@ -1427,6 +1432,7 @@ document.getElementById('cmpBtn').addEventListener('click', function(){
         +'<circle cx="'+xy[xy.length-1][0]+'" cy="'+xy[xy.length-1][1]+'" r="2.5" fill="#56B4DC"/>'
         +'<text x="'+Math.min(xy[imx][0],W-170)+'" y="'+Math.max(xy[imx][1]-10,14)+'" font-size="13" fill="currentColor">최고 '+fmt(mx)+' · '+pts[imx][0]+'년</text>'
         +'<text x="'+Math.min(xy[imn][0],W-170)+'" y="'+Math.min(xy[imn][1]+20,H-6)+'" font-size="13" fill="currentColor">최저 '+fmt(mn)+' · '+pts[imn][0]+'년</text>'
+        +pts.map(function(pt,i){var slot=(W-2*P)/Math.max(1,pts.length-1);return '<rect x="'+(xy[i][0]-slot/2).toFixed(1)+'" y="0" width="'+slot.toFixed(1)+'" height="'+H+'" fill="transparent" data-kpz-tip="'+pt[0]+'년 '+fmt(pt[1])+'"/>'}).join('')
         +'<text x="'+P+'" y="'+(H-6)+'" font-size="12" fill="currentColor" opacity=".6">'+pts[0][0]+'년</text>'
         +'<text x="'+(W-P-52)+'" y="'+(H-6)+'" font-size="12" fill="currentColor" opacity=".6">'+pts[pts.length-1][0]+'년</text></svg>'
         +'<p style="font-size:12px;color:var(--mut);margin:2px 0 10px">'+label+' 연도별 값 (아래 표와 같은 데이터)</p>';
@@ -1436,7 +1442,7 @@ document.getElementById('cmpBtn').addEventListener('click', function(){
         b.style.background=on?'var(--tx)':'var(--sf)';b.style.color=on?'var(--bg)':'var(--mut)';
       });
     }
-    box.querySelectorAll('button').forEach(function(b){
+    box.querySelectorAll('button[data-cmpk]').forEach(function(b){
       b.addEventListener('click',function(){
         var k=b.getAttribute('data-cmpk');
         var meta=SERIES.filter(function(x){return x[0]===k})[0];
@@ -2324,7 +2330,7 @@ window.__vpmWallsDetail=function(b){
 /* 자세히 상세 화면 모듈 (2026-12-12): 일봉으로 계산 가능한 지표를 전부 표시.
    값은 전부 실제 일봉·공개 API 계산값. 칸별 실패는 그 칸만 안내한다. */
 (function(){
-var PERIODS=[["1m","1개월",22],["3m","3개월",66],["6m","6개월",132],["1y","1년",252]];
+var PERIODS=[["1m","1개월",22],["3m","3개월",66],["6m","6개월",132],["1y","1년",252],["all","전체",9999]];
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function fmt(v,market){if(!(v>0))return "—";return market==="kr"?Math.round(v).toLocaleString("ko-KR")+"원":"$"+(Math.abs(v)>=1000?Math.round(v).toLocaleString("en-US"):v.toFixed(2))}
 function pct(v,d){return (v>=0?"+":"")+v.toFixed(d==null?1:d)+"%"}
@@ -2356,6 +2362,10 @@ function chartSvg(days,nDays,market){
   var top=Math.min(Y(d.o),Y(d.c)),hgt=Math.max(1,Math.abs(Y(d.c)-Y(d.o)));
   s+='<rect x="'+(X(i)-bw/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" fill="'+col+'"/>';
   if(vmax>0){var vh=(d.v/vmax)*VH;s+='<rect x="'+(X(i)-bw/2).toFixed(1)+'" y="'+(VY+VH-vh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+vh.toFixed(1)+'" fill="'+(d.c>=d.o?"rgba(246,70,93,.35)":"rgba(74,141,255,.35)")+'"/>'}
+ }
+ var slotW=(W-PL-PR)/ds.length;
+ for(i=0;i<ds.length;i++){var e2=ds[i],dd2=new Date(e2.t);
+  s+='<rect x="'+(PL+i*slotW).toFixed(1)+'" y="'+PT+'" width="'+slotW.toFixed(1)+'" height="'+(PH+VH+40)+'" fill="transparent" data-kpz-tip="'+dd2.getFullYear()+'-'+(dd2.getMonth()+1)+'-'+dd2.getDate()+' 시 '+esc(fmt(e2.o,market))+' 고 '+esc(fmt(e2.h,market))+' 저 '+esc(fmt(e2.l,market))+' 종 '+esc(fmt(e2.c,market))+'"/>';
  }
  var cols=["#f5a623","#14b8a6","#8b5cf6"];
  mas.forEach(function(ms,mi){var pts=[];ms.forEach(function(v,i){if(v!=null)pts.push(X(i).toFixed(1)+","+Y(v).toFixed(1))});
@@ -2520,7 +2530,9 @@ function mountKc(ch,days,nDays,market){
   if(ch._kpdTok!==token||ch._kpdChart)return;
   if(msg)msg.hidden=true;
   if(ax)ax.hidden=true;
-  ch.innerHTML=chartSvg(days,nDays,market)||'<div class="kpd-empty">차트를 그릴 일봉이 부족해요.</div>';
+  ch.setAttribute("data-kpz","");
+  ch.innerHTML=(chartSvg(days,nDays,market)||'<div class="kpd-empty">차트를 그릴 일봉이 부족해요.</div>')
+   +'<div class="kpz-btns"><button type="button" data-kpz-zoom="in" aria-label="확대">＋</button><button type="button" data-kpz-zoom="out" aria-label="축소">－</button></div>';
  }
  if(!ch._kpdChart&&msg)msg.hidden=false;
  loadKc(function(ok){
@@ -2679,6 +2691,15 @@ function bindTvControls(el,ch,days,market,getNDays){
              point:{color:"#2962ff",activeColor:"#2962ff"}},
      onDrawEnd:function(){setTool("cursor")}});
    }catch(e){setTool("cursor")}
+  });
+ });
+ /* 확대·축소 버튼: klinecharts 자체 확대(휠·드래그·핀치)에 버튼만 더한다.
+    CDN 폴백 SVG일 때는 공용 kpz 버튼이 차트 위에 따로 뜬다. */
+ qa("[data-kpd-zoom]").forEach(function(b){
+  b.addEventListener("click",function(){
+   var chart=ch._kpdChart;
+   if(!chart)return;
+   try{chart.zoomAtCoordinate(b.getAttribute("data-kpd-zoom")==="in"?1.4:1/1.4)}catch(e){}
   });
  });
  /* 전체화면 */
@@ -3278,6 +3299,7 @@ function paint(el,opts,days,period){
  var chartBodyHtml='<div class="kpd-tvbody"><div class="kpd-tvtools" role="toolbar" aria-label="그리기 도구"><button type="button" class="kpd-tvtool on" data-kpd-tool="cursor" aria-label="커서" title="커서 (선택·이동)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5 19 12l-6.8 1.6L9 20.5z" fill="currentColor"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="segment" aria-label="추세선" title="추세선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="ray" aria-label="광선" title="광선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 18.5 5.5"/><path d="M13.5 4.5h5.5v5.5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="hline" aria-label="수평선" title="수평선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="vline" aria-label="수직선" title="수직선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="fib" aria-label="피보나치 되돌림" title="피보나치 되돌림"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16M4 8.5h13M4 12h16M4 15.5h13M4 20h16"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="channel" aria-label="평행 채널" title="평행 채널"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 14.5 16.5 4"/><path d="M7.5 20 20 9.5"/><circle cx="4" cy="14.5" r="2" fill="currentColor" stroke="none"/><circle cx="20" cy="9.5" r="2" fill="currentColor" stroke="none"/></svg></button><div class="kpd-tvtsep" aria-hidden="true"></div><button type="button" class="kpd-tvtool" data-kpd-tool="magnet" aria-label="자석" title="자석 (시고저종에 붙기)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4M6 8.5h4M14 8.5h4"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="trash" aria-label="그리기 모두 삭제" title="그리기 모두 삭제"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6.5 7l1 13h9l1-13"/></svg></button></div>'+
   '<div class="kpd-tvmain">'+
   '<div class="kpd-ctbar"><span class="kpd-ctpair" role="group" aria-label="기간" data-kpd-seg>'+segHtml()+'</span>'+
+   '<span class="kpd-ctpair" role="group" aria-label="확대 축소"><button type="button" data-kpd-zoom="in" aria-label="확대" title="확대">＋</button><button type="button" data-kpd-zoom="out" aria-label="축소" title="축소">－</button></span>'+
   '<span class="kpd-ctsep" aria-hidden="true"></span>'+
   '<button type="button" class="kpd-barbtn" data-kpd-ctype-btn aria-expanded="false">캔들</button>'+
   '<button type="button" class="kpd-barbtn" data-kpd-ind-btn aria-expanded="false">지표 (Indicators)</button>'+
@@ -3288,7 +3310,7 @@ function paint(el,opts,days,period){
   '<div class="kpd-tvmsg" data-kpd-tvmsg><span>차트를 불러오는 중이에요…</span></div>'+
   '<div class="kpd-axbtns" data-kpd-axbtns hidden><button type="button" data-kpd-ax-auto aria-pressed="true" aria-label="최근 가격 위치로 이동" title="최근 가격 위치로 이동">A</button><button type="button" data-kpd-ax-log aria-pressed="false" aria-label="로그 스케일" title="로그 스케일">L</button></div>'+
   '</div></div></div>';
- var profileSec='<div class="kpd-sec lay-profile-sec"><h4>매물대 전체</h4><div data-kpd-profile style="margin-top:10px"></div></div>';
+ var profileSec='<div class="kpd-sec lay-profile-sec"><h4>매물대 전체<span class="kpd-pzoom"><button type="button" data-kpd-pzoom="in" aria-label="매물대 확대" title="가격대 행 확대">＋</button><button type="button" data-kpd-pzoom="out" aria-label="매물대 축소" title="가격대 행 축소">－</button></span></h4><div data-kpd-profile style="margin-top:10px"></div></div>';
  var flowSec='<div class="kpd-sec kpd-flowsec">'+flowHtml+'</div>';
  var srSec='<div class="kpd-sec"><h4>지지 · 저항</h4><div class="sub">최근 6개월 스윙 고점·저점 기반 가격대</div><div class="kpd-sr">'+
   '<div class="kpd-srbox"><h5>위 저항</h5>'+srRows(sw.res)+'</div>'+
@@ -3738,5 +3760,200 @@ load();loadGainers();loadSbNews();
   fit();setTimeout(fit,300);setTimeout(fit,1000);setTimeout(fit,2500);
 })();
 </script>
+
+<style>
+/* 차트 확대·축소 통일 (2026-12-16): 정적 SVG 차트 공용 — ＋/－·Ctrl+휠·핀치·드래그·호버 툴팁 */
+[data-kpz]{position:relative}
+[data-kpz] svg{touch-action:pan-y;cursor:grab}
+[data-kpz] svg:active{cursor:grabbing}
+.kpz-btns{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:3}
+.kpz-btns button{min-width:28px;height:26px;padding:0 7px;border:1px solid var(--bd);border-radius:7px;background:var(--sf);color:var(--mut);font:inherit;font-size:13px;font-weight:800;line-height:1;cursor:pointer;opacity:.92}
+.kpz-btns button:hover{color:var(--tx)}
+.kpz-tip{position:absolute;display:none;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.45;white-space:nowrap;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.18);font-variant-numeric:tabular-nums}
+[data-kpd-profile] .vpm-prow{height:var(--kpz-prow-h,21px)}
+.kpd-pzoom{float:right;display:inline-flex;gap:4px}
+.kpd-pzoom button{min-width:28px;height:26px;padding:0 7px;border:1px solid var(--bd);border-radius:7px;background:var(--sf);color:var(--mut);font:inherit;font-size:13px;font-weight:800;line-height:1;cursor:pointer}
+.kpd-pzoom button:hover{color:var(--tx)}
+</style>
+<script>
+/* 차트 확대·축소 통일 (2026-12-16)
+   - [data-kpz] 안의 정적 SVG 캔들/선 차트: viewBox 가로 구간만 줄여 확대한다.
+     기간 칩은 각 화면 기존 칩을 그대로 쓰고, 여기서는 ＋/－·Ctrl+휠·핀치·드래그·호버 툴팁만 맡는다.
+   - 상세 매물대: ＋/－·Ctrl+휠로 가격대 행 높이를 키우고 줄인다(드래그는 기존 구간 선택 유지).
+   - klinecharts 상세 캔들은 자체 확대(휠·드래그·핀치·십자선)가 있어 건드리지 않는다. */
+(function(){
+ function svgOf(wrap){
+  if(!wrap||wrap.querySelector("[data-kpd-kc]"))return null;
+  var svg=wrap.querySelector("svg");
+  return svg&&svg.getAttribute("viewBox")?svg:null;
+ }
+ function state(svg){
+  if(!svg._kpz){
+   var vb=svg.getAttribute("viewBox").split(/\s+/).map(Number);
+   svg._kpz={x:vb[0],y:vb[1],w:vb[2],W:vb[2],H:vb[3]};
+   if(vb[2]>0&&vb[3]>0)svg.style.aspectRatio=vb[2]+" / "+vb[3];
+  }
+  return svg._kpz;
+ }
+ function apply(svg){
+  var st=state(svg);
+  svg.setAttribute("viewBox",st.x.toFixed(1)+" "+st.y+" "+st.w.toFixed(1)+" "+st.H);
+ }
+ function zoom(wrap,factor,frac){
+  var svg=svgOf(wrap);if(!svg)return;
+  var st=state(svg);
+  var nw=Math.max(st.W*0.06,Math.min(st.W,st.w*factor));
+  var f=(frac==null?0.5:Math.max(0,Math.min(1,frac)));
+  var center=st.x+st.w*f;
+  st.x=Math.max(0,Math.min(st.W-nw,center-nw*f));
+  st.w=nw;
+  apply(svg);
+ }
+ function tipEl(wrap){
+  var t=wrap.querySelector(".kpz-tip");
+  if(!t){t=document.createElement("div");t.className="kpz-tip";wrap.appendChild(t)}
+  return t;
+ }
+ function hideTip(wrap){
+  var t=wrap&&wrap.querySelector(".kpz-tip");
+  if(t)t.style.display="none";
+ }
+ function showTip(wrap,e,text){
+  var t=tipEl(wrap);
+  t.textContent=text;t.style.display="block";
+  var wr=wrap.getBoundingClientRect();
+  var tx=e.clientX-wr.left+12,ty=e.clientY-wr.top-36;
+  if(tx+t.offsetWidth>wr.width-4)tx=e.clientX-wr.left-t.offsetWidth-12;
+  t.style.left=Math.max(4,tx)+"px";
+  t.style.top=Math.max(4,ty)+"px";
+ }
+ function profileZoom(pr,dir){
+  if(!pr)return;
+  var cur=parseFloat(pr.style.getPropertyValue("--kpz-prow-h"))||21;
+  var next=Math.max(13,Math.min(42,Math.round(cur*(dir>0?1.3:1/1.3))));
+  pr.style.setProperty("--kpz-prow-h",next+"px");
+ }
+ document.addEventListener("click",function(e){
+  if(!e.target||!e.target.closest)return;
+  var zb=e.target.closest("[data-kpz-zoom]");
+  if(zb){
+   var wrap=zb.closest("[data-kpz]")||(zb.closest("#cmpChart")?zb.closest("#cmpChart").querySelector("[data-kpz]"):null);
+   if(wrap)zoom(wrap,zb.getAttribute("data-kpz-zoom")==="in"?0.6:1.7,0.5);
+   return;
+  }
+  var pb=e.target.closest("[data-kpd-pzoom]");
+  if(pb){
+   var sec=pb.closest(".lay-profile-sec");
+   profileZoom(sec?sec.querySelector("[data-kpd-profile]"):null,pb.getAttribute("data-kpd-pzoom")==="in"?1:-1);
+  }
+ },true);
+ document.addEventListener("wheel",function(e){
+  if(!(e.ctrlKey||e.metaKey)||!e.target||!e.target.closest)return;
+  var pr=e.target.closest("[data-kpd-profile]");
+  if(pr){
+   e.preventDefault();e.stopPropagation();
+   profileZoom(pr,e.deltaY<0?1:-1);
+   return;
+  }
+  var wrap=e.target.closest("[data-kpz]");
+  if(!wrap||!svgOf(wrap))return;
+  e.preventDefault();e.stopPropagation();
+  var r=wrap.getBoundingClientRect();
+  zoom(wrap,e.deltaY<0?0.8:1.25,r.width?(e.clientX-r.left)/r.width:0.5);
+ },{capture:true,passive:false});
+ var pointers={},drag=null,pinchD=0,dragged=false;
+ document.addEventListener("pointerdown",function(e){
+  if(!e.target||!e.target.closest||e.target.closest("button"))return;
+  var wrap=e.target.closest("[data-kpz]");
+  if(!wrap||!svgOf(wrap))return;
+  pointers[e.pointerId]={x:e.clientX,y:e.clientY,wrap:wrap};
+  var ids=Object.keys(pointers);
+  if(ids.length===2){
+   var p1=pointers[ids[0]],p2=pointers[ids[1]];
+   pinchD=Math.hypot(p1.x-p2.x,p1.y-p2.y);drag=null;
+  }else{
+   var st=state(svgOf(wrap));
+   drag={wrap:wrap,x:e.clientX,vx:st.x,w:st.w,moved:false};
+  }
+ },true);
+ document.addEventListener("pointermove",function(e){
+  if(!e.target||!e.target.closest)return;
+  if(pointers[e.pointerId])pointers[e.pointerId]={x:e.clientX,y:e.clientY,wrap:pointers[e.pointerId].wrap};
+  var ids=Object.keys(pointers);
+  if(ids.length===2&&pinchD>0){
+   var p1=pointers[ids[0]],p2=pointers[ids[1]];
+   var d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+   if(d>0&&Math.abs(d-pinchD)>8){
+    zoom(p1.wrap,pinchD/d,0.5);pinchD=d;dragged=true;
+   }
+   return;
+  }
+  if(drag){
+   var svg=svgOf(drag.wrap);
+   if(svg){
+    var r=drag.wrap.getBoundingClientRect(),dx=e.clientX-drag.x;
+    if(Math.abs(dx)>4){drag.moved=true;dragged=true}
+    if(drag.moved&&r.width>0){
+     var st=state(svg);
+     st.x=Math.max(0,Math.min(st.W-st.w,drag.vx-dx/r.width*drag.w));
+     apply(svg);
+     hideTip(drag.wrap);
+     return;
+    }
+   }
+  }
+  var wrap=e.target.closest("[data-kpz]");
+  if(!wrap)return;
+  var hit=e.target.closest("[data-kpz-tip]");
+  if(hit&&wrap.contains(hit))showTip(wrap,e,hit.getAttribute("data-kpz-tip"));
+  else hideTip(wrap);
+ },true);
+ function endPointer(e){
+  delete pointers[e.pointerId];
+  if(Object.keys(pointers).length<2)pinchD=0;
+  drag=null;
+  if(dragged)setTimeout(function(){dragged=false},80);
+ }
+ document.addEventListener("pointerup",endPointer,true);
+ document.addEventListener("pointercancel",endPointer,true);
+ document.addEventListener("pointerleave",function(e){
+  if(e.target&&e.target.closest){
+   var wrap=e.target.closest("[data-kpz]");
+   if(wrap)hideTip(wrap);
+  }
+ },true);
+ /* 드래그·핀치 뒤 클릭이 펼침 칸 상세 이동으로 이어지지 않게 막는다 */
+ document.addEventListener("click",function(e){
+  if(dragged&&e.target&&e.target.closest&&e.target.closest("[data-kpz]")){
+   e.stopPropagation();e.preventDefault();
+  }
+ },true);
+})();
+</script>
+
+<style id="g4-style">
+/* 기간 칸 시안 4 (2026-12-16): 알약형 세그먼트, 선택은 옅은 파랑, 오른쪽 정렬 */
+:root{--g4acc:#2f8fb8;--g4soft:rgba(47,143,184,.13)}
+html[data-theme="dark"]{--g4acc:#56B4DC;--g4soft:rgba(86,180,220,.16)}
+.vpm-seg{gap:1px}
+.vpm-seg button{padding:3px 10px;font-size:12px;font-weight:600;min-height:0}
+.vpm-seg button:hover{color:var(--tx)}
+.vpm-seg button.on{background:var(--g4soft);color:var(--g4acc)}
+.vpm2-top{justify-content:flex-end}
+.vpm2-periods{display:inline-flex;background:var(--sf2);border-radius:999px;padding:3px;gap:1px;flex-wrap:wrap;justify-content:flex-end}
+.vpm2-periods .vpm-chip{border:0;background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;min-height:0}
+.vpm2-periods .vpm-chip:hover{color:var(--tx)}
+.vpm2-periods .vpm-chip.on{background:var(--g4soft);border-color:transparent;color:var(--g4acc)}
+.vpm-chips{display:inline-flex;background:var(--sf2);border-radius:999px;padding:3px;gap:1px;flex-wrap:wrap}
+.vpm-chips .vpm-chip{border:0;background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;min-height:0}
+.vpm-chips .vpm-chip:hover{color:var(--tx)}
+.vpm-chips .vpm-chip.on{background:var(--g4soft);border-color:transparent;color:var(--g4acc)}
+.kpz-btns button{width:25px;height:25px;min-width:25px;padding:0;font-size:14px;font-weight:400;color:var(--mut);background:transparent;border:0;border-radius:999px}
+.kpz-btns button:hover{color:var(--tx);background:var(--sf2)}
+@media(max-width:640px){
+ .vpm2-top{justify-content:flex-start}
+ .vpm2-periods{justify-content:flex-start}
+}
+</style>
 </body>
 </html>
