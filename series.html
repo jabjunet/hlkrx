@@ -2,6 +2,111 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.coingecko.com" crossorigin>
+<link rel="preconnect" href="https://api.hyperliquid.xyz" crossorigin>
+<link rel="preconnect" href="https://scanner.tradingview.com" crossorigin>
+<link rel="preconnect" href="https://api.upbit.com" crossorigin>
+<link rel="preconnect" href="https://api.bithumb.com" crossorigin>
+<link rel="preconnect" href="https://fapi.binance.com" crossorigin>
+<link rel="preconnect" href="https://stablecoins.llama.fi" crossorigin>
+<link rel="preconnect" href="https://query1.finance.yahoo.com" crossorigin>
+<script>/* 로딩 방어층 (2026-12-16): 데이터 호출이 한 번 실패했다고 칸이 '불러오지 못했어요'로 끝나지 않게 한다.
+   같은 주소 중복 호출은 하나로 합치고, 429·5xx·네트워크 오류는 잠깐 쉬었다 자동 재시도하고,
+   그래도 실패하면 지난번에 성공한 값을 기기 저장소에서 꺼내 보여준다(지어낸 값 아님).
+   최근 값이 있으면 먼저 그걸로 바로 그리고 뒤에서 새 값을 받아 저장소를 갱신한다.
+   로그인·채팅·커뮤니티(Firebase)·광고 호출은 건드리지 않는다. */
+(function(){
+try{
+if(window.__kwFetchGuard||!window.fetch)return;window.__kwFetchGuard=1;
+var OF=window.fetch.bind(window);
+var HOSTS=["api.coingecko.com","api.hyperliquid.xyz","scanner.tradingview.com","api.upbit.com","api.bithumb.com","fapi.binance.com","fapi1.binance.com","fapi2.binance.com","api.binance.com","www.binance.com","data-api.binance.vision","api.bybit.com","www.okx.com","stablecoins.llama.fi","yields.llama.fi","api.llama.fi","open.er-api.com","query1.finance.yahoo.com","query2.finance.yahoo.com","stooq.com","api.allorigins.win","api.codetabs.com","api.cors.lol","proxy.cors.dev","cors.tools","api.rss2json.com","www.deribit.com","api.alternative.me","api.coinpaprika.com","api.exchangerate.host","api.frankfurter.app","api.bls.gov","api.stlouisfed.org","fred.stlouisfed.org","ecos.bok.or.kr","apis.data.go.kr","www.alphavantage.co","api.nasdaq.com","cdn.jsdelivr.net","raw.githubusercontent.com"];
+/* 실시간 가격·호가 계열은 지난 값을 먼저 그리지 않는다(재시도·실패 시 지난 값만) */
+var NO_SWR=["fapi.binance.com","fapi1.binance.com","fapi2.binance.com","api.binance.com","www.binance.com","api.bybit.com","www.okx.com","api.hyperliquid.xyz","api.upbit.com","api.bithumb.com","scanner.tradingview.com"];
+function hostOf(u){try{return new URL(u,location.href).hostname}catch(e){return""}}
+function inList(h,list){for(var i=0;i<list.length;i++){if(h===list[i]||h.slice(-list[i].length-1)==="."+list[i])return true}return false}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)}
+function cGet(k){try{var v=localStorage.getItem("kwfc:"+k);if(!v)return null;var o=JSON.parse(v);if(!o||Date.now()-o.t>2*864e5)return null;return o}catch(e){return null}}
+function cPrune(keep){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("kwfc:")===0)ks.push(k)}
+ if(ks.length<=keep)return;var arr=ks.map(function(k){var t=0;try{t=JSON.parse(localStorage.getItem(k)).t||0}catch(e){}return[k,t]});
+ arr.sort(function(a,b){return a[1]-b[1]});for(var j=0;j<arr.length-keep;j++)localStorage.removeItem(arr[j][0])}catch(e){}}
+function cSet(k,body,ct){try{if(!body||body.length>260000)return;
+ localStorage.setItem("kwfc:"+k,JSON.stringify({t:Date.now(),b:body,c:ct||"application/json"}));
+ if(Math.random()<0.08)cPrune(48);}catch(e){cPrune(24);try{localStorage.setItem("kwfc:"+k,JSON.stringify({t:Date.now(),b:body,c:ct||"application/json"}))}catch(e2){}}}
+function respFrom(o){return new Response(o.b,{status:200,headers:{"Content-Type":o.c||"application/json","X-KW-Stale":"1"}})}
+function attempt(url,opts,ms){
+ if(opts&&opts.signal)return OF(url,opts);
+ if(typeof AbortController==="undefined")return OF(url,opts);
+ var c=new AbortController(),o={},k;for(k in opts)o[k]=opts[k];o.signal=c.signal;
+ var tm=setTimeout(function(){try{c.abort()}catch(e){}},ms);
+ return OF(url,o).then(function(r){clearTimeout(tm);return r},function(e){clearTimeout(tm);throw e});
+}
+var inflight={};
+function network(url,opts,key){
+ if(inflight[key])return inflight[key];
+ var p=(async function(){
+  var lastErr=null;
+  var tries=(opts&&opts.signal)?1:3; /* 호출자가 타임아웃·재시도를 직접 관리하면 겹쳐 재시도하지 않는다 */
+  for(var i=0;i<tries;i++){
+   try{
+    var r=await attempt(url,opts,i===0?8000:10000);
+    if(r.ok){var cl=r.clone();cl.text().then(function(t){cSet(key,t,r.headers.get("content-type"))}).catch(function(){});return r}
+    if(r.status===429||r.status>=500){lastErr=new Error("http "+r.status);var ra=parseFloat(r.headers.get("retry-after"));if(i<tries-1)await sleep(isFinite(ra)&&ra>0?Math.min(ra*1000,5000):800*(i+1)+Math.random()*500);continue}
+    return r;
+   }catch(e){lastErr=e;if(i<tries-1)await sleep(700*(i+1)+Math.random()*400)}
+  }
+  var cached=cGet(key);
+  if(cached)return respFrom(cached);
+  throw lastErr||new Error("fetch failed");
+ })();
+ inflight[key]=p;
+ var clean=function(){if(inflight[key]===p)delete inflight[key]};
+ p.then(clean,clean);
+ return p;
+}
+window.fetch=function(input,opts){
+ opts=opts||{};
+ var url=typeof input==="string"?input:(input&&input.url);
+ var method=String(opts.method||(input&&input.method)||"GET").toUpperCase();
+ if(!url)return OF(input,opts);
+ var h=hostOf(url);
+ if(!inList(h,HOSTS))return OF(input,opts);
+ if(method!=="GET"){
+   if(opts.body!=null&&typeof opts.body!=="string")return OF(input,opts);
+   var pk="P:"+url+"#"+hash(String(opts.body||""));
+   return network(url,opts,pk).then(function(r){return r.clone()});
+ }
+ var key="G:"+url.replace(/([?&])(t|ts|_|timestamp|cache)=[^&]*/g,"$1").replace(/[?&]$/,"");
+ var cached=cGet(key);
+ var net=network(url,opts,key);
+ if(cached&&!inList(h,NO_SWR)){
+   var age=Date.now()-cached.t;
+   if(age<20000){net.catch(function(){});return Promise.resolve(respFrom(cached))}
+   return Promise.race([net.then(function(r){return r.clone()}),
+     sleep(2500).then(function(){net.catch(function(){});return respFrom(cached)})]);
+ }
+ return net.then(function(r){return r.clone()});
+};
+/* 미리 불러오기: 한가할 때 주식·거시경제·채권·지표 페이지를 받아 둬 탭을 누르면 바로 뜬다 */
+function prefetchPages(){
+ try{
+  if(window!==window.top)return;
+  var conn=navigator.connection;
+  if(conn&&(conn.saveData||/2g/.test(conn.effectiveType||"")))return;
+  var t=document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";
+  ["kr.html","us.html","macro.html","bond.html","series.html"].forEach(function(f){
+   var l=document.createElement("link");l.rel="prefetch";l.as="document";
+   l.href="https://kimpwon.com/"+f+"?theme="+t;document.head.appendChild(l);
+  });
+ }catch(e){}
+}
+if(document.readyState==="complete")setTimeout(prefetchPages,2500);
+else window.addEventListener("load",function(){setTimeout(prefetchPages,2500)});
+}catch(e){}
+})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경제 지표 허브 — 김프원</title>
 <link rel="canonical" href="https://kimpwon.com/series"><meta property="og:type" content="website"><meta property="og:site_name" content="김프원"><meta property="og:title" content="경제 지표 허브 — 김프원"><meta property="og:description" content="미국 기준금리, CPI, 실업률, 국채 금리, 환율 등 경제 지표를 검색하고 긴 과거 차트와 출처, CSV 데이터로 확인하세요. 사람들이 직접 만든 지표도 올리고 볼 수 있어요."><meta property="og:url" content="https://kimpwon.com/series">
