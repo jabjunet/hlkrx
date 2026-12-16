@@ -8483,6 +8483,8 @@ function drawSpark(){spark("cxm-btc-s","BTCUSDT");spark("cxm-eth-s","ETHUSDT")}
 var sumEl=gel("cxsum");
 function summary(){
 try{
+var adv=gel("cxv-airdrop");
+if(adv&&!adv.hidden&&sumEl){sumEl.innerHTML='<span class="cxsum-t">에어드랍 주의</span><span class="cxsum-seg">공식 링크에서만 참여하세요</span><span class="cxsum-seg">지갑 연결 전 주소 확인</span><span class="cxsum-seg">확정 표시 외에는 토큰 보장 없음</span><span class="cxsum-note">시드 문구 요구하면 사기</span>';sumEl.style.display="flex";return true}
 var REG=window.__cxReg||{},rows=[];
 ["bn","hl"].forEach(function(x){var rg=REG[x];if(rg&&rg.st&&rg.st.rows)rows=rows.concat(rg.st.rows)});
 if(!rows.length||!sumEl)return false;
@@ -8498,6 +8500,8 @@ return true}catch(e){return false}}
 drawSpark();
 var tries=0,iv=setInterval(function(){if(summary()||++tries>30)clearInterval(iv)},2000);
 setInterval(function(){if(!document.hidden)summary()},60000);
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-cx]"))setTimeout(summary,50)});
+var advEl=gel("cxv-airdrop");if(advEl&&window.MutationObserver)new MutationObserver(function(){summary()}).observe(advEl,{attributes:true,attributeFilter:["hidden"]});
 setInterval(function(){if(!document.hidden)drawSpark()},300000);
 })();
 </script>
