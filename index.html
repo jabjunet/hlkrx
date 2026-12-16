@@ -7003,14 +7003,14 @@ function tick(){var now=Date.now();DUE.forEach(function(d,i){var ms=new Date(d[1
  var days=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
  dd.textContent="D-"+days;if(cd)cd.textContent=days+"일 "+h+"시간 "+m+"분 "+s+"초 남음";});});}
 function render(){
- var r=D.filter(function(x){return (st.s1==="전체"||x[2]===st.s1||(st.s1==="무료·쉬움"&&x[8]===0))&&(!st.q||(x[1]+x[0]+x[6]).toLowerCase().indexOf(st.q.toLowerCase())>=0)&&(!st.mine||done.has(x[1]))});
+ var r=D.filter(function(x){return (st.c1==="전체"||x[0]===st.c1)&&(st.s1==="전체"||x[2]===st.s1||(st.s1==="무료·쉬움"&&x[8]===0))&&(!st.q||(x[1]+x[0]+x[6]).toLowerCase().indexOf(st.q.toLowerCase())>=0)&&(!st.mine||done.has(x[1]))});
  var srt={"분류순":function(a,b){return CATS.indexOf(a[0])-CATS.indexOf(b[0])},"이름순":function(a,b){return a[1].localeCompare(b[1],'ko')},"확정 먼저":function(a,b){return {"확정":0,"클레임":1,"포인트":2}[a[2]]-{"확정":0,"클레임":1,"포인트":2}[b[2]]},"비용 낮은 순":function(a,b){return a[8]-b[8]}};
  var h='<div class="adf-box"><div class="adf-step">① 마감부터 챙기세요</div>'+dueHtml+
  '<div class="adf-step">② 골라 보세요</div>'+
  '<div class="adf-chips"><input type="search" id="adf-q" placeholder="프로젝트·체인 검색" value="'+st.q.replace(/"/g,'&quot;')+'"><button type="button" id="adf-mine" class="'+(st.mine?'on':'')+'">내 목록만 ('+done.size+'개)</button></div>'+
  chips('s1',["전체","확정","클레임","포인트","무료·쉬움"],st.s1,'상태')+
  catChips(st.c1)+chips('sort',Object.keys(srt),st.sort,'정렬')+
- '<div class="adf-prog"><i style="width:'+(done.size/42*100)+'%"></i></div><small>42개 중 '+done.size+'개 표시 · '+r.length+'개 보여요 · 2026-12-16 기준</small>'+
+ '<div class="adf-prog"><i style="width:'+(done.size/42*100)+'%"></i></div><small>42개 중 '+done.size+'개 체크 · '+r.length+'개 보여요 · 2026-12-16 기준</small>'+
  '<div class="adf-step">③ 분류별</div>'+
  byCat(r.slice().sort(srt[st.sort]),st.c1).map(function(p){return '<div class="adf-cat">'+p[0]+' <small>'+p[1].length+'개</small></div>'+tbl(p[1])}).join('')+
  (r.length?'':'<p><small>해당하는 게 없어요.</small></p>')+
