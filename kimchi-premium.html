@@ -224,7 +224,7 @@ footer a{color:var(--accent);text-decoration:none}
 <span class="kp-val kp-pos" id="kpEth">+2.17%</span>
 <span class="kp-detail" id="kpEthDetail">국내(업비트) 1,976,000원 · 해외(바이낸스) $1,459.04 · 원화 환산 1,933,938원</span>
 </div>
-<p class="kp-meta">적용 환율 1달러 = <span id="kpFx">1,325.49원</span> · 조회 시각 <span id="kpTime">2026-12-12 15:07 KST</span> · <span id="kpStatus">실시간 갱신 중</span><br>
+<p class="kp-meta">적용 환율 1달러 = <span id="kpFx">1,325.49원</span> · 조회 시각 <span id="kpTime">2026-12-12 15:07 KST</span> · <span id="kpStatus">실시간 값 불러오는 중 — 표시 숫자는 조회 시각 기준</span><br>
 바이낸스 USDT 가격을 달러 가격으로 보고 계산합니다. 코인별 김프 전체는 <a href="/coin">코인 김치프리미엄·펀딩비 실시간 비교</a>에서 볼 수 있습니다.</p>
 </section>
 
@@ -287,7 +287,13 @@ footer a{color:var(--accent);text-decoration:none}
 
 <script>
 (function(){
-  var fxCache=null, fxAt=0, ok=false;
+  /* 실시간 김프 갱신 (2026-12-16 보강):
+     - 환율은 홈 상단 띠와 같은 소스 순서(TradingView FX:USDKRW -> open.er-api.com)로 받는다.
+     - 한 소스가 실패해도 나머지는 갱신하고, 조회 시각은 국내·해외 가격이 이번 조회에서
+       새로 확인됐을 때만 지금 시각으로 바꾼다. 실패하면 옛 조회 시각을 그대로 두고
+       상태 문구로 알린다(옛 숫자를 실시간처럼 보이게 하지 않는다).
+     - 로딩 방어층이 지난 값을 돌려준 경우(X-KW-Stale)도 새 조회로 치지 않는다. */
+  var fxCache=null, fxAt=0, ok=false, fails=0, timer=0;
   function fmtKrw(v){return Math.round(v).toLocaleString('ko-KR')+'원';}
   function fmtUsd(v){return '$'+v.toLocaleString('en-US',{maximumFractionDigits:v<10000?2:0,minimumFractionDigits:v<10000?2:0});}
   function setRow(id,detailId,krw,usdt,fx){
@@ -298,37 +304,77 @@ footer a{color:var(--accent);text-decoration:none}
     document.getElementById(detailId).textContent=
       '국내(업비트) '+fmtKrw(krw)+' · 해외(바이낸스) '+fmtUsd(usdt)+' · 원화 환산 '+fmtKrw(usdt*fx);
   }
-  function getJson(url){
+  function getJson(url,opts){
     var c=new AbortController(); var t=setTimeout(function(){c.abort();},8000);
-    return fetch(url,{signal:c.signal}).then(function(r){
-      clearTimeout(t); if(!r.ok) throw new Error(r.status); return r.json();
+    opts=opts||{}; opts.signal=c.signal;
+    return fetch(url,opts).then(function(r){
+      clearTimeout(t); if(!r.ok) throw new Error(r.status);
+      var stale=r.headers&&r.headers.get('x-kw-stale')==='1';
+      return r.json().then(function(j){return {j:j,stale:stale};});
     });
   }
-  function refresh(){
-    var jobs=[getJson('https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH'),
-              getJson('https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D')];
-    if(!fxCache || Date.now()-fxAt>300000){
-      jobs.push(getJson('https://open.er-api.com/v6/latest/USD'));
-    }
-    Promise.all(jobs).then(function(res){
-      var up={},bn={};
-      res[0].forEach(function(x){up[x.market]=x.trade_price;});
-      res[1].forEach(function(x){bn[x.symbol]=parseFloat(x.price);});
-      if(res[2]){fxCache=res[2].rates.KRW;fxAt=Date.now();}
-      setRow('kpBtc','kpBtcDetail',up['KRW-BTC'],bn['BTCUSDT'],fxCache);
-      setRow('kpEth','kpEthDetail',up['KRW-ETH'],bn['ETHUSDT'],fxCache);
-      document.getElementById('kpFx').textContent=fxCache.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'원';
-      var now=new Date();
-      document.getElementById('kpTime').textContent=
-        now.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' KST';
-      document.getElementById('kpStatus').textContent='실시간 갱신 중';
-      ok=true;
+  function getFx(){
+    return getJson('https://scanner.tradingview.com/forex/scan',{method:'POST',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({symbols:{tickers:['FX:USDKRW']},columns:['close']})})
+    .then(function(res){
+      var d=res.j&&res.j.data&&res.j.data[0]&&res.j.data[0].d;
+      var v=d?parseFloat(d[0]):NaN;
+      if(!(v>500&&v<5000))throw new Error('tv fx bad');
+      return {v:v,stale:res.stale};
     }).catch(function(){
-      document.getElementById('kpStatus').textContent=ok?'갱신 실패 — 마지막 조회값 표시 중':'조회 안 됨';
+      return getJson('https://open.er-api.com/v6/latest/USD').then(function(res){
+        var v=res.j&&res.j.rates?parseFloat(res.j.rates.KRW):NaN;
+        if(!(v>500&&v<5000))throw new Error('er fx bad');
+        return {v:v,stale:res.stale};
+      });
+    });
+  }
+  function getBn(){
+    var q='/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D';
+    return getJson('https://data-api.binance.vision'+q).catch(function(){
+      return getJson('https://api.binance.com'+q);
+    });
+  }
+  function schedule(ms){ clearTimeout(timer); timer=setTimeout(refresh,ms); }
+  function refresh(){
+    var jobs=[getJson('https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH'), getBn()];
+    var fxJob=(!fxCache || Date.now()-fxAt>300000)?getFx():Promise.resolve(null);
+    Promise.allSettled([jobs[0],jobs[1],fxJob]).then(function(res){
+      var up=null,bn=null,fresh=true;
+      if(res[0].status==='fulfilled'&&Array.isArray(res[0].value.j)){
+        up={}; res[0].value.j.forEach(function(x){up[x.market]=x.trade_price;});
+        if(res[0].value.stale)fresh=false;
+        if(!(up['KRW-BTC']>0&&up['KRW-ETH']>0))up=null;
+      }
+      if(res[1].status==='fulfilled'&&Array.isArray(res[1].value.j)){
+        bn={}; res[1].value.j.forEach(function(x){bn[x.symbol]=parseFloat(x.price);});
+        if(res[1].value.stale)fresh=false;
+        if(!(bn['BTCUSDT']>0&&bn['ETHUSDT']>0))bn=null;
+      }
+      if(res[2].status==='fulfilled'&&res[2].value){
+        fxCache=res[2].value.v; fxAt=Date.now();
+        if(res[2].value.stale)fresh=false;
+      }
+      var status=document.getElementById('kpStatus');
+      if(up&&bn&&fxCache>0){
+        setRow('kpBtc','kpBtcDetail',up['KRW-BTC'],bn['BTCUSDT'],fxCache);
+        setRow('kpEth','kpEthDetail',up['KRW-ETH'],bn['ETHUSDT'],fxCache);
+        document.getElementById('kpFx').textContent=fxCache.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'원';
+        if(fresh){
+          document.getElementById('kpTime').textContent=
+            new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' KST';
+          status.textContent='실시간 갱신 중';
+          ok=true; fails=0; schedule(10000); return;
+        }
+        status.textContent='지난 조회값 표시 중 — 새 조회가 닿으면 바로 갱신됩니다';
+      }else{
+        status.textContent=ok?'갱신 실패 — 마지막 조회값 표시 중':'조회 안 됨 — 표시 숫자는 조회 시각 기준입니다';
+      }
+      fails++; schedule(Math.min(60000,10000*Math.pow(2,Math.min(fails,3))));
     });
   }
   refresh();
-  setInterval(refresh,10000);
 })();
 </script>
 </body>
