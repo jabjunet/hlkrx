@@ -19481,7 +19481,7 @@ if(hmCmListEl){try{start()}catch(e){}}
    사용자는 브라우저 아이디 대신 계정 uid(접두사 u)를 키로 써서, 로그인/로그아웃으로 키가 바뀌면
    이전 키 노드를 정리하고 새 키로 다시 등록한다. 30초마다 t를 갱신해 살아 있음을 알리고, 표시
    숫자는 presence 자식 중 t가 최근 90초 안에 있는 키만 센 값이다(비정상 종료로 남은 찌꺼기 제외).
-   onDisconnect 삭제는 보조로만 등록해 둔다. 숫자만 표시한다. */
+   onDisconnect 삭제는 보조로만 등록해 둔다. 숫자는 운영자 로그인 시에만 표시한다. */
 (function(){
 var el=document.getElementById("site-online"),nel=document.getElementById("site-online-n");
 if(!el||!nel)return;
@@ -19501,13 +19501,15 @@ if(!vid){vid=randId("v");try{window.localStorage.setItem("kimpwon_vid",vid)}catc
 }catch(e){vid=null}
 if(!vid)vid=randId("s");
 var presRef=db.ref("presence");
-var curKey=null,myRef=null,connected=false;
+var curKey=null,myRef=null,connected=false,isOperator=false;
 var offset=0,lastSnap=null;
 function countActive(){
 var now=Date.now()+offset,total=0;
 if(lastSnap)lastSnap.forEach(function(ch){var v=ch.val();var t=(v&&typeof v.t==="number")?v.t:0;if(t&&now-t<=90000&&t-now<=30000)total++});
 return total}
 function render(){
+/* 접속자 수는 운영자(OPERATOR_EMAIL 계정) 로그인 시에만 표시하고 다른 손님에게는 숨긴다 */
+if(!isOperator){el.hidden=true;return}
 if(!lastSnap)return;
 nel.textContent=String(countActive());el.hidden=false;
 }
@@ -19534,7 +19536,10 @@ setKey(vid);
 try{
 if(firebase.auth){
 firebase.auth().onAuthStateChanged(function(u){
+var oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();
+isOperator=!!(u&&oe&&String(u.email||"").trim().toLowerCase()===oe);
 setKey(u&&u.uid?("u"+u.uid):vid);
+render();
 });
 }
 }catch(e){}
