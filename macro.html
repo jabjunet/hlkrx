@@ -114,6 +114,8 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.callouts{grid-template-columns:1fr}.callout{margin:0}.zones div{font-size:10px}.panel .zones div{font-size:11px}.big{font-size:23px}}
 
 
+.aichart{position:relative;margin-top:6px}.aichart svg.chart{margin-top:0;cursor:grab;touch-action:pan-y}.aichart .mc-tip{max-width:92%}
+.ai-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:6px}.ai-legend b{font-weight:700}
 .regime{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 2px}
 .regime .rcard{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;cursor:pointer}
 .regime .rcard:hover{border-color:#56B4DC}
@@ -2080,7 +2082,179 @@ Object.keys(READ).forEach(function(id){
     +'<h3>함께 보면 좋은 지표</h3>'+xLinks([['recession','경기침체 확률'],['ccc','CCC 스프레드'],['move','MOVE 지수'],['repo','레포 압력']]);};
 })();
 /* 목록 아래: 읽는 순서·관계·용어·갱신 주기·FAQ */
-document.getElementById('extra').innerHTML=''; /* 읽는 순서·FAQ 등 접기 칸은 가이드 페이지 맨 아래로 이동 (2026-12-16) */
+
+/* ===== AI와 생산성 (2026-12-17): Anthropic Economic Index 'Undercurrents'(2026-12-15) + AECI =====
+   분기별 원자료 표가 공개되지 않아 생산성 선은 보고서 그림에서 연도별 대략값을 읽어 다시 그렸어요(약).
+   본문 확정 수치(20% vs 3%, 13%p vs 추세 5%p, 기여 0.3~1%p 등)는 표에 그대로 적었어요. */
+var AIPROD=[["2012-01-01",0,0],["2014-01-01",6,0],["2016-01-01",10,2],["2018-01-01",15,4],["2020-01-01",19,4],["2022-01-01",30,6],["2022-11-01",31,5],["2024-01-01",38,9],["2025-01-01",42,10],["2026-04-01",51,9]];
+var AIAECI=[
+ ["2024-02-01",124,"Claude 3 Opus",0],["2024-06-01",130,"Claude 3.5 Sonnet",0],["2024-10-01",133,"Claude 3.5 Sonnet (new)",0],
+ ["2025-02-01",140,"Claude 3.7 Sonnet",0],["2025-05-01",144,"Claude Opus 4",0],["2025-09-01",147,"Claude Sonnet 4.5",0],
+ ["2025-11-01",152,"Claude Opus 4.5",0],["2026-01-01",157,"Claude Opus 4.6",0],["2026-03-01",164,"Mythos Preview early",1],
+ ["2026-04-01",168,"Claude Mythos Preview",0],["2026-06-01",170,"Claude Mythos 5",0],["2026-07-01",171,"Claude Opus 5",0],
+ ["2026-07-10",172,"Model 2 early",1],["2026-08-07",174.6,"Claude Mythos 5.1",0],["2026-08-07",175.8,"Model 2",1],
+ ["2026-09-09",177.4,"Claude Opus 5.5",0],["2026-09-22",179.4,"Claude Mythos 5.2",0],["2026-09-25",181.8,"Model 4",1],
+ ["2026-10-21",180,"Model 5",1],["2026-11-06",183.6,"Model 6",1],["2026-11-10",186.3,"Model 7",1]];
+var AICH={},AIN=0;
+function aiSvg(c){
+  var W=640,H=c.h,P={l:44,r:14,t:16,b:26};
+  var pts=[];c.series.forEach(function(sr){sr.pts.forEach(function(p){if(p[0]>=c.from&&p[0]<=c.to)pts.push(p)})});
+  if(pts.length<2)pts=c.series[0].pts;
+  var t0=Math.min.apply(null,pts.map(function(p){return Date.parse(p[0])})),t1=Math.max.apply(null,pts.map(function(p){return Date.parse(p[0])}));
+  var vs=pts.map(function(p){return p[1]}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
+  if(c.ymin!=null)mn=Math.min(mn,c.ymin);var pad=(mx-mn)*0.12||1;mn-=pad;mx+=pad;
+  var X=function(d){return P.l+(W-P.l-P.r)*((Date.parse(d)-t0)/Math.max(1,t1-t0))};
+  var Y=function(v){return P.t+(H-P.t-P.b)*(1-(v-mn)/(mx-mn))};
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(c.title)+'">';
+  [mn+pad,(mn+mx)/2,mx-pad].forEach(function(v){
+    s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--grid)"/>'
+      +'<text x="'+(P.l-6)+'" y="'+(Y(v)+3.5).toFixed(1)+'" font-size="10.5" fill="var(--mut)" text-anchor="end">'+Math.round(v)+'</text>';});
+  (c.vlines||[]).forEach(function(v){if(v[0]<c.from||v[0]>c.to)return;
+    s+='<line x1="'+X(v[0]).toFixed(1)+'" x2="'+X(v[0]).toFixed(1)+'" y1="'+P.t+'" y2="'+(H-P.b)+'" stroke="var(--mut)" stroke-dasharray="3 3" opacity=".6"/>'
+      +'<text x="'+(X(v[0])+4).toFixed(1)+'" y="'+(P.t+10)+'" font-size="10" fill="var(--mut)">'+esc(v[1])+'</text>';});
+  c.series.forEach(function(sr,si){
+    var pp=sr.pts.filter(function(p){return p[0]>=c.from&&p[0]<=c.to});
+    if(pp.length<2&&sr.pts.length>=2)pp=sr.pts;
+    if(sr.line!==false&&pp.length>1){
+      var d=pp.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ');
+      if(si===0&&c.fill)s+='<path d="'+d+'L'+X(pp[pp.length-1][0]).toFixed(1)+','+(H-P.b)+'L'+X(pp[0][0]).toFixed(1)+','+(H-P.b)+'Z" fill="'+sr.color+'" opacity=".08" stroke="none"/>';
+      s+='<path d="'+d+'" fill="none" stroke="'+sr.color+'" stroke-width="'+(sr.dash?1.1:1.3)+'" '+(sr.dash?'stroke-dasharray="5 4"':'')+' stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    pp.forEach(function(p){
+      var internal=p[3]===1;
+      s+='<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="'+(sr.dots?3.4:2.2)+'" fill="'+(internal?'var(--sf)':sr.color)+'" stroke="'+sr.color+'" stroke-width="1.4"><title>'+esc((p[2]?p[2]+' · ':'')+p[0]+' · '+p[1]+c.unit+(internal?' · 내부 모델':''))+'</title></circle>';
+      if(p[2]&&c.labels&&pp.length<=24)s+='<text x="'+Math.min(W-P.r-2,X(p[0])+5).toFixed(1)+'" y="'+(Y(p[1])-4).toFixed(1)+'" font-size="9.5" fill="var(--mut)">'+esc(p[2])+'</text>';
+    });
+    var last=pp[pp.length-1];
+    if(last&&sr.endLabel)s+='<text x="'+(W-P.r)+'" y="'+Math.max(11,Y(last[1])-7).toFixed(1)+'" font-size="11" font-weight="700" fill="'+sr.color+'" text-anchor="end">'+esc(sr.endLabel)+'</text>';
+  });
+  s+='<text x="'+P.l+'" y="'+(H-7)+'" font-size="10.5" fill="var(--mut)">'+esc(c.from.slice(0,7))+'</text>'
+    +'<text x="'+(W-P.r)+'" y="'+(H-7)+'" font-size="10.5" fill="var(--mut)" text-anchor="end">'+esc(c.to.slice(0,7))+'</text></svg>';
+  return s;
+}
+function aiChart(title,series,unit,h,periods,opts){
+  opts=opts||{};var id='ai'+(++AIN);
+  var all=[];series.forEach(function(sr){sr.pts.forEach(function(p){all.push(p[0])})});all.sort();
+  AICH[id]={id:id,title:title,series:series,unit:unit||'',h:h||210,from:all[0],to:all[all.length-1],full:[all[0],all[all.length-1]],vlines:opts.vlines||[],ymin:opts.ymin,fill:opts.fill,labels:opts.labels,per:'all'};
+  var chips=periods.map(function(p,i){return '<button type="button" data-ai-per="'+p[1]+'"'+(i===0?' class="on"':'')+'>'+p[0]+'</button>'}).join('');
+  return '<div class="aichart" id="'+id+'"><div class="mc-ctl">'+chips
+    +'<button type="button" data-ai-zoom="in" aria-label="확대">＋</button><button type="button" data-ai-zoom="out" aria-label="축소">－</button>'
+    +'<span class="mc-range">'+all[0]+' ~ '+all[all.length-1]+'</span></div><div class="ai-body">'+aiSvg(AICH[id])+'</div>'
+    +'<div class="ai-legend">'+series.map(function(sr){return '<span><b style="color:'+sr.color+'">—</b> '+esc(sr.name)+'</span>'}).join('')+'</div></div>';
+}
+function aiDraw(el){var c=AICH[el.id];if(!c)return;el.querySelector('.ai-body').innerHTML=aiSvg(c);
+  el.querySelector('.mc-range').textContent=c.from+' ~ '+c.to;
+  el.querySelectorAll('[data-ai-per]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ai-per')===c.per)});}
+document.addEventListener('click',function(e){
+  if(!e.target.closest)return;
+  var per=e.target.closest('[data-ai-per]'),zoom=e.target.closest('[data-ai-zoom]');
+  if(!per&&!zoom)return;
+  var el=e.target.closest('.aichart');if(!el||!AICH[el.id])return;
+  e.stopPropagation();e.preventDefault();
+  var c=AICH[el.id];
+  if(per){c.per=per.getAttribute('data-ai-per');c.from=c.per==='all'?c.full[0]:c.per;c.to=c.full[1];}
+  else{var f0=Date.parse(c.full[0]),f1=Date.parse(c.full[1]),t0=Date.parse(c.from),t1=Date.parse(c.to);
+    var span=t1-t0,ns=Math.max(86400000*365,Math.min(f1-f0,span*(zoom.getAttribute('data-ai-zoom')==='in'?0.6:1.7)));
+    var mid=(t0+t1)/2;t0=Math.max(f0,Math.min(mid-ns/2,f1-ns));
+    c.from=new Date(t0).toISOString().slice(0,10);c.to=new Date(t0+ns).toISOString().slice(0,10);c.per='zoom';}
+  aiDraw(el);
+},true);
+function aiProdChart(h){
+  return aiChart('AI 노출 산업 vs 나머지 생산성 성장',[
+    {name:'AI 노출 산업 (평균 이상)',color:'#56B4DC',endLabel:'약 +51%',pts:AIPROD.map(function(p){return [p[0],p[1]]})},
+    {name:'나머지 산업',color:'#2F7FB3',endLabel:'약 +9%',pts:AIPROD.map(function(p){return [p[0],p[2]]})}
+  ],'%',h,[['전체','all'],['2020년~','2020-01-01'],['2025년~','2025-01-01']],
+  {vlines:[['2022-11-01','ChatGPT 출시'],['2025-01-01','생산성 가속']],ymin:0,fill:true});
+}
+function aiDiffChart(h){
+  var diff=AIPROD.map(function(p){return [p[0],p[1]-p[2]]});
+  return aiChart('AI 노출 산업과 나머지의 생산성 성장 차이',[
+    {name:'차이 (AI 노출 − 나머지)',color:'#56B4DC',endLabel:'약 42%p',pts:diff},
+    {name:'2020~2024 추세 연장 (대략)',color:'#939DB2',dash:true,pts:[['2020-01-01',15],['2025-01-01',29],['2026-04-01',34]]}
+  ],'%p',h,[['전체','all'],['2020년~','2020-01-01'],['2025년~','2025-01-01']],
+  {vlines:[['2022-11-01','ChatGPT 출시'],['2025-01-01','생산성 가속']],ymin:0,fill:true});
+}
+function aiAeciChart(h,labels){
+  return aiChart('Claude 모델 성능 AECI',[
+    {name:'공개 모델',color:'#56B4DC',dots:true,pts:AIAECI.filter(function(p){return !p[3]})},
+    {name:'내부 모델 (빈 점)',color:'#2F7FB3',dots:true,line:false,pts:AIAECI.filter(function(p){return p[3]})}
+  ],'점',h,[['전체','all'],['2025년~','2025-01-01'],['2026년~','2026-01-01']],{labels:labels,fill:true});
+}
+var AI_SRC='<p class="note">출처: Anthropic Economic Index 보고서 「Undercurrents」(2026-12-15, <a href="https://www.anthropic.com/research/economic-index-december-2026-report" target="_blank" rel="noopener">원문</a>)와 Anthropic AECI 공개 차트(2026-12-04 기준 점수, 12-10~15 공개). 생산성 원자료는 BEA 산업 부가가치·BLS 근로시간 등을 쓴 미국 자료이고, 산업별 분기값 표는 공개되지 않아 선은 보고서 그림에서 연도별 대략값(약)을 읽어 김프원 차트로 다시 그렸어요. 이미지 복사가 아니에요.</p>'
+ +'<p class="note">주의: 보고서도 "AI만이 원인은 아니다"라고 해요. 기술·금융은 ChatGPT 전부터 생산성이 빠르게 올랐고, 재택근무·금리·무역 충격이 겹쳤어요. AI 노출도는 Claude 사용 빈도로 잰 값이라 다른 AI 도구는 안 들어가요. AECI는 Anthropic 자체 종합 점수라 회사 밖 검증과는 다를 수 있어요.</p>';
+DETAILS.aiprod=function(){
+  return '<h2>AI 노출 산업 vs 나머지 — 노동생산성</h2><p class="dsub">미국 산업별 시간당 생산량 · 2012년 대비 성장률(약) · 기준 2026년 2분기까지</p>'
+  +'<div class="big">약 +51% vs 약 +9%</div><div class="chg">2012년 이후 누적 · ChatGPT 출시(2022-11) 이후로는 +20% 이상 vs +3%</div>'
+  +aiProdChart(240)
+  +'<h3>차이로 보면</h3>'+aiDiffChart(220)
+  +'<h3>보고서 본문 확정 수치</h3>'+tbl(['지표','값','뜻'],[
+    ['2025년 이후 격차 확대','실제 13%p · 2020~2024 추세대로면 5%p','추세보다 8%p 더 벌어졌어요. 지난 1년 반 격차 확대가 2012~2019년 전체와 비슷해요.'],
+    ['가장 AI 노출된 상위 4분의 1 산업','연간 생산성 성장 가속이 나머지보다 +6%p','컴퓨터시스템·데이터처리·은행·소프트웨어 등이에요.'],
+    ['AI 기여 추정 (조심스러운 값)','연 +0.3~1%p','2025년 이후 미국 노동생산성 성장에 AI가 더한 몫 추정이에요.'],
+    ['다른 추정들','노출 관계 외삽 4.4%p · 차이 기반 약 1.5%p · 근로자 체감 시간 절약 약 0.4%p','추정마다 크게 달라서 보고서는 낮은 쪽 0.3~1%p를 택했어요.'],
+    ['미국 전체 노동생산성','2023년 이후 연 +2.8% (2012~2019년 연 +1.3%)','전체로도 두 배 넘게 빨라졌어요.'],
+    ['노출도 10%p 차이','생산성 성장 연 +2.4%p와 연관 (95% 구간 1.2~3.5)','연관이지 인과 확정은 아니에요.']])
+  +'<h3>읽는 법</h3>'+tbl(['구분','설명'],[
+    ['AI 노출 산업','그 산업 근로자의 업무에 Claude가 자주 쓰이는 산업이에요. 데이터처리·보험·출판(소프트웨어 포함)이 높고, 운송·영화·금속가공이 낮아요.'],
+    ['선이 벌어지면','AI를 많이 쓰는 쪽이 시간당 더 많이 만든다는 뜻이에요. 다만 원래 잘나가던 산업이라 전부를 AI 덕으로 보면 안 돼요.'],
+    ['주의','2025년을 시작점으로 잡은 건 데이터를 보고 정한 면이 있어, 더 이른 시작점에서는 추세 이탈이 작아요.']])
+  +AI_SRC;
+};
+DETAILS.aiaeci=function(){
+  return '<h2>Claude 모델 성능 (AECI)</h2><p class="dsub">Anthropic Epoch Capabilities Index · 2026-12-04 기준 점수 · 빈 점은 내부 모델</p>'
+  +'<div class="big">186.3점 <small>Model 7 (내부)</small></div><div class="chg">2025-10 이후 상승 속도 연 32.3점 · 이전 연 15.3점의 약 2.2배</div>'
+  +aiAeciChart(280,true)
+  +'<h3>모델별 점수 (차트에서 읽은 대략값)</h3>'+tbl(['모델','AECI','구분'],
+    AIAECI.slice().reverse().map(function(p){return [esc(p[2]),String(p[1]),p[3]?'내부 모델':'공개 모델']}))
+  +'<h3>읽는 법</h3>'+tbl(['구분','설명'],[
+    ['AECI','여러 평가를 합친 Anthropic 자체 성능 점수예요. 점수 자체보다 기울기(속도)가 핵심이에요.'],
+    ['2.2배','2025-10을 기점으로 성능 상승 속도가 이전의 약 2.2배가 됐다는 뜻이에요. 성능이 2.2배라는 뜻은 아니에요.'],
+    ['주의','내부 모델(Model 2~7)은 공개 제품이 아니에요. 점수는 차트에서 읽은 대략값이라 소수점까지 정확하지 않을 수 있어요.']])
+  +AI_SRC;
+};
+DETAILS.aiwork=function(){
+  return '<h2>AI 도입·일자리 지표</h2><p class="dsub">Anthropic Economic Index 「Undercurrents」 (2026-12-15) · 미국 중심, 설문은 Claude 사용자</p>'
+  +'<div class="big">44%</div><div class="chg">AI가 혼자 할 수 있는 업무 비율 (2026-10 설문) · 2026-04 36% → 1년 뒤 예상 51%</div>'
+  +aiChart('AI 자율 수행 가능 업무 비율',[
+    {name:'설문 응답 (실제)',color:'#56B4DC',dots:true,endLabel:'44%',pts:[['2026-04-01',36],['2026-10-01',44]]},
+    {name:'응답자 예상',color:'#939DB2',dash:true,dots:true,pts:[['2026-10-01',44],['2027-04-01',51]]}
+  ],'%',200,[['전체','all']],{ymin:0,fill:true})
+  +'<h3>비슷한 지표들</h3>'+tbl(['지표','값','기준·뜻'],[
+    ['미국 기업 AI 사용률','25% (1년 전 17%) · 정보산업 46%','Census 추정치. 도입이 빠르게 늘고 있어요.'],
+    ['생산성 "많이/엄청" 오른다는 응답','AI 노출 직무 73%→84% · 나머지 61%→67%','2026-04와 10월 모두 답한 Claude 사용자.'],
+    ['AI 생산성 기여 추정','연 +0.3~1%p','2025년 이후, 조심스러운 추정.'],
+    ['실업률','4.0% · 노출/비노출 격차는 팬데믹 이후 그대로','AI 노출 직무 실업이 따로 늘어난 모습은 아직 없어요.'],
+    ['실질 시간당 임금','노출/비노출이 2012년 이후 거의 같이 움직임','2025년 이후 둘 다 정체. 생산성 이득이 임금으로 아직 안 번졌어요.'],
+    ['노출 산업 고용 인원','2023년 이후 감소 (나머지는 증가)','실업률엔 안 잡히지만 인력 수요 이동 신호일 수 있어요.'],
+    ['노동소득분배율','2023~2024년 안정 뒤 2025년 다시 하락','생산성 이득 중 근로자 몫이 줄고 있다는 뜻이에요.'],
+    ['컴퓨터 전공 등록','2024년 정점 대비 약 -20%','AI 노출 전공일수록 등록 증가가 약했어요.']])
+  +'<h3>읽는 법</h3>'+tbl(['구분','설명'],[
+    ['생산성은 오르는데 실업·임금은 그대로','지금까지 그림이에요. AI가 업무 일부만 맡고, 병목 업무는 사람이 해서예요.'],
+    ['주의','설문은 개인 요금제 Claude 사용자라 전체 근로자를 대표하지 않아요. 회사 계정 사용은 빠져 있어요.']])
+  +AI_SRC;
+};
+document.getElementById('extra').innerHTML=
+ '<div class="ghead"><h2>AI와 생산성</h2><span>Anthropic 보고서(2026-12-15) · 카드를 누르면 상세가 열려요</span></div>'
+ +'<div class="masonry">'
+ +'<article class="card" data-card="aiprod" tabindex="0" role="button" aria-label="AI 노출 산업 생산성 상세 열기">'
+ +'<h2>AI 노출 산업 vs 나머지 생산성<span class="go">자세히 ›</span></h2>'
+ +'<div class="big">약 +51% vs 약 +9%</div><div class="chg">2012년 이후 누적 · 2025년 이후 격차 13%p 확대 (추세 5%p)</div>'
+ +aiProdChart(150)
+ +'<p class="line">AI를 많이 쓰는 산업이 시간당 생산량이 훨씬 빨리 늘었어요. 다만 AI만이 원인은 아니라고 보고서도 말해요.</p>'
+ +'<p class="asof">기준 2026년 2분기까지 · 출처 Anthropic Economic Index (2026-12-15)</p></article>'
+ +'<article class="card" data-card="aiaeci" tabindex="0" role="button" aria-label="Claude 모델 성능 AECI 상세 열기">'
+ +'<h2>Claude 모델 성능 (AECI)<span class="go">자세히 ›</span></h2>'
+ +'<div class="big">186.3점 <small>Model 7 · 내부</small></div><div class="chg">성능 상승 속도 약 2.2배 (연 15.3점 → 32.3점)</div>'
+ +aiAeciChart(150,false)
+ +'<p class="line">빈 점은 아직 공개 안 된 내부 모델이에요. 2025-10 이후 기울기가 확 가팔라졌어요.</p>'
+ +'<p class="asof">기준 2026-12-04 점수 · 출처 Anthropic AECI</p></article>'
+ +'<article class="card" data-card="aiwork" tabindex="0" role="button" aria-label="AI 도입 일자리 지표 상세 열기">'
+ +'<h2>AI 도입·일자리 지표<span class="go">자세히 ›</span></h2>'
+ +'<div class="big">44%</div><div class="chg">AI가 혼자 할 수 있는 업무 비율 · 기업 AI 사용률 25%</div>'
+ +'<p class="line">생산성 기여는 연 +0.3~1%p로 추정되지만, 실업·임금 격차는 아직 그대로예요.</p>'
+ +'<p class="asof">기준 2026-10 설문 · 출처 Anthropic Economic Index (2026-12-15)</p></article>'
+ +'</div>';
+
 
 function render(){
   var m=location.hash.match(/card=([a-z0-9]+)/);
