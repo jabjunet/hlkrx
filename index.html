@@ -6922,7 +6922,11 @@ else __lqdInit();
 #cxv-airdrop .adf-due a{color:var(--tx);font-weight:700}
 #cxv-airdrop .adf-box table{width:100%;border-collapse:collapse;font-size:13px}
 #cxv-airdrop .adf-box td,#cxv-airdrop .adf-box th{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top;line-height:1.55}
-#cxv-airdrop .adf-box tbody tr:nth-child(even){background:var(--sf2)}
+#cxv-airdrop .adf-box tbody tr.adf-alt{background:var(--sf2)}
+#cxv-airdrop .adf-box tbody tr[data-adf-row]{cursor:pointer}
+#cxv-airdrop .adf-chev{color:var(--mut);font-size:11px;margin-left:4px}
+#cxv-airdrop .adf-det td{background:var(--sf2);font-size:12.5px;color:var(--mut);padding:10px 14px 12px 44px;line-height:1.6}
+#cxv-airdrop .adf-det a{color:#2383ad;font-weight:700;word-break:break-all}
 #cxv-airdrop .adf-box th{color:var(--mut);font-size:11.5px;font-weight:700}
 #cxv-airdrop .adf-mline{display:none}
 #cxv-airdrop .adf-box input[type=checkbox]{width:19px;height:19px;accent-color:#2383ad;cursor:pointer;margin-top:2px}
@@ -6946,52 +6950,72 @@ else __lqdInit();
 var app=document.getElementById('adf-app');if(!app)return;
 var CATS=["퍼프 DEX","현물 DEX·거래","예측시장","스테이블코인·수익","대출·리스테이킹","브릿지·인프라","AI·DePIN","기타"];
 var D=[
-["퍼프 DEX","Variational (VAR)","확정","32% · 등록 2027-02-27 마감","Omni 등록·서명, 포지션 보유 유리","미국·캐나다·대만·중국 본토 제외","Arbitrum",0,2,1],
-["퍼프 DEX","Extended (XTEN)","클레임","30% · 12/31 23:59 UTC 서명 마감","앱에서 약관 서명","서명 안 하면 생태계 기금행","Starknet",0,0,0],
-["퍼프 DEX","Ondo Perps","클레임","시즌1 12/28 마감 · 시즌2 포인트","거래량·미결제약정 포인트","레버리지 손실","—",0,2,2],
-["퍼프 DEX","Reya (REYA)","확정","최소 3% · 마지막 시즌","거래 주간 포인트, 초대 +10%","경쟁 치열","Reya Chain",0,2,2],
-["퍼프 DEX","Aster (ASTER)","포인트","Stage 6 진행 중","거래 포인트","가격 변동 큼","BNB·ETH",0,2,2],
-["퍼프 DEX","Carbon","포인트","시즌2 · 마감 미정","주 25만 포인트 분배","전환 보장 없음","—",0,2,1],
-["퍼프 DEX","Ventuals","포인트","진행 중","하이퍼리퀴드 기반 거래","유동성 얇음","Hyperliquid",0,2,1],
-["퍼프 DEX","Hibachi","포인트","주간 진행","거래 주간 포인트","전환 보장 없음","Arbitrum·Base",0,2,1],
-["퍼프 DEX","RISEx (RISE)","포인트","시즌1 · 2027년 2분기 전 종료","거래 포인트","토큰 미발표","RISE Chain",0,2,2],
-["퍼프 DEX","BULK","포인트","진행 중","거래 포인트","토큰 계획 일부만 공개","Solana",0,2,1],
-["퍼프 DEX","Decibel","포인트","진행 중","앱토스 기반 거래","세부 미정","Aptos",0,2,1],
-["퍼프 DEX","Arcus","확정","예고 · 진행 중","dYdX 팀 DEX 거래·대기","초기 단계","Robinhood Chain",0,1,1],
-["퍼프 DEX","Perp Tools (PERP)","확정","예고 · 2026년 4분기 말","AI 에이전트 퍼프 참여","초기 프로젝트","—",0,1,1],
-["퍼프 DEX","Propr (PROPR)","확정","예고 · 진행 중","온체인 프롭펌 챌린지","챌린지 비용 손실","—",1,2,2],
-["퍼프 DEX","StandX (DUSD)","클레임","12/31 08:00 UTC 마감","계정 보유자 클레임","토큰 취소됨","BNB",0,0,0],
-["현물 DEX·거래","Cancore (CNRX)","확정","5% · 시즌1, 주간 분배 12/18부터","스왑·브릿지·유동성 포인트","수수료 0.5%","Canton",0,1,1],
-["현물 DEX·거래","Metric","포인트","진행 중","스왑·LP 주간 포인트","전환 보장 없음","Solana",0,1,1],
-["현물 DEX·거래","Neutral Trade","포인트","시즌2 진행 중","볼트 예치·거래 NT 포인트","볼트 손실 가능","Solana",0,2,1],
-["예측시장","Polymarket (POLY)","확정","날짜 미정","거래·유동성 제공","베팅 손실, 지역 제한","Polygon",0,2,2],
-["예측시장","OPINION (OPN)","포인트","진행 중","주 $200 이상 거래 PTS","베팅 손실","BNB",0,2,1],
-["스테이블코인·수익","River (RIVER)","클레임","시즌6 전환·시즌7 · 12/31 마감","과제·satUSD 발행·스테이킹","담보 대출 청산 위험","BNB",0,2,1],
-["스테이블코인·수익","Solstice (SLX)","클레임","시즌2 진행 중","자격 확인·클레임","가격 변동","Solana",0,0,0],
-["스테이블코인·수익","Noon (NOON)","포인트","월간 전환 진행 중","USN·sUSN 보유","디페그 위험","Ethereum",0,2,0],
-["스테이블코인·수익","OnRe","포인트","마감 미정","재보험 수익 토큰 보유","실물 자산·규제 위험","Solana",0,2,0],
-["스테이블코인·수익","Hylo","포인트","XP · 마감 미정","hyUSD 보유 XP","디페그 위험","Solana",0,2,0],
-["스테이블코인·수익","Strata","포인트","마감 미정","예치·보유 포인트","스마트컨트랙트 위험","Ethereum",0,2,0],
-["스테이블코인·수익","Delpho","포인트","시즌1 · 마감 미정","담보·USDV 보유","전환 약속 없음","—",0,2,0],
-["스테이블코인·수익","Atoma","포인트","진행 중","Index·RWA 지분 보유","자산 가격 변동","Arbitrum",0,2,0],
-["스테이블코인·수익","SUBFROST","포인트","프리시즌 · 2027-01-28 전후 종료","cBTCUSD 볼트 유지","볼트 위험","Bitcoin",0,2,0],
-["대출·리스테이킹","Loopscale","포인트","진행 중","솔라나 대출·예치","청산 위험","Solana",0,2,1],
-["대출·리스테이킹","Symbiotic","포인트","마감 미정","리스테이킹 예치","슬래싱·락업","Ethereum",0,2,0],
-["대출·리스테이킹","Axis","포인트","시즌2 진행 중","USDx·sUSDx 보유","확정 아님, 디페그","Ethereum",0,2,0],
-["브릿지·인프라","Jumper (JUMP)","클레임","5% · 12/18 13:00 UTC 마감","Loyalty Pass 17 이상 선택","신규 참여 불가","멀티체인",0,0,0],
-["브릿지·인프라","Ink (INK)","확정","예고 · 날짜 미정","체인 사용·브릿지","규칙 미공개","Ink",0,1,1],
-["브릿지·인프라","Incentiv (CENT)","포인트","XP 시즌 진행","과제·사용 XP","전환 보장 없음","Incentiv",0,1,1],
-["AI·DePIN","Antseed (ANTS)","확정","주간 보상","유료 AI 사용 포인트","무료는 보상 없음","—",0,1,1],
-["AI·DePIN","Konnex (KNX)","확정","예고 · 진행 중","로봇 DePIN 과제","초기 프로젝트","—",0,0,1],
-["AI·DePIN","Action Model (LAM)","확정","예고 · 진행 중","AI 학습 기여","평가·일정 변동","—",0,0,2],
-["AI·DePIN","FLOP","확정","예고 · 테스트넷","추론 결제·마이너","GPU 비용","Flop",0,1,2],
-["AI·DePIN","Grass","포인트","패시브 보상 진행 중","대역폭 공유 앱","토큰 이미 상장","Solana",0,0,0],
-["기타","XPlace","포인트","XP 진행 중","카드 결제 XP","KYC 필요","—",1,1,1],
-["기타","Cambria","확정","예고 · 진행 중","게임 시즌 참여","자산 가격 변동","Ronin",0,1,2]];
-var DUE=[["Jumper","2026-12-18T13:00:00Z",""],["Margex 테더골드","2026-12-18T23:59:00Z","https://margex.com/en/airdrop"],["Ondo Perps 시즌1","2026-12-28T13:30:00Z",""],["StandX","2026-12-31T08:00:00Z",""],["Extended 서명","2026-12-31T23:59:00Z",""],["River 시즌6","2026-12-31T23:59:00Z",""],["Variational 등록","2027-02-27T00:00:00Z","https://omni.variational.io"]];
+["퍼프 DEX", "Variational (VAR)", "확정", "32% · 등록 2027-02-27 마감", "Omni 등록·서명, 포지션 보유 유리", "미국·캐나다·대만·중국 본토 제외", "Arbitrum", 0, 2, 1, "https://omni.variational.io", "P2P 방식 퍼프 DEX예요. 토큰 VAR의 32%를 포인트 보유자에게 나눠 주기로 확정했고, Omni 앱에서 등록하고 약관에 서명해야 배분 대상이 돼요."],
+["퍼프 DEX", "Extended (XTEN)", "클레임", "30% · 12/31 23:59 UTC 서명 마감", "앱에서 약관 서명", "서명 안 하면 생태계 기금행", "Starknet", 0, 0, 0, "https://app.extended.exchange", "스타크넷 기반 퍼프 DEX예요. 토큰의 30%가 에어드랍 몫이고, 앱에서 약관에 서명하지 않으면 몫이 생태계 기금으로 넘어가요."],
+["퍼프 DEX", "Ondo Perps", "클레임", "시즌1 12/28 마감 · 시즌2 포인트", "거래량·미결제약정 포인트", "레버리지 손실", "—", 0, 2, 2, "https://app.ondoperps.xyz", "토큰화 주식으로 유명한 Ondo의 퍼프 거래소예요. 시즌1 포인트가 12/28에 마감되고 시즌2가 이어져요."],
+["퍼프 DEX", "Reya (REYA)", "확정", "최소 3% · 마지막 시즌", "거래 주간 포인트, 초대 +10%", "경쟁 치열", "Reya Chain", 0, 2, 2, "https://app.reya.xyz", "자체 체인에서 돌아가는 퍼프 DEX예요. 토큰의 최소 3%를 마지막 시즌 포인트에 배정했어요."],
+["퍼프 DEX", "Aster (ASTER)", "포인트", "Stage 6 진행 중", "거래 포인트", "가격 변동 큼", "BNB·ETH", 0, 2, 2, "https://www.asterdex.com", "BNB체인 중심 퍼프 DEX예요. 토큰이 이미 있고 거래 포인트 시즌(Stage 6)이 진행 중이에요."],
+["퍼프 DEX", "Carbon", "포인트", "시즌2 · 마감 미정", "주 25만 포인트 분배", "전환 보장 없음", "—", 0, 2, 1, "https://carbon.inc", "퍼프 DEX예요. 시즌2에서 매주 25만 포인트를 나눠 주고 있어요. 포인트가 토큰으로 바뀐다는 보장은 없어요."],
+["퍼프 DEX", "Ventuals", "포인트", "진행 중", "하이퍼리퀴드 기반 거래", "유동성 얇음", "Hyperliquid", 0, 2, 1, "https://ventuals.com/trade", "하이퍼리퀴드 위에 만든 퍼프 DEX로, 비상장 주식 같은 시장도 열어요. 거래하면 포인트가 쌓여요."],
+["퍼프 DEX", "Hibachi", "포인트", "주간 진행", "거래 주간 포인트", "전환 보장 없음", "Arbitrum·Base", 0, 2, 1, "https://hibachi.xyz", "프라이버시를 내세운 퍼프 DEX예요. 거래량 기준으로 주간 포인트를 나눠 줘요."],
+["퍼프 DEX", "RISEx (RISE)", "포인트", "시즌1 · 2027년 2분기 전 종료", "거래 포인트", "토큰 미발표", "RISE Chain", 0, 2, 2, "https://www.rise.trade/en", "RISE 체인 기반 퍼프 DEX예요. 시즌1 포인트가 2027년 2분기 전에 끝나요."],
+["퍼프 DEX", "BULK", "포인트", "진행 중", "거래 포인트", "토큰 계획 일부만 공개", "Solana", 0, 2, 1, "https://www.bulk.trade", "솔라나 기반 퍼프 DEX예요. 거래 포인트가 진행 중이고 토큰 계획은 일부만 공개됐어요."],
+["퍼프 DEX", "Decibel", "포인트", "진행 중", "앱토스 기반 거래", "세부 미정", "Aptos", 0, 2, 1, "https://app.decibel.trade/trade", "앱토스 기반 퍼프 DEX예요. 거래 포인트가 진행 중이에요."],
+["퍼프 DEX", "Arcus", "확정", "예고 · 진행 중", "dYdX 팀 DEX 거래·대기", "초기 단계", "Robinhood Chain", 0, 1, 1, "https://arcus.xyz", "dYdX 팀이 만든 퍼프 DEX예요. 토큰 에어드랍이 예고돼 있고 초기 단계예요."],
+["퍼프 DEX", "Perp Tools (PERP)", "확정", "예고 · 2026년 4분기 말", "AI 에이전트 퍼프 참여", "초기 프로젝트", "—", 0, 1, 1, "https://perptools.ai", "AI 에이전트가 퍼프 거래를 대신 해주는 서비스예요. 토큰 에어드랍이 예고돼 있어요."],
+["퍼프 DEX", "Propr (PROPR)", "확정", "예고 · 진행 중", "온체인 프롭펌 챌린지", "챌린지 비용 손실", "—", 1, 2, 2, "https://app.propr.xyz", "온체인 프롭펌이에요. 챌린지를 통과하면 자금을 운용할 수 있고, 토큰 에어드랍이 예고돼 있어요. KYC가 필요해요."],
+["퍼프 DEX", "StandX (DUSD)", "클레임", "12/31 08:00 UTC 마감", "계정 보유자 클레임", "토큰 취소됨", "BNB", 0, 0, 0, "https://standx.com", "수익형 스테이블코인 DUSD를 담보로 쓰는 퍼프 DEX였어요. 토큰이 취소돼 계정 보유자 클레임만 남아 있어요."],
+["현물 DEX·거래", "Cancore (CNRX)", "확정", "5% · 시즌1, 주간 분배 12/18부터", "스왑·브릿지·유동성 포인트", "수수료 0.5%", "Canton", 0, 1, 1, "https://cancore.io", "Canton 네트워크의 DEX예요. 토큰의 5%를 시즌1 포인트에 배정했고 주간 분배가 시작됐어요."],
+["현물 DEX·거래", "Metric", "포인트", "진행 중", "스왑·LP 주간 포인트", "전환 보장 없음", "Solana", 0, 1, 1, "https://www.metric.xyz", "솔라나 스왑·유동성 프로토콜이에요. 스왑과 LP 제공으로 주간 포인트를 받아요."],
+["현물 DEX·거래", "Neutral Trade", "포인트", "시즌2 진행 중", "볼트 예치·거래 NT 포인트", "볼트 손실 가능", "Solana", 0, 2, 1, "https://www.neutral.trade", "솔라나 볼트·거래 플랫폼이에요. 시즌2에서 예치와 거래로 NT 포인트를 받아요."],
+["예측시장", "Polymarket (POLY)", "확정", "날짜 미정", "거래·유동성 제공", "베팅 손실, 지역 제한", "Polygon", 0, 2, 2, "https://polymarket.com", "가장 큰 예측시장이에요. 토큰 POLY가 예고됐지만 날짜는 정해지지 않았어요. 거래와 유동성 제공 기록이 기준이 될 수 있어요."],
+["예측시장", "OPINION (OPN)", "포인트", "진행 중", "주 $200 이상 거래 PTS", "베팅 손실", "BNB", 0, 2, 1, "https://app.opinion.trade", "BNB체인 예측시장이에요. 주 200달러 이상 거래하면 PTS 포인트를 받아요."],
+["스테이블코인·수익", "River (RIVER)", "클레임", "시즌6 전환·시즌7 · 12/31 마감", "과제·satUSD 발행·스테이킹", "담보 대출 청산 위험", "BNB", 0, 2, 1, "https://app.riverai.inc", "체인 추상화 스테이블코인 satUSD 프로젝트예요. 시즌6 포인트 전환과 시즌7이 12/31까지예요."],
+["스테이블코인·수익", "Solstice (SLX)", "클레임", "시즌2 진행 중", "자격 확인·클레임", "가격 변동", "Solana", 0, 0, 0, "https://solstice.finance", "솔라나 수익형 스테이블코인 프로젝트예요. 시즌2 자격 확인과 클레임이 진행 중이에요."],
+["스테이블코인·수익", "Noon (NOON)", "포인트", "월간 전환 진행 중", "USN·sUSN 보유", "디페그 위험", "Ethereum", 0, 2, 0, "https://app.noon.capital", "수익형 스테이블코인 USN·sUSN 프로젝트예요. 보유하면 포인트가 쌓이고 월간 전환이 진행 중이에요."],
+["스테이블코인·수익", "OnRe", "포인트", "마감 미정", "재보험 수익 토큰 보유", "실물 자산·규제 위험", "Solana", 0, 2, 0, "https://app.onre.finance", "재보험 수익을 토큰화한 솔라나 프로젝트예요. 보유하면 포인트가 쌓여요."],
+["스테이블코인·수익", "Hylo", "포인트", "XP · 마감 미정", "hyUSD 보유 XP", "디페그 위험", "Solana", 0, 2, 0, "https://hylo.so", "솔라나 스테이블코인 hyUSD 프로젝트예요. 보유하면 XP가 쌓여요."],
+["스테이블코인·수익", "Strata", "포인트", "마감 미정", "예치·보유 포인트", "스마트컨트랙트 위험", "Ethereum", 0, 2, 0, "https://strata.markets", "수익 토큰을 쪼개 파는 프로토콜이에요. 예치·보유로 포인트를 받아요."],
+["스테이블코인·수익", "Delpho", "포인트", "시즌1 · 마감 미정", "담보·USDV 보유", "전환 약속 없음", "—", 0, 2, 0, "https://www.delpho.xyz", "하이퍼리퀴드(HyperEVM) 담보 대출 프로토콜이에요. 담보를 맡기고 스테이블코인 USDV를 발행하면 시즌1 포인트 대상이 돼요."],
+["스테이블코인·수익", "Atoma", "포인트", "진행 중", "Index·RWA 지분 보유", "자산 가격 변동", "Arbitrum", 0, 2, 0, "https://atoma.fi", "인덱스·RWA 지분을 토큰화한 프로젝트예요. 보유하면 포인트가 쌓여요."],
+["스테이블코인·수익", "SUBFROST", "포인트", "프리시즌 · 2027-01-28 전후 종료", "cBTCUSD 볼트 유지", "볼트 위험", "Bitcoin", 0, 2, 0, "https://app.subfrost.io", "비트코인 기반 DeFi 프로젝트예요. cBTCUSD 볼트를 유지하면 프리시즌 포인트를 받아요."],
+["대출·리스테이킹", "Loopscale", "포인트", "진행 중", "솔라나 대출·예치", "청산 위험", "Solana", 0, 2, 1, "https://loop.sl", "솔라나 대출 프로토콜이에요. 예치와 대출로 포인트를 받아요."],
+["대출·리스테이킹", "Symbiotic", "포인트", "마감 미정", "리스테이킹 예치", "슬래싱·락업", "Ethereum", 0, 2, 0, "https://symbiotic.fi", "이더리움 리스테이킹 프로토콜이에요. 예치하면 포인트가 쌓이지만 슬래싱과 락업 위험이 있어요."],
+["대출·리스테이킹", "Axis", "포인트", "시즌2 진행 중", "USDx·sUSDx 보유", "확정 아님, 디페그", "Ethereum", 0, 2, 0, "https://axis.to", "수익형 스테이블코인 USDx·sUSDx 프로젝트예요. 시즌2에서 보유 포인트를 받아요. 확정된 에어드랍은 아니에요."],
+["브릿지·인프라", "Jumper (JUMP)", "클레임", "5% · 12/18 13:00 UTC 마감", "Loyalty Pass 17 이상 선택", "신규 참여 불가", "멀티체인", 0, 0, 0, "https://jumper.xyz", "멀티체인 브릿지·스왑 애그리게이터예요. 토큰의 5% 클레임이 12/18에 마감돼요. Loyalty Pass 17 이상만 대상이라 신규 참여는 안 돼요."],
+["브릿지·인프라", "Ink (INK)", "확정", "예고 · 날짜 미정", "체인 사용·브릿지", "규칙 미공개", "Ink", 0, 1, 1, "https://inkonchain.com/bridge", "크라켄이 만든 L2 체인 Ink예요. 토큰 INK 에어드랍이 예고됐고 규칙은 아직 공개되지 않았어요."],
+["브릿지·인프라", "Incentiv (CENT)", "포인트", "XP 시즌 진행", "과제·사용 XP", "전환 보장 없음", "Incentiv", 0, 1, 1, "https://incentiv.io", "자체 체인 프로젝트예요. 과제와 사용으로 XP를 쌓는 시즌이 진행 중이에요."],
+["AI·DePIN", "Antseed (ANTS)", "확정", "주간 보상", "유료 AI 사용 포인트", "무료는 보상 없음", "—", 0, 1, 1, "https://antseed.com", "AI 서비스를 사고파는 마켓플레이스예요. 유료로 AI를 쓰면 포인트를 받고 주간 보상이 있어요."],
+["AI·DePIN", "Konnex (KNX)", "확정", "예고 · 진행 중", "로봇 DePIN 과제", "초기 프로젝트", "—", 0, 0, 1, "https://konnex.world", "로봇 DePIN 프로젝트예요. 과제를 수행하면 토큰 에어드랍 대상이 돼요."],
+["AI·DePIN", "Action Model (LAM)", "확정", "예고 · 진행 중", "AI 학습 기여", "평가·일정 변동", "—", 0, 0, 2, "https://actionmodel.com", "AI 학습 데이터 기여 프로젝트예요. 토큰 LAM의 커뮤니티 배분이 예고돼 있어요."],
+["AI·DePIN", "FLOP", "확정", "예고 · 테스트넷", "추론 결제·마이너", "GPU 비용", "Flop", 0, 1, 2, "https://flop.finance", "AI 추론 결제용 L1 체인이에요. 테스트넷이 돌아가고 있고 마이너·검증자·에이전트 몫 배분이 예고돼 있어요. 아직 점수 계산이 본격 시작되지 않았을 수 있어요."],
+["AI·DePIN", "Grass", "포인트", "패시브 보상 진행 중", "대역폭 공유 앱", "토큰 이미 상장", "Solana", 0, 0, 0, "https://app.grass.io", "인터넷 대역폭을 공유하는 DePIN이에요. 토큰은 이미 상장됐고 패시브 보상이 진행 중이에요. 추천 코드 없는 공식 앱 주소예요."],
+["기타", "XPlace", "포인트", "XP 진행 중", "카드 결제 XP", "KYC 필요", "—", 1, 1, 1, "https://x.place", "솔라나 기반 크립토 신용카드예요. 카드 결제로 XP가 쌓이고 KYC가 필요해요."],
+["기타", "Cambria", "확정", "예고 · 진행 중", "게임 시즌 참여", "자산 가격 변동", "Ronin", 0, 1, 2, "https://cambria.gg", "브라우저에서 돌아가는 다크판타지 MMORPG예요. 시즌 참여 기록이 보상 기준이 될 수 있어요. 던전 키 등 유료 요소가 있어요."],
+["퍼프 DEX", "Paradex", "포인트", "시즌3 · 주 400만 XP", "거래·LP로 XP", "전환 보장 없음", "Starknet", 0, 2, 2, "https://app.paradex.trade", "옵션·퍼프를 거래하는 DEX예요. 시즌3에서 매주 400만 XP를 나눠 주고 있고 종료일은 아직 발표되지 않았어요."],
+["퍼프 DEX", "Pacifica", "포인트", "주간 1,000만 포인트", "거래 포인트", "전환 보장 없음", "Solana", 0, 2, 2, "https://app.pacifica.fi", "솔라나 기반 퍼프 DEX예요. 매주 1,000만 포인트를 나눠 주고 있어요."],
+["퍼프 DEX", "Lighter (Robinhood Chain)", "포인트", "포인트 진행 중", "로빈후드 체인에서 거래", "본체 시즌과 별개", "Robinhood Chain", 0, 2, 1, "https://robinhoodchain.lighter.xyz/trade/LIT", "퍼프 DEX Lighter의 로빈후드 체인 버전이에요. 본체 시즌이 끝난 뒤에도 이쪽 포인트가 따로 진행 중이에요."],
+["퍼프 DEX", "Dreamcash", "포인트", "XP 시즌1 진행 중", "거래 XP", "초기 프로젝트", "—", 0, 2, 1, "https://www.dreamcash.xyz", "모바일 중심 퍼프 거래 앱이에요. XP 시즌1이 진행 중이에요."],
+["퍼프 DEX", "Liquid", "포인트", "거래 포인트 진행 중", "거래 포인트", "전환 보장 없음", "—", 0, 2, 1, "https://www.liquid.trade", "퍼프 거래 플랫폼이에요. 거래하면 포인트가 쌓여요."],
+["퍼프 DEX", "Vdex", "포인트", "주 100만 포인트", "거래·LP·추천 XP", "토큰 미발표", "Arbitrum", 0, 2, 1, "https://vdex.trade", "수수료 0원을 내세운 퍼프 DEX로 바이낸스 랩스 인큐베이션을 받았어요. 매주 100만 포인트를 XP 비율로 나눠 줘요."],
+["현물 DEX·거래", "xStocks", "포인트", "xPoints 진행 중", "토큰화 주식 보유·대출·풀", "주식 가격 변동·지역 제한", "멀티체인", 0, 2, 1, "https://xstocks.com", "실제 주식으로 1:1 담보된 토큰화 주식이에요. 보유·대출·풀 제공으로 xPoints를 받아요. 토큰은 아직 없어요."],
+["현물 DEX·거래", "Pancake App", "포인트", "Batter 포인트 진행 중", "앱에서 거래", "전환 보장 없음", "멀티체인", 0, 1, 1, "https://pancakeswap.finance", "팬케이크스왑 모바일 앱 얼리 액세스예요. 앱에서 거래하면 Batter 포인트를 받아요."],
+["스테이블코인·수익", "Apyx", "포인트", "시즌2 · 12/20 마감", "apxUSD·apyUSD 보유·락업 Pips", "디페그·락업", "—", 0, 2, 0, "https://app.apyx.fi", "수익형 스테이블코인 프로젝트예요. 시즌2가 토큰 APYX의 9%를 나눠 주고 12/20에 마감돼요."],
+["스테이블코인·수익", "USD.AI (CHIP)", "포인트", "시즌3 · 2027-04-14까지", "USDai·sUSDai 보유 Allo", "GPU 대출 자산·디페그 위험", "Arbitrum", 0, 2, 0, "https://app.usd.ai", "GPU를 담보로 대출해 주는 스테이블코인 프로젝트예요. 시즌3 Allo 포인트가 CHIP 풀을 나눠 갖고, 시즌2 클레임은 2027-01-31까지예요."],
+["스테이블코인·수익", "Re Protocol", "클레임", "시즌2 RE 클레임 12/18~2027-02-10", "자격 확인·클레임", "재보험 자산 위험", "—", 0, 0, 0, "https://re.xyz", "재보험 담보로 수익을 내는 스테이블코인 프로젝트예요. 시즌2 RE 토큰 클레임이 12/18부터 열려요."],
+["스테이블코인·수익", "Doppler Finance", "포인트", "포인트 시즌3 진행 중", "볼트 예치·XDP 스테이킹", "볼트 위험", "Base", 0, 2, 0, "https://app.doppler.finance", "Base 기반 수익 볼트 프로젝트예요. 포인트 시즌3에서 볼트 예치나 XDP 스테이킹으로 포인트를 받아요."],
+["스테이블코인·수익", "Accountable", "포인트", "시즌1 진행 중", "YieldApp 볼트 예치", "토큰 미발표", "—", 0, 2, 0, "https://accountable.capital", "수익 볼트 플랫폼 YieldApp을 운영하는 프로젝트예요. 볼트에 예치하면 매일 ACC 포인트가 쌓여요."],
+["대출·리스테이킹", "Tydro", "포인트", "주간 포인트 진행 중", "Ink에서 대출·예치", "청산 위험", "Ink", 0, 2, 1, "https://tydro.com", "크라켄 Ink 체인의 Aave 기반 대출 시장이에요. 대출·예치로 주간 포인트를 받고 INK 토큰과 연결돼 있어요."],
+["AI·DePIN", "Beep", "포인트", "Beeper 포인트 진행 중", "AI 트레이딩 에이전트 사용", "토큰 미발표", "—", 0, 1, 1, "https://justbeep.it", "AI 트레이딩 에이전트 서비스예요. 에이전트를 만들면 Beeper 포인트를 받아요. 확정된 에어드랍은 아직 없어요."],
+["AI·DePIN", "Axis Robotics", "확정", "시즌2 · 6,000만 AXIS 풀", "허브 과제 수행", "검증·일정 변동", "Base", 0, 0, 1, "https://hub.axisrobotics.ai", "로봇 데이터 DePIN 프로젝트예요. 시즌2 기여자 풀 6,000만 AXIS가 배정돼 있고 허브에서 과제를 수행해요."],
+["기타", "OpenSea (SEA)", "확정", "토큰 예고 · 날짜 미정", "거래·활동 기록", "일정 연기 이력", "멀티체인", 0, 1, 1, "https://opensea.io", "가장 큰 NFT 마켓플레이스예요. 토큰 SEA가 예고됐지만 출시가 한 번 연기됐고 새 날짜는 없어요."],
+["기타", "Doma", "포인트", "시즌1 진행 중", "도메인 조각 거래", "토큰 미발표", "—", 0, 1, 1, "https://app.doma.xyz", "인터넷 도메인을 조각내 거래하는 프로젝트예요. 시즌1 포인트가 진행 중이에요."],
+["기타", "Blackboard", "포인트", "Board 포인트 진행 중", "예치·거래", "전환 보장 없음", "—", 0, 2, 1, "https://blackboard.fi", "예치와 거래로 Board 포인트를 주는 플랫폼이에요."]];
+var DUE=[["Jumper","2026-12-18T13:00:00Z",""],["Margex 테더골드","2026-12-18T23:59:00Z","https://margex.com/en/airdrop"],["Ondo Perps 시즌1","2026-12-28T13:30:00Z",""],["StandX","2026-12-31T08:00:00Z",""],["Extended 서명","2026-12-31T23:59:00Z",""],["River 시즌6","2026-12-31T23:59:00Z",""],["Apyx 시즌2","2026-12-20T23:59:00Z","https://app.apyx.fi"],["Variational 등록","2027-02-27T00:00:00Z","https://omni.variational.io"],["Re 클레임 마감","2027-02-10T23:59:00Z","https://re.xyz"]];
 var COST=["무료","소액","자본 필요"];
 var done;try{done=new Set(JSON.parse(localStorage.getItem('airdrop-done')||'[]'))}catch(e){done=new Set()}
 var st={s1:"전체",c1:"전체",q:"",sort:"분류순",mine:false};
+var open=new Set();
 function tag(r){return '<span class="adf-tag '+r[2]+'">'+r[2]+'</span>'+(r[7]===1?' <span class="adf-tag kyc">KYC</span>':'')}
 var ENDED=[["Zest 시즌1","12/10 종료"],["Saturn 시즌2","12/8 종료"],["Midnight","12/10 종료"],["Meteora 시즌2","10/21 종료"],["Trade Genius 시즌2","10/3 종료"],["Canopy","9/7 출시"]];
 var dueHtml='<div class="adf-due">'+DUE.map(function(d,i){return '<div><b class="dd" data-adf-dday="'+i+'"></b> '+(d[2]?'<a href="'+d[2]+'" target="_blank" rel="noopener">'+d[0]+' ↗</a>':d[0])+'</div>'}).join('')+'</div>'
@@ -7010,7 +7034,8 @@ function chips(id,items,cur,lab){return '<div class="adf-chips" data-adf-chips="
 function catChips(cur){return chips('c1',["전체"].concat(CATS.map(function(c){return c+" "+D.filter(function(x){return x[0]===c}).length})),cur==="전체"?"전체":cur+" "+D.filter(function(x){return x[0]===cur}).length,'분류')}
 function byCat(rows,cur){return CATS.filter(function(c){return cur==="전체"||c===cur}).map(function(c){return [c,rows.filter(function(x){return x[0]===c})]}).filter(function(p){return p[1].length})}
 function tbl(rows){return '<table><thead><tr><th>✓</th><th>프로젝트</th><th>상태</th><th>정보</th><th class="adf-hide">참여</th><th class="adf-hide">위험</th></tr></thead><tbody>'+
- rows.map(function(r){return '<tr><td><input type="checkbox" data-adf-chk="'+r[1]+'" '+(done.has(r[1])?'checked':'')+'></td><td><b>'+r[1]+'</b> <small>'+r[6]+' · '+COST[r[8]]+'</small><span class="adf-mline">'+r[4]+'<br>위험: '+r[5]+'</span></td><td>'+tag(r)+'</td><td>'+r[3]+'</td><td class="adf-hide"><small>'+r[4]+'</small></td><td class="adf-hide"><small>'+r[5]+'</small></td></tr>'}).join('')+'</tbody></table>'}
+ rows.map(function(r,i){var o=open.has(r[1]);return '<tr data-adf-row="'+r[1]+'"'+(i%2?' class="adf-alt"':'')+'><td><input type="checkbox" data-adf-chk="'+r[1]+'" '+(done.has(r[1])?'checked':'')+'></td><td><b>'+r[1]+'</b><span class="adf-chev">'+(o?'▴':'▾')+'</span> <small>'+r[6]+' · '+COST[r[8]]+'</small><span class="adf-mline">'+r[4]+'<br>위험: '+r[5]+'</span></td><td>'+tag(r)+'</td><td>'+r[3]+'</td><td class="adf-hide"><small>'+r[4]+'</small></td><td class="adf-hide"><small>'+r[5]+'</small></td></tr>'
+ +(o?'<tr class="adf-det"><td colspan="6">'+r[11]+'<br>공식링크 <a href="'+r[10]+'" target="_blank" rel="noopener">'+r[10].replace('https://','')+' ↗</a></td></tr>':'')}).join('')+'</tbody></table>'}
 function tick(){var now=Date.now();DUE.forEach(function(d,i){var ms=new Date(d[1])-now;app.querySelectorAll('[data-adf-dday="'+i+'"]').forEach(function(dd){dd.textContent=ms<0?"마감":"D-"+Math.floor(ms/864e5)});});}
 function render(){
  var r=D.filter(function(x){return (st.c1==="전체"||x[0]===st.c1)&&(st.s1==="전체"||x[2]===st.s1||(st.s1==="무료·쉬움"&&x[8]===0))&&(!st.q||(x[1]+x[0]+x[6]).toLowerCase().indexOf(st.q.toLowerCase())>=0)&&(!st.mine||done.has(x[1]))});
@@ -7020,7 +7045,7 @@ function render(){
  '<div class="adf-chips"><input type="search" id="adf-q" placeholder="프로젝트·체인 검색" value="'+st.q.replace(/"/g,'&quot;')+'"><button type="button" id="adf-mine" class="'+(st.mine?'on':'')+'">내 목록만 ('+done.size+'개)</button></div>'+
  chips('s1',["전체","확정","클레임","포인트","무료·쉬움"],st.s1,'상태')+
  catChips(st.c1)+chips('sort',Object.keys(srt),st.sort,'정렬')+
- '<div class="adf-prog"><i style="width:'+(done.size/42*100)+'%"></i></div><small>42개 중 '+done.size+'개 체크 · '+r.length+'개 보여요 · 2026-12-16 기준</small>'+
+ '<div class="adf-prog"><i style="width:'+(done.size/D.length*100)+'%"></i></div><small>'+D.length+'개 중 '+done.size+'개 체크 · '+r.length+'개 보여요 · 칸을 누르면 공식링크와 설명이 펼쳐져요 · 2026-12-16 기준</small>'+
  '<div class="adf-step">③ 분류별</div>'+
  byCat(r.slice().sort(srt[st.sort]),st.c1).map(function(p){return '<div class="adf-cat">'+p[0]+' <small>'+p[1].length+'개</small></div>'+tbl(p[1])}).join('')+
  (r.length?'':'<p><small>해당하는 게 없어요.</small></p>')+
@@ -7030,6 +7055,7 @@ function render(){
  app.querySelectorAll('[data-adf-chips]').forEach(function(el){el.querySelectorAll('button').forEach(function(b){b.onclick=function(){var id=el.getAttribute('data-adf-chips');st[id]=id==='c1'?b.getAttribute('data-v').replace(/ \d+$/,''):b.getAttribute('data-v');render();}})});
  var q=document.getElementById('adf-q');q.oninput=function(){st.q=q.value;var p=q.selectionStart;render();var n=document.getElementById('adf-q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
  document.getElementById('adf-mine').onclick=function(){st.mine=!st.mine;render();};
+ app.querySelectorAll('[data-adf-row]').forEach(function(tr){tr.onclick=function(e){if(e.target.closest('input,a'))return;var n=tr.getAttribute('data-adf-row');if(open.has(n))open.delete(n);else open.add(n);render();}});
  app.querySelectorAll('[data-adf-chk]').forEach(function(c){c.onchange=function(){if(c.checked)done.add(c.getAttribute('data-adf-chk'));else done.delete(c.getAttribute('data-adf-chk'));try{localStorage.setItem('airdrop-done',JSON.stringify(Array.from(done)))}catch(e){}render();}});
 }
 render();setInterval(tick,60000);
