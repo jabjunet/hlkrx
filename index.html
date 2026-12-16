@@ -15465,19 +15465,7 @@ draw();
 <section id="p-spx" hidden></section>
 <section id="p-etf" hidden></section>
 <section id="p-calc" hidden></section>
-<section id="p-tax" hidden><div class="txp-wrap">
-<div class="txp-title"><span class="t">부동산 계산기</span><span class="s">전세가율 · 갭 · 대출 월 상환액을 계산해요</span></div>
-<div class="txp-card">
-<div class="estx-calc">
-<div><label>매매가 (만원)</label><input type="number" inputmode="numeric" data-estcalc="price" value="100000"></div>
-<div><label>전세가 (만원)</label><input type="number" inputmode="numeric" data-estcalc="jeonse" value="55000"></div>
-<div><label>대출액 (만원)</label><input type="number" inputmode="numeric" data-estcalc="loan" value="40000"></div>
-<div><label>연 금리 (%)</label><input type="number" inputmode="decimal" step="0.01" data-estcalc="rate" value="4.18"></div>
-<div><label>대출 기간 (년)</label><input type="number" inputmode="numeric" data-estcalc="years" value="30"></div>
-</div><div class="estx-out" data-estcalc-out></div>
-<p class="txc-note">기본 금리 4.18%는 주택담보대출 금리(한국은행 · 2026.10)예요. 월 상환액은 원리금균등 상환 기준 계산값이에요. 실제 대출 조건과 다를 수 있어요.</p>
-</div>
-</div></section>
+<section id="p-tax" hidden></section>
 <section id="pg" hidden></section>
 <section id="pf" hidden></section>
 
@@ -24581,32 +24569,7 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
 </script>
 <script>(function(){var el=document.getElementById('us-rate-sum');if(!el)return;function go(){location.href='/macro#card=worldus';}el.addEventListener('click',go);el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});})();</script>
 <script>(function(){var el=document.querySelector('#p-kridx .k5row[data-ind="kr-baserate"]');if(!el)return;function go(e){e.preventDefault();e.stopPropagation();location.href='/macro#card=worldkr';}el.addEventListener('click',go,true);el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')go(e);},true);})();</script>
-<script>
-/* ===== 더보기 부동산 계산기 (2026-12-14 부동산 홈에서 이동) ===== */
-(function(){
-var sec=document.getElementById("p-tax");if(!sec)return;
-var out=sec.querySelector("[data-estcalc-out]");if(!out)return;
-function num(k){var el=sec.querySelector('[data-estcalc="'+k+'"]');return el?parseFloat(el.value)||0:0;}
-function won(man){if(!isFinite(man))return "—";
-if(Math.abs(man)>=10000)return (man/10000).toFixed(2).replace(/\.?0+$/,"")+"억원";
-return Math.round(man).toLocaleString()+"만원";}
-function card(label,value,note){return '<div class="estx-card"><span>'+label+'</span><b>'+value+'</b><small>'+note+'</small></div>';}
-function calc(){
-var price=num("price"),jeonse=num("jeonse"),loan=num("loan"),rate=num("rate")/100/12,n=num("years")*12;
-var ratio=price>0?jeonse/price*100:null,gap=price-jeonse;
-var pay=n>0?(rate>0?loan*rate/(1-Math.pow(1+rate,-n)):loan/n):null;
-var totalInt=pay!=null?pay*n-loan:null;
-out.innerHTML='<div class="estx-cards" style="display:contents">'
-+card("전세가율",ratio==null?"—":ratio.toFixed(1)+"%","전세가 ÷ 매매가")
-+card("갭(투자금)",won(gap),"매매가 − 전세가")
-+card("월 상환액",pay==null?"—":won(pay),"원리금균등")
-+card("총 이자",totalInt==null?"—":won(totalInt),"기간 전체")
-+'</div>';
-}
-sec.querySelectorAll("[data-estcalc]").forEach(function(el){el.addEventListener("input",calc);});
-calc();
-})();
-</script>
+
 
 <style>
 .am-wrap{max-width:1180px;margin:18px auto;padding:0 14px;box-sizing:border-box}
