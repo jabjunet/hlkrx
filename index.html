@@ -3139,6 +3139,10 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
 #p-chart .tv-main{flex:1;min-width:0;display:flex;flex-direction:column}
 #p-chart .tv-wrap{position:relative;min-width:0}
 #p-chart .tv-chart{height:430px}
+#p-chart .tv-chart.kw-cur-grab,#p-chart .tv-chart.kw-cur-grab *{cursor:grab!important}
+#p-chart .tv-chart.kw-cur-grabbing,#p-chart .tv-chart.kw-cur-grabbing *{cursor:grabbing!important}
+#p-chart .tv-chart.kw-cur-pointer,#p-chart .tv-chart.kw-cur-pointer *{cursor:pointer!important}
+#p-chart .tv-chart.kw-cur-cross,#p-chart .tv-chart.kw-cur-cross *{cursor:crosshair!important}
 /* 가격축 A·L 버튼 (트레이딩뷰 방식): 가격축 아래쪽 끝에 겹쳐 붙는 작은 글자 버튼 쌍.
    순서는 A(실시간 가격 위치로 이동)가 앞, L(로그)이 뒤. 위치(top·width)는 차트
    스크립트가 메인 패인 가격축의 실제 높이·너비를 재서 맞춘다 */
@@ -11858,12 +11862,12 @@ if(!chart)return;
 if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}
 pushUndo();setDrawBtn(key);
 try{chart.setScrollEnabled(false)}catch(e){}
-if(chartEl)chartEl.style.cursor="crosshair";
+setCur("cross");
 var oid=null;
 try{oid=chart.createOverlay({name:DRAWTOOLS[key],mode:S.magnetMode,lock:false,
 styles:{line:{color:OVDEF.color,size:OVDEF.size,style:"solid",dashedValue:[],smooth:false},
 point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:2,activeRadius:3}},
-onDrawEnd:function(){pendingOid=null;try{chart.setScrollEnabled(true)}catch(e){}if(chartEl)chartEl.style.cursor="";if(S.drawKey===key)setDrawBtn(null);
+onDrawEnd:function(){pendingOid=null;try{chart.setScrollEnabled(true)}catch(e){}setCur("");if(S.drawKey===key)setDrawBtn(null);
 if(key==="text"&&oid){var tx=window.prompt?prompt("텍스트를 입력하세요",""):"";
 if(tx){try{chart.overrideOverlay({id:oid,extendData:{text:tx}})}catch(e){}}}
 if(oid)selectOv(oid);saveDrawings()},
@@ -11875,6 +11879,65 @@ if(oid){pendingOid=oid;ovIds.push(oid);ovStyles[oid]={color:OVDEF.color,size:OVD
 function clearOverlays(keepStored){if(chart)try{chart.removeOverlay()}catch(e){}ovIds=[];ovStyles={};selOverlay=null;pendingOid=null;restoredSym=null;syncOvBar();
 if(!keepStored)saveDrawings()}
 /* 선 직접 판정·드래그 */
+/* 커서 표시: 엔진 캔버스가 자체 커서를 갖고 있어 부모 chartEl에만
+   cursor를 주면 화면에 안 보였다. 클래스 + CSS !important로 캔버스까지
+   덮는다. 그은 선 몸통=grab(집는 손), 끝점·지표선=pointer,
+   끄는 중=grabbing, 그리기 중=crosshair */
+var curMode="";
+function setCur(m){if(!chartEl||curMode===m)return;curMode=m;
+chartEl.classList.remove("kw-cur-grab","kw-cur-grabbing","kw-cur-pointer","kw-cur-cross");
+if(m)chartEl.classList.add("kw-cur-"+m);chartEl.style.cursor=""}
+/* 지표선 hover 판정: MA·EMA·볼린저(메인)와 RSI·MACD·스토캐스틱(아래 칸)
+   값을 직접 계산해 마우스 y와 9px 안에 들면 pointer로 바꾸고,
+   클릭(이동 없이)하면 그 지표 설정 패널을 연다 */
+var indCache={};
+function indSeries(key){
+var n=disp.length;if(!n)return null;
+var last=disp[n-1],ck=key+"|"+n+"|"+last.time+"|"+JSON.stringify(ISET[key]||{});
+if(indCache.ck===ck)return indCache.v;
+var c=disp.map(function(b){return b.close}),out=null;
+function emaArr(p){var k=2/(p+1),a=[],e=c[0];for(var i=0;i<n;i++){e=i?c[i]*k+e*(1-k):c[0];a.push(e)}return a}
+if(key==="ma"){var p=ISET.ma.p,sum=0,a2=[];for(var i=0;i<n;i++){sum+=c[i];if(i>=p)sum-=c[i-p];a2.push(i>=p-1?sum/p:null)}out=[a2]}
+else if(key==="ema")out=[emaArr(ISET.ema.p)];
+else if(key==="bb"){var p2=ISET.bb.p,m=ISET.bb.m,up=[],mid=[],dn=[],s2=0,sq=0;
+for(var i2=0;i2<n;i2++){s2+=c[i2];sq+=c[i2]*c[i2];if(i2>=p2){s2-=c[i2-p2];sq-=c[i2-p2]*c[i2-p2]}
+if(i2>=p2-1){var mu=s2/p2,sd=Math.sqrt(Math.max(0,sq/p2-mu*mu));up.push(mu+m*sd);mid.push(mu);dn.push(mu-m*sd)}
+else{up.push(null);mid.push(null);dn.push(null)}}out=[up,mid,dn]}
+else if(key==="rsi"){var p3=ISET.rsi.p,g=0,l=0,a3=[null];
+for(var i3=1;i3<n;i3++){var d=c[i3]-c[i3-1],gg=Math.max(d,0),ll=Math.max(-d,0);
+if(i3<=p3){g+=gg/p3;l+=ll/p3}else{g=(g*(p3-1)+gg)/p3;l=(l*(p3-1)+ll)/p3}
+a3.push(i3>=p3?(l===0?100:100-100/(1+g/l)):null)}out=[a3]}
+else if(key==="macd"){var ef=emaArr(ISET.macd.f),es=emaArr(ISET.macd.s),dif=[],dea=[],k2=2/(ISET.macd.g+1),e2=0;
+for(var i4=0;i4<n;i4++){dif.push(ef[i4]-es[i4]);e2=i4?dif[i4]*k2+e2*(1-k2):dif[0];dea.push(e2)}out=[dif,dea]}
+else if(key==="stoch"){var p4=ISET.stoch.p,K=[],D=[],kv=50,dv=50;
+for(var i5=0;i5<n;i5++){var hh=-1e18,lo=1e18;for(var j=Math.max(0,i5-p4+1);j<=i5;j++){hh=Math.max(hh,disp[j].high);lo=Math.min(lo,disp[j].low)}
+var rsv=hh>lo?(c[i5]-lo)/(hh-lo)*100:50;kv=kv*2/3+rsv/3;dv=dv*(1-1/ISET.stoch.d)+kv/ISET.stoch.d;
+K.push(kv);D.push(dv)}out=[K,D]}
+indCache={ck:ck,v:out};return out}
+function indPaneTop(key){var top=mainPaneH()+6,seen=0;
+for(var i=0;i<SUBKEYS.length;i++){if(!S.ind[SUBKEYS[i]])continue;
+if(SUBKEYS[i]===key)return top+seen*(paneH()+6);seen++}return top}
+function indHitTest(xy){
+if(!chart||!disp.length)return null;
+var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:Math.min(xy.y,mainPaneH()-1)},{paneId:MAINP});
+var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
+if(idx==null||!isFinite(idx))return null;
+idx=Math.max(0,Math.min(disp.length-1,Math.round(idx)));
+var keys=["ma","ema","bb","rsi","macd","stoch"];
+for(var ki=0;ki<keys.length;ki++){var key=keys[ki];if(!S.ind[key])continue;
+var pid=MAIN_IND[key]?MAINP:paneIds[key];if(!pid)continue;
+var series=indSeries(key);if(!series)continue;
+for(var si=0;si<series.length;si++){var v=series[si][idx];
+if(v==null||!isFinite(v))continue;
+var py=null;try{var px=chart.convertToPixel({dataIndex:idx,value:v},{paneId:pid,absolute:true});
+var po=Array.isArray(px)?px[0]:px;if(po&&isFinite(po.y))py=po.y}catch(e){}
+if(py==null)continue;
+if(pid!==MAINP&&py<=paneH()+4)py+=indPaneTop(key);
+if(Math.abs(xy.y-py)<=9)return key}}
+/* 거래량 칸: 막대 위에 있으면 pointer (설정 패널은 없음) */
+if(S.ind.vol&&paneIds.vol){var vt=indPaneTop("vol");
+if(xy.y>=vt&&xy.y<=vt+paneH())return "vol"}
+return null}
 var ovDrag=null;
 function ovEventXY(e){var r=chartEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function ovHitTest(xy){
@@ -11922,7 +11985,7 @@ if(!hit){if(selOverlay){selOverlay=null;syncOvBar()}return}
 e.stopPropagation();e.preventDefault();
 selectOv(hit.id);
 if(ovLocked(hit.id))return;
-ovDrag={hit:hit,start:ovEventXY(e),moved:false};
+ovDrag={hit:hit,start:ovEventXY(e),moved:false};setCur("grabbing");
 try{chart.setScrollEnabled(false)}catch(err){}
 try{chartEl.setPointerCapture(e.pointerId)}catch(err){}},true);
 chartEl.addEventListener("mousedown",function(e){if(ovDrag)e.stopPropagation()},true);
@@ -11944,13 +12007,30 @@ newPts=hit.orig.map(function(p,i){
 var np2=ovDragPoint(hit,{x:hit.pts[i].x+dx,y:hit.pts[i].y+dy});
 return np2||p})}
 if(newPts)try{chart.overrideOverlay({id:hit.id,points:newPts})}catch(err){}});
-function ovDragEnd(){if(!ovDrag)return;var mv=ovDrag.moved;ovDrag=null;if(mv)saveDrawings();
+function ovDragEnd(){if(!ovDrag)return;var mv=ovDrag.moved;ovDrag=null;setCur("");if(mv)saveDrawings();
 try{chart.setScrollEnabled(true)}catch(e){}}
 window.addEventListener("pointerup",ovDragEnd);
 window.addEventListener("pointercancel",ovDragEnd);
+var curRaf=0,curXY=null,indDown=null;
 chartEl.addEventListener("pointermove",function(e){
-if(S.drawKey||ovDrag)return;window.__kwTouch=e.pointerType==="touch";
-chartEl.style.cursor=ovHitTest(ovEventXY(e))?"grab":""})}
+if(S.drawKey)return;
+if(ovDrag){setCur("grabbing");return}
+window.__kwTouch=e.pointerType==="touch";curXY=ovEventXY(e);
+if(curRaf)return;
+curRaf=requestAnimationFrame(function(){curRaf=0;if(!curXY||S.drawKey||ovDrag)return;
+try{var hit=ovHitTest(curXY);
+if(hit){setCur(hit.mode==="point"?"pointer":"grab");return}
+setCur(indHitTest(curXY)?"pointer":"")}catch(err){setCur("")}})});
+chartEl.addEventListener("pointerleave",function(){curXY=null;if(!ovDrag&&!S.drawKey)setCur("")});
+/* 지표선 클릭(이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
+chartEl.addEventListener("pointerdown",function(e){
+indDown=null;if(S.drawKey||ovDrag||e.button)return;
+try{var k=indHitTest(ovEventXY(e));
+if(k&&k!=="vol")indDown={key:k,x:e.clientX,y:e.clientY}}catch(err){}},true);
+window.addEventListener("pointerup",function(e){
+if(!indDown)return;var d=indDown;indDown=null;
+if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<=4){
+setTimeout(function(){try{openIndSet(d.key)}catch(err){}},60)}})}
 /* 설정 막대 배선 */
 if(ovBar){
 ovBar.querySelectorAll("[data-ovcolor]").forEach(function(b){b.addEventListener("click",function(){
@@ -12152,7 +12232,7 @@ var k=b.getAttribute("data-tool");
 if(k==="magnet"){S.magnetMode=S.magnetMode==="normal"?"weak_magnet":S.magnetMode==="weak_magnet"?"strong_magnet":"normal";
 S.magnet=S.magnetMode!=="normal";b.classList.toggle("on",S.magnet);
 b.title=S.magnetMode==="strong_magnet"?"자석 강하게 (시고저종에 딱 붙기)":S.magnetMode==="weak_magnet"?"자석 약하게":"자석 끔";return}
-if(k==="cursor"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}try{chart.setScrollEnabled(true)}catch(e){}if(chartEl)chartEl.style.cursor="";setDrawBtn(null);return}
+if(k==="cursor"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}try{chart.setScrollEnabled(true)}catch(e){}setCur("");setDrawBtn(null);return}
 startOverlay(k)})});
 var trashBtn=gel("tv-trash");
 if(trashBtn)trashBtn.addEventListener("click",function(){if(!ovIds.length)return;pushUndo();clearOverlays()});
@@ -12174,7 +12254,7 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.sh
 else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redoDraw()}
 else if((e.key==="Delete"||e.key==="Backspace")&&selOverlay){e.preventDefault();pushUndo();
 try{chart.removeOverlay(selOverlay)}catch(err){}selOverlay=null;saveDrawings()}
-else if(e.key==="Escape"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(err){}pendingOid=null}try{chart.setScrollEnabled(true)}catch(err){}if(chartEl)chartEl.style.cursor="";
+else if(e.key==="Escape"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(err){}pendingOid=null}try{chart.setScrollEnabled(true)}catch(err){}setCur("");
 selOverlay=null;setDrawBtn(null);syncOvBar()}
 else if(e.altKey&&e.key.toLowerCase()==="t"){e.preventDefault();startOverlay("segment")}
 else if(e.altKey&&e.key.toLowerCase()==="h"){e.preventDefault();startOverlay("hline")}
