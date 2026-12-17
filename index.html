@@ -25551,6 +25551,31 @@ function calCard(m){
 var MAT_PLACE={'p-macro':['central-bank-2027'],'p-usidx':['us-cpi-jobs-2027'],'p-kridx':['kr-all-2027'],
  'p-kr':['market-holidays-2027'],'p-usstock':['market-holidays-2027']};
 Object.keys(MAT_PLACE).forEach(function(sec){pick(DATA.materials,MAT_PLACE[sec]).forEach(function(m){mount(sec,calCard(m));});});
+/* 캘린더는 각 페이지 홈에서만: 상세 화면(iframe 해시·bxdv)이 열리면 숨긴다 (2026-12-17 사용자 지시) */
+(function(){
+  function detailOpen(sec){
+    try{
+      if(document.body.classList.contains('bxdv-open'))return true;
+      var s=document.getElementById(sec);if(!s)return false;
+      var fr=s.querySelector('iframe');
+      if(fr&&fr.contentWindow){
+        var h=fr.contentWindow.location.hash||'';
+        if(h.length>1)return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  function sync(){
+    Object.keys(MAT_PLACE).forEach(function(sec){
+      var s=document.getElementById(sec);if(!s)return;
+      var hide=detailOpen(sec);
+      s.querySelectorAll(':scope > .am-wrap').forEach(function(w){
+        if(w.querySelector('.am-cal'))w.style.display=hide?'none':'';
+      });
+    });
+  }
+  sync();setInterval(sync,400);
+})();
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
 function taxBracket(base){var t=[[14000000,.06,0],[50000000,.15,1260000],[88000000,.24,5760000],[150000000,.35,15440000],[300000000,.38,19940000],[500000000,.40,25940000],[1000000000,.42,35940000],[Infinity,.45,65940000]];for(var i=0;i<t.length;i++)if(base<=t[i][0])return Math.max(0,base*t[i][1]-t[i][2]);return 0}
 function compute(id,v){
