@@ -97,7 +97,7 @@ function prefetchPages(){
   var t=document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";
   ["kr.html","us.html","macro.html","bond.html","series.html"].forEach(function(f){
    var l=document.createElement("link");l.rel="prefetch";l.as="document";
-   l.href="https://kimpwon.com/"+f+"?theme="+t;document.head.appendChild(l);
+   l.href="https://rtede.com/"+f+"?theme="+t;document.head.appendChild(l);
   });
  }catch(e){}
 }
@@ -109,7 +109,7 @@ else window.addEventListener("load",function(){setTimeout(prefetchPages,2500)});
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경제 지표 허브 — RTEDE</title>
-<link rel="canonical" href="https://kimpwon.com/series"><meta property="og:type" content="website"><meta property="og:site_name" content="RTEDE"><meta property="og:title" content="경제 지표 허브 — RTEDE"><meta property="og:description" content="미국 기준금리, CPI, 실업률, 국채 금리, 환율 등 경제 지표를 검색하고 긴 과거 차트와 출처, CSV 데이터로 확인하세요. 사람들이 직접 만든 지표도 올리고 볼 수 있어요."><meta property="og:url" content="https://rtede.com/series"><meta property="og:image" content="https://rtede.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="RTEDE — Read To Earn Data Economy"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rtede.com/og-image.png">
+<link rel="canonical" href="https://rtede.com/series"><meta property="og:type" content="website"><meta property="og:site_name" content="RTEDE"><meta property="og:title" content="경제 지표 허브 — RTEDE"><meta property="og:description" content="미국 기준금리, CPI, 실업률, 국채 금리, 환율 등 경제 지표를 검색하고 긴 과거 차트와 출처, CSV 데이터로 확인하세요. 사람들이 직접 만든 지표도 올리고 볼 수 있어요."><meta property="og:url" content="https://rtede.com/series"><meta property="og:image" content="https://rtede.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="RTEDE — Read To Earn Data Economy"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rtede.com/og-image.png">
 <meta name="description" content="미국 기준금리, CPI, 실업률, 국채 금리, 환율 등 경제 지표를 검색하고 긴 과거 차트와 출처, CSV 데이터로 확인하세요. 사람들이 직접 만든 지표도 올리고 볼 수 있어요.">
 <style>
 :root{--bg:#f7f9f9;--card:#fff;--text:#17202a;--muted:#667085;--line:#e3e8e8;--teal:#0d9488;--teal-soft:#e6f4f2;--up:#d92d20;--down:#175cd3}
@@ -708,7 +708,7 @@ window.addEventListener('resize',function(){var id=location.hash.replace('#','')
 /* ===== 사람들이 올린 지표 =====
    저장: 기존 Firebase RTDB의 userSeries 경로. 읽기는 공개, 글쓰기는 구글 로그인 필요.
    본인 글(과 운영자)은 삭제 가능. 실제 권한은 RTDB 규칙이 정한다. */
-var FIREBASE_CONFIG={apiKey:"AIzaSyCK_8KrdL-JkTn7UmFz_xsDW4rTTX8Hcj8",authDomain:"kimpwon.com",databaseURL:"https://jabjunet-default-rtdb.firebaseio.com",projectId:"jabjunet",storageBucket:"jabjunet.firebasestorage.app",messagingSenderId:"518844585539",appId:"1:518844585539:web:8ab1132490e672dd8366f6"};
+var FIREBASE_CONFIG={apiKey:"AIzaSyCK_8KrdL-JkTn7UmFz_xsDW4rTTX8Hcj8",authDomain:"jabjunet.firebaseapp.com",databaseURL:"https://jabjunet-default-rtdb.firebaseio.com",projectId:"jabjunet",storageBucket:"jabjunet.firebasestorage.app",messagingSenderId:"518844585539",appId:"1:518844585539:web:8ab1132490e672dd8366f6"};
 var OPERATOR_EMAIL="kimsumin0327@gmail.com";
 var fbUser=null,authKnown=false,userItems=null,userLoadErr=false,userRef=null;
 function userByKey(k){if(!userItems)return null;for(var i=0;i<userItems.length;i++)if(userItems[i].key===k)return userItems[i];return null}
@@ -805,7 +805,7 @@ function submitUserSeries(){
  var parsed=parseUserData(document.getElementById('uData').value);
  if(parsed.err)return fail(parsed.err);
  try{
-  var lastSubmit=+localStorage.getItem('kimpwon_user_series_last')||0;
+  var lastSubmit=+localStorage.getItem('rtede_user_series_last')||0;
   if(Date.now()-lastSubmit<30000)return fail('너무 자주 올리고 있어요. 30초 뒤에 다시 시도해 주세요.');
  }catch(e){}
  if(!userRef)return fail('아직 올릴 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.');
@@ -815,7 +815,7 @@ function submitUserSeries(){
  var pr;
  try{pr=userRef.push(rec)}catch(e){btn.disabled=false;btn.textContent='지표 올리기';return fail('올리기에 실패했어요. 잠시 후 다시 시도해 주세요.')}
  pr.then(function(ref){
-  try{localStorage.setItem('kimpwon_user_series_last',String(Date.now()))}catch(e){}
+  try{localStorage.setItem('rtede_user_series_last',String(Date.now()))}catch(e){}
   var p=document.getElementById('uPanel');if(p)p.hidden=true;
   if(ref&&ref.key)location.hash='user/'+ref.key;
  }).catch(function(){
