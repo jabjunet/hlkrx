@@ -3864,6 +3864,19 @@ return {btns:btns,bind:bind};
 #cxv-etf td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #cxv-etf td:first-child{text-align:left}
 #cxv-etf .etf-funds{color:var(--mut);font-size:11px}
+
+#cxv-etf tr[data-etfsym]{cursor:pointer}
+#cxv-etf tr[data-etfsym]:hover td{background:var(--sf2)}
+.etf-cell[data-etfsym]{cursor:pointer}
+.etfd-back{border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.etfd-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.etfd-card{background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;min-width:0}
+.etfd-card small{display:block;color:var(--mut);font-size:11px;font-weight:700}
+.etfd-card b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.etfd-sec{font-size:13.5px;font-weight:800;color:var(--tx);margin:16px 0 6px}
+.etfd-chart{width:100%;height:auto;display:block}
+.etfd-axis{display:flex;justify-content:space-between;color:var(--mut);font-size:11px}
+@media(max-width:720px){.etfd-cards{grid-template-columns:1fr 1fr}#cxv-etf .etfd-fundname{display:none}}
 @media(max-width:720px){.etf-grid{grid-template-columns:1fr 1fr}.etf-date{margin-left:0;width:100%}#cxv-etf .etf-box{padding:10px 8px}#cxv-etf td,#cxv-etf th{padding:7px 3px}#cxv-etf .etf-nm{display:none}}
 </style>
 </head>
@@ -4838,7 +4851,7 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 </style>
 
 <section id="pa" hidden>
-<div class="cxcats" role="group" aria-label="암호화폐 카테고리"><button type="button" class="cxcat" data-cx="krex" aria-pressed="false">국내거래소</button><button type="button" class="cxcat" data-cx="stock" aria-pressed="false">주식</button><button type="button" class="cxcat" data-cx="airdrop" aria-pressed="false">에어드랍</button><button type="button" class="cxcat" data-cx="meme" aria-pressed="false">밈</button><button type="button" class="cxcat" data-cx="dex" aria-pressed="false">DEX</button><button type="button" class="cxcat" data-cx="lp" aria-pressed="false">LP</button><button type="button" class="cxcat" data-cx="nft" aria-pressed="false">NFT</button><button type="button" class="cxcat" data-cx="etf" aria-pressed="false">ETF 유입·유출</button></div>
+<div class="cxcats" role="group" aria-label="암호화폐 카테고리"><button type="button" class="cxcat" data-cx="krex" aria-pressed="false">국내거래소</button><button type="button" class="cxcat" data-cx="stock" aria-pressed="false">주식</button><button type="button" class="cxcat" data-cx="airdrop" aria-pressed="false">에어드랍</button><button type="button" class="cxcat" data-cx="meme" aria-pressed="false">밈</button><button type="button" class="cxcat" data-cx="dex" aria-pressed="false">DEX</button><button type="button" class="cxcat" data-cx="lp" aria-pressed="false">LP</button><button type="button" class="cxcat" data-cx="nft" aria-pressed="false">NFT</button><button type="button" class="cxcat" data-cx="etf" aria-pressed="false">ETF</button></div>
 <div class="cxstrip cxhdr"><div class="cxtiles"><div class="ixt"><small>BTC 가격</small><b id="cxm-btc-v">—</b><span class="ixc na" id="cxm-btc-c">—</span><svg class="cxspk" id="cxm-btc-s" width="72" height="20" viewBox="0 0 72 20" aria-hidden="true"></svg></div><div class="ixt"><small>ETH 가격</small><b id="cxm-eth-v">—</b><span class="ixc na" id="cxm-eth-c">—</span><svg class="cxspk" id="cxm-eth-s" width="72" height="20" viewBox="0 0 72 20" aria-hidden="true"></svg></div><div class="ixt"><small>BTC 도미넌스</small><b id="cxm-dom-v">—</b><span class="cxsub" id="cxm-dom-s"></span></div><div class="ixt"><small>전체 시가총액</small><b id="cxm-mcap">—</b><span class="ixc" id="cxm-mcap-c" style="display:none"></span></div><div class="ixt"><small>24시간 거래량</small><b id="cxm-vol">—</b><span class="ixc" id="cxm-vol-c" style="display:none"></span></div><div class="ixt"><small>공포·탐욕 지수</small><b id="cxm-fg">—</b><span class="cxfgw" id="cxm-fg-c" style="display:none"></span></div><div class="ixt"><small>BTC 펀딩비</small><b id="cxm-fund">—</b><span class="cxsub">바이낸스 선물</span></div></div></div>
 <div class="cxsum" id="cxsum" style="display:none"></div>
 <div id="cxetf-main" aria-label="미국 현물 ETF 유입 유출"><div class="etf-hd"><span class="etf-ti">ETF 유입·유출</span><span class="etf-sub">미국 현물 ETF · 코인별 순유입</span><span class="etf-total" id="cxetf-total">—</span><span class="etf-date" id="cxetf-date"></span></div><div class="etf-grid" id="cxetf-grid"></div><button type="button" class="etf-more" id="cxetf-more">ETF 있는 코인 전체 보기</button><p class="etf-note">ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개돼요. 최신 확정일 값을 자동으로 받아오며, 양수는 유입·음수는 유출이에요. 출처: <a href="https://cryptoetf.today" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계)</p></div>
@@ -7255,7 +7268,7 @@ render();setInterval(tick,60000);
 .rsv-note{font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.5}
 </style>
 <div class="cxview scview" id="scview" hidden><div class="dvpage"><button type="button" class="dv-back" id="sc-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><h2 class="dvpage-ti">스테이블코인 전체 차트</h2><div class="scd1-strip" role="group" aria-label="스테이블코인 요약"><div><div class="lb">총공급</div><div class="v" id="scs-total">—</div><div class="d" id="scs-total-s">실시간 · 60초 갱신</div></div><div><div class="lb">USDT · 점유율</div><div class="v" id="scs-usdt">—</div><div class="d" id="scs-usdt-s">—</div></div><div><div class="lb">USDC · 점유율</div><div class="v" id="scs-usdc">—</div><div class="d" id="scs-usdc-s">—</div></div><div><div class="lb">페그 건전성</div><div class="v" id="scs-health">—</div><div class="d">공급 가중 · 안정 0.2% 미만</div></div></div><div class="scbox pgbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블코인 페그 현황</span><span class="pg-note">실시간 · 60초 갱신</span></div><div class="pg-top"><div class="pg-top-it"><small>페그 건강 점수</small><b id="pg-score">—</b></div><div class="pg-top-it"><small>전체 상태</small><b id="pg-status">불러오는 중…</b></div><div class="pg-top-it"><small>추적 코인 · 총공급</small><b id="pg-count">—</b></div></div><div class="pg-scroll"><table class="pg-tab"><thead><tr><th>자산</th><th>현재가</th><th>페그 목표</th><th>이탈률</th><th>상태</th></tr></thead><tbody id="pg-body"><tr><td colspan="5">불러오는 중…</td></tr></tbody></table></div><p class="pg-how">상태 기준 — 이탈률 절댓값 0.20% 미만이면 안정, 0.20~1.00%는 주의, 1.00% 이상은 위험입니다. 건강 점수는 공급량으로 가중한 평균값으로, 코인별 점수는 100 − |이탈률|×20(이탈 5%에서 0점)입니다.<span id="pg-trim-note"></span></p></div><div class="scd1-grid"><div class="scbox stvbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">스테이블코인 전체 현황</span><span class="pg-note">실시간 · 60초 갱신</span></div><div class="stv-grid"><div class="stv-l"><div class="stv-tabs"><button type="button" class="stv-tab stv-con on" data-stvc="all">전체</button><button type="button" class="stv-tab stv-con" data-stvc="usdt">USDT</button><button type="button" class="stv-tab stv-con" data-stvc="usdc">USDC</button></div><div class="stv-lbl" id="stv-name">전체 스테이블코인 시가총액</div><div class="stv-big" id="stv-total">—</div><div class="stv-row"><span>변동 (1일)</span><b id="stv-c1">—</b></div><div class="stv-row"><span>변동 (7일)</span><b id="stv-c7">—</b></div><div class="stv-row"><span>변동 (30일)</span><b id="stv-c30">—</b></div><div class="stv-row"><span id="stv-ex1l">USDT 점유율</span><b id="stv-ex1v">—</b></div><div class="stv-row"><span id="stv-ex2l">추적 중인 코인</span><b id="stv-ex2v">—</b></div></div><div class="stv-r"><div class="stv-tabs"><button type="button" class="stv-tab stv-rgt" id="stv-rgt">전체 <span aria-hidden="true">▾</span></button><span id="stv-rglist" hidden><button type="button" class="stv-tab stv-rg" data-stvr="1">오늘</button><button type="button" class="stv-tab stv-rg" data-stvr="7">7일</button><button type="button" class="stv-tab stv-rg" data-stvr="30">30일</button><button type="button" class="stv-tab stv-rg" data-stvr="365">1년</button><button type="button" class="stv-tab stv-rg on" data-stvr="100000">전체</button></span></div><svg id="stv-chart" viewBox="0 0 760 300" preserveAspectRatio="none" style="width:100%;height:auto;display:block"></svg><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:11px"><span id="stv-d0"></span><span id="stv-dm1"></span><span id="stv-dm2"></span><span id="stv-d1"></span></div></div></div></div><div class="scbox scd1-supply"><div class="pabox-hd pabox-keep"><span class="pabox-ti">공급량 · 점유율</span><span class="pg-note">DefiLlama · 실시간</span></div><div id="sc-supply-body"><div class="lq-note">불러오는 중…</div></div><p class="pg-how" id="sc-supply-note"></p></div></div><div class="rsv-grid"><div class="scbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">USDC 준비금 · Circle 공시</span><span class="pg-note">2026-12-10 기준</span></div><div class="rsv-kv"><span>유통 중</span><b>$68.3B</b></div><div class="rsv-kv"><span>총 보유량 (준비금)</span><b>$68.5B</b></div><div class="rsv-bar"><div style="width:29%;background:#12283f"></div><div style="width:55%;background:#2f6db3"></div><div style="width:15%;background:#7db3e8"></div><div style="width:1%;background:#bcd7f5"></div></div><div class="rsv-leg"><span><span class="rsv-dot" style="background:#12283f"></span>3개월 미만 국채</span><span><span class="rsv-dot" style="background:#2f6db3"></span>야간 역레포</span><span><span class="rsv-dot" style="background:#7db3e8"></span>주요 기관 예금</span><span><span class="rsv-dot" style="background:#bcd7f5"></span>기타 은행 예금</span></div><div class="rsv-kv" style="margin-top:8px"><span>7일 · 발행 / 상환</span><b>$14.8B / $13.6B <span class="stv-up">(순 +1.2B)</span></b></div><div class="rsv-kv"><span>30일 · 발행 / 상환</span><b>$61.6B / $61.8B <span class="stv-dn">(순 -0.3B)</span></b></div><div class="rsv-kv"><span>365일 · 발행 / 상환</span><b>$401.8B / $410.5B <span class="stv-dn">(순 -8.7B)</span></b></div><p class="rsv-note">주간 공시 스냅샷이라 실시간이 아닙니다. 새 공시가 나오면 갱신합니다.</p></div><div class="scbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">USDT 준비금 · 테더 보고서</span><span class="pg-note">최근 매장량 보고서 기준</span></div><div class="rsv-kv"><span>총자산</span><b>$191,451,091,374</b></div><div class="rsv-kv"><span>총 부채</span><b>$183,496,460,904</b></div><div class="rsv-kv"><span>순자산</span><b>$7,954,630,470</b></div><div class="rsv-bar"><div style="width:72.91%;background:#0d9488"></div><div style="width:9.97%;background:#a855f7"></div><div style="width:7.4%;background:#3b82f6"></div><div style="width:4.37%;background:#f59e0b"></div><div style="width:3.14%;background:#64748b"></div><div style="width:2.18%;background:#14b8a6"></div><div style="width:0.03%;background:#94a3b8"></div></div><div class="rsv-leg"><span><span class="rsv-dot" style="background:#0d9488"></span>현금·현금성·단기예금 72.91%</span><span><span class="rsv-dot" style="background:#a855f7"></span>귀금속 9.97%</span><span><span class="rsv-dot" style="background:#3b82f6"></span>담보 대출 7.4%</span><span><span class="rsv-dot" style="background:#f59e0b"></span>비트코인 4.37%</span><span><span class="rsv-dot" style="background:#64748b"></span>기타 투자 3.14%</span><span><span class="rsv-dot" style="background:#14b8a6"></span>공모주 2.18%</span><span><span class="rsv-dot" style="background:#94a3b8"></span>회사채 0.03%</span></div><p class="rsv-note">현금성 자산 안쪽은 미국 단기 국채 88.01% · 익일 환매조건부 6.82% · 기간 역레포 5.14% 순입니다. 분기 보고서 스냅샷입니다.</p></div></div></div></div>
-<div class="cxview" id="cxv-etf" data-cxview="etf" hidden><div class="cxview-body"><div class="etf-box"><div class="etf-hd"><span class="etf-ti">ETF 유입·유출 전체</span><span class="etf-sub">미국 현물 ETF가 있는 코인</span><span class="etf-total" id="cxetf-total2">—</span><span class="etf-date" id="cxetf-date2"></span></div><table><thead><tr><th>코인</th><th>최신일</th><th>최근 7일</th><th>최근 30일</th></tr></thead><tbody id="cxetf-rows"></tbody></table><p class="etf-note">단위는 달러예요. ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개되므로 실시간 체결값이 아니라 최신 확정일 값이에요. 양수는 돈이 들어온 것(순유입), 음수는 돈이 나간 것(순유출)입니다. 출처: <a href="https://cryptoetf.today" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계) · 자동 갱신</p></div></div></div>
+<div class="cxview" id="cxv-etf" data-cxview="etf" hidden><div class="cxview-body"><div class="etf-box" id="cxetf-listbox"><div class="etf-hd"><span class="etf-ti">ETF 유입·유출 전체</span><span class="etf-sub">미국 현물 ETF가 있는 코인</span><span class="etf-total" id="cxetf-total2">—</span><span class="etf-date" id="cxetf-date2"></span></div><table><thead><tr><th>코인</th><th>최신일</th><th>최근 7일</th><th>최근 30일</th></tr></thead><tbody id="cxetf-rows"></tbody></table><p class="etf-note">단위는 달러예요. ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개되므로 실시간 체결값이 아니라 최신 확정일 값이에요. 양수는 돈이 들어온 것(순유입), 음수는 돈이 나간 것(순유출)입니다. 출처: <a href="https://cryptoetf.today" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계) · 자동 갱신</p></div><div class="etf-box" id="cxetf-detail" hidden></div></div></div>
 <div class="cxview" id="cxv-whales" data-cxview="whales" hidden><div class="dvpage"><button type="button" class="dv-back" id="cxww-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="cxd-box cxwhalepg"><div class="cxd-hd"><span class="cxd-ti">고래 지갑</span><span class="cxd-sub">하이퍼리퀴드 상위 지갑 기준</span><span class="cxw-time" id="cxww-time"></span></div><div id="cxww-sum"><div class="cxd-empty">불러오는 중…</div></div><div id="cxww-list"></div></div></div></div> <div class="cxview" id="cxv-liq" data-cxview="liq" hidden><div class="dvpage"><button type="button" class="dv-back" id="lq-back"><span aria-hidden="true">←</span><span>암호화폐</span></button><div class="lq-grid">
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">커플링 · 베타</span><span class="pg-note">30일 기준 · 자동 계산</span></div><table class="lq-tab"><thead><tr><th>자산</th><th>나스닥100 베타</th><th>상관</th><th>S&amp;P500 베타</th><th>상관</th><th>금 베타</th><th>상관</th></tr></thead><tbody id="lq-beta-body"><tr><td colspan="7" style="text-align:left">불러오는 중…</td></tr></tbody></table><p class="lq-note">베타는 최근 30일 일간 수익률로 계산해요. 베타 1.8이면 지수가 1% 움직일 때 코인이 1.8% 따라 움직였다는 뜻이에요. 상관계수는 -1~1 사이로, 1에 가까울수록 같이 움직여요. 지수와 금은 하이퍼리퀴드 xyz 상품(XYZ100·SP500·GOLD) 일봉 기준이에요.</p></div>
 <div class="lqbox"><div class="pabox-hd pabox-keep"><span class="pabox-ti">크립토 총시총 증감</span><span class="pg-note">CoinGecko · 60초 갱신</span></div><div class="lq-mc-top"><div class="lq-mc-num"><div class="lq-big" id="lq-mc-now">—</div><div class="lq-mc-chgrow"><span class="lq-mc-pill">전일 대비 <b id="lq-mc-chg">—</b></span><span class="lq-mc-chgd" id="lq-mc-chgd"></span></div><div class="lq-substats"><div><small id="lq-mc-start-l">7일 전</small><b id="lq-mc-start">—</b></div><div><small id="lq-mc-high-l">7일 고점</small><b id="lq-mc-high">—</b></div><div><small id="lq-mc-low-l">7일 저점</small><b id="lq-mc-low">—</b></div><div><small>기간 증감</small><b id="lq-mc-pchg">—</b></div></div></div><div class="lq-mc-chartbox"><div class="lq-chips lq-mc-chips" id="lq-mc-chips"><button type="button" class="lq-chip on" data-mcp="7">7일</button><button type="button" class="lq-chip" data-mcp="30">30일</button><button type="button" class="lq-chip" data-mcp="365">1년</button><button type="button" class="lq-chip" data-mcp="all">전체</button></div><svg id="lq-mc-chart" viewBox="0 0 300 120" style="width:100%;height:auto;display:block"></svg></div></div><p class="lq-note" id="lq-mc-note">7일 추이를 불러오는 중…</p></div>
@@ -8846,7 +8859,7 @@ function abRow(can){
 try{
 var bp=abPrice(abB,can),cp=abPrice(abC,can);
 var ch=bp?bp[1]:null;if(ch==null&&cp)ch=cp[1];
-return '<tr><td><div class="nm"><div><b>'+abEsc(abName(can))+'</b><span class="l">'+abEsc(abTagFor(can))+'</span></div></div></td><td>'+abDiff(bp?bp[0]:null,cp?cp[0]:null)+'</td><td>'+abChg(ch)+'</td></tr>';
+return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td><div class="nm"><div><b>'+abEsc(abName(can))+'</b><span class="l">'+abEsc(abTagFor(can))+'</span></div></div></td><td>'+abDiff(bp?bp[0]:null,cp?cp[0]:null)+'</td><td>'+abChg(ch)+'</td></tr>';
 }catch(e){return ""}}
 function abCapOf(can){try{if(typeof capOf==="function"){var c=capOf(can);return (c!=null&&c>0)?c:null}}catch(e){}return null}
 function abRender(){
@@ -15117,7 +15130,7 @@ if(ch!=null)mx=Math.max(mx,Math.abs(ch));return {y:y,ym:byY[y][0],v:v,ch:ch};});
 var lastY=years[years.length-1];
 var body=rows.slice().reverse().map(function(r){
 var w=r.ch==null?0:Math.abs(r.ch)/(mx||1)*32,left=r.ch!=null&&r.ch<0?32-w:32;
-return '<tr><td>'+r.y+'년'+(r.y===lastY&&r.ym.slice(5)!=="12"?' ('+r.ym.slice(5)+'월까지)':"")+'</td><td>'+r.v+'</td><td><span class="estx-bar"><i class="'+(r.ch!=null&&r.ch<0?"neg":"")+'" style="left:'+left+'px;width:'+Math.max(w,r.ch==null?0:1.5)+'px"></i></span><span class="'+xCls(r.ch)+'">'+xFmt(r.ch)+'</span></td></tr>';}).join("");
+return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td>'+r.y+'년'+(r.y===lastY&&r.ym.slice(5)!=="12"?' ('+r.ym.slice(5)+'월까지)':"")+'</td><td>'+r.v+'</td><td><span class="estx-bar"><i class="'+(r.ch!=null&&r.ch<0?"neg":"")+'" style="left:'+left+'px;width:'+Math.max(w,r.ch==null?0:1.5)+'px"></i></span><span class="'+xCls(r.ch)+'">'+xFmt(r.ch)+'</span></td></tr>';}).join("");
 return '<div class="estx-sec"><h5>연도별 변동 (연말 값 기준)</h5><table class="estx-tbl"><tr><th>연도</th><th>연말 지수</th><th>전년말 대비</th></tr>'+body+'</table></div>';
 }
 /* 최근 12개 표 */
@@ -23065,8 +23078,8 @@ else pt.innerHTML=top.map(function(d){return '<div class="lq-kv"><span>이탈 �
 }
 var ib=$("lq-iss-body");
 if(ib){
-function irow(nm,o){if(!o)return '<tr><td>'+nm+'</td><td>—</td><td>—</td><td>—</td></tr>';
-return '<tr><td>'+nm+'</td><td>'+fmtUSD(o.c)+'</td><td>'+fmtSigned(o.c-o.cd)+'</td><td>'+fmtSigned(o.c-o.cw)+'</td></tr>'}
+function irow(nm,o){if(!o)return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td>'+nm+'</td><td>—</td><td>—</td><td>—</td></tr>';
+return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td>'+nm+'</td><td>'+fmtUSD(o.c)+'</td><td>'+fmtSigned(o.c-o.cd)+'</td><td>'+fmtSigned(o.c-o.cw)+'</td></tr>'}
 ib.innerHTML=irow("USDT",usdt)+irow("USDC",usdc);
 }
 }).catch(function(){});
@@ -23602,7 +23615,7 @@ rows.sort(function(a,b){return b.v-a.v});
 rows=rows.slice(0,12);
 if(!rows.length){if(!tb.getAttribute("data-ok"))tb.innerHTML='<tr><td colspan="4">표시할 종목이 없어요</td></tr>';return}
 tb.innerHTML=rows.map(function(r){
-return '<tr><td><b>'+esc(r.nm||r.sym)+'</b>'+(r.nm&&r.nm!==r.sym?' <small class="cxsym">'+esc(r.sym)+'</small>':"")+'</td><td><span class="krxtag">'+r.ex+'</span></td><td>'+fpK(r.p)+'</td><td class="cxvol">'+fvK(r.v)+'</td></tr>';
+return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td><b>'+esc(r.nm||r.sym)+'</b>'+(r.nm&&r.nm!==r.sym?' <small class="cxsym">'+esc(r.sym)+'</small>':"")+'</td><td><span class="krxtag">'+r.ex+'</span></td><td>'+fpK(r.p)+'</td><td class="cxvol">'+fvK(r.v)+'</td></tr>';
 }).join("");
 tb.setAttribute("data-ok","1");
 }).catch(function(){if(!tb.getAttribute("data-ok"))tb.innerHTML='<tr><td colspan="4">불러오지 못했어요</td></tr>'});
@@ -24837,7 +24850,7 @@ function chart(series){
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img"><path d="'+area+'" fill="#56B4DC" opacity="0.14"/><path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round"/><circle cx="'+xy[imx][0]+'" cy="'+xy[imx][1]+'" r="3.5" fill="#56B4DC"/><circle cx="'+xy[imn][0]+'" cy="'+xy[imn][1]+'" r="3.5" fill="#56B4DC"/><text x="'+Math.min(xy[imx][0],W-150)+'" y="'+Math.max(xy[imx][1]-10,14)+'" font-size="13" fill="currentColor">최고 '+fmt(mx)+' · '+esc(pts[imx][0])+'</text><text x="'+Math.min(xy[imn][0],W-150)+'" y="'+Math.min(xy[imn][1]+20,H-6)+'" font-size="13" fill="currentColor">최저 '+fmt(mn)+' · '+esc(pts[imn][0])+'</text><text x="'+P+'" y="'+(H-6)+'" font-size="12" fill="currentColor" opacity=".6">'+esc(pts[0][0])+'</text><text x="'+(W-P-70)+'" y="'+(H-6)+'" font-size="12" fill="currentColor" opacity=".6">'+esc(pts[pts.length-1][0])+'</text></svg>';
 }
 function indDetail(x){
-  var rows=(x.series||[]).slice().reverse().map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+fmt(+p[1])+'</td></tr>'}).join('');
+  var rows=(x.series||[]).slice().reverse().map(function(p){return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td>'+esc(p[0])+'</td><td>'+fmt(+p[1])+'</td></tr>'}).join('');
   openDetail('<p class="am-note">'+esc(x.category)+'</p><h2 style="margin:4px 0">'+esc(x.title)+'</h2>'
     +chart(x.series)
     +'<div class="am-big">'+fmt(x.value)+' <span style="font-size:15px">'+esc(x.unit||'')+'</span></div>'
@@ -25534,21 +25547,23 @@ var NAMES={BTC:"비트코인",ETH:"이더리움",SOL:"솔라나",XRP:"엑스알�
 function fmt(v){if(!isFinite(v))return "—";if(v===0)return "0";var a=Math.abs(v),sign=v>0?"+":"−";if(a>=1000)return sign+"$"+(a/1000).toFixed(2)+"B";if(a>=100)return sign+"$"+a.toFixed(1)+"M";if(a>=1)return sign+"$"+a.toFixed(1)+"M";return sign+"$"+Math.round(a*1000)+"K"}
 function cls(v){return v>0?"etf-up":(v<0?"etf-dn":"etf-zero")}
 function esc(x){return String(x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var ROWS=[];
 function render(rows){
  if(!rows||!rows.length)return;
+ ROWS=rows;
  var date=rows.map(function(r){return r[3]}).sort().pop();
  var total=rows.reduce(function(a,r){return a+(+r[2]||0)},0);
  ["cxetf-total","cxetf-total2"].forEach(function(id){var e=document.getElementById(id);if(e){e.textContent="전체 "+fmt(total);e.className="etf-total "+cls(total)}});
  ["cxetf-date","cxetf-date2"].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=date+" 확정 · "+rows.length+"개 코인"});
  var grid=document.getElementById("cxetf-grid");
- if(grid)grid.innerHTML=rows.slice(0,5).map(function(r){return '<div class="etf-cell"><span class="etf-sym">'+esc(r[0])+'</span><span class="etf-nm">'+esc(r[1])+'</span><span class="etf-val '+cls(+r[2])+'">'+fmt(+r[2])+'</span></div>'}).join("");
+ if(grid)grid.innerHTML=rows.slice(0,5).map(function(r){return '<div class="etf-cell" data-etfsym="'+esc(r[0])+'" role="button" tabindex="0" title="'+esc(r[0])+' ETF 상세 보기"><span class="etf-sym">'+esc(r[0])+'</span><span class="etf-nm">'+esc(r[1])+'</span><span class="etf-val '+cls(+r[2])+'">'+fmt(+r[2])+'</span></div>'}).join("");
  var tb=document.getElementById("cxetf-rows");
- if(tb)tb.innerHTML=rows.map(function(r){return '<tr><td><span class="etf-sym">'+esc(r[0])+'</span> <span class="etf-nm">'+esc(r[1])+'</span> <span class="etf-funds">ETF '+esc(r[6])+'개</span></td><td class="'+cls(+r[2])+'"><b>'+fmt(+r[2])+'</b></td><td class="'+cls(+r[4])+'">'+fmt(+r[4])+'</td><td class="'+cls(+r[5])+'">'+fmt(+r[5])+'</td></tr>'}).join("");
+ if(tb)tb.innerHTML=rows.map(function(r){return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td><span class="etf-sym">'+esc(r[0])+'</span> <span class="etf-nm">'+esc(r[1])+'</span> <span class="etf-funds">ETF '+esc(r[6])+'개</span></td><td class="'+cls(+r[2])+'"><b>'+fmt(+r[2])+'</b></td><td class="'+cls(+r[4])+'">'+fmt(+r[4])+'</td><td class="'+cls(+r[5])+'">'+fmt(+r[5])+'</td></tr>'}).join("");
 }
 function parse(txt){
  var re=/\\"ticker\\":\\"([A-Z]+)\\",\\"name\\":\\"([^\\"]+)\\",\\"logo\\":\\"[^\\"]+\\",\\"href\\":\\"[^\\"]+\\",\\"major\\":(?:true|false),\\"flow\\":(-?[\d.]+),\\"flowDate\\":\\"([\d-]+)\\",\\"d7\\":(-?[\d.]+),\\"d30\\":(-?[\d.]+),\\"ytd\\":-?[\d.]+,\\"cum\\":-?[\d.]+,\\"funds\\":(\d+)/g;
  var out=[],m,seen={};
- while((m=re.exec(txt))&&out.length<30){if(seen[m[1]])continue;seen[m[1]]=1;out.push([m[1],NAMES[m[1]]||m[2],+m[3],m[4],+m[5],+m[6],+m[7]])}
+ while((m=re.exec(txt))&&out.length<30){if(seen[m[1]])continue;seen[m[1]]=1;out.push([m[1],NAMES[m[1]]||m[2],+m[3],m[4],+m[5],+m[6],+m[9],+m[7],+m[8]])}
  if(out.length<10||!seen.BTC||!seen.ETH)throw new Error("etf parse");
  return out;
 }
@@ -25574,6 +25589,122 @@ function load(force){
  }
  next();
 }
+
+/* ===== 코인별 ETF 상세 (2026-12-17) ===== */
+var SLUGS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",XRP:"xrp",HYPE:"hyperliquid",LINK:"chainlink",HBAR:"hedera",AVAX:"avalanche",DOGE:"dogecoin",LTC:"litecoin",SUI:"sui",DOT:"polkadot",BNB:"bnb",NEAR:"near",TRX:"tron",ZEC:"zcash",INJ:"injective"};
+/* ETF 목록: CryptoETF 추적 목록(2026-12-17 확인) 기준 티커·펀드명·운용사. 수수료는 BTC·ETH만 확인값, 나머지는 — */
+var FUNDS={
+BTC:[["IBIT","iShares Bitcoin Trust","BlackRock","0.25"],["FBTC","Fidelity Wise Origin Bitcoin Fund","Fidelity","0.25"],["GBTC","Grayscale Bitcoin Trust","Grayscale","1.50"],["BTC","Grayscale Bitcoin Mini Trust","Grayscale","0.15"],["ARKB","ARK 21Shares Bitcoin ETF","21Shares","0.21"],["BITB","Bitwise Bitcoin ETF","Bitwise","0.20"],["HODL","VanEck Bitcoin ETF","VanEck","0.20"],["BRRR","CoinShares Bitcoin ETF","CoinShares","0.25"],["EZBC","Franklin Bitcoin ETF","Franklin Templeton","0.19"],["BTCO","Invesco Galaxy Bitcoin ETF","Invesco","0.25"],["BTCW","WisdomTree Bitcoin Fund","WisdomTree","0.25"],["OBTC","Osprey Bitcoin Trust","Osprey","0.49"],["MSBT","Morgan Stanley Bitcoin Trust","Morgan Stanley","0.14"]],
+ETH:[["ETHA","iShares Ethereum Trust","BlackRock","0.25"],["ETHB","iShares Staked Ethereum Trust ETF","BlackRock","0.25"],["FETH","Fidelity Ethereum Fund","Fidelity","0.25"],["ETHE","Grayscale Ethereum Staking ETF","Grayscale","2.50"],["ETH","Grayscale Ethereum Staking Mini ETF","Grayscale","0.15"],["ETHW","Bitwise Ethereum ETF","Bitwise","0.20"],["ETHV","VanEck Ethereum ETF","VanEck","0.20"],["EZET","Franklin Ethereum ETF","Franklin Templeton","0.19"],["QETH","Invesco Galaxy Ethereum ETF","Invesco","0.25"],["TETH","21Shares Ethereum Staking ETF","21Shares","0.21"],["MSSE","Morgan Stanley Ethereum Trust","Morgan Stanley","0.14"]],
+SOL:[["BSOL","Bitwise Solana Staking ETF","Bitwise","0.20"],["FSOL","Fidelity Solana Fund","Fidelity","0.25"],["VSOL","VanEck Solana ETF","VanEck","0.30"],["SOLC","Canary Marinade Solana ETF","Canary Capital","0.50"],["TSOL","21Shares Solana Staking ETF","21Shares","0.21"],["GSOL","Grayscale Solana Trust","Grayscale","0.19"],["QSOL","Invesco Galaxy Solana ETF","Invesco","0.25"],["SOEZ","Franklin Solana ETF","Franklin Templeton","0.19"],["MSOL","Morgan Stanley Solana Trust","Morgan Stanley","0.14"]],
+XRP:[["XRP","Bitwise XRP ETF","Bitwise",""],["XRPC","Canary XRP ETF","Canary Capital",""],["XRPZ","Franklin XRP ETF","Franklin Templeton",""],["TOXR","21Shares XRP ETF","21Shares",""],["GXRP","Grayscale XRP Trust","Grayscale",""]],
+HYPE:[["BHYP","Bitwise Hyperliquid ETF","Bitwise",""],["THYP","21Shares Hyperliquid Staking ETF","21Shares",""],["HYPG","Grayscale Hyperliquid Staking ETF","Grayscale",""]],
+LINK:[["CLNK","Bitwise Chainlink ETF","Bitwise",""],["GLNK","Grayscale Chainlink Trust ETF","Grayscale",""]],
+HBAR:[["HBR","Canary HBAR ETF","Canary Capital",""]],
+AVAX:[["BAVA","Bitwise Avalanche ETF","Bitwise",""],["VAVX","VanEck Avalanche ETF","VanEck",""],["GAVA","Grayscale Avalanche Staking ETF","Grayscale",""]],
+DOGE:[["BWOW","Bitwise Dogecoin ETF","Bitwise",""],["TDOG","21Shares Dogecoin ETF","21Shares",""],["GDOG","Grayscale Dogecoin Trust ETF","Grayscale",""]],
+LTC:[["LTCC","Canary Litecoin ETF","Canary Capital",""]],
+SUI:[["TSUI","21Shares Sui Staking ETF","21Shares",""],["SUIS","Canary Staked SUI ETF","Canary Capital",""],["GSUI","Grayscale Sui Staking ETF","Grayscale",""]],
+DOT:[["TDOT","21Shares Polkadot Staking ETF","21Shares",""]],
+BNB:[["VBNB","VanEck BNB ETF","VanEck",""]],
+NEAR:[["NRR","Bitwise NEAR ETF","Bitwise",""]],
+TRX:[["TRXS","Canary Staked TRX ETF","Canary Capital",""]],
+ZEC:[["ZCSH","The Zcash ETF","Grayscale",""]],
+INJ:[["INJC","Canary Staked INJ ETF","Canary Capital",""]]};
+var curSym=null;
+function card(lb,v){return '<div class="etfd-card"><small>'+lb+'</small><b class="'+(v==null?"etf-zero":cls(v))+'">'+(v==null?"—":fmt(v))+'</b></div>'}
+function barsChart(pts){
+ if(!pts||pts.length<3)return '<p class="etf-note">일별 흐름 데이터를 받지 못해 차트는 — 로 둡니다. 위 요약 숫자는 최신 확정값이에요.</p>';
+ var W=720,H=220,pad=8,max=0;pts.forEach(function(p){max=Math.max(max,Math.abs(p[1]))});if(!max)max=1;
+ var bw=(W-pad*2)/pts.length,mid=H/2,up=getComputedStyle(document.documentElement).getPropertyValue("--up")||"#e5484d",dn=getComputedStyle(document.documentElement).getPropertyValue("--dn")||"#3e7bfa";
+ var h='<svg class="etfd-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="일별 순유입 차트">';
+ h+='<line x1="0" y1="'+mid+'" x2="'+W+'" y2="'+mid+'" stroke="var(--bd)" stroke-width="1"/>';
+ pts.forEach(function(p,i){var bh=Math.max(1,Math.abs(p[1])/max*(mid-14)),y=p[1]>=0?mid-bh:mid;
+  h+='<rect x="'+(pad+i*bw+0.5).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+(p[1]>=0?up:dn)+'"><title>'+esc(p[0])+' '+fmt(p[1])+'</title></rect>'});
+ h+='</svg><div class="etfd-axis"><span>'+esc(pts[0][0])+'</span><span>최대 '+fmt(max)+' · 최소 '+fmt(-max)+'</span><span>'+esc(pts[pts.length-1][0])+'</span></div>';
+ /* 누적 선 */
+ var cum=0,cs=pts.map(function(p){cum+=p[1];return cum}),cmin=Math.min.apply(null,cs.concat([0])),cmax=Math.max.apply(null,cs.concat([0]));
+ if(cmax>cmin){var line=cs.map(function(v,i){return (pad+i*(W-pad*2)/Math.max(1,cs.length-1)).toFixed(1)+","+(H-16-(v-cmin)/(cmax-cmin)*(H-32)).toFixed(1)}).join(" ");
+  h+='<div class="etfd-sec">누적 흐름 (표시 기간)</div><svg class="etfd-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="누적 순유입 차트"><polyline points="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="etfd-axis"><span>'+fmt(cs[0])+'</span><span>기간 누적 '+fmt(cum)+'</span><span>'+fmt(cs[cs.length-1])+'</span></div>'}
+ return h;
+}
+function parseDaily(txt){
+ var pts=[],seen={};
+ var re1=/\\?"(?:date|day|d)\\?":\\?"(\d{4}-\d{2}-\d{2})\\?"[^}]{0,160}?\\?"(?:flow|net|value|v)\\?":(-?[\d.]+)/g,m;
+ while((m=re1.exec(txt))&&pts.length<400){if(!seen[m[1]]){seen[m[1]]=1;pts.push([m[1],+m[2]])}}
+ if(pts.length<5){pts=[];seen={};var re2=/\["(\d{4}-\d{2}-\d{2})",(-?[\d.]+)\]/g;
+  while((m=re2.exec(txt))&&pts.length<400){if(!seen[m[1]]){seen[m[1]]=1;pts.push([m[1],+m[2]])}}}
+ pts.sort(function(a,b){return a[0]<b[0]?-1:1});
+ return pts.length>=5?pts.slice(-90):null;
+}
+function parseFunds(txt,sym){
+ var out={};(FUNDS[sym]||[]).forEach(function(f){
+  var idx=txt.indexOf('\\"'+f[0]+'\\"');if(idx<0)idx=txt.indexOf('"'+f[0]+'"');if(idx<0)return;
+  var seg=txt.slice(idx,idx+900);
+  function num(k){var mm=seg.match(new RegExp('\\\\?"'+k+'\\\\?":(-?[\\d.]+)'));return mm?+mm[1]:null}
+  var fl=num("flow");if(fl==null)fl=num("net");
+  out[f[0]]={flow:fl,d7:num("d7"),d30:num("d30"),cum:num("cum"),fee:num("fee")};
+ });
+ return out;
+}
+function renderDetail(sym,extra){
+ var r=ROWS.filter(function(x){return x[0]===sym})[0];if(!r)return;
+ var list=document.getElementById("cxetf-listbox"),det=document.getElementById("cxetf-detail");
+ if(!list||!det)return;
+ curSym=sym;list.hidden=true;det.hidden=false;
+ var funds=FUNDS[sym]||[],fp=(extra&&extra.funds)||{};
+ var fh=funds.map(function(f){var d=fp[f[0]]||{};
+  var fee=d.fee!=null?d.fee.toFixed(2)+"%":(f[3]?f[3]+"%":"—");
+  return '<tr><td><span class="etf-sym">'+esc(f[0])+'</span> <span class="etfd-fundname etf-nm">'+esc(f[1])+'</span><div class="etf-funds">'+esc(f[2])+'</div></td>'
+   +'<td class="'+(d.flow==null?"etf-zero":cls(d.flow))+'">'+(d.flow==null?"—":fmt(d.flow))+'</td>'
+   +'<td class="'+(d.d7==null?"etf-zero":cls(d.d7))+'">'+(d.d7==null?"—":fmt(d.d7))+'</td>'
+   +'<td class="'+(d.cum==null?"etf-zero":cls(d.cum))+'">'+(d.cum==null?"—":fmt(d.cum))+'</td>'
+   +'<td>'+fee+'</td></tr>'}).join("");
+ det.innerHTML='<button type="button" class="etfd-back" id="cxetf-back">← ETF 전체 목록</button>'
+  +'<div class="etf-hd"><span class="etf-ti">'+esc(sym)+' '+esc(r[1])+' ETF</span><span class="etf-sub">미국 현물 ETF '+esc(Math.max(+r[6]||0,funds.length))+'개</span><span class="etf-date">'+esc(r[3])+' 확정</span></div>'
+  +'<div class="etfd-cards">'+card("최신일 순유입",+r[2])+card("최근 7일",+r[4])+card("최근 30일",+r[5])
+  +card("올해 누적 (YTD)",r[7]==null?null:+r[7])+card("전체 누적 순유입",r[8]==null?null:+r[8])
+  +'<div class="etfd-card"><small>ETF 개수</small><b>'+esc(r[6])+'개</b></div></div>'
+  +'<div class="etfd-sec">일별 순유입</div><div id="cxetf-chart">'+(extra?barsChart(extra.daily):'<p class="etf-note">일별 흐름을 불러오는 중…</p>')+'</div>'
+  +'<div class="etfd-sec">ETF 목록</div><table><thead><tr><th>ETF</th><th>최신일</th><th>최근 7일</th><th>누적 순유입</th><th>수수료</th></tr></thead><tbody>'
+  +(fh||'<tr><td colspan="5">—</td></tr>')+'</tbody></table>'
+  +'<p class="etf-note">단위는 달러예요. ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개되므로 실시간 체결값이 아니라 최신 확정일(T+1) 값이에요. 양수는 순유입, 음수는 순유출입니다. 펀드별 값이 — 인 칸은 아직 확정·수집되지 않은 값이에요. 출처: <a href="https://cryptoetf.today/en/'+esc(SLUGS[sym]||"")+'-etf-flows" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계) · 자동 갱신</p>';
+ var back=document.getElementById("cxetf-back");
+ if(back)back.addEventListener("click",function(){det.hidden=true;list.hidden=false;curSym=null;window.scrollTo(0,0)});
+ window.scrollTo(0,0);
+}
+function loadDetail(sym){
+ renderDetail(sym,null);
+ var slug=SLUGS[sym];if(!slug){renderDetail(sym,{daily:null,funds:{}});return}
+ var key="kw-etf-det-"+sym,cached=null;
+ try{cached=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
+ if(cached&&Date.now()-cached.t<3600000){renderDetail(sym,cached.data);return}
+ var target="https://cryptoetf.today/en/"+slug+"-etf-flows";
+ var urls=["https://cors.tools/proxy?url="+encodeURIComponent(target),"https://proxy.cors.dev/"+target],i=0;
+ function next(){
+  if(i>=urls.length){if(curSym===sym)renderDetail(sym,{daily:null,funds:{}});return}
+  var ctl=window.AbortController?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort()},15000):null;
+  fetch(urls[i++],ctl?{signal:ctl.signal}:undefined).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(txt){
+   if(timer)clearTimeout(timer);
+   var data={daily:parseDaily(txt),funds:parseFunds(txt,sym)};
+   try{localStorage.setItem(key,JSON.stringify({t:Date.now(),data:data}))}catch(e){}
+   if(curSym===sym)renderDetail(sym,data);
+  }).catch(function(){if(timer)clearTimeout(timer);next()});
+ }
+ next();
+}
+document.addEventListener("click",function(e){
+ var t=e.target.closest?e.target.closest("[data-etfsym]"):null;if(!t)return;
+ var sym=t.getAttribute("data-etfsym");if(!sym)return;
+ if(window.__cxGo)window.__cxGo("etf");
+ loadDetail(sym);
+});
+document.addEventListener("keydown",function(e){
+ if(e.key!=="Enter"&&e.key!==" ")return;
+ var t=e.target.closest?e.target.closest(".etf-cell[data-etfsym]"):null;if(!t)return;
+ e.preventDefault();if(window.__cxGo)window.__cxGo("etf");loadDetail(t.getAttribute("data-etfsym"));
+});
 var more=document.getElementById("cxetf-more");
 if(more)more.addEventListener("click",function(){if(window.__cxGo)window.__cxGo("etf")});
 load(false);
