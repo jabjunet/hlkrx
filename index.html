@@ -24791,6 +24791,14 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
 @media(max-width:640px){.am-split{grid-template-columns:1fr}.am-side{display:flex;flex-wrap:wrap;gap:2px}.am-side .am-grp{display:none}.am-side button{width:auto}.am-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:400px){.am-fields{grid-template-columns:1fr}}
 .am-gloss{border-top:1px solid var(--bd,#eef0f2);padding:9px 2px}.am-gloss summary{cursor:pointer;font-size:14px;font-weight:700}.am-gloss p{font-size:13px;color:var(--mut,#8b95a1);line-height:1.65;margin:6px 0 2px}
+.am-acc-body{display:none;padding:2px 2px 12px}.am-acc-body.open{display:block}
+.am-acc-body p{font-size:13.5px;line-height:1.75;margin:4px 0;white-space:pre-line}
+.am-acc-q{font-weight:700}
+.am-acc-sign{font-size:16px;color:var(--mut,#8b95a1);flex:none}
+.am-gloss summary{list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.am-gloss summary::-webkit-details-marker{display:none}
+.am-gloss summary::after{content:'+';font-size:16px;font-weight:400;color:var(--mut,#8b95a1)}
+.am-gloss[open] summary::after{content:'−'}
 .am-cal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .am-cal-nav{display:flex;align-items:center;gap:8px;font-size:14px}
 .am-cal-btn{border:1px solid var(--bd,#e5e8eb);background:var(--sf,#fff);color:inherit;border-radius:999px;width:28px;height:28px;cursor:pointer;font:inherit;font-size:16px;line-height:1}
@@ -24852,7 +24860,26 @@ function card(title,sub,items,onclick){
 }
 function mount(secId,node){var s=document.getElementById(secId);if(!s)return;var w=document.createElement('div');w.className='am-wrap';w.appendChild(node);s.appendChild(w);}
 // 자료 정리 (2026-12-15 사용자 지시): 가이드·계산기는 더보기, 일정은 캘린더, 추가 자료 지표 칸은 제거
-function guideCard(items){return card('질문형 가이드','궁금한 것부터 답해요',items.map(function(g){return{title:g.title,date:'',source:'',value:'',_g:g}}),function(x){var g=x._g;openDetail('<p class="am-note">가이드</p><h2>'+esc(g.question||g.title)+'</h2><p style="line-height:1.8;white-space:pre-line">'+esc(g.answer||'')+'</p>'+(g.source?'<p class="am-note">출처 '+esc(g.source)+'</p>':''));});}
+function guideCard(items){
+  var d=document.createElement('div');d.className='am-card';
+  d.innerHTML='<h3>질문형 가이드</h3><p class="am-sub">궁금한 것부터 답해요 · 눌러서 펼치기</p>';
+  items.forEach(function(g){
+    var b=document.createElement('button');b.className='am-row';b.type='button';b.setAttribute('aria-expanded','false');
+    b.innerHTML='<span class="am-t">'+esc(g.title)+'</span><span class="am-acc-sign">+</span>';
+    var body=document.createElement('div');body.className='am-acc-body';
+    body.innerHTML=(g.question&&g.question!==g.title?'<p class="am-acc-q">'+esc(g.question)+'</p>':'')
+      +'<p>'+esc(g.answer||'')+'</p>'
+      +(g.source?'<p class="am-note">출처 '+esc(g.source)+'</p>':'');
+    b.onclick=function(){
+      var wasOpen=body.classList.contains('open');
+      d.querySelectorAll('.am-acc-body.open').forEach(function(el){el.classList.remove('open')});
+      d.querySelectorAll('.am-row').forEach(function(el){el.setAttribute('aria-expanded','false');var sg=el.querySelector('.am-acc-sign');if(sg)sg.textContent='+'});
+      if(!wasOpen){body.classList.add('open');b.setAttribute('aria-expanded','true');b.querySelector('.am-acc-sign').textContent='−'}
+    };
+    d.appendChild(b);d.appendChild(body);
+  });
+  return d;
+}
 function calcSplit(){
   var fmtN=function(n){return Math.round(n).toLocaleString("ko-KR")};
   var man=function(n){
@@ -25009,7 +25036,7 @@ function pick(list,ids){return ids.map(function(id){return list.filter(function(
   w.appendChild(guideCard(DATA.guides));
   var gloss=[["전세가율", "매매가 대비 전세가 비율이에요. 높을수록 적은 돈으로 매수할 수 있지만, 전세가 하락 시 역전세 위험이 커져요."], ["갭(투자금)", "매매가에서 전세가를 뺀 금액이에요. 전세를 끼고 살 때 실제로 필요한 돈의 대략적인 크기예요."], ["매매수급동향지수", "100보다 크면 매수 우위, 작으면 매도 우위예요. KB부동산이 중개업소 조사로 만들어요."], ["미분양·준공 후 미분양", "팔리지 않은 분양 물량이에요. 준공 후 미분양은 다 짓고도 안 팔린 물량이라 공급 부담 신호로 봐요."], ["아파트 매매 실거래가격지수", "실제 거래 가격으로 만든 지수예요. 호가 기반 지수보다 실거래 흐름에 가깝고, 최근 구간은 잠정치예요."], ["전월세 전환율", "전세금을 월세로 바꿀 때 적용하는 비율이에요. 높을수록 전세 대비 월세 부담이 커요."], ["케이스실러 지수", "미국 주택 가격의 대표 지수예요. 같은 집의 반복 거래 가격을 비교해 만들어요."], ["모기지 금리", "주택담보대출 금리예요. 금리가 오르면 같은 월 상환액으로 살 수 있는 집값이 내려가요."], ["매물 재고(개월분)", "지금 매물이 현재 판매 속도로 몇 개월이면 팔리는지예요. 적을수록 매도자 우위예요."], ["캡레이트(임대수익률)", "연 임대수익을 가격으로 나눈 비율이에요. 높을수록 가격 대비 임대수익이 커요."], ["LPR", "중국 대출우대금리예요. 5년물이 주택대출 기준금리로 쓰여요."], ["주택가격지수(HPI)", "기준 시점을 100으로 둔 가격 지수예요. 나라마다 기준 연도가 달라 값 자체는 비교할 수 없고 변동률로 봐요."]];
   var gc=document.createElement('div');gc.className='am-card';gc.style.marginTop='14px';
-  gc.innerHTML='<h3>용어 풀이</h3><p class="am-sub">부동산 용어 · 눌러서 펼치기</p>'+gloss.map(function(x){return '<details class="am-gloss"><summary>'+esc(x[0])+'</summary><p>'+esc(x[1])+'</p></details>';}).join('');
+  gc.innerHTML='<h3>용어 풀이</h3><p class="am-sub">부동산 용어 · 눌러서 펼치기</p>'+gloss.map(function(x){return '<details class="am-gloss" name="am-gloss"><summary>'+esc(x[0])+'</summary><p>'+esc(x[1])+'</p></details>';}).join('');
   w.appendChild(gc);s.appendChild(w);
 })();
 // 일정 캘린더: 월 격자 + 이전/다음 달 + 날짜 누르면 그날 일정
