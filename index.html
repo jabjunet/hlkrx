@@ -3143,6 +3143,11 @@ body{background-image:radial-gradient(560px 280px at 88% -40px,rgba(22,199,132,.
 #p-chart .tv-chart.kw-cur-grabbing,#p-chart .tv-chart.kw-cur-grabbing *{cursor:grabbing!important}
 #p-chart .tv-chart.kw-cur-pointer,#p-chart .tv-chart.kw-cur-pointer *{cursor:pointer!important}
 #p-chart .tv-chart.kw-cur-cross,#p-chart .tv-chart.kw-cur-cross *{cursor:crosshair!important}
+/* 텍스트 도구 인라인 입력: 브라우저 prompt 팝업 대신 찍은 자리 위에
+   입력칸이 떠서 바로 적는다 (트레이딩뷰 방식). Enter·바깥 클릭=확정,
+   Esc=취소, 비우고 확정하면 텍스트가 지워진다 */
+#p-chart .tv-textedit{position:absolute;z-index:8;height:28px;min-width:96px;max-width:min(340px,calc(100% - 8px));padding:2px 7px;border:1px solid #2962ff;border-radius:4px;background:var(--sf);font:inherit;font-size:14px;font-weight:700;line-height:1.2;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.35);caret-color:#2962ff}
+#p-chart .tv-textedit::placeholder{color:var(--mut);font-weight:600}
 /* 가격축 A·L 버튼 (트레이딩뷰 방식): 가격축 아래쪽 끝에 겹쳐 붙는 작은 글자 버튼 쌍.
    순서는 A(실시간 가격 위치로 이동)가 앞, L(로그)이 뒤. 위치(top·width)는 차트
    스크립트가 메인 패인 가격축의 실제 높이·너비를 재서 맞춘다 */
@@ -7988,8 +7993,8 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="vt-order-hd"><b>주문 패널</b><button type="button" class="vt-order-close" id="vt-order-close" aria-label="주문 패널 닫기">✕</button></div>
 <div class="vt-levrow"><span class="vt-lbl">레버리지</span><button type="button" class="vt-levbtn" id="vt-lev-btn" aria-expanded="false" aria-controls="vt-lev-panel">20x</button><button type="button" class="vt-reset" id="vt-reset">초기화</button></div>
 <div class="vt-levpanel" id="vt-lev-panel" hidden>
-<div class="vt-levctl"><input type="range" id="vt-lev-range" min="1" max="20" step="1" value="20" aria-label="레버리지 슬라이더"><div class="vt-in vt-levin"><input type="number" id="vt-lev-num" min="1" max="20" step="1" value="20" inputmode="numeric" aria-label="레버리지 직접 입력"><span class="u">x</span></div></div>
-<div class="vt-levscale"><span>1x</span><span>20x</span></div>
+<div class="vt-levctl"><input type="range" id="vt-lev-range" min="1" max="100" step="1" value="20" aria-label="레버리지 슬라이더"><div class="vt-in vt-levin"><input type="number" id="vt-lev-num" min="1" max="100" step="1" value="20" inputmode="numeric" aria-label="레버리지 직접 입력"><span class="u">x</span></div></div>
+<div class="vt-levscale"><span>1x</span><span>100x</span></div>
 </div>
 <div class="vt-tabs" role="group" aria-label="주문 종류"><button type="button" data-vt-type="market" aria-pressed="false">Market</button><button type="button" data-vt-type="limit" aria-pressed="true">Limit</button></div>
 <div class="vt-sidetoggle" role="group" aria-label="방향 선택"><button type="button" class="vt-buy" id="vt-buy" aria-pressed="true">Buy / Long</button><button type="button" class="vt-sell" id="vt-sell" aria-pressed="false">Sell / Short</button></div>
@@ -8015,6 +8020,29 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 </div>
 </div>
 </div>
+<style>/* 차트 칸 간격: 지금 디자인 그대로, 칸 사이만 조금 띄움 (사용자 지시 2026-12-18)
+   상단 바·종목 정보·도구·차트·호가/체결·주문 칸을 배경 위에 8px 간격으로
+   분리한다. 색·버튼·글자는 기존 그대로고, 전체화면에서는 원래대로 붙인다 */
+#p-chart .tv-stage{gap:8px;padding:8px;background:transparent;overflow:visible}
+#p-chart .tv-bar,#p-chart .vt-info{background:var(--sf);border:1px solid var(--bd);border-radius:10px}
+#p-chart .tv-body{gap:8px}
+#p-chart .tv-tools,#p-chart .tv-main,#p-chart .vt-side,#p-chart .vt-order{background:var(--sf);border:1px solid var(--bd);border-radius:10px}
+#p-chart .tv-main{overflow:hidden}
+@media(max-width:1240px){
+#p-chart .vt-side{margin-left:0;border:1px solid var(--bd)}
+#p-chart .vt-order{border:1px solid var(--bd)}
+}
+@media(max-width:720px){
+#p-chart .tv-stage{gap:6px;padding:6px}
+#p-chart .tv-body{gap:6px}
+}
+#p-chart .tv-stage:is(:fullscreen,.is-fs){gap:0;padding:0;background:var(--sf);overflow:hidden}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-bar{border:0;border-bottom:1px solid var(--bd);border-radius:0;background:transparent}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-body{gap:0}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-tools{border:0;border-right:1px solid var(--bd);border-radius:0;background:transparent}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-main{border:0;border-radius:0;background:transparent}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .vt-order{border:0;border-left:1px solid var(--bd);border-radius:0}
+</style>
 <p class="tv-hint">거래소와 같은 방식이에요 — 차트는 KLineChart 엔진으로 페이지 안에서 바로 그려지고(아이프레임 없음), 시세는 바이낸스 웹소켓으로 실시간 반영돼요. 드래그로 이동, 휠·핀치로 확대돼요. 왼쪽 도구로 추세선·피보나치 같은 선을 그을 수 있고, 그은 선은 눌러 선택한 뒤 몸통이나 끝점을 끌면 이동·수정돼요. Delete 키로 지울 수 있고, 그린 선은 종목별로 저장돼요. Ctrl+Z 실행 취소, 가격축을 두 번 누르면 자동 맞춤으로 돌아가요.</p>
 <p class="tv-src">시세: Binance 선물(USDⓈ-M) · 히스토리는 REST, 실시간은 웹소켓 · 가상매매는 이 브라우저 안 시뮬레이션이라 실제 주문이 거래소로 나가지 않아요</p>
 </section>
@@ -11858,6 +11886,61 @@ ovBar.querySelectorAll("[data-ovsize]").forEach(function(b){b.setAttribute("aria
 ovBar.querySelectorAll("[data-ovstyle]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-ovstyle")===st.style))});
 var cc=gel("tv-ov-curcolor");if(cc)cc.style.background=st.color;var cs=gel("tv-ov-cursize");if(cs)cs.style.height=st.size+"px";var ct=gel("tv-ov-curstyle");if(ct)ct.style.borderTopStyle=st.style;if(ovLockBtn){var lk=ovLocked(selOverlay);ovLockBtn.setAttribute("aria-pressed",String(lk));ovLockBtn.title=lk?"잠금 해제":"잠금";ovLockBtn.setAttribute("aria-label",ovLockBtn.title)}var hb=gel("tv-ov-hide");if(hb){var hv=true;try{var ho=chart&&chart.getOverlayById(selOverlay);hv=!ho||ho.visible!==false}catch(e){}hb.setAttribute("aria-pressed",String(!hv));hb.title=hv?"숨기기":"보이기";hb.setAttribute("aria-label",hb.title)}}
 function selectOv(id){selOverlay=id;syncOvBar()}
+/* 텍스트 인라인 편집 (트레이딩뷰 방식): prompt 팝업 없이 찍은 자리
+   바로 위에 입력칸을 띄워 그 자리에서 적는다. 적는 동안 차트 위
+   글자도 같이 바뀌고, Enter·바깥 클릭으로 확정, Esc로 취소한다.
+   비운 채 확정하면 텍스트를 지운다. 이미 있는 텍스트는 더블클릭으로
+   다시 편집할 수 있다 */
+var textEditEl=null;
+function closeTextEdit(commit){
+if(!textEditEl)return;var el=textEditEl;textEditEl=null;
+var oid=el._oid,orig=el._orig,isNew=el._isNew,val=el.value.trim();
+el.remove();
+if(!chart||!oid)return;
+if(!commit){if(isNew){try{chart.removeOverlay(oid)}catch(e){}}
+else try{chart.overrideOverlay({id:oid,extendData:{text:orig}})}catch(e){}
+saveDrawings();return}
+if(!val){try{chart.removeOverlay(oid)}catch(e){}
+var ix=ovIds.indexOf(oid);if(ix>=0)ovIds.splice(ix,1);delete ovStyles[oid];
+if(selOverlay===oid)selOverlay=null;syncOvBar();saveDrawings();return}
+if(!isNew&&val!==orig)pushUndo();
+try{chart.overrideOverlay({id:oid,extendData:{text:val}})}catch(e){}
+selectOv(oid);saveDrawings()}
+function editTextInline(oid,isNew){
+if(!chart||!oid||!chartEl)return;
+closeTextEdit(true);
+var inst=null;try{inst=chart.getOverlayById(oid)}catch(e){}
+if(!inst||!inst.points||!inst.points.length)return;
+var orig=(inst.extendData&&inst.extendData.text)||"";
+var px=null;try{px=chart.convertToPixel(inst.points,{paneId:MAINP})}catch(e){}
+var p0=px?(Array.isArray(px)?px[0]:px):null;
+var wrap=chartEl.parentNode;if(!wrap)return;
+var inp=document.createElement("input");
+inp.type="text";inp.className="tv-textedit";inp.placeholder="텍스트 입력";
+inp.setAttribute("aria-label","차트 텍스트 입력");
+inp.value=isNew?"":orig;inp._oid=oid;inp._orig=orig;inp._isNew=!!isNew;
+var st=ovStyles[oid]||OVDEF;inp.style.color=st.color;
+wrap.appendChild(inp);textEditEl=inp;
+var meas=document.createElement("canvas").getContext("2d");
+function fit(){
+var w=110;
+try{meas.font="700 14px sans-serif";
+w=Math.max(96,Math.min(340,Math.ceil(meas.measureText(inp.value||inp.placeholder).width)+22))}catch(e){}
+inp.style.width=w+"px";
+var left=(chartEl.offsetLeft||0)+(p0&&isFinite(p0.x)?p0.x:20);
+var top=(chartEl.offsetTop||0)+(p0&&isFinite(p0.y)?p0.y:40);
+left=Math.max(4,Math.min(left,Math.max(4,wrap.clientWidth-w-4)));
+top=top-30;if(top<4)top=(chartEl.offsetTop||0)+(p0&&isFinite(p0.y)?p0.y:40)+6;
+inp.style.left=left+"px";inp.style.top=top+"px"}
+fit();
+inp.addEventListener("input",function(){fit();
+try{chart.overrideOverlay({id:oid,extendData:{text:inp.value}})}catch(e){}});
+inp.addEventListener("keydown",function(e){e.stopPropagation();
+if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();closeTextEdit(true)}
+else if(e.key==="Escape"){e.preventDefault();closeTextEdit(false)}});
+inp.addEventListener("pointerdown",function(e){e.stopPropagation()});
+inp.addEventListener("blur",function(){closeTextEdit(true)});
+setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},0)}
 function startOverlay(key){
 if(!chart)return;
 if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}
@@ -11869,9 +11952,8 @@ try{oid=chart.createOverlay({name:DRAWTOOLS[key],mode:S.magnetMode,lock:false,
 styles:{line:{color:OVDEF.color,size:OVDEF.size,style:"solid",dashedValue:[],smooth:false},
 point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:2,activeRadius:3}},
 onDrawEnd:function(){pendingOid=null;try{chart.setScrollEnabled(true)}catch(e){}setCur("");if(S.drawKey===key)setDrawBtn(null);
-if(key==="text"&&oid){var tx=window.prompt?prompt("텍스트를 입력하세요",""):"";
-if(tx){try{chart.overrideOverlay({id:oid,extendData:{text:tx}})}catch(e){}}}
-if(oid)selectOv(oid);saveDrawings()},
+if(oid)selectOv(oid);saveDrawings();
+if(key==="text"&&oid)editTextInline(oid,true)},
 onSelected:function(ev){try{var id2=ev&&ev.overlay?ev.overlay.id:null;if(id2)selectOv(id2)}catch(e){}},
 onDeselected:function(){if(selOverlay===oid){selOverlay=null;syncOvBar()}},
 onRemoved:function(){if(oid){var ix=ovIds.indexOf(oid);if(ix>=0)ovIds.splice(ix,1);delete ovStyles[oid]}
@@ -11950,7 +12032,7 @@ if(!inst||!inst.points||!inst.points.length||inst.visible===false)continue;
 var px=null;try{px=chart.convertToPixel(inst.points,{paneId:MAINP})}catch(e){}
 if(!px||!px.length)continue;
 var pts=Array.isArray(px)?px:[px];
-entries.push({id:id,name:inst.name,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})})}
+entries.push({id:id,name:inst.name,pts:pts,text:(inst.extendData&&inst.extendData.text)||"",orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})})}
 for(var e1=0;e1<entries.length;e1++){var en=entries[e1];
 for(var i=0;i<en.pts.length;i++){if(!isFinite(en.pts[i].x)||!isFinite(en.pts[i].y))continue;
 var dx=xy.x-en.pts[i].x,dy=xy.y-en.pts[i].y;
@@ -11960,6 +12042,8 @@ var t=((xy.x-a.x)*vx+(xy.y-a.y)*vy)/len2;t=Math.max(tMin,Math.min(tMax,t));
 var qx=a.x+vx*t,qy=a.y+vy*t;return Math.hypot(xy.x-qx,xy.y-qy)}
 for(var e2=0;e2<entries.length;e2++){var en2=entries[e2],pts2=en2.pts,nm=en2.name;
 var hit={id:en2.id,mode:"move",index:-1,pts:pts2,orig:en2.orig};
+if(nm==="kwText"){var tw=14;for(var ci=0;ci<(en2.text||"").length;ci++)tw+=en2.text.charCodeAt(ci)>255?14:8;
+if(xy.x>=pts2[0].x-4&&xy.x<=pts2[0].x+tw&&xy.y>=pts2[0].y-20&&xy.y<=pts2[0].y+6)return hit}
 if(nm==="horizontalStraightLine"&&Math.abs(xy.y-pts2[0].y)<=tolB)return hit;
 if(nm==="verticalStraightLine"&&Math.abs(xy.x-pts2[0].x)<=tolB)return hit;
 if(nm==="horizontalRayLine"&&Math.abs(xy.y-pts2[0].y)<=tolB&&xy.x>=pts2[0].x-tolB)return hit;
@@ -12023,6 +12107,12 @@ try{var hit=ovHitTest(curXY);
 if(hit){setCur(hit.mode==="point"?"pointer":"grab");return}
 setCur(indHitTest(curXY)?"pointer":"")}catch(err){setCur("")}})});
 chartEl.addEventListener("pointerleave",function(){curXY=null;if(!ovDrag&&!S.drawKey)setCur("")});
+/* 이미 있는 텍스트 더블클릭 → 그 자리에서 바로 다시 적기 */
+chartEl.addEventListener("dblclick",function(e){
+if(!chart||S.drawKey)return;
+var hit=ovHitTest(ovEventXY(e));if(!hit)return;
+var inst=null;try{inst=chart.getOverlayById(hit.id)}catch(err){}
+if(inst&&inst.name==="kwText"&&!ovLocked(hit.id)){e.preventDefault();e.stopPropagation();editTextInline(hit.id,false)}},true);
 /* 지표선 클릭(이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
 chartEl.addEventListener("pointerdown",function(e){
 indDown=null;if(S.drawKey||ovDrag||e.button)return;
@@ -22821,12 +22911,12 @@ var pi=gel("vt-oprice");pi.disabled=(otype==="market");
 if(otype==="market"){pi.value="";pi.placeholder="시장가"}else{pi.placeholder="지정가";if(Pof(cur).last)pi.value=Pof(cur).last.toFixed(pdOf(cur))}
 gel("vt-price-fld").style.opacity=(otype==="market")?".45":""})});
 /* 레버리지: '20x' 버튼을 누르면 열리는 패널에서 슬라이더·숫자 입력으로
-   1~20배를 직접 설정한다. 값은 lev 변수 하나에 모이고 주문 증거금·
+   1~100배를 직접 설정한다. 값은 lev 변수 하나에 모이고 주문 증거금·
    청산가 계산이 전부 이 값을 쓴다 */
 var levBtn=gel("vt-lev-btn"),levPanel=gel("vt-lev-panel"),levRange=gel("vt-lev-range"),levNum=gel("vt-lev-num");
 function setLev(v,src){
 var n=parseFloat(v);if(!isFinite(n))return;
-n=Math.min(20,Math.max(1,Math.round(n)));lev=n;
+n=Math.min(100,Math.max(1,Math.round(n)));lev=n;
 if(levBtn)levBtn.textContent=n+"x";
 if(levRange)levRange.value=String(n);
 if(levNum&&src!==levNum)levNum.value=String(n)}
