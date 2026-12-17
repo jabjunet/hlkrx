@@ -7601,7 +7601,8 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
 #p-chart .tv-ctbar .pair button:hover{color:var(--tx)}
 #p-chart .tv-ctbar .pair button[aria-pressed="true"]{background:var(--sf2);color:var(--tx);font-weight:800}
 #p-chart .tv-ctsep{width:1px;align-self:stretch;background:var(--bd);margin:2px 2px;flex:none}
-#p-chart .tv-ctbar .tv-barbtn{min-height:26px;padding:3px 10px;font-size:12.5px;border:0;background:none;color:var(--mut)}
+#p-chart #tv-iv-panel{width:190px}#tv-iv-btn{font-weight:700;color:var(--tx)}
+.tv-ctbar .tv-barbtn{min-height:26px;padding:3px 10px;font-size:12.5px;border:0;background:none;color:var(--mut)}
 #p-chart .tv-ctbar .tv-barbtn:hover{color:var(--tx);background:var(--sf2)}
 #p-chart .tv-ctbar .tv-barbtn[aria-expanded="true"]{color:var(--tx)}
 /* 종목 드롭다운: 정보 줄의 종목명 옆 버튼으로 열고 목록에서 골라 전환한다.
@@ -7878,7 +7879,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 </div>
 <div class="tv-main">
 <div class="tv-ctbar">
-<div class="pair" role="group" aria-label="봉 간격"><button type="button" data-iv="1m" aria-pressed="false">1m</button><button type="button" data-iv="3m" aria-pressed="false">3m</button><button type="button" data-iv="5m" aria-pressed="false">5m</button><button type="button" data-iv="15m" aria-pressed="true">15m</button><button type="button" data-iv="30m" aria-pressed="false">30m</button><button type="button" data-iv="1h" aria-pressed="false">1h</button><button type="button" data-iv="2h" aria-pressed="false">2h</button><button type="button" data-iv="4h" aria-pressed="false">4h</button><button type="button" data-iv="1d" aria-pressed="false">1D</button><button type="button" data-iv="3d" aria-pressed="false">3D</button><button type="button" data-iv="1w" aria-pressed="false">1W</button><button type="button" data-iv="1M" aria-pressed="false">1M</button></div>
+<button type="button" class="tv-barbtn" id="tv-iv-btn" aria-expanded="false" aria-label="봉 간격">15m</button><div class="tv-panel" id="tv-iv-panel" hidden><h3>봉 간격</h3><button type="button" class="tv-prow" data-iv="1m" aria-pressed="false"><span>1분</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="3m" aria-pressed="false"><span>3분</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="5m" aria-pressed="false"><span>5분</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="15m" aria-pressed="true"><span>15분</span><span class="tv-eye">선택</span></button><button type="button" class="tv-prow" data-iv="30m" aria-pressed="false"><span>30분</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="1h" aria-pressed="false"><span>1시간</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="2h" aria-pressed="false"><span>2시간</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="4h" aria-pressed="false"><span>4시간</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="1d" aria-pressed="false"><span>1일</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="3d" aria-pressed="false"><span>3일</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="1w" aria-pressed="false"><span>1주</span><span class="tv-eye"></span></button><button type="button" class="tv-prow" data-iv="1M" aria-pressed="false"><span>1개월</span><span class="tv-eye"></span></button></div>
 <span class="tv-ctsep" aria-hidden="true"></span>
 <button type="button" class="tv-barbtn" id="tv-ctype-btn" aria-expanded="false">캔들</button>
 <button type="button" class="tv-barbtn" id="tv-ind-btn" aria-expanded="false">지표 (Indicators)</button>
@@ -11560,7 +11561,7 @@ crosshair:{show:S.cross,horizontal:{show:true,line:{show:true,style:"dashed",das
 text:{show:true,style:"fill",color:"#ffffff",size:11,family:"inherit",paddingLeft:6,paddingTop:3,paddingRight:6,paddingBottom:3,borderRadius:3,backgroundColor:"#363c4e"}},
 vertical:{show:true,line:{show:true,style:"dashed",dashedValue:[5,5],size:1,color:"#758696"},
 text:{show:true,style:"fill",color:"#ffffff",size:11,family:"inherit",paddingLeft:6,paddingTop:3,paddingRight:6,paddingBottom:3,borderRadius:3,backgroundColor:"#363c4e"}}},
-overlay:{line:{size:2,color:"#2962ff"},point:{radius:3,activeRadius:4,color:"#2962ff",activeColor:"#2962ff",borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:1}},
+overlay:{line:{size:2,color:"#2962ff"},point:{radius:2,activeRadius:3,color:"#2962ff",activeColor:"#2962ff",borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:1}},
 separator:{color:th.bd}}}
 var _building=false;
 function buildChart(){
@@ -11732,15 +11733,15 @@ styles:{color:"#ffffff",size:12,weight:"700",backgroundColor:rgba(diff>=0?"#0899
 try{K.registerOverlay({name:"kwFib",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
 createPointFigures:function(a){var c=a.coordinates,pts=a.overlay.points||[];if(c.length<2||pts.length<2)return[];
 var lv=[[0,"#787b86"],[0.236,"#f23645"],[0.382,"#ff9800"],[0.5,"#4caf50"],[0.618,"#089981"],[0.786,"#2962ff"],[1,"#787b86"]];
-var x0=Math.min(c[0].x,c[1].x),x1=(a.bounding&&a.bounding.width)?a.bounding.width:Math.max(c[0].x,c[1].x),figs=[];
+var x0=Math.min(c[0].x,c[1].x),x1=Math.max(c[0].x,c[1].x),figs=[];
 figs.push({type:"line",attrs:{coordinates:[c[0],c[1]]},styles:{color:"rgba(120,123,134,.65)",size:1,style:"dashed",dashedValue:[4,4]}});
 for(var i=0;i<lv.length;i++){var r=lv[i][0],col=lv[i][1],y=c[0].y+(c[1].y-c[0].y)*r;
 var price=pts[0].value+(pts[1].value-pts[0].value)*r;
 if(i<lv.length-1){var y2=c[0].y+(c[1].y-c[0].y)*lv[i+1][0];
-figs.push({type:"rect",attrs:{x:x0,y:Math.min(y,y2),width:x1-x0,height:Math.abs(y2-y)},styles:{style:"fill",color:rgba(col,0.06),borderSize:0}})}
+figs.push({type:"rect",attrs:{x:x0,y:Math.min(y,y2),width:x1-x0,height:Math.abs(y2-y)},styles:{style:"fill",color:rgba(col,0.045),borderSize:0}})}
 figs.push({type:"line",attrs:{coordinates:[{x:x0,y:y},{x:x1,y:y}]},styles:{color:col,size:1,style:"solid",dashedValue:[]}});
-figs.push({type:"text",attrs:{x:x0+4,y:y-2,text:r.toFixed(3).replace(/0+$/,"").replace(/\.$/,".0")+" ("+fmt(price)+")",align:"left",baseline:"bottom"},
-styles:{color:col,size:11,weight:"600",backgroundColor:"rgba(0,0,0,0)"}})}
+figs.push({type:"text",attrs:{x:x1-4,y:y-3,text:r.toFixed(3).replace(/0+$/,"").replace(/\.$/,"")+" ("+fmt(price)+")",align:"right",baseline:"bottom"},
+styles:{color:col,size:11,weight:"500",backgroundColor:"rgba(0,0,0,0)"}})}
 return figs}})}catch(e){}
 try{K.registerOverlay({name:"kwArrow",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
 createPointFigures:function(a){var c=a.coordinates;if(c.length<2)return[];var col=ovColorOf(a.overlay);
@@ -11813,7 +11814,7 @@ function applyOvStyle(id){
 if(!chart||!id)return;var st=ovStyles[id]||OVDEF;
 try{chart.overrideOverlay({id:id,styles:{
 line:{color:st.color,size:st.size,style:st.style==="solid"?"solid":"dashed",dashedValue:ovDash(st.style),smooth:false},
-point:{color:st.color,activeColor:st.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:2,radius:3,activeRadius:4},
+point:{color:st.color,activeColor:st.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:2,radius:2,activeRadius:3},
 rect:{borderColor:st.color,color:rgba(st.color,0.08)}}})}catch(e){}}
 function ovLocked(id){if(!chart||!id)return false;try{var o=chart.getOverlayById(id);return !!(o&&o.lock)}catch(e){return false}}
 function syncOvBar(){
@@ -11829,12 +11830,15 @@ if(ovLockBtn){var lk=ovLocked(selOverlay);ovLockBtn.setAttribute("aria-pressed",
 function selectOv(id){selOverlay=id;syncOvBar()}
 function startOverlay(key){
 if(!chart)return;
+if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}
 pushUndo();setDrawBtn(key);
+try{chart.setScrollEnabled(false)}catch(e){}
+if(chartEl)chartEl.style.cursor="crosshair";
 var oid=null;
 try{oid=chart.createOverlay({name:DRAWTOOLS[key],mode:S.magnetMode,lock:false,
 styles:{line:{color:OVDEF.color,size:OVDEF.size,style:"solid",dashedValue:[],smooth:false},
-point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:3,activeRadius:4}},
-onDrawEnd:function(){pendingOid=null;if(S.drawKey===key)setDrawBtn(null);
+point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:2,activeRadius:3}},
+onDrawEnd:function(){pendingOid=null;try{chart.setScrollEnabled(true)}catch(e){}if(chartEl)chartEl.style.cursor="";if(S.drawKey===key)setDrawBtn(null);
 if(key==="text"&&oid){var tx=window.prompt?prompt("텍스트를 입력하세요",""):"";
 if(tx){try{chart.overrideOverlay({id:oid,extendData:{text:tx}})}catch(e){}}}
 if(oid)selectOv(oid);saveDrawings()},
@@ -11850,30 +11854,35 @@ var ovDrag=null;
 function ovEventXY(e){var r=chartEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function ovHitTest(xy){
 if(!chart)return null;
+var tolP=window.__kwTouch?22:14,tolB=window.__kwTouch?16:10,entries=[];
 for(var oi=ovIds.length-1;oi>=0;oi--){
 var id=ovIds[oi],inst=null;try{inst=chart.getOverlayById(id)}catch(e){}
-if(!inst||!inst.points||!inst.points.length)continue;
+if(!inst||!inst.points||!inst.points.length||inst.visible===false)continue;
 var px=null;try{px=chart.convertToPixel(inst.points,{paneId:MAINP})}catch(e){}
 if(!px||!px.length)continue;
 var pts=Array.isArray(px)?px:[px];
-for(var i=0;i<pts.length;i++){if(!isFinite(pts[i].x)||!isFinite(pts[i].y))continue;
-var dx=xy.x-pts[i].x,dy=xy.y-pts[i].y;
-if(dx*dx+dy*dy<=(window.__kwTouch?324:121))return{id:id,mode:"point",index:i,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})}}
-if(inst.name==="horizontalStraightLine"&&pts.length&&Math.abs(xy.y-pts[0].y)<=9)
-return{id:id,mode:"move",index:-1,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})};
-if(inst.name==="verticalStraightLine"&&pts.length&&Math.abs(xy.x-pts[0].x)<=9)
-return{id:id,mode:"move",index:-1,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})};
-if((inst.name==="kwRect"||inst.name==="kwMeasure"||inst.name==="kwEllipse")&&pts.length>=2){
-var rx0=Math.min(pts[0].x,pts[1].x),rx1=Math.max(pts[0].x,pts[1].x),ry0=Math.min(pts[0].y,pts[1].y),ry1=Math.max(pts[0].y,pts[1].y);
-var edge=Math.min(Math.abs(xy.x-rx0),Math.abs(xy.x-rx1),Math.abs(xy.y-ry0),Math.abs(xy.y-ry1));
-if(xy.x>=rx0-9&&xy.x<=rx1+9&&xy.y>=ry0-9&&xy.y<=ry1+9&&edge<=12)
-return{id:id,mode:"move",index:-1,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})}}
-for(var s=1;s<pts.length;s++){
-var a=pts[s-1],b=pts[s];if(!isFinite(a.x)||!isFinite(b.x))continue;
-var vx=b.x-a.x,vy=b.y-a.y,len2=vx*vx+vy*vy;if(len2<1)continue;
-var t=((xy.x-a.x)*vx+(xy.y-a.y)*vy)/len2;t=Math.max(0,Math.min(1,t));
-var qx=a.x+vx*t,qy=a.y+vy*t,ddx=xy.x-qx,ddy=xy.y-qy;
-if(ddx*ddx+ddy*ddy<=(window.__kwTouch?225:81))return{id:id,mode:"move",index:-1,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})}}}
+entries.push({id:id,name:inst.name,pts:pts,orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})})}
+for(var e1=0;e1<entries.length;e1++){var en=entries[e1];
+for(var i=0;i<en.pts.length;i++){if(!isFinite(en.pts[i].x)||!isFinite(en.pts[i].y))continue;
+var dx=xy.x-en.pts[i].x,dy=xy.y-en.pts[i].y;
+if(dx*dx+dy*dy<=tolP*tolP)return{id:en.id,mode:"point",index:i,pts:en.pts,orig:en.orig}}}
+function segDist(a,b,tMin,tMax){var vx=b.x-a.x,vy=b.y-a.y,len2=vx*vx+vy*vy;if(len2<1)return 1e9;
+var t=((xy.x-a.x)*vx+(xy.y-a.y)*vy)/len2;t=Math.max(tMin,Math.min(tMax,t));
+var qx=a.x+vx*t,qy=a.y+vy*t;return Math.hypot(xy.x-qx,xy.y-qy)}
+for(var e2=0;e2<entries.length;e2++){var en2=entries[e2],pts2=en2.pts,nm=en2.name;
+var hit={id:en2.id,mode:"move",index:-1,pts:pts2,orig:en2.orig};
+if(nm==="horizontalStraightLine"&&Math.abs(xy.y-pts2[0].y)<=tolB)return hit;
+if(nm==="verticalStraightLine"&&Math.abs(xy.x-pts2[0].x)<=tolB)return hit;
+if(nm==="horizontalRayLine"&&Math.abs(xy.y-pts2[0].y)<=tolB&&xy.x>=pts2[0].x-tolB)return hit;
+if(pts2.length>=2&&(nm==="kwFib"||nm==="kwRect"||nm==="kwEllipse"||nm==="kwMeasure"||nm==="kwChannel")){
+var xs=pts2.map(function(q){return q.x}),ys=pts2.map(function(q){return q.y});
+if(xy.x>=Math.min.apply(null,xs)-4&&xy.x<=Math.max.apply(null,xs)+4&&xy.y>=Math.min.apply(null,ys)-4&&xy.y<=Math.max.apply(null,ys)+4)return hit}
+for(var sg=1;sg<pts2.length;sg++){
+var tMax=nm==="rayLine"?1e9:1,tMin=nm==="straightLine"?-1e9:0;
+if(segDist(pts2[sg-1],pts2[sg],tMin,tMax)<=tolB)return hit}
+if(nm==="kwChannel"&&pts2.length>=3){
+var p3={x:pts2[1].x+(pts2[2].x-pts2[0].x),y:pts2[1].y+(pts2[2].y-pts2[0].y)};
+if(segDist(pts2[2],p3,0,1)<=tolB||segDist(pts2[1],p3,0,1)<=tolB)return hit}}
 return null}
 function ovDragPoint(hit,pixel){
 try{var p=chart.convertFromPixel(pixel,{paneId:MAINP});var one=Array.isArray(p)?p[0]:p;
@@ -11888,7 +11897,7 @@ if(!hit){if(selOverlay){selOverlay=null;syncOvBar()}return}
 e.stopPropagation();e.preventDefault();
 selectOv(hit.id);
 if(ovLocked(hit.id))return;
-pushUndo();ovDrag={hit:hit,start:ovEventXY(e)};
+ovDrag={hit:hit,start:ovEventXY(e),moved:false};
 try{chart.setScrollEnabled(false)}catch(err){}
 try{chartEl.setPointerCapture(e.pointerId)}catch(err){}},true);
 chartEl.addEventListener("mousedown",function(e){if(ovDrag)e.stopPropagation()},true);
@@ -11897,6 +11906,9 @@ window.addEventListener("pointermove",function(e){
 if(!ovDrag||!chart)return;
 var xy=ovEventXY(e),hit=ovDrag.hit;
 var dx=xy.x-ovDrag.start.x,dy=xy.y-ovDrag.start.y;
+if(!ovDrag.moved&&Math.abs(dx)+Math.abs(dy)>2){ovDrag.moved=true;pushUndo()}
+if(!ovDrag.moved)return;
+e.preventDefault();
 var newPts=null;
 if(hit.mode==="point"){
 var np=ovDragPoint(hit,{x:hit.pts[hit.index].x+dx,y:hit.pts[hit.index].y+dy});
@@ -11907,9 +11919,13 @@ newPts=hit.orig.map(function(p,i){
 var np2=ovDragPoint(hit,{x:hit.pts[i].x+dx,y:hit.pts[i].y+dy});
 return np2||p})}
 if(newPts)try{chart.overrideOverlay({id:hit.id,points:newPts})}catch(err){}});
-window.addEventListener("pointerup",function(){
-if(!ovDrag)return;ovDrag=null;saveDrawings();
-try{chart.setScrollEnabled(true)}catch(e){}})}
+function ovDragEnd(){if(!ovDrag)return;var mv=ovDrag.moved;ovDrag=null;if(mv)saveDrawings();
+try{chart.setScrollEnabled(true)}catch(e){}}
+window.addEventListener("pointerup",ovDragEnd);
+window.addEventListener("pointercancel",ovDragEnd);
+chartEl.addEventListener("pointermove",function(e){
+if(S.drawKey||ovDrag)return;window.__kwTouch=e.pointerType==="touch";
+chartEl.style.cursor=ovHitTest(ovEventXY(e))?"grab":""})}
 /* 설정 막대 배선 */
 if(ovBar){
 ovBar.querySelectorAll("[data-ovcolor]").forEach(function(b){b.addEventListener("click",function(){
@@ -11951,7 +11967,7 @@ snap.push(cur);restoreSnapshot(JSON.stringify(snap));
 if(ovIds.length)selectOv(ovIds[ovIds.length-1])});
 /* ---------- UI 배선 ---------- */
 function closePanels(except){
-[["tv-ctype-panel","tv-ctype-btn"],["tv-ind-panel","tv-ind-btn"],["tv-set-panel","tv-set-btn"]].forEach(function(pr){
+[["tv-iv-panel","tv-iv-btn"],["tv-ctype-panel","tv-ctype-btn"],["tv-ind-panel","tv-ind-btn"],["tv-set-panel","tv-set-btn"]].forEach(function(pr){
 var p=gel(pr[0]),b=gel(pr[1]);if(!p||!b)return;
 if(p!==except){p.hidden=true;b.setAttribute("aria-expanded","false")}});
 var ip=gel("tv-indset-panel");if(ip&&ip!==except)ip.hidden=true}
@@ -11959,7 +11975,7 @@ function bindPanel(btnId,panelId){
 var b=gel(btnId),p=gel(panelId);if(!b||!p)return;
 b.addEventListener("click",function(e){e.stopPropagation();
 var willOpen=p.hidden;closePanels(p);p.hidden=!willOpen;b.setAttribute("aria-expanded",String(willOpen))})}
-bindPanel("tv-ctype-btn","tv-ctype-panel");bindPanel("tv-ind-btn","tv-ind-panel");bindPanel("tv-set-btn","tv-set-panel");
+bindPanel("tv-iv-btn","tv-iv-panel");bindPanel("tv-ctype-btn","tv-ctype-panel");bindPanel("tv-ind-btn","tv-ind-panel");bindPanel("tv-set-btn","tv-set-panel");
 document.addEventListener("click",function(e){if(!sec.hidden&&!e.target.closest(".tv-bar,.tv-subbar,.tv-ctbar"))closePanels(null)});
 function syncSymChips(){sec.querySelectorAll("[data-sym]").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-sym")===S.sym))})}
 /* 가격·수량 표시 자릿수: 가상매매 엔진이 exchangeInfo에서 받은 종목별
@@ -11979,9 +11995,11 @@ if(pp!=null)S.prec[sym]=[pp,vp==null?3:vp];
 if(S.sym===sym){applyPrecision();return}
 S.sym=sym;syncSymChips();applyPrecision();clearOverlays();loadData()};
 sec.querySelectorAll("[data-iv]").forEach(function(b){b.addEventListener("click",function(){
-if(S.iv===b.getAttribute("data-iv"))return;
-sec.querySelectorAll("[data-iv]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
-S.iv=b.getAttribute("data-iv");loadData()})});
+var iv=b.getAttribute("data-iv");
+sec.querySelectorAll("[data-iv]").forEach(function(x){var on=x===b;x.setAttribute("aria-pressed",String(on));var e2=x.querySelector(".tv-eye");if(e2)e2.textContent=on?"선택":""});
+gel("tv-iv-btn").textContent=iv==="1d"?"1D":iv==="3d"?"3D":iv==="1w"?"1W":iv;
+closePanels(null);
+if(S.iv===iv)return;S.iv=iv;loadData()})});
 var CTLBL={candle:"캔들",bar:"바",line:"선",area:"영역",heikin:"하이킨아시"};
 sec.querySelectorAll("[data-ctype]").forEach(function(b){b.addEventListener("click",function(){
 var wasHA=S.ctype==="heikin";
@@ -12101,7 +12119,7 @@ var k=b.getAttribute("data-tool");
 if(k==="magnet"){S.magnetMode=S.magnetMode==="normal"?"weak_magnet":S.magnetMode==="weak_magnet"?"strong_magnet":"normal";
 S.magnet=S.magnetMode!=="normal";b.classList.toggle("on",S.magnet);
 b.title=S.magnetMode==="strong_magnet"?"자석 강하게 (시고저종에 딱 붙기)":S.magnetMode==="weak_magnet"?"자석 약하게":"자석 끔";return}
-if(k==="cursor"){setDrawBtn(null);return}
+if(k==="cursor"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}try{chart.setScrollEnabled(true)}catch(e){}if(chartEl)chartEl.style.cursor="";setDrawBtn(null);return}
 startOverlay(k)})});
 var trashBtn=gel("tv-trash");
 if(trashBtn)trashBtn.addEventListener("click",function(){if(!ovIds.length)return;pushUndo();clearOverlays()});
@@ -12123,7 +12141,7 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.sh
 else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redoDraw()}
 else if((e.key==="Delete"||e.key==="Backspace")&&selOverlay){e.preventDefault();pushUndo();
 try{chart.removeOverlay(selOverlay)}catch(err){}selOverlay=null;saveDrawings()}
-else if(e.key==="Escape"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(err){}pendingOid=null}
+else if(e.key==="Escape"){if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(err){}pendingOid=null}try{chart.setScrollEnabled(true)}catch(err){}if(chartEl)chartEl.style.cursor="";
 selOverlay=null;setDrawBtn(null);syncOvBar()}
 else if(e.altKey&&e.key.toLowerCase()==="t"){e.preventDefault();startOverlay("segment")}
 else if(e.altKey&&e.key.toLowerCase()==="h"){e.preventDefault();startOverlay("hline")}
@@ -12155,7 +12173,7 @@ var r=RANGEIV[b.getAttribute("data-range")];if(!r)return;
 var iv=r[0],n=r[1];
 if(b.getAttribute("data-range")==="YTD"){var now=new Date();n=Math.ceil((now-new Date(now.getFullYear(),0,1))/86400000)+1}
 if(S.iv!==iv){S.iv=iv;
-sec.querySelectorAll("[data-iv]").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-iv")===iv))});
+sec.querySelectorAll("[data-iv]").forEach(function(x){var on=x.getAttribute("data-iv")===iv;x.setAttribute("aria-pressed",String(on));var e2=x.querySelector(".tv-eye");if(e2)e2.textContent=on?"선택":""});gel("tv-iv-btn").textContent=iv==="1d"?"1D":iv==="3d"?"3D":iv==="1w"?"1W":iv;
 loadData();[700,1500,2600].forEach(function(ms){setTimeout(function(){setVisibleBars(n)},ms)})}
 else setVisibleBars(n)})});
 var zi=gel("tv-zoom-in"),zo=gel("tv-zoom-out"),gl2=gel("tv-golast"),shot=gel("tv-shot");
