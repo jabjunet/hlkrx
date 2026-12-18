@@ -143,6 +143,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
  .menu .mi.on{border-color:var(--teal)}
  .menu .mbtn{flex:0 0 auto}
 }
+.ectabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ectab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px;font-family:inherit}
+.ectab.on{background:#56B4DC;border-color:#56B4DC;color:#06222f;font-weight:700}
+.ecguide{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 10px}
+.ecsvg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;color:var(--text);touch-action:none;cursor:pointer;background:var(--card)}
+.ecrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ecvals{color:var(--muted);font-size:13px}
+.ecmax{font-size:13px;color:var(--muted)}
+.ecrowline{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px}
+@media(max-width:640px){.ecrowline{grid-template-columns:1fr 1fr}.ecrowline .ecrowdel{grid-column:1/-1}}
 </style>
 </head>
 <body><noscript><div style="padding:20px;line-height:1.7"><h1>사람들이 올린 지표 | RTEDE</h1><p>사람들이 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳입니다. 읽기는 누구나, 올리기는 구글 로그인 후 가능합니다.</p><p>실시간 화면은 자바스크립트가 필요합니다. <a href="/">홈</a> · <a href="/series">경제 지표 허브</a> · <a href="/about.html">소개</a></p></div></noscript>
@@ -265,6 +275,7 @@ function detailHtml(u){
  if(canDel)h+='<button class="btn" id="uDel" type="button">이 지표 삭제</button>';
  h+='</div>';
  h+='<div class="uerr" id="uSocialErr" '+(socialErr?'':'hidden')+'>'+esc(socialErr)+'</div>';
+ h+=monthlyAddHtml(u);
  var cmts=commentsOf(u.key);
  h+='<h3 style="margin:18px 0 4px">댓글 '+cmts.length+'개</h3>';
  if(!cmts.length)h+='<p class="info" style="margin:6px 0">아직 댓글이 없어요. 궁금한 거 있으면 물어보세요.</p>';
@@ -392,6 +403,7 @@ function inlineConfirm(btn,msg,onYes){
  yes.onclick=function(){yes.disabled=true;no.disabled=true;onYes(restore)};
 }
 function bindDetail(sel){
+ bindMonthlyAdd(sel,null);
  var csvBtn=document.getElementById('uCsv');
  if(csvBtn)csvBtn.onclick=function(){downloadCsv(sel)};
  var delBtn=document.getElementById('uDel');
@@ -471,14 +483,7 @@ function renderPanel(){
   +'<textarea class="uta" id="uDesc" rows="4" maxlength="1000" placeholder="예: 매주 동네 카페 5곳의 대기 줄을 세서 만든 지수예요. 숫자가 오르면 동네 소비가 살아나는 신호로 봐요."></textarea></div>';
  h+='<div class="urow"><div class="ufield"><label for="uUnit">단위 <span class="hint">(선택)</span></label><input class="uin" id="uUnit" maxlength="20" placeholder="예: %, 명, 원"></div>'
   +'<div class="ufield"><label for="uValue">현재 값 <span class="hint">(선택, 숫자)</span></label><input class="uin" id="uValue" inputmode="decimal" placeholder="예: 3.5"></div></div>';
- h+='<div class="ufield"><label for="uNums">차트 숫자 <span class="hint">(선택) — 숫자만 쉼표나 띄어쓰기로 적으면 차트가 그려져요. 날짜는 자동으로 붙어요</span></label>'
-  +'<textarea class="uta" id="uNums" rows="3" maxlength="20000" placeholder="예: 3.1, 3.4, 3.5, 3.9"></textarea>'
-  +'<div class="urow" style="margin-top:8px"><div class="ufield" style="margin:0"><label for="uStep">간격</label><select class="uin" id="uStep"><option value="month" selected>월별</option><option value="week">주별</option><option value="day">일별</option></select></div>'
-  +'<div class="ufield" style="margin:0"><label for="uStart">첫 숫자 날짜</label><input class="uin" id="uStart" type="date"></div></div>'
-  +'<div id="uPreview" style="margin-top:8px;color:var(--muted);font-size:13px"></div>'
-  +'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">날짜를 직접 적기</summary>'
-  +'<textarea class="uta" id="uData" rows="6" maxlength="20000" style="margin-top:8px" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea>'
-  +'<div style="color:var(--muted);font-size:12px;margin-top:4px">여기에 적으면 위 숫자보다 이 날짜별 숫자가 먼저 쓰여요.</div></details></div>';
+ h+=easyChartHtml();
  h+='<div class="ufield"><label for="uSrc">출처 <span class="hint">(선택)</span></label><input class="uin" id="uSrc" maxlength="200" placeholder="예: 직접 조사, 통계청 자료 가공"></div>';
  h+='<div class="uerr" id="uErr" hidden></div>';
  h+='<div class="btns"><button class="btn primary" id="uSubmit" type="button">지표 올리기</button>'
@@ -565,19 +570,281 @@ function updateEasyPreview(){
  prev.innerHTML='<svg width="120" height="34" viewBox="0 0 120 34" style="vertical-align:middle;margin-right:8px"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'
   +'숫자 '+nums.length+'개 · '+r.data[0][0]+' ~ '+r.data[r.data.length-1][0]+' · 차트가 그려져요';
 }
-function bindEasyChart(){
- var numsEl=document.getElementById('uNums');if(!numsEl)return;
- numsEl.oninput=updateEasyPreview;
- document.getElementById('uStep').onchange=updateEasyPreview;
- var startEl=document.getElementById('uStart');
- startEl.onchange=function(){startEl.dataset.manual='1';updateEasyPreview()};
- updateEasyPreview();
+/* ===== 쉬운 차트 만들기: 방법 골라 쓰기 ===== */
+var ecMode='nums',ecDraw=[],ecShape=[];
+var EC_MODES=[['nums','숫자만 적기'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['rows','숫자 칸 추가'],['paste','표 붙여넣기'],['monthly','매달 기록'],['manual','날짜 직접 적기']];
+function easyChartHtml(){
+ var h='<div class="ufield"><label>차트 만들기 <span class="hint">(선택) — 편한 방법을 골라 주세요</span></label>';
+ h+='<div class="ectabs" id="ecTabs">'+EC_MODES.map(function(m){return '<button type="button" class="ectab'+(m[0]===ecMode?' on':'')+'" data-ecmode="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>';
+ h+='<div class="ecpanel" data-ecp="nums"><textarea class="uta" id="uNums" rows="3" maxlength="20000" placeholder="예: 3.1, 3.4, 3.5, 3.9"></textarea>'
+  +'<div class="urow" style="margin-top:8px"><div class="ufield" style="margin:0"><label for="uStep">간격</label><select class="uin" id="uStep"><option value="month" selected>월별</option><option value="week">주별</option><option value="day">일별</option></select></div>'
+  +'<div class="ufield" style="margin:0"><label for="uStart">첫 숫자 날짜</label><input class="uin" id="uStart" type="date"></div></div></div>';
+ h+='<div class="ecpanel" data-ecp="draw" hidden><p class="ecguide">빈 칸을 누를 때마다 점이 찍히고 선이 이어져요. 한 달에 한 점씩, 마지막 점이 이번 달이에요. 점은 끌어서 고칠 수 있어요.</p>'
+  +'<svg class="ecsvg" id="ecDrawSvg" viewBox="0 0 900 300" role="img" aria-label="클릭해서 그리는 차트"></svg>'
+  +'<div class="ecrow"><label class="ecmax">맨 위 값 <input class="uin" id="ecMax" type="number" value="100" min="1" style="width:90px;display:inline-block;padding:7px 9px"></label>'
+  +'<button type="button" class="btn" id="ecUndo">한 점 지우기</button><button type="button" class="btn" id="ecClear">처음부터</button><span class="ecvals" id="ecDrawVals"></span></div></div>';
+ h+='<div class="ecpanel" data-ecp="shape" hidden><p class="ecguide">모양을 고르면 기본 차트가 깔려요. 점을 끌어서 자기 모양으로 고쳐 주세요. 한 달에 한 점씩, 마지막 점이 이번 달이에요.</p>'
+  +'<div class="ecrow" style="margin:0 0 10px">'
+  +[['계속 오름','20,28,35,44,58,72,85'],['계속 내림','85,74,66,55,42,30,18'],['출렁임','40,65,35,70,45,78,55'],['거의 그대로','30,32,31,33,32,34,33'],['갑자기 튐','25,28,26,30,72,78,75']].map(function(s){return '<button type="button" class="btn" data-ecshape="'+s[1]+'">'+s[0]+'</button>'}).join('')
+  +'</div><svg class="ecsvg" id="ecShapeSvg" viewBox="0 0 900 300" role="img" aria-label="모양 고르기 차트"></svg>'
+  +'<div class="ecrow"><span class="ecvals" id="ecShapeVals"></span></div></div>';
+ h+='<div class="ecpanel" data-ecp="rows" hidden><p class="ecguide">날짜와 숫자를 한 줄씩 적어 주세요. "+ 추가"를 누르면 줄이 늘어나요.</p>'
+  +'<div id="ecRows"></div><div class="ecrow"><button type="button" class="btn" id="ecAddRow">+ 추가</button></div></div>';
+ h+='<div class="ecpanel" data-ecp="paste" hidden><p class="ecguide">엑셀이나 메모장에서 복사한 표를 그대로 붙여 주세요. 날짜와 숫자가 있으면 그대로 읽고, 숫자만 있으면 한 달 간격으로 붙여요.</p>'
+  +'<textarea class="uta" id="ecPaste" rows="6" maxlength="20000" placeholder="2026-10-01\t3.1&#10;2026-11-01\t3.4&#10;2026-12-01\t3.5"></textarea></div>';
+ h+='<div class="ecpanel" data-ecp="monthly" hidden><p class="ecguide">처음엔 오늘 숫자 하나만 올려도 돼요. 다음 달에 지표 상세에서 "오늘 숫자 추가"로 또 하나 넣으면 차트가 저절로 쌓여요.</p>'
+  +'<label for="ecMonthVal" style="font-size:13px;font-weight:700">오늘 숫자</label>'
+  +'<input class="uin" id="ecMonthVal" inputmode="decimal" placeholder="예: 42" style="margin-top:6px"></div>';
+ h+='<div class="ecpanel" data-ecp="manual" hidden><textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
+ h+='<div id="ecPreview" style="margin-top:10px;color:var(--muted);font-size:13px"></div></div>';
+ return h;
+}
+function ecMonthlyDates(n){
+ var now=new Date(),first=new Date(now.getFullYear(),now.getMonth(),1),out=[];
+ for(var i=0;i<n;i++)out.push(fmtDateInput(addStepDate(first,'month',i-(n-1))));
+ return out;
+}
+function ecValsData(vals){
+ var dates=ecMonthlyDates(vals.length);
+ return vals.map(function(v,i){return[dates[i],Math.round(v*10)/10]});
+}
+function ecMaxVal(){
+ var el=document.getElementById('ecMax'),v=el?Number(el.value):100;
+ return (isFinite(v)&&v>0)?v:100;
+}
+function ecDrawSvg(svg,vals,maxV,guide){
+ if(!svg)return;
+ var W=900,H=300,P={l:56,r:24,t:24,b:38};
+ var s='<defs><linearGradient id="ecg'+svg.id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>';
+ for(var i=0;i<=4;i++){var y=P.t+(H-P.t-P.b)*i/4,v=maxV*(1-i/4);
+  s+='<line x1="'+P.l+'" y1="'+y+'" x2="'+(W-P.r)+'" y2="'+y+'" stroke="currentColor" stroke-opacity=".16" stroke-dasharray="3 4"/>';
+  s+='<text x="'+(P.l-8)+'" y="'+(y+4)+'" fill="currentColor" fill-opacity=".55" font-size="13" text-anchor="end">'+fmt(Math.round(v*10)/10)+'</text>';}
+ if(!vals.length){
+  s+='<text x="'+(W/2)+'" y="'+(H/2)+'" fill="currentColor" fill-opacity=".5" font-size="16" text-anchor="middle">'+guide+'</text>';
+  svg.innerHTML=s;return;
+ }
+ var dates=ecMonthlyDates(vals.length);
+ var pts=vals.map(function(v,i){return[P.l+(W-P.l-P.r)*(vals.length<2?0.5:i/(vals.length-1)),P.t+(H-P.t-P.b)*(1-Math.max(0,Math.min(maxV,v))/maxV)]});
+ if(pts.length>1){
+  var d='M'+pts[0][0]+' '+pts[0][1];
+  for(var j=1;j<pts.length;j++){var mx=(pts[j][0]+pts[j-1][0])/2;d+=' C'+mx+' '+pts[j-1][1]+','+mx+' '+pts[j][1]+','+pts[j][0]+' '+pts[j][1];}
+  s+='<path d="'+d+' L'+pts[pts.length-1][0]+' '+(H-P.b)+' L'+pts[0][0]+' '+(H-P.b)+' Z" fill="url(#ecg'+svg.id+')"/>';
+  s+='<path d="'+d+'" fill="none" stroke="#56B4DC" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+ }
+ pts.forEach(function(p,i){
+  s+='<circle data-eci="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="var(--card)" stroke="#56B4DC" stroke-width="2.5" style="cursor:grab;touch-action:none"/>';
+  s+='<text x="'+p[0]+'" y="'+(p[1]-15)+'" fill="currentColor" font-size="13" text-anchor="middle" pointer-events="none">'+fmt(Math.round(vals[i]*10)/10)+'</text>';
+  if(i===0||i===pts.length-1||i===Math.floor((pts.length-1)/2))
+   s+='<text x="'+p[0]+'" y="'+(H-12)+'" fill="currentColor" fill-opacity=".55" font-size="13" text-anchor="middle">'+dates[i].slice(0,7)+'</text>';
+ });
+ svg.innerHTML=s;
+}
+function ecPosY(e,svg){
+ var r=svg.getBoundingClientRect();
+ return (e.clientY-r.top)/r.height*300;
+}
+function ecValAtY(y,maxV){
+ var v=(1-(y-24)/(300-24-38))*maxV;
+ return Math.max(0,Math.min(maxV,Math.round(v*10)/10));
+}
+function ecBindDrag(svg,getVals,setVals,rerender){
+ svg.querySelectorAll('circle[data-eci]').forEach(function(c){
+  c.addEventListener('pointerdown',function(e){
+   e.stopPropagation();e.preventDefault();
+   var i=+c.getAttribute('data-eci'),maxV=svg.id==='ecDrawSvg'?ecMaxVal():100;
+   function mv(ev){var vals=getVals().slice();vals[i]=ecValAtY(ecPosY(ev,svg),maxV);setVals(vals);rerender();}
+   function up(){window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);}
+   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  });
+ });
+}
+function ecRenderDraw(){
+ var svg=document.getElementById('ecDrawSvg');if(!svg)return;
+ ecDrawSvg(svg,ecDraw,ecMaxVal(),'여기를 눌러 첫 점을 찍어 보세요');
+ var v=document.getElementById('ecDrawVals');
+ if(v)v.textContent=ecDraw.length?'지금 값: '+ecDraw.map(function(x){return fmt(Math.round(x*10)/10)}).join(', '):'';
+ ecBindDrag(svg,function(){return ecDraw},function(x){ecDraw=x},function(){ecRenderDraw();ecUpdatePreview()});
+}
+function ecRenderShape(){
+ var svg=document.getElementById('ecShapeSvg');if(!svg)return;
+ ecDrawSvg(svg,ecShape,100,'위에서 모양을 골라 보세요');
+ var v=document.getElementById('ecShapeVals');
+ if(v)v.textContent=ecShape.length?'점을 끌면 값이 바뀌어요. 지금 값: '+ecShape.map(function(x){return fmt(Math.round(x*10)/10)}).join(', '):'';
+ ecBindDrag(svg,function(){return ecShape},function(x){ecShape=x},function(){ecRenderShape();ecUpdatePreview()});
+}
+function ecAddRow(date,val){
+ var wrap=document.getElementById('ecRows');if(!wrap)return;
+ var row=document.createElement('div');row.className='ecrowline';
+ row.innerHTML='<input class="uin ecrowdate" type="date" value="'+(date||'')+'">'
+  +'<input class="uin ecrowval" inputmode="decimal" placeholder="숫자" value="'+(val==null?'':val)+'">'
+  +'<button type="button" class="btn ecrowdel" aria-label="줄 지우기">지우기</button>';
+ row.querySelectorAll('input').forEach(function(i){i.oninput=ecUpdatePreview});
+ row.querySelector('.ecrowdel').onclick=function(){row.remove();ecUpdatePreview()};
+ wrap.appendChild(row);
+}
+function ecRowsData(){
+ var rows=document.querySelectorAll('#ecRows .ecrowline'),out=[],seen={};
+ for(var i=0;i<rows.length;i++){
+  var d=rows[i].querySelector('.ecrowdate').value,vText=rows[i].querySelector('.ecrowval').value.trim();
+  if(!d&&!vText)continue;
+  if(!d)return{err:(i+1)+'번째 줄 날짜를 골라 주세요.'};
+  var v=Number(vText.replace(/,/g,''));
+  if(!vText||!isFinite(v))return{err:(i+1)+'번째 줄 숫자를 적어 주세요.'};
+  if(seen[d])return{err:d+' 날짜가 두 번 있어요.'};
+  seen[d]=1;out.push([d,v]);
+ }
+ out.sort(function(a,b){return a[0]<b[0]?-1:1});
+ return{data:out};
+}
+function ecPasteData(){
+ var el=document.getElementById('ecPaste');if(!el||!el.value.trim())return{data:[]};
+ var lines=el.value.split(/\r?\n/),dated=[],nums=[],seen={};
+ for(var i=0;i<lines.length;i++){
+  var line=lines[i].trim();if(!line)continue;
+  var parts=line.indexOf('\t')>=0?line.split('\t').map(function(x){return x.trim()}).filter(Boolean)
+   :line.split(/[,;]+/).map(function(x){return x.trim()}).filter(Boolean);
+  if(parts.length===1)parts=line.split(/\s+/).filter(Boolean);
+  var dm=parts[0].match(/^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?$/);
+  if(dm&&parts.length>=2){
+   var d=dm[1]+'-'+('0'+dm[2]).slice(-2)+'-'+('0'+(dm[3]||'1')).slice(-2);
+   var v=Number(String(parts[1]).replace(/,/g,''));
+   if(!isFinite(v))return{err:(i+1)+'번째 줄 숫자를 읽지 못했어요.'};
+   if(seen[d])return{err:d+' 날짜가 두 번 있어요.'};
+   seen[d]=1;dated.push([d,v]);
+  }else{
+   for(var j=0;j<parts.length;j++){
+    var n=Number(String(parts[j]).replace(/,/g,''));
+    if(!isFinite(n))return{err:(i+1)+'번째 줄 "'+parts[j]+'"을 숫자로 읽지 못했어요.'};
+    nums.push(n);
+   }
+  }
+  if(dated.length+nums.length>500)return{err:'숫자는 500개까지 올릴 수 있어요.'};
+ }
+ if(dated.length&&nums.length)return{err:'날짜 있는 줄과 숫자만 있는 줄이 섞여 있어요. 한 가지로 맞춰 주세요.'};
+ if(dated.length){dated.sort(function(a,b){return a[0]<b[0]?-1:1});return{data:dated}}
+ return{data:ecValsData(nums)};
 }
 function chartDataFromForm(){
- var manual=document.getElementById('uData');
- if(manual&&manual.value.trim())return parseUserData(manual.value);
+ if(ecMode==='draw')return{data:ecValsData(ecDraw)};
+ if(ecMode==='shape')return{data:ecValsData(ecShape)};
+ if(ecMode==='rows')return ecRowsData();
+ if(ecMode==='paste')return ecPasteData();
+ if(ecMode==='monthly'){
+  var el=document.getElementById('ecMonthVal'),t=el?el.value.trim():'';
+  if(!t)return{data:[]};
+  var v=Number(t.replace(/,/g,''));
+  if(!isFinite(v))return{err:'오늘 숫자는 숫자로 적어 주세요.'};
+  return{data:[[fmtDateInput(new Date()),v]]};
+ }
+ if(ecMode==='manual'){
+  var manual=document.getElementById('uData');
+  return manual&&manual.value.trim()?parseUserData(manual.value):{data:[]};
+ }
  return easyChartData();
 }
+function ecUpdatePreview(){
+ var prev=document.getElementById('ecPreview');if(!prev)return;
+ var r;
+ try{r=chartDataFromForm()}catch(e){prev.textContent='';return}
+ if(r.err){prev.textContent=r.err;return}
+ var data=r.data||[];
+ if(!data.length){prev.textContent='차트 숫자는 선택이에요. 안 넣으면 글만 올라가요.';return}
+ if(data.length===1){prev.textContent='숫자 1개('+data[0][0]+' · '+fmt(data[0][1])+')예요. 다음에 또 추가하면 차트가 쌓여요.';return}
+ var vals=data.map(function(p){return p[1]});
+ var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
+ var pts=vals.map(function(v,i){return (i/(vals.length-1)*116+2).toFixed(1)+','+(30-(v-mn)/rg*26).toFixed(1)}).join(' ');
+ prev.innerHTML='<svg width="120" height="34" viewBox="0 0 120 34" style="vertical-align:middle;margin-right:8px"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+  +'숫자 '+data.length+'개 · '+data[0][0]+' ~ '+data[data.length-1][0]+' · 차트가 그려져요';
+}
+function ecSyncStart(){
+ var numsEl=document.getElementById('uNums'),startEl=document.getElementById('uStart'),stepEl=document.getElementById('uStep');
+ if(!numsEl||!startEl||startEl.dataset.manual)return;
+ var parsed=parseEasyNums(numsEl.value);
+ if(parsed.err||!parsed.nums.length)return;
+ startEl.value=fmtDateInput(addStepDate(new Date(),stepEl.value,-(parsed.nums.length-1)));
+}
+function bindEasyChart(){
+ ecMode='nums';ecDraw=[];ecShape=[];
+ var tabs=document.getElementById('ecTabs');if(!tabs)return;
+ function show(mode){
+  ecMode=mode;
+  tabs.querySelectorAll('[data-ecmode]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ecmode')===mode)});
+  document.querySelectorAll('[data-ecp]').forEach(function(p){p.hidden=p.getAttribute('data-ecp')!==mode});
+  ecUpdatePreview();
+ }
+ tabs.querySelectorAll('[data-ecmode]').forEach(function(b){
+  b.onclick=function(){show(b.getAttribute('data-ecmode'))};
+ });
+ var numsEl=document.getElementById('uNums');
+ if(numsEl)numsEl.oninput=function(){ecSyncStart();ecUpdatePreview()};
+ var stepEl=document.getElementById('uStep');if(stepEl)stepEl.onchange=function(){ecSyncStart();ecUpdatePreview()};
+ var startEl=document.getElementById('uStart');
+ if(startEl)startEl.onchange=function(){startEl.dataset.manual='1';ecUpdatePreview()};
+ var manual=document.getElementById('uData');if(manual)manual.oninput=ecUpdatePreview;
+ var paste=document.getElementById('ecPaste');if(paste)paste.oninput=ecUpdatePreview;
+ var monthVal=document.getElementById('ecMonthVal');if(monthVal)monthVal.oninput=ecUpdatePreview;
+ var drawSvg=document.getElementById('ecDrawSvg');
+ if(drawSvg)drawSvg.addEventListener('pointerdown',function(e){
+  if(ecDraw.length>=500)return;
+  ecDraw.push(ecValAtY(ecPosY(e,drawSvg),ecMaxVal()));
+  ecRenderDraw();ecUpdatePreview();
+ });
+ var maxEl=document.getElementById('ecMax');if(maxEl)maxEl.oninput=function(){ecRenderDraw();ecUpdatePreview()};
+ var undo=document.getElementById('ecUndo');if(undo)undo.onclick=function(){ecDraw.pop();ecRenderDraw();ecUpdatePreview()};
+ var clear=document.getElementById('ecClear');if(clear)clear.onclick=function(){ecDraw=[];ecRenderDraw();ecUpdatePreview()};
+ document.querySelectorAll('[data-ecshape]').forEach(function(b){
+  b.onclick=function(){ecShape=b.getAttribute('data-ecshape').split(',').map(Number);ecRenderShape();ecUpdatePreview()};
+ });
+ var rowsWrap=document.getElementById('ecRows');
+ if(rowsWrap&&!rowsWrap.children.length){
+  var dates=ecMonthlyDates(3);
+  dates.forEach(function(d){ecAddRow(d,'')});
+ }
+ var addRowBtn=document.getElementById('ecAddRow');
+ if(addRowBtn)addRowBtn.onclick=function(){
+  var dates2=document.querySelectorAll('#ecRows .ecrowdate'),last=dates2.length?dates2[dates2.length-1].value:'';
+  var next='';
+  if(last){var p=last.split('-');next=fmtDateInput(addStepDate(new Date(+p[0],+p[1]-1,+p[2]),'month',1));}
+  ecAddRow(next,'');ecUpdatePreview();
+ };
+ ecRenderDraw();ecRenderShape();show('nums');
+}
+/* 매달 기록: 본인 지표 상세에서 오늘 숫자 추가 */
+function monthlyAddHtml(u){
+ if(!fbUser||u.uid!==fbUser.uid)return '';
+ return '<div class="ecmonthly"><h3 style="margin:16px 0 4px">오늘 숫자 추가</h3>'
+  +'<p class="info" style="margin:0 0 8px">숫자 하나만 넣으면 차트에 오늘 값으로 쌓여요. 오늘 날짜로 이미 넣은 값이 있으면 새 값으로 바뀌어요.</p>'
+  +'<div class="cin" style="margin-top:0"><input id="ecAddVal" inputmode="decimal" placeholder="오늘 숫자'+(u.unit?' ('+esc(u.unit)+')':'')+'">'
+  +'<button class="btn primary" id="ecAddBtn" type="button">추가</button></div>'
+  +'<div class="uerr" id="ecAddErr" hidden></div></div>';
+}
+function bindMonthlyAdd(u,onDone){
+ var btn=document.getElementById('ecAddBtn'),inp=document.getElementById('ecAddVal'),err=document.getElementById('ecAddErr');
+ if(!btn||!inp)return;
+ function fail(msg){if(err){err.textContent=msg;err.hidden=false}}
+ btn.onclick=function(){
+  if(!fbUser||u.uid!==fbUser.uid){fail('본인 지표에만 숫자를 추가할 수 있어요.');return}
+  var t=inp.value.trim(),v=Number(t.replace(/,/g,''));
+  if(!t||!isFinite(v)){fail('오늘 숫자를 숫자로 적어 주세요.');return}
+  if(!userRef){fail('아직 저장할 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.');return}
+  var today=fmtDateInput(new Date());
+  var data=(u.data||[]).filter(function(p){return p[0]!==today});
+  data.push([today,v]);
+  data.sort(function(a,b){return a[0]<b[0]?-1:1});
+  if(data.length>500){fail('숫자는 500개까지 쌓을 수 있어요.');return}
+  btn.disabled=true;btn.textContent='저장 중…';
+  userRef.child(u.key).update({data:data,value:v}).then(function(){
+   btn.disabled=false;btn.textContent='추가';inp.value='';
+   if(err){err.textContent='오늘 숫자를 저장했어요.';err.hidden=false;err.style.color='var(--teal)'}
+   if(onDone)onDone();
+  }).catch(function(e){
+   btn.disabled=false;btn.textContent='추가';
+   fail('저장에 실패했어요. ('+((e&&(e.code||e.message))||'오류')+')');
+  });
+ };
+ inp.onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)btn.onclick()};
+}
+
 function parseUserData(text){
  var lines=String(text||'').split(/\r?\n/),out=[],seen={};
  for(var i=0;i<lines.length;i++){
@@ -627,6 +894,7 @@ function submitUserSeries(){
  var rec={name:name,desc:desc,cat:(CATS.indexOf(cat)>=0?cat:'기타'),uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
  if(unit)rec.unit=unit;
  if(src)rec.src=src;
+ if(value==null&&parsed.data&&parsed.data.length)value=parsed.data[parsed.data.length-1][1];
  if(value!=null)rec.value=value;
  if(parsed.data&&parsed.data.length)rec.data=parsed.data;
  var pr;
