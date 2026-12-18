@@ -15401,7 +15401,7 @@ var area=line+"L"+X(pts.length-1).toFixed(1)+" "+(H-PB)+"L"+X(0).toFixed(1)+" "+
 var line2="";
 if(pts2&&pts2.length>1){var xy2=pts2.map(function(p,i){return [X(i),Y(p[1])];});line2=(window.__lc&&__lc.smooth)?__lc.smooth(xy2):("M"+xy2.map(function(p){return p[0].toFixed(1)+" "+p[1].toFixed(1);}).join("L"));}
 var imx=vals.indexOf(Math.max.apply(null,vals)),imn=vals.indexOf(Math.min.apply(null,vals));
-function lab(i,txt,above){var x=Math.max(52,Math.min(W-52,X(i)));var y=above?Math.max(14,Y(vals[i])-10):Math.min(H-28,Y(vals[i])+20);
+function lab(i,txt,above){var half=((window.__lc&&__lc.tw)?__lc.tw(txt,11.5):110)/2+4;var x=Math.max(half,Math.min(W-half,X(i)));var y=above?Math.max(14,Y(vals[i])-10):Math.min(H-28,Y(vals[i])+20);
 return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--tx)" style="paint-order:stroke;stroke:var(--sf);stroke-width:3px">'+txt+'</text><circle cx="'+X(i)+'" cy="'+Y(vals[i])+'" r="3" fill="#56B4DC"/>';}
 var chg=vals[0]?(vals[vals.length-1]/vals[0]-1)*100:0;
 slot.innerHTML='<div class="dd" style="margin:2px 0 4px">'+pts[0][0]+' ~ '+pts[pts.length-1][0]+' · 최신 <b style="color:var(--tx)">'+fmt(vals[vals.length-1])+'</b> · 구간 변동 <b class="'+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+chg.toFixed(1)+'%</b></div>'
@@ -15420,7 +15420,7 @@ function move(e){if(slot.__kpDragging){cross.style.display="none";tip.hidden=tru
 var i=Math.round((x-PL)/(W-PL-PR)*(pts.length-1));i=Math.max(0,Math.min(pts.length-1,i));
 cross.style.display="";var ln=cross.querySelector("line"),ci=cross.querySelector("circle");
 ln.setAttribute("x1",X(i));ln.setAttribute("x2",X(i));ci.setAttribute("cx",X(i));ci.setAttribute("cy",Y(vals[i]));
-tip.hidden=false;tip.textContent=pts[i][0]+" · "+fmt(vals[i]);}
+tip.hidden=false;tip.textContent=pts[i][0]+" · "+fmt(vals[i]);if(window.__lc&&__lc.tip)__lc.tip(tip,svg.offsetLeft+X(i)/W*r.width,svg.offsetTop+Y(vals[i])/H*r.height,slot.clientWidth||r.width);}
 hit.addEventListener("pointermove",move);hit.addEventListener("pointerdown",move);
 hit.addEventListener("pointerleave",function(){cross.style.display="none";tip.hidden=true;});
 }
@@ -26153,7 +26153,8 @@ button.kpc-cbtn{margin-left:0;border-style:none}
 .est-zoom button{border:0;background:transparent;color:var(--mut);border-radius:999px;padding:0 6px;font-size:12px;font-weight:600;min-height:25px;cursor:pointer;font-family:inherit}
 .est-zoom button[data-ez="in"],.est-zoom button[data-ez="out"]{width:25px;height:25px;padding:0;font-size:14px}
 .est-zoom button:hover{color:var(--tx);background:var(--sf2)}
-.est-chartslot{display:flex;flex-direction:column}
+.est-chartslot{display:flex;flex-direction:column;position:relative}
+.est-charttip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;transform:translate(-50%,calc(-100% - 10px));z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.22);transition:left .08s ease-out,top .08s ease-out}
 .est-chartslot>.dd:first-child{order:2;text-align:right;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
 .est-chartslot>svg{order:1}
 .estc-controls{margin:0}
