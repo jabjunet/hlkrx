@@ -701,6 +701,24 @@ tr.grp td{background:var(--sf2);color:var(--mut);font-weight:700;font-size:12px;
 #ph #hmatt-calbox .hm-sec-t::after{content:none}
 #hmatt-calbox .hmatt-tip{z-index:60}
 @media(max-width:900px){.hmatt{grid-template-columns:1fr}}
+/* 홈 위쪽 반반 배치 (2026-12-19 시안): 캘린더|AI 브리핑, 방금 나온 지표|뉴스, 아래 그룹과 같은 2열 */
+.hmatt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hmatt>*{min-width:0}
+.hmatt .hmgrp{padding:10px 12px 8px}
+.hmatt .aib{grid-area:auto!important;border-radius:14px;box-shadow:var(--ptl-sh);display:flex;flex-direction:column}
+.hmatt .aib .aib-btn{margin-top:auto}
+.hmatt-cal div small{display:block;font-size:10px;color:var(--mut)}
+.hmatt-cal .today small{color:#cdeeea}
+.hmatt-cal div{padding:2px 0 5px;font-size:13px}
+.hmatt-next{margin-top:4px;padding-top:4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmatt-row{padding:3px 0}
+#hmatt-recent{display:flex;flex-direction:column;flex:1}
+#hmatt-recent .hmatt-row{flex:1;align-items:center}
+.hmatt .hmnews .hnwr{padding:3px 0;border-bottom:0;border-top:1px solid var(--bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmatt .hmnews .hnwr:first-of-type{border-top:0}
+.hmatt .hmnews .hnwr .nt1{display:inline;font-size:13px;font-weight:400;white-space:nowrap}
+.hmatt .hmnews .hnwr .nt2{display:inline;margin:0 0 0 6px;font-size:11.5px}
+@media(max-width:900px){.hmatt{grid-template-columns:minmax(0,1fr)}}
 
 
 .hmgrps .hmcol{display:flex;flex-direction:column;gap:12px;flex:1 1 0;min-width:0}
@@ -3326,13 +3344,13 @@ body{background:#f4f6f8}
 #pi .wncard{border-radius:14px;box-shadow:var(--ptl-sh)}
 #p-chart .tv-panel{border-radius:14px}
 /* ===== 홈: 포털 구성 — 위에 시세 띠, 아래 2열(왼쪽 지표 그룹 · 오른쪽 스트레스 위젯) ===== */
-#ph{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "att" "brief" "main";gap:14px;align-items:start}
+#ph{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "att" "main";gap:14px;align-items:start}
 #ph[hidden]{display:none!important}
 #ph .ixstrip{grid-area:tick;margin:0}
 #ph .hmgrps{grid-area:main;margin-top:0}
 #ph .hmatt{grid-area:att;margin-top:0}
 #ph .aib{grid-area:brief;margin:0}
-@media(max-width:900px){#ph{grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "att" "brief" "main"}}
+@media(max-width:900px){#ph{grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "att" "main"}}
 #ph .hmgrp{border-radius:14px;box-shadow:var(--ptl-sh)}
 /* 시세 띠: 카테고리 줄을 틸 바(미리보기 네비)로, 선택 칩은 흰 알약 */
 #ph .ixcats button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -4284,34 +4302,30 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <span class="heupd" id="hec-upd"></span>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-g-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol><symbol id="i-g-drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol><symbol id="i-g-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol><symbol id="i-g-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-g-brief" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol><symbol id="i-g-trend" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol><symbol id="i-g-factory" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></symbol><symbol id="i-g-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol><symbol id="i-g-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol><symbol id="i-g-landmark" viewBox="0 0 24 24"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol><symbol id="i-swap2" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol><symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol><symbol id="i-waves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol><symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol><symbol id="i-dollar" viewBox="0 0 24 24"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol><symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol><symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M9 2v2"/><path d="M9 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M12 14h.01"/></symbol><symbol id="i-btc" viewBox="0 0 24 24"><path d="M10 2v20"/><path d="M13.5 2v20"/><path d="M7 4h6a3.25 3.25 0 0 1 0 6.5H7z"/><path d="M7 10.5h7a3.25 3.25 0 0 1 0 6.5H7z"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-userminus" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M17 11h5"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-sprout" viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol><symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-euro" viewBox="0 0 24 24"><path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12a7.9 7.9 0 0 0 7.8 8c2 0 3.8-.75 5.2-2"/></symbol><symbol id="i-yen" viewBox="0 0 24 24"><path d="m6 3 6 7 6-7"/><path d="M12 10v11"/><path d="M8.5 14.5h7"/><path d="M8.5 18h7"/></symbol><symbol id="i-won" viewBox="0 0 24 24"><path d="M3 5l3 13 3.5-9L12 17l2.5-8L18 18l3-13"/><path d="M2.5 10h19"/><path d="M2.5 14h19"/></symbol></svg><div class="hmatt" id="hmatt">
-<div class="hmgrp" id="hmatt-calbox" style="--gic:#0e7c86"><div class="hm-sec"><span class="hm-sec-t" id="hmatt-cal-t">일정</span><span class="hm-sec-note">점 찍힌 날은 발표가 있는 날</span><button type="button" class="hmatt-all" id="hmatt-cal-all">전체</button></div><div class="hmatt-cal" id="hmatt-cal"></div><div class="hmatt-tip" id="hmatt-tip" hidden></div><div class="hmatt-next" id="hmatt-next">다가오는 일정을 불러오는 중…</div></div>
-<div class="hmgrp" style="--gic:#d97706"><div class="hm-sec"><span class="hm-sec-t">방금 나온 지표</span><span class="hm-sec-note">최근 발표순</span></div><div id="hmatt-recent"></div><p class="hmatt-note">값은 아래 지표 칸과 같은 값이에요.</p></div>
-<div class="hmgrp hmatt-userbox" id="hmatt-userbox" style="--gic:#0e7c86" title="사람들이 올린 지표 보러 가기"><div class="hm-sec"><span class="hm-sec-t">사람들이 올린 지표</span><span class="hm-sec-note">인기</span><button type="button" class="hmatt-all" id="hmatt-user-all">전체</button></div><div class="hmatt-user" id="hmatt-user"><p class="hmatt-note">불러오는 중…</p></div><p class="hmatt-note">추천·댓글·조회수를 합쳐 인기순으로 보여줘요. 눌러서 보러 가세요.</p></div>
-</div>
+<div class="hmgrp" id="hmatt-calbox" style="--gic:#0e7c86"><div class="hm-sec"><span class="hm-sec-t" id="hmatt-cal-t">이번 주 일정</span><span class="hm-sec-note" id="hmatt-cal-note">점 찍힌 날은 발표가 있는 날</span><button type="button" class="hmatt-all" id="hmatt-cal-all">전체</button></div><div class="hmatt-cal" id="hmatt-cal"></div><div class="hmatt-tip" id="hmatt-tip" hidden></div><div class="hmatt-next" id="hmatt-next">다가오는 일정을 불러오는 중…</div></div>
 <!-- AI-BRIEFING-START -->
 <style>
-.aib{background:linear-gradient(135deg,#0b1e3a,#12294d);border:1px solid #1e3a63;border-radius:14px;box-shadow:0 2px 10px rgba(11,30,58,.25);padding:16px 18px;margin:0 0 12px;line-height:1.65;color:#eef3fb}
-.aib h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#fff}
+.aib{background:linear-gradient(135deg,#0b1e3a,#12294d);border:1px solid #1e3a63;border-radius:14px;box-shadow:0 2px 10px rgba(11,30,58,.25);padding:10px 12px;margin:0;line-height:1.5;color:#eef3fb}
+.aib h2{font-size:13.5px;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#fff}
 .aib h2 .aib-date{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:1px 9px;color:#cfe0f5;font-size:12px;font-weight:600}
-.aib .aib-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.aib .aib-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:7px 12px;display:flex;align-items:baseline;gap:8px}
+.aib .aib-chips{display:inline-flex;gap:6px;flex-wrap:wrap;margin:0 0 4px;vertical-align:middle}
+.aib .aib-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:1px 8px;display:inline-flex;align-items:baseline;gap:5px}
 .aib .aib-chip .aib-cn{font-size:12px;color:#b9cbe4;font-weight:600}
-.aib .aib-chip .aib-cv{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.aib .aib-chip .aib-cv{font-size:13px;font-weight:800;letter-spacing:-.3px}
 .aib .aib-cv.up{color:#ff6b6b}
 .aib .aib-cv.dn{color:#5ea8ff}
-.aib p{margin:0;font-size:14px;color:#e3ebf8}
+.aib p{margin:0;font-size:13px;color:#dbe6f4}.aib>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.aib.open>p{display:block;-webkit-line-clamp:none}
 .aib .aib-more{display:none;margin-top:12px;border-top:1px solid rgba(255,255,255,.15);padding-top:4px}
 .aib.open .aib-more{display:block}
 .aib h3{font-size:14px;margin:14px 0 4px;color:#fff}
 .aib ul{margin:0;padding-left:16px}
 .aib li{margin:2px 0;color:#dbe6f5}
-.aib .aib-btn{display:block;margin:10px 0 0 auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;padding:4px 14px}
+.aib .aib-btn{display:block;margin:4px 0 0 auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;padding:4px 14px}
 .aib .aib-note{color:#9db4d2;font-size:12px;margin-top:12px}
 @media(max-width:560px){.aib .aib-chip{padding:6px 10px}.aib .aib-chip .aib-cv{font-size:17px}}
 </style>
 <section class="aib" id="aiBriefing">
-<h2>AI 마켓 브리핑 <span class="aib-date">2026년 12월 17일 미국장 마감 기준</span></h2>
-<div class="aib-chips"><span class="aib-chip"><span class="aib-cn">S&amp;P 500</span><span class="aib-cv up">+3.19%</span></span><span class="aib-chip"><span class="aib-cn">나스닥</span><span class="aib-cv up">+4.14%</span></span><span class="aib-chip"><span class="aib-cn">다우</span><span class="aib-cv up">+2.21%</span></span></div>
+<h2>AI 마켓 브리핑 <span class="aib-date">2026년 12월 17일 미국장 마감 기준</span> <div class="aib-chips"><span class="aib-chip"><span class="aib-cn">S&amp;P 500</span><span class="aib-cv up">+3.19%</span></span><span class="aib-chip"><span class="aib-cn">나스닥</span><span class="aib-cv up">+4.14%</span></span><span class="aib-chip"><span class="aib-cn">다우</span><span class="aib-cv up">+2.21%</span></span></div></h2>
 <p>12월 17일(현지시간) 뉴욕증시는 기술·반도체주가 이틀째 크게 오르며 나스닥이 4.14%, S&amp;P 500이 3.19%, 다우지수가 2.21% 상승 마감했습니다. 엔비디아(+11.75%)를 앞세운 반도체주 급반등에 앤트로픽의 엔비디아 칩 구매 자금 조달 보도와 상원 청문회 이후 규제 우려 완화가 겹치며 투자심리가 살아났습니다. 다만 미 국채 10년물 금리가 4.99%까지 오르고 국제유가가 동반 상승한 데다, 마이크론이 사상 최대 실적을 내고도 시간외에서 하락해 랠리가 이어질지는 다음 장이 시험대가 될 전망입니다.</p>
 <div class="aib-more">
 <h3>■ 주요 지수 (2026.12.17)</h3>
@@ -4339,8 +4353,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <button class="aib-btn" type="button" onclick="var b=document.getElementById('aiBriefing');b.classList.toggle('open');this.textContent=b.classList.contains('open')?'접기 ▲':'자세히 보기 ▼'">자세히 보기 ▼</button>
 </section>
 <!-- AI-BRIEFING-END -->
-<div class="hmgrps"><div class="hmgrp hmnews" id="hmnews" style="--gic:#0f766e"><div class="hm-sec"><span class="hm-sec-t"><span class="hm-ic"><svg aria-hidden="true"><use href="#i-g-globe"/></svg></span>뉴스</span><span class="hm-sec-note">실시간 헤드라인</span></div><div id="hmnews-list"><div class="hmnews-load">불러오는 중…</div></div></div>
-<div class="hmgrp" style="--gic:#d92b2b"><div class="hm-sec"><span class="hm-sec-t"><span class="hm-ic"><svg aria-hidden="true"><use href="#i-g-chart"/></svg></span>거시경제</span><span class="hm-sec-note">금리·신용·심리 — 애널리스트들이 매일 먼저 확인하는 지표</span></div>
+<div class="hmgrp" style="--gic:#d97706"><div class="hm-sec"><span class="hm-sec-t">방금 나온 지표</span><span class="hm-sec-note">최근 발표순</span></div><div id="hmatt-recent"></div></div>
+<div class="hmgrp hmnews" id="hmnews" style="--gic:#0f766e"><div class="hm-sec"><span class="hm-sec-t"><span class="hm-ic"><svg aria-hidden="true"><use href="#i-g-globe"/></svg></span>뉴스</span><span class="hm-sec-note">최신순</span></div><div id="hmnews-list"><div class="hmnews-load">불러오는 중…</div></div></div>
+</div>
+
+<div class="hmgrps"><div class="hmgrp" style="--gic:#d92b2b"><div class="hm-sec"><span class="hm-sec-t"><span class="hm-ic"><svg aria-hidden="true"><use href="#i-g-chart"/></svg></span>거시경제</span><span class="hm-sec-note">금리·신용·심리 — 애널리스트들이 매일 먼저 확인하는 지표</span></div>
 <div class="mcgrid">
 <div class="mc"><span class="mc-ic"><svg aria-hidden="true"><use href="#i-percent"/></svg></span><span class="mc-l">미국 기준금리 (실효)</span><b class="mc-v">4.14%</b><span class="mc-s">목표 범위 4.00–4.25% · 12/16 기준 · EFFR</span></div>
 <div class="mc"><span class="mc-ic"><svg aria-hidden="true"><use href="#i-activity"/></svg></span><span class="mc-l">미국 10년물 금리</span><b class="mc-v" id="mc-us10y">—</b><span class="mc-s" id="mc-us10y-s">불러오는 중…</span></div>
@@ -26654,7 +26671,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)load
 
 <script>
 /* 홈 왼쪽 작은 뉴스 칸: 기존 홈 실시간 뉴스와 같은 공식 RSS(한국경제·매일경제·인베스팅)를
-   직접 → rss2json → allorigins 순서로 불러와 최신순 헤드라인 5개만 작게 보여준다.
+   직접 → rss2json → allorigins 순서로 불러와 최신순 헤드라인 7개를 작게 보여준다.
    지난 성공 목록을 기기에 저장해 먼저 그리고 뒤에서 갱신하며, 전부 실패하고 저장본도 없으면 칸을 숨긴다. */
 (function(){
 var card=document.getElementById("hmnews"),box=document.getElementById("hmnews-list");
@@ -26672,7 +26689,7 @@ if(m<1)return"방금 전";if(m<60)return m+"분 전";if(m<1440)return Math.floor
 function render(rows){
 if(!rows||!rows.length)return false;
 card.style.display="";
-box.innerHTML=rows.slice(0,3).map(function(r){
+box.innerHTML=rows.slice(0,7).map(function(r){
 var meta=esc(r.src)+(r.d?" · "+ago(r.d):"");
 return '<a class="hnwr" href="'+esc(r.u)+'" target="_blank" rel="noopener"><span class="nt1">'+esc(r.t)+'</span><span class="nt2">'+meta+'</span></a>'}).join("");
 return true}
@@ -26707,7 +26724,7 @@ Promise.all(FEEDS.map(loadFeed)).then(function(parts){
 var merged=[];parts.forEach(function(rows){merged=merged.concat(rows)});
 merged.sort(function(a,b){return(b.d||0)-(a.d||0)});
 var seen={},list=[];
-for(var i=0;i<merged.length&&list.length<3;i++){if(seen[merged[i].u])continue;seen[merged[i].u]=1;list.push(merged[i])}
+for(var i=0;i<merged.length&&list.length<7;i++){if(seen[merged[i].u])continue;seen[merged[i].u]=1;list.push(merged[i])}
 if(list.length){retried=false;render(list);
 try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),rows:list}))}catch(e){}}
 else if(!hasCache){
@@ -26996,17 +27013,20 @@ function events(){
 }
 var calByDay={},calY=0,calM=0;
 function renderCal(){
- var now=new Date(),y=now.getFullYear(),m=now.getMonth();
- el("hmatt-cal-t").textContent=(m+1)+"월 일정";
- var ev=events(),dots={},up=[];calByDay={};calY=y;calM=m+1;
- var today=y+"-"+String(m+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
- ev.forEach(function(e){var p=e.d.split("-");if(+p[0]===y&&+p[1]===m+1){dots[+p[2]]=1;(calByDay[+p[2]]=calByDay[+p[2]]||[]).push(e.label)}if(e.d>=today)up.push(e)});
- var first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate(),h="";
- ["일","월","화","수","목","금","토"].forEach(function(w){h+="<div>"+w+"</div>"});
- for(var i=0;i<first;i++)h+="<div></div>";
- for(var d=1;d<=last;d++){var cls=[];if(d===now.getDate())cls.push("today");if(dots[d])cls.push("dot");h+='<div class="'+cls.join(" ")+'" data-day="'+d+'">'+d+"</div>"}
+ var now=new Date();now.setHours(0,0,0,0);
+ var dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);
+ var sun=new Date(mon);sun.setDate(mon.getDate()+6);
+ function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+ var today=key(now),ev=events(),dots={},up=[];calByDay={};
+ ev.forEach(function(e){dots[e.d]=1;(calByDay[e.d]=calByDay[e.d]||[]).push(e.label);if(e.d>=today)up.push(e)});
+ var wd=["월","화","수","목","금","토","일"],h="";
+ for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);var k=key(d);
+  h+='<div class="'+(k===today?"today":"")+(dots[k]?" dot":"")+'" data-day="'+k+'"><small>'+wd[i]+'</small>'+d.getDate()+"</div>"}
+ el("hmatt-cal-t").textContent="이번 주 일정";
+ var note=el("hmatt-cal-note");
+ if(note)note.textContent=(mon.getMonth()+1)+"월 "+mon.getDate()+"일~"+(sun.getMonth()!==mon.getMonth()?(sun.getMonth()+1)+"월 ":"")+sun.getDate()+"일 · 점 찍힌 날은 발표가 있는 날";
  el("hmatt-cal").innerHTML=h;
- el("hmatt-next").innerHTML=up.length?up.slice(0,3).map(function(e){var p=e.d.split("-");return "<b>"+(+p[1])+"월 "+(+p[2])+"일</b> "+esc(e.label)}).join("<br>"):"다가오는 일정이 없어요.";
+ el("hmatt-next").innerHTML=up.length?up.slice(0,2).map(function(e){var p=e.d.split("-");return "<b>"+(+p[1])+"월 "+(+p[2])+"일</b> "+esc(e.label)}).join(" · "):"다가오는 일정이 없어요.";
 }
 function recentRows(){
  var now=new Date();now.setHours(0,0,0,0);
@@ -27110,9 +27130,9 @@ function renderUser(){
  var pinned=0,lastPointer="mouse";
  function hide(){tip.hidden=true;pinned=0}
  function show(cell){
-  var d=+cell.getAttribute("data-day");if(!d)return;
-  var list=calByDay[d]||[];
-  tip.innerHTML="<b>"+calM+"월 "+d+"일</b>"+(list.length?list.map(function(t){return esc(t)}).join("<br>"):'<span class="none">일정 없음</span>');
+  var d=cell.getAttribute("data-day");if(!d)return;
+  var list=calByDay[d]||[],p=d.split("-");
+  tip.innerHTML="<b>"+(+p[1])+"월 "+(+p[2])+"일</b>"+(list.length?list.map(function(t){return esc(t)}).join("<br>"):'<span class="none">일정 없음</span>');
   tip.hidden=false;
   var br=box.getBoundingClientRect(),cr=cell.getBoundingClientRect();
   var w=tip.offsetWidth,h=tip.offsetHeight;
@@ -27135,7 +27155,7 @@ function renderUser(){
   e.preventDefault();e.stopPropagation();
   var cell=e.target.closest?e.target.closest("[data-day]"):null;
   if(lastPointer==="touch"||lastPointer==="pen"){
-   if(cell&&pinned!==+cell.getAttribute("data-day")){show(cell);pinned=+cell.getAttribute("data-day")}
+   if(cell&&pinned!==cell.getAttribute("data-day")){show(cell);pinned=cell.getAttribute("data-day")}
    else hide();
   }
  },true);
@@ -27153,7 +27173,7 @@ function renderUser(){
  function unrole(){box.removeAttribute("tabindex");box.removeAttribute("role");box.removeAttribute("aria-label")}
  unrole();setTimeout(unrole,1000);setTimeout(unrole,3500);
 })();
-renderCal();renderRecent();renderUser();
+renderCal();renderRecent();setInterval(renderCal,3600000);
 })();
 </script>
 </body>
