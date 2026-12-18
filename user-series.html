@@ -90,6 +90,46 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 .emptybox b{color:var(--text);font-size:16px}
 @media(max-width:900px){.cols{grid-template-columns:1fr}.detail{position:static}}
 @media(max-width:640px){.cards{grid-template-columns:1fr}}
+
+/* 카페형 (시안2) */
+.cafe{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:start}
+.menu{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.menu h4{margin:2px 0 8px;font-size:13px;color:var(--muted)}
+.menu .mi{padding:5px 4px;font-size:13.5px;cursor:pointer;border-radius:4px}
+.menu .mi:hover{text-decoration:underline}
+.menu .mi.on{color:var(--teal);font-weight:700;background:var(--teal-soft)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.board{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.bhead h2{font-size:18px;margin:0}
+.sorts{font-size:13px;color:var(--muted)}
+.sorts a{cursor:pointer;padding:2px 4px}
+.sorts a.on{color:var(--teal);font-weight:700}
+.post{padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.post:last-child{border-bottom:0}
+.post:hover{background:var(--teal-soft)}
+.post h3{margin:0 0 4px;font-size:15px;line-height:1.4}
+.post p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.cc{color:var(--teal);font-weight:700;font-size:12.5px}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-right:5px;white-space:nowrap}
+.pmeta{color:var(--muted);font-size:12px;margin-top:7px;display:flex;gap:12px;flex-wrap:wrap}
+.pval{margin-top:6px;font-size:20px;font-weight:800}
+.pval small{font-size:12px;color:var(--muted);font-weight:400}
+.dwrap{padding:16px}
+.cmt{border-top:1px solid var(--line);padding:9px 2px;font-size:13.5px}
+.cmt b{font-size:13px}.cmt .ct{color:var(--muted);font-size:12px;margin-left:6px}
+.cmt .cdel{color:var(--muted);font-size:12px;margin-left:8px;cursor:pointer}
+.cin{display:flex;gap:8px;margin-top:12px}
+.cin input{flex:1;border:1px solid var(--line);border-radius:6px;padding:9px 11px;font:inherit;background:var(--card);color:var(--text);min-width:0}
+.likebtn.on{color:var(--teal);border-color:var(--teal);font-weight:700}
+@media(max-width:820px){
+ .cafe{grid-template-columns:1fr}
+ .menu{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:10px 12px;align-items:center}
+ .menu h4,.menu hr{display:none}
+ .menu .mi{flex:0 0 auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+ .menu .mi.on{border-color:var(--teal)}
+ .menu .mbtn{flex:0 0 auto}
+}
 </style>
 </head>
 <body><noscript><div style="padding:20px;line-height:1.7"><h1>사람들이 올린 지표 | RTEDE</h1><p>사람들이 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳입니다. 읽기는 누구나, 올리기는 구글 로그인 후 가능합니다.</p><p>실시간 화면은 자바스크립트가 필요합니다. <a href="/">홈</a> · <a href="/series">경제 지표 허브</a> · <a href="/about.html">소개</a></p></div></noscript>
@@ -101,21 +141,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 <a href="/series" class="on">지표</a>
 </nav></div></header>
 <main>
-<div class="panel" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:0;margin-bottom:12px">
-<div style="flex:1;min-width:240px"><div style="color:var(--teal);font-weight:700;font-size:12px">RTEDE 지표 · 사람들이 만든 지표</div>
-<h1 style="margin:4px 0 6px">사람들이 올린 지표</h1>
-<p class="sub" style="margin:0">자기가 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳이에요. 공식 지표 99개와는 따로 모았어요.</p>
-<div class="ustats" id="uStats"></div></div>
-<div style="text-align:right"><button class="btn primary" id="uToggle" type="button">+ 내 지표 올리기</button>
-<div style="color:var(--muted);font-size:12px;margin-top:6px">읽기는 누구나 · 올리기는 구글 로그인</div></div></div>
-<div class="panel" id="uPanel" hidden style="margin-top:0;margin-bottom:12px"></div>
-<div class="uchips" id="uChips">
-<button class="chip on" data-f="all" type="button">최신순</button>
-<button class="chip" data-f="chart" type="button">차트 있는 지표</button>
-<button class="chip" data-f="mine" type="button">내가 올린 지표</button>
+<div class="cafe">
+<aside class="menu" id="uMenu"></aside>
+<div>
+<div class="board" id="uBoard"><div class="empty">불러오는 중…</div></div>
+<div class="panel" id="uPanel" hidden style="margin-top:12px"></div>
+<p class="info" style="margin-top:16px">사람들이 올린 지표는 올린 사람이 직접 만든 것으로, 공식 통계가 아니에요. 어떻게 만들었는지는 각 지표 설명과 출처를 확인해 주세요. <a href="/series" style="color:var(--teal)">공식 지표 99개 보러 가기</a></p>
 </div>
-<div id="uBody"><div class="empty">불러오는 중…</div></div>
-<p class="info" style="margin-top:20px">사람들이 올린 지표는 올린 사람이 직접 만든 것으로, 공식 통계가 아니에요. 어떻게 만들었는지는 각 지표 설명과 출처를 확인해 주세요. <a href="/series" style="color:var(--teal)">공식 지표 99개 보러 가기</a></p>
+</div>
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -126,6 +159,18 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyCK_8KrdL-JkTn7UmFz_xsDW4rTTX8Hcj8",authDomain
 
 var OPERATOR_EMAIL="kimsumin0327@gmail.com";
 var fbUser=null,authKnown=false,userItems=null,userLoadErr=false,userRef=null,selKey=null,filter='all';
+var CATS=['부동산','물가·장보기','자동차','자영업','주식·코인','기타'];
+var catFilter='전체글',sortMode='new',detailKey=null;
+var metaMap={},likeMap={},commentMap={},socialErr='';
+var metaRef=null,likeRef=null,commentRef=null;
+function catOf(u){return CATS.indexOf(u.cat)>=0?u.cat:'기타'}
+function viewsOf(k){var m=metaMap[k];return (m&&typeof m.views==='number')?m.views:0}
+function likesOf(k){var m=likeMap[k];return m?Object.keys(m).length:0}
+function commentsOf(k){var m=commentMap[k];if(!m)return[];return Object.keys(m).map(function(id){var c=m[id]||{};return{id:id,uid:String(c.uid||''),nick:String(c.nick||'익명').slice(0,40),text:String(c.text||'').slice(0,500),ts:(typeof c.ts==='number'?c.ts:0)}}).sort(function(a,b){return a.ts-b.ts})}
+function likedByMe(k){return !!(fbUser&&likeMap[k]&&likeMap[k][fbUser.uid])}
+function fmtWhen(ts){if(!ts)return '';var d=new Date(ts),now=new Date();var p=function(n){return ('0'+n).slice(-2)};
+ if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return '오늘 '+p(d.getHours())+':'+p(d.getMinutes());
+ return (d.getMonth()+1)+'.'+d.getDate()}
 function esc(s){return String(s==null?'':s).replace(/[&<>\"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(v){if(v==null||isNaN(v))return '—';return Math.abs(v)>=1000?v.toLocaleString('ko-KR',{maximumFractionDigits:1}):v.toLocaleString('ko-KR',{maximumFractionDigits:2})}
 function fmtDate(ts){if(!ts)return '';var d=new Date(ts);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -150,14 +195,17 @@ function chartHtml(u){var data=u.data;if(!data||data.length<2)return '';
  +'<circle cx="'+xy[xy.length-1][0]+'" cy="'+xy[xy.length-1][1]+'" r="3.2" fill="#56B4DC"/></svg>'
  +'<div class="meta" style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px"><span>'+esc(data[0][0])+'</span><span>'+esc(data[data.length-1][0])+'</span></div>'}
 function filtered(){if(!userItems)return [];
- if(filter==='chart')return userItems.filter(function(u){return u.data&&u.data.length>1});
- if(filter==='mine')return fbUser?userItems.filter(function(u){return u.uid===fbUser.uid}):[];
- return userItems}
+ var list=userItems.slice();
+ if(filter==='mine')list=fbUser?list.filter(function(u){return u.uid===fbUser.uid}):[];
+ else if(catFilter!=='전체글')list=list.filter(function(u){return catOf(u)===catFilter});
+ if(sortMode==='hot')list.sort(function(a,b){return (likesOf(b.key)*3+commentsOf(b.key).length*2+viewsOf(b.key))-(likesOf(a.key)*3+commentsOf(a.key).length*2+viewsOf(a.key))||b.ts-a.ts});
+ else list.sort(function(a,b){return b.ts-a.ts});
+ return list}
 function detailHtml(u){
  var v=userLatest(u);
  var h='<div style="color:var(--teal);font-weight:700;font-size:12px">사람들이 올린 지표</div>';
  h+='<h2 style="font-size:19px;margin:4px 0 6px;line-height:1.35">'+esc(u.name)+'</h2>';
- h+='<p class="sub" style="margin:0"><span class="avatar">'+esc((u.nick||'익')[0])+'</span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</p>';
+ h+='<p class="sub" style="margin:0"><span class="tag">'+esc(catOf(u))+'</span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+' · 조회 '+viewsOf(u.key)+' · 추천 '+likesOf(u.key)+' · 댓글 '+commentsOf(u.key).length+'</p>';
  if(v!=null)h+='<div class="big" style="font-size:32px">'+fmt(v)+' <small style="font-size:14px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>';
  h+=chartHtml(u);
  h+='<p class="udesc" style="margin:12px 0 6px">'+esc(u.desc)+'</p>';
@@ -170,56 +218,174 @@ function detailHtml(u){
    +rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>';
  }
  h+='<div class="btns">';
+ h+='<button class="btn likebtn'+(likedByMe(u.key)?' on':'')+'" id="uLike" type="button">추천 '+likesOf(u.key)+'</button>';
  if(u.data&&u.data.length)h+='<button class="btn" id="uCsv" type="button">CSV 내려받기</button>';
  var canDel=!!fbUser&&(u.uid===fbUser.uid||(OPERATOR_EMAIL&&String(fbUser.email||'').toLowerCase()===OPERATOR_EMAIL.toLowerCase()));
  if(canDel)h+='<button class="btn" id="uDel" type="button">이 지표 삭제</button>';
  h+='</div>';
+ h+='<div class="uerr" id="uSocialErr" '+(socialErr?'':'hidden')+'>'+esc(socialErr)+'</div>';
+ var cmts=commentsOf(u.key);
+ h+='<h3 style="margin:18px 0 4px">댓글 '+cmts.length+'개</h3>';
+ if(!cmts.length)h+='<p class="info" style="margin:6px 0">아직 댓글이 없어요. 궁금한 거 있으면 물어보세요.</p>';
+ h+=cmts.map(function(c){
+  var canDelC=!!fbUser&&(c.uid===fbUser.uid||(OPERATOR_EMAIL&&String(fbUser.email||'').toLowerCase()===OPERATOR_EMAIL.toLowerCase()));
+  return '<div class="cmt"><b>'+esc(c.nick)+'</b><span class="ct">'+fmtWhen(c.ts)+'</span>'
+   +(canDelC?'<span class="cdel" data-cdel="'+esc(c.id)+'">삭제</span>':'')
+   +'<div style="white-space:pre-wrap;word-break:break-word">'+esc(c.text)+'</div></div>';
+ }).join('');
+ h+='<div class="cin"><input id="uCmtIn" maxlength="500" placeholder="'+(fbUser?'댓글 쓰기':'댓글은 로그인하고 쓸 수 있어요')+'">'
+  +'<button class="btn primary" id="uCmtBtn" type="button">등록</button></div>';
  return h;
 }
+function renderMenu(){
+ var m=document.getElementById('uMenu');if(!m)return;
+ var counts={};
+ (userItems||[]).forEach(function(u){var c=catOf(u);counts[c]=(counts[c]||0)+1});
+ var h='<h4>지표 분류</h4>';
+ h+='<div class="mi'+(filter!=='mine'&&catFilter==='전체글'?' on':'')+'" data-cat="전체글">전체글'+(userItems?' ('+userItems.length+')':'')+'</div>';
+ CATS.forEach(function(c){
+  h+='<div class="mi'+(filter!=='mine'&&catFilter===c?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+(counts[c]?' ('+counts[c]+')':'')+'</div>';
+ });
+ h+='<hr><h4>내 활동</h4>';
+ h+='<div class="mi'+(filter==='mine'?' on':'')+'" data-cat="__mine">내가 올린 지표</div>';
+ h+='<hr><button class="btn primary mbtn" id="uToggle" type="button" style="width:100%">지표 올리기</button>';
+ h+='<div style="color:var(--muted);font-size:12px;margin-top:6px">읽기는 누구나 · 올리기는 구글 로그인</div>';
+ m.innerHTML=h;
+ m.querySelectorAll('[data-cat]').forEach(function(el){
+  el.onclick=function(){
+   var c=el.getAttribute('data-cat');
+   if(c==='__mine'){filter='mine'}else{filter='all';catFilter=c}
+   detailKey=null;render();
+  };
+ });
+ var t=document.getElementById('uToggle');
+ if(t)t.onclick=function(){var p=document.getElementById('uPanel');if(p.hidden)openPanel();else p.hidden=true};
+}
+function boardHead(title){
+ return '<div class="bhead"><div><h2>'+esc(title)+'</h2>'
+  +'<p class="sub" style="margin:3px 0 0">자기가 직접 생각하고 만든 지표를 올리는 곳이에요. 공식 지표 99개와는 따로 모았어요.</p></div>'
+  +'<div class="sorts"><a data-sort="new" class="'+(sortMode==='new'?'on':'')+'">최신순</a> · <a data-sort="hot" class="'+(sortMode==='hot'?'on':'')+'">인기순</a></div></div>';
+}
+function bindSorts(board){
+ board.querySelectorAll('[data-sort]').forEach(function(a){
+  a.onclick=function(){sortMode=a.getAttribute('data-sort');render()};
+ });
+}
+function openDetail(key){
+ detailKey=key;selKey=key;socialErr='';
+ render();
+ try{
+  var seen=JSON.parse(sessionStorage.getItem('rtede_us_views')||'[]');
+  if(seen.indexOf(key)<0){
+   seen.push(key);sessionStorage.setItem('rtede_us_views',JSON.stringify(seen.slice(-100)));
+   if(metaRef)metaRef.child(key).child('views').transaction(function(v){return (typeof v==='number'?v:0)+1})
+    .catch(function(e){socialErr='조회수를 올리지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';render()});
+  }
+ }catch(e){}
+ var b=document.getElementById('uBoard');
+ if(b&&window.innerWidth<=820)b.scrollIntoView({block:'start'});
+}
 function render(){
- var body=document.getElementById('uBody');
- var stats=document.getElementById('uStats');
- if(stats)stats.textContent=userItems?('지금까지 '+userItems.length+'개가 올라와 있어요.'):'';
- if(userLoadErr){body.innerHTML='<div class="emptybox"><b>지표를 불러오지 못했어요</b><br>잠시 후 새로고침해 주세요.</div>';return}
- if(!userItems){body.innerHTML='<div class="empty">불러오는 중…</div>';return}
+ renderMenu();
+ var board=document.getElementById('uBoard');
+ if(userLoadErr){board.innerHTML=boardHead('사람들이 올린 지표')+'<div class="emptybox" style="border:0"><b>지표를 불러오지 못했어요</b><br>잠시 후 새로고침해 주세요.</div>';bindSorts(board);return}
+ if(!userItems){board.innerHTML='<div class="empty">불러오는 중…</div>';return}
+ var title=filter==='mine'?'내가 올린 지표':catFilter;
+ if(detailKey){
+  var sel=userItems.filter(function(u){return u.key===detailKey})[0];
+  if(sel){
+   board.innerHTML='<div class="dwrap"><span class="back" id="uBack">← 목록으로</span>'
+    +'<div style="margin-top:10px">'+detailHtml(sel)+'</div></div>';
+   document.getElementById('uBack').onclick=function(){detailKey=null;socialErr='';render()};
+   bindDetail(sel);
+   return;
+  }
+  detailKey=null;
+ }
  if(!userItems.length){
-  body.innerHTML='<div class="emptybox"><b>아직 올라온 지표가 없어요</b><br>자기가 직접 생각한 지표가 있다면 첫 지표를 올려 보세요.<br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">+ 내 지표 올리기</button></div>';
+  board.innerHTML=boardHead(title)
+   +'<div class="emptybox" style="border:0"><b>아직 올라온 지표가 없어요</b><br>자기가 직접 생각한 지표가 있다면 첫 지표를 올려 보세요.<br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">지표 올리기</button></div>';
+  bindSorts(board);
+  document.getElementById('uEmptyBtn').onclick=openPanel;
+  return;
+ }
+ if(filter==='mine'&&!fbUser){
+  board.innerHTML=boardHead(title)
+   +'<div class="emptybox" style="border:0"><b>로그인하면 내가 올린 지표를 볼 수 있어요</b><br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">구글 로그인하고 올리기</button></div>';
+  bindSorts(board);
   document.getElementById('uEmptyBtn').onclick=openPanel;
   return;
  }
  var list=filtered();
- if(filter==='mine'&&!fbUser){
-  body.innerHTML='<div class="emptybox"><b>로그인하면 내가 올린 지표를 볼 수 있어요</b><br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">구글 로그인하고 올리기</button></div>';
+ if(!list.length){
+  board.innerHTML=boardHead(title)
+   +'<div class="emptybox" style="border:0"><b>이 분류에는 아직 지표가 없어요</b><br>이 분류 첫 지표를 올려 보세요.<br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">지표 올리기</button></div>';
+  bindSorts(board);
   document.getElementById('uEmptyBtn').onclick=openPanel;
   return;
  }
- if(!list.length){body.innerHTML='<div class="emptybox"><b>이 조건에 맞는 지표가 없어요</b><br>다른 칩을 눌러 보세요.</div>';return}
- if(!list.some(function(u){return u.key===selKey}))selKey=list[0].key;
- var sel=list.filter(function(u){return u.key===selKey})[0];
- var cards=list.map(function(u){
+ var posts=list.map(function(u){
   var v=userLatest(u);
-  var rng=(u.data&&u.data.length>1)?u.data[0][0].slice(0,7)+' ~ '+u.data[u.data.length-1][0].slice(0,7):'';
-  return '<div class="card ucard ucard2'+(u.key===selKey?' sel':'')+'" data-ukey="'+esc(u.key)+'"><div class="cat">사람들이 올린 지표</div>'
-   +'<h3>'+esc(u.name)+'</h3>'
-   +(v==null?'':'<div class="val">'+fmt(v)+' <small style="font-size:13px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>')
+  return '<div class="post" data-ukey="'+esc(u.key)+'">'
+   +'<h3><span class="tag">'+esc(catOf(u))+'</span>'+esc(u.name)+' <span class="cc">['+commentsOf(u.key).length+']</span></h3>'
+   +'<p>'+esc(u.desc)+'</p>'
+   +(v==null?'':'<div class="pval">'+fmt(v)+' <small>'+esc(u.unit||'')+'</small></div>')
    +sparkHtml(u.data)
-   +'<div class="desc">'+esc(u.desc)+'</div>'
-   +'<div class="meta"><span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</span>'+(rng?'<span class="rng">'+esc(rng)+'</span>':'')+'</div></div>';
+   +'<div class="pmeta"><span>'+esc(u.nick||'익명')+'</span><span>'+fmtWhen(u.ts)+'</span>'
+   +'<span>조회 '+viewsOf(u.key)+'</span><span>추천 '+likesOf(u.key)+'</span><span>댓글 '+commentsOf(u.key).length+'</span></div></div>';
  }).join('');
- body.innerHTML='<div class="cols"><div class="cards">'+cards+'</div><div class="panel detail" id="uDetail">'+detailHtml(sel)+'</div></div>';
- body.querySelectorAll('[data-ukey]').forEach(function(c){
-  c.onclick=function(){selKey=c.getAttribute('data-ukey');render();
-   if(window.innerWidth<=900){var d=document.getElementById('uDetail');if(d)d.scrollIntoView({block:'nearest'})}};
+ board.innerHTML=boardHead(title)+posts;
+ bindSorts(board);
+ board.querySelectorAll('[data-ukey]').forEach(function(c){
+  c.onclick=function(){openDetail(c.getAttribute('data-ukey'))};
  });
+}
+function bindDetail(sel){
  var csvBtn=document.getElementById('uCsv');
  if(csvBtn)csvBtn.onclick=function(){downloadCsv(sel)};
  var delBtn=document.getElementById('uDel');
  if(delBtn)delBtn.onclick=function(){
   if(!confirm('이 지표를 삭제할까요?'))return;
   delBtn.disabled=true;
-  userRef.child(sel.key).remove().then(function(){selKey=null}).catch(function(){
-   delBtn.disabled=false;alert('삭제에 실패했어요. 잠시 후 다시 시도해 주세요.')});
+  userRef.child(sel.key).remove().then(function(){detailKey=null;selKey=null;render()}).catch(function(e){
+   delBtn.disabled=false;alert('삭제에 실패했어요. ('+((e&&(e.code||e.message))||'오류')+')')});
  };
+ var likeBtn=document.getElementById('uLike');
+ if(likeBtn)likeBtn.onclick=function(){
+  if(!fbUser){openPanel();return}
+  if(!likeRef){socialErr='추천을 저장할 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.';render();return}
+  likeBtn.disabled=true;
+  var ref=likeRef.child(sel.key).child(fbUser.uid);
+  var pr=likedByMe(sel.key)?ref.remove():ref.set(true);
+  pr.catch(function(e){
+   socialErr='추천을 저장하지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';
+   render();
+  });
+ };
+ var cBtn=document.getElementById('uCmtBtn'),cIn=document.getElementById('uCmtIn');
+ function submitComment(){
+  if(!fbUser){openPanel();return}
+  var text=(cIn.value||'').trim();
+  if(!text){socialErr='댓글 내용을 적어 주세요.';render();return}
+  if(text.length>500){socialErr='댓글은 500자까지예요.';render();return}
+  if(!commentRef){socialErr='댓글을 저장할 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.';render();return}
+  cBtn.disabled=true;
+  commentRef.child(sel.key).push({uid:fbUser.uid,nick:myNick(),text:text,ts:firebase.database.ServerValue.TIMESTAMP})
+   .then(function(){socialErr=''})
+   .catch(function(e){
+    socialErr='댓글을 저장하지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';
+    render();
+   });
+ }
+ if(cBtn)cBtn.onclick=submitComment;
+ if(cIn)cIn.onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)submitComment()};
+ document.querySelectorAll('[data-cdel]').forEach(function(el){
+  el.onclick=function(){
+   if(!confirm('이 댓글을 삭제할까요?'))return;
+   commentRef.child(sel.key).child(el.getAttribute('data-cdel')).remove()
+    .catch(function(e){socialErr='댓글을 삭제하지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';render()});
+  };
+ });
 }
 function downloadCsv(u){
  var rows=[['date','value']].concat(u.data||[]);
@@ -247,6 +413,8 @@ function renderPanel(){
  var h='<h2 style="font-size:18px;margin:0">내 지표 올리기</h2>';
  h+='<p class="info" style="margin:6px 0 0">'+esc(myNick())+'님으로 올립니다.</p>';
  h+='<div class="ufield"><label for="uName">지표 이름</label><input class="uin" id="uName" maxlength="60" placeholder="예: 우리 동네 카페 체감경기 지수"></div>';
+ h+='<div class="ufield"><label for="uCat">분류</label><select class="uin" id="uCat">'
+  +CATS.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select></div>';
  h+='<div class="ufield"><label for="uDesc">설명 <span class="hint">— 왜 만들었고, 어떻게 읽으면 되는지 자기 생각을 적어 주세요</span></label>'
   +'<textarea class="uta" id="uDesc" rows="4" maxlength="1000" placeholder="예: 매주 동네 카페 5곳의 대기 줄을 세서 만든 지수예요. 숫자가 오르면 동네 소비가 살아나는 신호로 봐요."></textarea></div>';
  h+='<div class="urow"><div class="ufield"><label for="uUnit">단위 <span class="hint">(선택)</span></label><input class="uin" id="uUnit" maxlength="20" placeholder="예: %, 명, 원"></div>'
@@ -301,6 +469,7 @@ function submitUserSeries(){
  var desc=document.getElementById('uDesc').value.trim();
  var unit=document.getElementById('uUnit').value.trim();
  var src=document.getElementById('uSrc').value.trim();
+ var cat=document.getElementById('uCat').value;
  var valText=document.getElementById('uValue').value.trim();
  if(!name)return fail('지표 이름을 적어 주세요.');
  if(name.length>60)return fail('지표 이름은 60자까지예요.');
@@ -318,7 +487,7 @@ function submitUserSeries(){
  }catch(e){}
  if(!userRef)return fail('아직 올릴 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.');
  var btn=document.getElementById('uSubmit');btn.disabled=true;btn.textContent='올리는 중…';
- var rec={name:name,desc:desc,uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
+ var rec={name:name,desc:desc,cat:(CATS.indexOf(cat)>=0?cat:'기타'),uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
  if(unit)rec.unit=unit;
  if(src)rec.src=src;
  if(value!=null)rec.value=value;
@@ -330,9 +499,8 @@ function submitUserSeries(){
  pr.then(function(ref){settled=true;clearTimeout(timer);
   try{localStorage.setItem('rtede_user_series_last',String(Date.now()))}catch(e){}
   var p=document.getElementById('uPanel');if(p)p.hidden=true;
-  if(ref&&ref.key)selKey=ref.key;
-  filter='all';
-  document.querySelectorAll('#uChips .chip').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-f')==='all')});
+  if(ref&&ref.key){selKey=ref.key;detailKey=ref.key}
+  filter='all';catFilter='전체글';
   render();
  }).catch(function(e){
   settled=true;clearTimeout(timer);
@@ -344,15 +512,7 @@ function submitUserSeries(){
  });
 }
 function init(){
- document.getElementById('uToggle').onclick=function(){
-  var p=document.getElementById('uPanel');
-  if(p.hidden)openPanel();else p.hidden=true;
- };
- document.querySelectorAll('#uChips .chip').forEach(function(b){
-  b.onclick=function(){filter=b.getAttribute('data-f');
-   document.querySelectorAll('#uChips .chip').forEach(function(x){x.classList.toggle('on',x===b)});
-   render()};
- });
+ renderMenu();
  if(typeof firebase==='undefined'||!firebase.initializeApp||!firebase.database){
   userLoadErr=true;authKnown=true;render();return;
  }
@@ -391,6 +551,7 @@ function init(){
      src:String(v.src||'').slice(0,200),
      value:(typeof v.value==='number'&&isFinite(v.value))?v.value:null,
      data:data,uid:String(v.uid||''),nick:String(v.nick||'익명').slice(0,40),
+     cat:String(v.cat||'기타').slice(0,20),
      ts:(typeof v.ts==='number'?v.ts:0)});
    });
    arr.sort(function(a,b){return b.ts-a.ts});
@@ -400,6 +561,14 @@ function init(){
    userLoadErr=true;render();
   });
  }catch(e){userLoadErr=true;render()}
+ try{
+  metaRef=firebase.database().ref('userSeriesMeta');
+  metaRef.on('value',function(snap){metaMap=snap.val()||{};render()},function(){});
+  likeRef=firebase.database().ref('userSeriesLikes');
+  likeRef.on('value',function(snap){likeMap=snap.val()||{};render()},function(){});
+  commentRef=firebase.database().ref('userSeriesComments');
+  commentRef.on('value',function(snap){commentMap=snap.val()||{};render()},function(){});
+ }catch(e){}
 }
 init();
 
