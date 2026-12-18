@@ -588,6 +588,19 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
 <p class="note">목표주가는 증권사 평균이라 최근 주가 급변 뒤에는 아직 안 고쳐졌을 수 있어요. 의견 수와 함께 봐야 해요.</p>
 </section>
 </div>
+<div class="sb-sec"><h2>시장 전체 밸류에이션</h2><p>시총 상위 60개 중앙값으로 본 지금 가격 수준</p></div>
+<div class="sb-grid">
+<section class="card sb-card sb-s7">
+<h2>밸류에이션 중앙값</h2><span class="sb-desc">PER·PBR은 양수인 종목만 · 배당은 주는 종목만</span>
+<table><thead><tr><th>지표</th><th class="sb-num">중앙값</th><th class="sb-num">가운데 절반 범위</th><th class="sb-num">종목 수</th></tr></thead><tbody id="sbVal"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<p class="note" id="sbValNote">불러오는 중…</p>
+</section>
+<section class="card sb-card sb-s5">
+<h2>수익성·재무 중앙값</h2><span class="sb-desc">같은 시총 상위 60개 기준</span>
+<table><thead><tr><th>지표</th><th class="sb-num">중앙값</th><th class="sb-num">종목 수</th></tr></thead><tbody id="sbFin"><tr><td colspan="3" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<p class="note">부채비율은 부채÷자본을 %로 바꿨어요. 은행 같은 금융주는 부채비율이 원래 높으니, 업종이 다른 종목끼리 그대로 비교하면 안 돼요.</p>
+</section>
+</div>
 <p class="sb-foot" id="sbFoot" style="margin-top:12px"></p>
 </div>
 <script>
@@ -2439,6 +2452,18 @@ window.__vpmWallsDetail=function(b){
 .kpd-sgrow b.up{color:var(--up);color:color-mix(in srgb,var(--up) 72%,var(--tx))}
 .kpd-sgrow b.dn{color:var(--dn);color:color-mix(in srgb,var(--dn) 72%,var(--tx))}
 @media(max-width:620px){.kpd-sggrid{grid-template-columns:minmax(0,1fr)}}
+/* 밸류에이션·재무 / 상대강도 (2026-12-18): 기존 칸·표 모양 그대로 */
+.kpd-valtbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.kpd-valtbl th{color:var(--mut);font-weight:500;font-size:12px;text-align:right;padding:6px 4px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.kpd-valtbl th:first-child{text-align:left}
+.kpd-valtbl td{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap;color:var(--tx)}
+.kpd-valtbl td:first-child{text-align:left;color:var(--mut);font-weight:600}
+.kpd-valtbl tr:last-child td{border-bottom:none}
+.kpd-valtbl td b{font-weight:800}
+.kpd-valpos{color:var(--mut);font-size:12px;font-weight:400}
+.kpd-bondline{margin-top:10px;background:var(--sf2);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;color:var(--tx)}
+.kpd-bondline b{font-variant-numeric:tabular-nums}
+@media(max-width:620px){.kpd-valtbl{font-size:12.5px}.kpd-valtbl th,.kpd-valtbl td{padding:6px 3px}}
 
 
 
@@ -3319,6 +3344,121 @@ function surgeHtml(days,nDays,market,periodLabel){
   recent+'</div>'+
   '<p class="kpd-note">오른 구간은 기간 내 최저 종가 이후 최고 종가, 내린 구간은 최고 종가 이후 최저 종가로 계산했어요. 날짜·가격·폭만 보여주고 원인은 표시하지 않아요.</p></div>';
 }
+
+/* 밸류에이션·재무 한눈에 (2026-12-18): TradingView 스캐너에서 실제로 값이 오는
+   필드만 쓴다(price_book_fq·return_on_equity·debt_to_equity·operating_margin·
+   net_margin·total_revenue_yoy_growth_ttm 실측 확인, dividend_yield_recent는
+   전부 비어 있어 제외). 비교 유니버스는 아래 칸과 같은 시총 상위 60개. */
+var VAL_DEFS=[
+ {k:"per",label:"PER",unit:"배",dec:1,pos:1,low:1},
+ {k:"pbr",label:"PBR",unit:"배",dec:1,pos:1,low:1},
+ {k:"yield",label:"배당수익률",unit:"%",dec:2,pos:1},
+ {k:"roe",label:"ROE",unit:"%",dec:1},
+ {k:"debt",label:"부채비율",unit:"%",dec:0,pos:1,zeroOk:1,low:1,scale:100},
+ {k:"opm",label:"영업이익률",unit:"%",dec:1},
+ {k:"netm",label:"순이익률",unit:"%",dec:1},
+ {k:"growth",label:"매출성장률",unit:"%",dec:1}
+];
+function valNum(v){return (v!=null&&isFinite(v))?Number(v):null}
+function valFmt(def,v){if(v==null)return "—";return (v*(def.scale||1)).toFixed(def.dec)+def.unit}
+function valOk(def,v){return v!=null&&(!def.pos||v>0||(def.zeroOk&&v===0))}
+function valMedian(arr){
+ if(!arr.length)return null;
+ var a=arr.slice().sort(function(x,y){return x-y}),m=Math.floor(a.length/2);
+ return a.length%2?a[m]:(a[m-1]+a[m])/2;
+}
+var valUniP=null;
+function fetchValUniverse(market){
+ if(valUniP)return valUniP;
+ var cols=["name","close","market_cap_basic","subtype","exchange","price_earnings_ttm","price_book_fq","dividends_yield","return_on_equity","debt_to_equity","operating_margin","net_margin","total_revenue_yoy_growth_ttm"];
+ valUniP=fetch("https://scanner.tradingview.com/"+(market==="kr"?"korea":"america")+"/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+  body:JSON.stringify({columns:cols,sort:{sortBy:"market_cap_basic",sortOrder:"desc"},range:[0,200]})})
+ .then(function(r){return r.json()}).then(function(j){
+  var out=[];
+  ((j&&j.data)||[]).forEach(function(x){
+   var d=x.d;if(!d||!(d[1]>0)||d[3]==="preferred")return;
+   if(market!=="kr"&&d[4]!=="NASDAQ"&&d[4]!=="NYSE"&&d[4]!=="AMEX")return;
+   out.push({per:valNum(d[5]),pbr:valNum(d[6]),yield:valNum(d[7]),roe:valNum(d[8]),debt:valNum(d[9]),opm:valNum(d[10]),netm:valNum(d[11]),growth:valNum(d[12])});
+  });
+  out=out.slice(0,60);
+  if(out.length<10)throw new Error("uni");
+  return out;
+ });
+ valUniP.catch(function(){valUniP=null});
+ return valUniP;
+}
+function valHtml(vals,uni){
+ var rows=VAL_DEFS.map(function(def){
+  var v=vals[def.k];
+  var pool=uni?uni.map(function(u){return u[def.k]}).filter(function(x){return valOk(def,x)}):[];
+  var med=valMedian(pool),posTxt="—";
+  if(uni&&valOk(def,v)&&pool.length>=10){
+   var below=pool.filter(function(x){return x<v}).length;
+   var eq=pool.filter(function(x){return x===v}).length;
+   var pctLow=Math.max(1,Math.min(99,Math.round((below+eq/2)/pool.length*100)));
+   posTxt=def.low?("낮은 쪽 "+pctLow+"%"):("높은 쪽 "+Math.max(1,100-pctLow)+"%");
+  }
+  var vTxt=(def.k==="yield"&&!(v>0))?"배당 없음":(valOk(def,v)?valFmt(def,v):"—");
+  return '<tr><td>'+def.label+'</td><td><b>'+vTxt+'</b></td><td>'+(med==null?"—":valFmt(def,med))+'</td><td class="kpd-valpos">'+posTxt+'</td></tr>';
+ }).join("");
+ var y=vals.yield,bondLine;
+ if(y>0){
+  var diff=y-4.90;
+  bondLine='배당수익률 <b>'+y.toFixed(2)+'%</b> vs 미국 10년물 <b>4.90%</b> — 차이 <b>'+(diff>=0?"+":"")+diff.toFixed(2)+'%p</b>. '+(diff>=0?"배당수익률이 국채 금리보다 높아요.":"배당만으로는 국채 금리보다 낮아요.");
+ }else{
+  bondLine='배당이 없어 배당수익률 비교 대상이 아니에요. 미국 10년물 금리는 <b>4.90%</b>예요.';
+ }
+ return '<h4>밸류에이션·재무 한눈에</h4><div class="sub">시총 상위 60개 중앙값·백분위와 비교</div>'+
+  '<table class="kpd-valtbl"><thead><tr><th>지표</th><th>이 종목</th><th>60개 중앙값</th><th>위치</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<div class="kpd-bondline">'+bondLine+'<br><span class="kpd-valpos">미국 10년물 4.90%는 2026-12-16 채권 페이지 기준값이에요. 배당수익률은 주가와 배당 정책에 따라 달라져요.</span></div>'+
+  '<p class="kpd-note">출처: TradingView 스캐너 (PER price_earnings_ttm, PBR price_book_fq, 배당수익률 dividends_yield, ROE return_on_equity, 부채비율 debt_to_equity×100, 영업이익률 operating_margin, 순이익률 net_margin, 매출성장률 total_revenue_yoy_growth_ttm). 위치는 시총 상위 60개 중 값 있는 종목 기준 백분위예요. PER·PBR·부채비율은 낮은 쪽, 나머지는 높은 쪽으로 표시했고, PER·PBR·배당수익률 중앙값은 양수인 종목만으로 계산했어요. 적자 등으로 값이 없으면 —로 표시해요.</p>';
+}
+function showValuation(el,opts,vals){
+ var box=el.querySelector("[data-kpd-val]");if(!box)return;
+ fetchValUniverse(opts.market).then(function(uni){
+  if(document.contains(box))box.innerHTML=valHtml(vals,uni);
+ }).catch(function(){
+  if(document.contains(box))box.innerHTML=valHtml(vals,null);
+ });
+}
+/* 지수 대비 상대강도 (2026-12-18): 종목 일봉과 지수 일봉(Yahoo ^GSPC) 종가 비교.
+   1개월=22거래일, 3개월=66거래일 전 종가 대비 가격 수익률 차이(%p). */
+function rsHtml(days,idx,opts){
+ function idxCloseAt(t){
+  var best=null;
+  for(var i=0;i<idx.length;i++){if(idx[i].t<=t+43200000)best=idx[i];else break}
+  return (best&&t-best.t<=5*86400000)?best.c:null;
+ }
+ function ymd(t){var d=new Date(t);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+ var L=days.length-1,rows="",diff3=null,ok=0;
+ [[22,"최근 1개월"],[66,"최근 3개월"]].forEach(function(p){
+  var n=p[0];if(L-n<0)return;
+  var s0=days[L-n],s1=days[L],i0=idxCloseAt(s0.t),i1=idxCloseAt(s1.t);
+  if(!(s0.c>0&&s1.c>0&&i0>0&&i1>0))return;
+  var sr=(s1.c/s0.c-1)*100,ir=(i1/i0-1)*100,diff=sr-ir;
+  if(n===66)diff3=diff;
+  ok++;
+  rows+='<tr><td>'+p[1]+'<div class="kpd-valpos">'+n+'거래일 · '+ymd(s0.t)+' 종가 대비</div></td>'+
+   '<td><b class="'+(sr>=0?"up":"dn")+'">'+pct(sr)+'</b></td><td>'+pct(ir)+'</td>'+
+   '<td><b class="'+(diff>=0?"up":"dn")+'">'+(diff>=0?"+":"")+diff.toFixed(1)+'%p</b></td></tr>';
+ });
+ if(!ok)return "";
+ var verdict=diff3==null?["flat","비교 중"]:(diff3>0.5?["up","지수보다 강함"]:(diff3<-0.5?["dn","지수보다 약함"]:["flat","지수와 비슷함"]));
+ var idxName=esc(opts.indexName||"S&P 500");
+ return '<div class="kpd-flowhead"><h4>지수 대비 상대강도</h4><span class="kpd-flowverdict '+verdict[0]+'">'+verdict[1]+'</span></div>'+
+  '<div class="sub">'+idxName+'와 같은 기간 수익률 비교 · '+ymd(days[L].t)+' 종가 기준</div>'+
+  '<table class="kpd-valtbl"><thead><tr><th>기간</th><th>이 종목</th><th>'+idxName+'</th><th>차이</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<p class="kpd-note">종목과 지수 모두 Yahoo 일봉 종가로 계산한 가격 수익률이에요. 배당은 포함되지 않았고, 차이는 %포인트(%p)예요. 최근 1개월은 22거래일, 3개월은 66거래일 전 종가와 비교했어요.</p>';
+}
+function showRelative(el,opts,days){
+ var box=el.querySelector("[data-kpd-rs]");if(!box||!opts.indexYsym)return;
+ fetchIndex(opts.indexYsym).then(function(idx){
+  if(!document.contains(box))return;
+  box.innerHTML=rsHtml(days,idx,opts)||'<h4>지수 대비 상대강도</h4><div class="kpd-empty">비교할 지수 일봉이 부족해요.</div>';
+ }).catch(function(){
+  if(document.contains(box))box.innerHTML='<h4>지수 대비 상대강도</h4><div class="kpd-empty">지수 일봉을 불러오지 못했어요. 연결을 확인하고 다시 열어 보세요.</div>';
+ });
+}
 function render(el,opts){
  if(!el)return;
  var market=opts.market,period=opts.defaultPeriod||"3m";
@@ -3432,12 +3572,14 @@ function paint(el,opts,days,period){
  var srSec='<div class="kpd-sec"><h4>지지 · 저항</h4><div class="sub">최근 6개월 스윙 고점·저점 기반 가격대</div><div class="kpd-sr">'+
   '<div class="kpd-srbox"><h5>위 저항</h5>'+srRows(sw.res)+'</div>'+
   '<div class="kpd-srbox"><h5>아래 지지</h5>'+srRows(sw.sup)+'</div></div></div>';
+ var valSec=market==="us"?'<div class="kpd-sec" data-kpd-val><h4>밸류에이션·재무 한눈에</h4><div class="sub">시총 상위 60개 중앙값·백분위와 비교</div><div class="kpd-empty">불러오는 중…</div></div>':"";
+ var rsSec=market==="us"?'<div class="kpd-sec" data-kpd-rs><h4>지수 대비 상대강도</h4><div class="sub">'+esc(opts.indexName||"S&P 500")+'와 같은 기간 수익률 비교</div><div class="kpd-empty">지수 일봉 불러오는 중…</div></div>':"";
  el.innerHTML='<div class="kpd-news" data-kpd-news hidden></div>'+
   '<div class="kpd-infobar">'+infoHtml+'</div>'+
   '<div class="lay-railgrid"><div class="lay-maincol"><div class="kpd-tvstage">'+chartBodyHtml+'</div></div>'+
   '<aside class="lay-rail">'+profileSec+'</aside></div>'+
   '<div data-kpd-surge hidden></div>'+
-  '<div class="lay-masonry">'+flowSec+srSec+'<div data-kpd-pz class="lay-contents"></div></div>'+
+  '<div class="lay-masonry">'+flowSec+valSec+rsSec+srSec+'<div data-kpd-pz class="lay-contents"></div></div>'+
   '<div data-kpd-divhist></div>'+
   '<p class="kpd-note">지표는 과거 일봉 기준 계산값이라 미래를 보장하지 않아요. 실적 예정일은 트레이딩뷰 기준이라 실제 발표일과 다를 수 있어요.</p>';
  var profileCenterUntil=0;
@@ -3476,6 +3618,7 @@ function paint(el,opts,days,period){
   setTimeout(syncProfileBox,150);
  }
  paintChartProfile();
+ if(market==="us")showRelative(el,opts,days);
  var seg=el.querySelector("[data-kpd-seg]");
  if(seg)seg.addEventListener("click",function(e){
   var b=e.target&&e.target.closest?e.target.closest("button[data-kpd-p]"):null;
@@ -3498,10 +3641,10 @@ function paint(el,opts,days,period){
  (function(){
   var earnEl=el.querySelector("[data-kpd-earn]"),divEl=el.querySelector("[data-kpd-div]"),dpsEl=el.querySelector("[data-kpd-dps]");
   var tickers=opts.tvTickers||[];
-  function fail(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";if(dpsEl)dpsEl.textContent="조회 안 됨";showDivHist(null)}
+  function fail(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";if(dpsEl)dpsEl.textContent="조회 안 됨";var vb=el.querySelector("[data-kpd-val]");if(vb)vb.innerHTML='<h4>밸류에이션·재무 한눈에</h4><div class="kpd-empty">재무 지표를 불러오지 못했어요. 연결을 확인하고 다시 열어 보세요.</div>';showDivHist(null)}
   function ymd(ts){var dt=new Date(ts*1000);return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
   fetch("https://scanner.tradingview.com/"+opts.tvMarket+"/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-   body:JSON.stringify({symbols:{tickers:tickers},columns:["earnings_release_next_date","dividends_yield","dps_common_stock_prim_issue_fy","dividends_per_share_fq","dividend_ex_date_upcoming"]})})
+   body:JSON.stringify({symbols:{tickers:tickers},columns:["earnings_release_next_date","dividends_yield","dps_common_stock_prim_issue_fy","dividends_per_share_fq","dividend_ex_date_upcoming","price_earnings_ttm","price_book_fq","return_on_equity","debt_to_equity","operating_margin","net_margin","total_revenue_yoy_growth_ttm"]})})
   .then(function(r){return r.json()}).then(function(j){
    var rows=(j&&j.data)||[],d=null;
    for(var i=0;i<rows.length;i++){if(rows[i].d&&rows[i].d.some(function(v){return v!=null})){d=rows[i].d;break}}
@@ -3519,6 +3662,7 @@ function paint(el,opts,days,period){
     dpsEl.textContent=txt;
    }
    showDivHist(d[3]>0?Number(d[3]):null,(d[1]!=null&&isFinite(d[1]))?Number(d[1]):null);
+   if(market==="us")showValuation(el,opts,{per:valNum(d[5]),pbr:valNum(d[6]),yield:valNum(d[1]),roe:valNum(d[7]),debt:valNum(d[8]),opm:valNum(d[9]),netm:valNum(d[10]),growth:valNum(d[11])});
   }).catch(fail);
  })();
  showStockNews(el,opts);
@@ -3543,11 +3687,12 @@ window.__kpDetail={render:render,open:open,preload:function(){loadKc(function(){
    (2026-12-13 미리보기 승인). TradingView 스캐너 1회 조회로 세 칸을 채운다.
    유니버스: 시가총액순 200개 중 우선주·OTC 제외 상장 종목 상위 60개. */
 (function(){
-var MARKET="us", N=60, CACHE_KEY="kp_us_stockboxes2";
+var MARKET="us", N=60, CACHE_KEY="kp_us_stockboxes3";
 var COLS=["name","description","close","market_cap_basic","type","subtype","exchange",
  "earnings_release_next_date","dividend_ex_date_upcoming","dividends_yield",
  "dps_common_stock_prim_issue_fy","dividends_per_share_fq","price_52_week_high","price_52_week_low","change",
- "recommendation_buy","recommendation_hold","recommendation_sell","price_target_average"];
+ "recommendation_buy","recommendation_hold","recommendation_sell","price_target_average",
+ "price_earnings_ttm","price_book_fq","return_on_equity","debt_to_equity","operating_margin","net_margin","total_revenue_yoy_growth_ttm"];
 var fails=0;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
@@ -3762,13 +3907,45 @@ function render(rows){
   return '<tr><td>'+nameCell(r)+tgt+'</td><td class="sb-num">매수 '+(r.rbuy||0)+' · 보유 '+(r.rhold||0)+' · 매도 '+(r.rsell||0)+'</td></tr>';
  }).join("")||'<tr><td class="sb-sub">조회된 의견이 없어요.</td></tr>';
 
+ /* 시장 전체 밸류에이션 (2026-12-18): 같은 시총 상위 60개 중앙값·사분위 */
+ function poolOf(key,pos){
+  return rows.map(function(r){return r[key]}).filter(function(v){return v!=null&&isFinite(v)&&(!pos||v>0)});
+ }
+ function quantOf(list,q){
+  if(!list.length)return null;
+  var a=list.slice().sort(function(x,y){return x-y});
+  var i=(a.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);
+  return lo===hi?a[lo]:a[lo]+(a[hi]-a[lo])*(i-lo);
+ }
+ function medRow(def,scale){
+  var pool=poolOf(def[1],def[4]),med=quantOf(pool,0.5);
+  var sc=scale||1;
+  return {pool:pool,med:med,
+   medTxt:med==null?"–":(med*sc).toFixed(def[2])+def[3],
+   rangeTxt:pool.length?((quantOf(pool,0.25)*sc).toFixed(def[2])+"~"+(quantOf(pool,0.75)*sc).toFixed(def[2])+def[3]):"–"};
+ }
+ var valDefs=[["PER","per",1,"배",1],["PBR","pbr",1,"배",1],["배당수익률","yield",2,"%",1]];
+ if($("sbVal"))$("sbVal").innerHTML=valDefs.map(function(def){
+  var m=medRow(def);
+  return '<tr><td><span class="sb-name">'+def[0]+'</span></td><td class="sb-num"><b>'+m.medTxt+'</b></td><td class="sb-num">'+m.rangeTxt+'</td><td class="sb-num">'+m.pool.length+'개</td></tr>';
+ }).join("");
+ var yMed=quantOf(poolOf("yield",1),0.5);
+ if($("sbValNote"))$("sbValNote").innerHTML=yMed==null?
+  "배당수익률 중앙값을 계산할 종목이 없어요.":
+  '배당 주는 종목의 배당수익률 중앙값 <b>'+yMed.toFixed(2)+'%</b> vs 미국 10년물 <b>4.90%</b>(2026-12-16 채권 페이지 기준) — 차이 <b>'+(yMed-4.90>=0?"+":"")+(yMed-4.90).toFixed(2)+'%p</b>예요. 가운데 절반 범위는 25~75백분위 구간이에요.';
+ var finDefs=[["ROE","roe",1,"%",0,1],["영업이익률","opm",1,"%",0,1],["순이익률","netm",1,"%",0,1],["매출성장률","growth",1,"%",0,1],["부채비율","debt",0,"%",1,100]];
+ if($("sbFin"))$("sbFin").innerHTML=finDefs.map(function(def){
+  var m=medRow(def,def[5]);
+  return '<tr><td><span class="sb-name">'+def[0]+'</span></td><td class="sb-num"><b>'+m.medTxt+'</b></td><td class="sb-num">'+m.pool.length+'개</td></tr>';
+ }).join("");
+
  var stamp=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
- $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: 실적·배당·52주 칸은 "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+", 애널리스트 의견 recommendation_buy/hold/sell·목표주가 price_target_average, 종목 뉴스·자사주 소식은 빙 뉴스 RSS 제목·출처·날짜, 상승·하락 칸은 "+(MARKET==="kr"?"국내 전체 보통주(우선주·스팩 제외)":"미국 전체 상장 종목(우선주·OTC·워런트 제외)")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률 전체 종목 정렬 상위 10개, 거래량 0인 종목 제외).";
+ $("sbFoot").textContent="출처: TradingView 스캐너 · 조회 "+stamp+" KST · 범위: 실적·배당·52주 칸은 "+(MARKET==="kr"?"국내 보통주 시가총액 상위 80개":"미국 상장 종목(우선주·OTC 제외) 시가총액 상위 60개")+", 애널리스트 의견 recommendation_buy/hold/sell·목표주가 price_target_average, 종목 뉴스·자사주 소식은 빙 뉴스 RSS 제목·출처·날짜, 상승·하락 칸은 "+(MARKET==="kr"?"국내 전체 보통주(우선주·스팩 제외)":"미국 전체 상장 종목(우선주·OTC·워런트 제외)")+" · 산출 기준: 실적 예정일 earnings_release_next_date, 배당락 예정일 dividend_ex_date_upcoming, 배당수익률 dividends_yield, 주당배당금 dps_common_stock_prim_issue_fy(연간)·dividends_per_share_fq(최근 분기), 52주 고저 price_52_week_high/low, 상승·하락 순위 change(최근 거래일 등락률 전체 종목 정렬 상위 10개, 거래량 0인 종목 제외). 시장 전체 밸류에이션은 같은 60개의 중앙값이며 PER price_earnings_ttm·PBR price_book_fq·ROE return_on_equity·부채비율 debt_to_equity×100·영업이익률 operating_margin·순이익률 net_margin·매출성장률 total_revenue_yoy_growth_ttm 기준이고, PER·PBR·배당수익률은 양수인 종목만 계산했어요. 미국 10년물 4.90%는 2026-12-16 채권 페이지 기준값이에요.";
  try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),h:$("sbBoxes").innerHTML}))}catch(e){}
 }
 function fail(){
  if(!$("sbSched").querySelector(".sb-kind")&&++fails<=5){
-  ["sbSched","sbHi","sbLo","sbAnalyst"].forEach(function(id){
+  ["sbSched","sbHi","sbLo","sbAnalyst","sbVal","sbFin"].forEach(function(id){
    var el=$(id);if(el&&el.textContent.indexOf("불러오는 중")>-1)el.innerHTML='<tr><td colspan="4" class="sb-sub">불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
   });
   setTimeout(load,10000);
@@ -3836,7 +4013,8 @@ function load(){
   var rows=(j.data||[]).map(function(x){var d=x.d;return{
    code:d[0],desc:d[1],close:d[2],cap:d[3],type:d[4],subtype:d[5],exchange:d[6],
    earn:d[7],ex:d[8],yield:d[9],dps:d[10],fq:d[11],hi:d[12],lo:d[13],chg:d[14],
-   rbuy:d[15],rhold:d[16],rsell:d[17],target:d[18]};});
+   rbuy:d[15],rhold:d[16],rsell:d[17],target:d[18],
+   per:d[19],pbr:d[20],roe:d[21],debt:d[22],opm:d[23],netm:d[24],growth:d[25]};});
   rows=rows.filter(function(r){
    if(!(r.close>0))return false;
    return r.subtype!=="preferred"&&(r.exchange==="NASDAQ"||r.exchange==="NYSE"||r.exchange==="AMEX");

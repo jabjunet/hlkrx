@@ -346,6 +346,41 @@ html[data-theme="light"]{--up:#D64541;--dn:#2563EB;--acc:#1D7FA8}
  .mfxwrap .fxcol .fxchead .pair{margin-left:0}
  .csum{gap:8px}.csum>div{padding:11px 12px}.csum b{font-size:15.5px}
 }
+/* 실전 채권 지표 (2026-12-18): 수익률곡선 겹쳐보기·커브 판정·명목금리 분해·스프레드 백분위·듀레이션 */
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.agrid .awide{grid-column:1/-1}
+.acard{cursor:default}
+.acard:hover{border-color:var(--bd)}
+.acard h2{font-size:16px}
+.acard .asub{color:var(--mut);font-size:12.5px;margin-top:3px;word-break:keep-all}
+.acard .anote{color:var(--mut);font-size:12px;line-height:1.6;margin-top:9px;word-break:keep-all}
+.acard .averdict{font-size:13.5px;line-height:1.6;margin-top:10px;word-break:keep-all}
+.acard .averdict b{font-weight:800}
+.acard table{min-width:0;font-size:13px}
+.acard th,.acard td{padding:7px 9px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acard tbody th{width:auto}
+.aup{color:var(--up);font-weight:700}
+.adn{color:var(--dn);font-weight:700}
+.aleg{display:flex;flex-wrap:wrap;gap:5px 16px;font-size:12px;color:var(--mut);margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.aleg i{display:inline-block;width:18px;height:0;vertical-align:middle;margin-right:6px}
+.acurve svg{display:block;width:100%;height:auto}
+.abar-row{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;gap:10px;align-items:center;margin-top:9px;font-size:12.5px}
+.abar-row .alab{color:var(--mut);font-weight:700;white-space:nowrap}
+.abar-row .aval{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.abar{display:flex;height:20px;border-radius:5px;overflow:hidden;background:var(--sf2)}
+.abar>div{min-width:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#0B0E14;white-space:nowrap;overflow:hidden}
+.abar .aseg-real{background:#56B4DC}
+.abar .aseg-bei{background:#9db4c6}
+.apct-row{padding:9px 0;border-top:1px solid var(--bd)}
+.apct-row:first-of-type{border-top:0}
+.apct-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.apct-top b{font-weight:800}
+.apct-top .apct-v{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.apct-top .apct-p{color:#56B4DC;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.apct-track{position:relative;height:6px;border-radius:3px;background:var(--sf2);border:1px solid var(--bd);margin:8px 0 5px}
+.apct-track i{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#56B4DC;border:2px solid var(--sf);transform:translate(-50%,-50%)}
+.apct-sub{color:var(--mut);font-size:11.5px;line-height:1.55;font-variant-numeric:tabular-nums;word-break:keep-all}
+@media(max-width:760px){.agrid{grid-template-columns:1fr}.acard th,.acard td{white-space:normal}}
 </style><style>
 /* 급등·급락 구간 요약 (차트 데이터 자동 계산) */
 .surge{background:var(--sf2);border:1px solid var(--bd);border-radius:14px;padding:14px 16px 12px;margin:14px 0}
@@ -448,7 +483,7 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
 <script>try{if(window.top===window)document.getElementById("kpPageHeader").classList.add("kp-show")}catch(e){}</script>
 <div class="wrap">
 
-<div id="list"><div id="world"></div><div id="regime"></div><div id="grid"></div><div id="extra"></div></div>
+<div id="list"><div id="world"></div><div id="analyst"></div><div id="regime"></div><div id="grid"></div><div id="extra"></div></div>
 <div id="detail"></div>
 </div>
 <script>
@@ -1180,6 +1215,219 @@ function worldHtml(){
   +'<p class="asof" style="margin:10px 0 4px">출처: 국채금리는 FRED, 주요국 10년물은 OECD 월평균, 신용 스프레드는 ICE BofA(FRED) 기준이에요.</p>';
 }
 document.getElementById('world').innerHTML=worldHtml();
+
+/* ===== 실전 채권 지표 (2026-12-18) =====
+   수익률곡선 겹쳐보기·커브 기울기 판정·명목금리 분해·스프레드 백분위·듀레이션 감각.
+   전부 내장 DATA 시계열에서 그때그때 계산해요 — 값 갱신 크론이 DATA를 갈면 자동으로 따라갑니다.
+   과거 값은 "그 날짜 이전 마지막 값"이라 만기마다 실제 날짜가 조금 다를 수 있어요. */
+(function(){
+  function aLast(s){return s&&s.length?s[s.length-1]:null}
+  function aAt(s,iso){ /* iso 날짜 이전(포함) 마지막 [날짜,값] */
+    if(!s||!s.length)return null;
+    var lo=0,hi=s.length-1,ans=null;
+    while(lo<=hi){var mid=(lo+hi)>>1;if(s[mid][0]<=iso){ans=s[mid];lo=mid+1}else hi=mid-1}
+    return ans;
+  }
+  function aMinusMonths(iso,n){
+    var p=iso.split('-'),y=+p[0],m=+p[1]-n,d=+p[2];
+    while(m<1){m+=12;y--}
+    var last=new Date(Date.UTC(y,m,0)).getUTCDate();
+    if(d>last)d=last;
+    return y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2);
+  }
+  function aRange(rows,k){var ds=rows.map(function(r){return r[k]}).sort();return ds[0]===ds[ds.length-1]?ds[0]:ds[0]+'~'+ds[ds.length-1]}
+  function aPct(v){return v==null?'—':v.toFixed(2)+'%'}
+  function aBp(diff){ /* %p 차이 → bp 표기 */
+    if(diff==null)return '—';
+    var bp=Math.round(diff*100);
+    var t=(bp>0?'+':'')+bp+'bp';
+    if(bp>0)return '<span class="aup">'+t+'</span>';
+    if(bp<0)return '<span class="adn">'+t+'</span>';
+    return t;
+  }
+  function aBpTxt(diff){var bp=Math.round(diff*100);return (bp>0?'+':'')+bp+'bp'}
+  var TENORS=[['3개월','us3m',0.25],['2년','us2y',2],['10년','us10y',10],['30년','us30y',30]];
+  /* 지금/1개월 전/3개월 전 곡선 값. 기준일 = 네 만기 모두 값이 있는 가장 최근 날짜 */
+  function aCurves(){
+    var lasts=TENORS.map(function(t){var l=aLast(DATA[t[1]]);return l?l[0]:null});
+    if(lasts.indexOf(null)>=0)return null;
+    var ref=lasts.slice().sort()[0];
+    var d1=aMinusMonths(ref,1),d3=aMinusMonths(ref,3);
+    var rows=TENORS.map(function(t){
+      var now=aAt(DATA[t[1]],ref),m1=aAt(DATA[t[1]],d1),m3=aAt(DATA[t[1]],d3);
+      return {label:t[0],key:t[1],years:t[2],
+        now:now?now[1]:null,nowDate:now?now[0]:null,
+        m1:m1?m1[1]:null,m1Date:m1?m1[0]:null,
+        m3:m3?m3[1]:null,m3Date:m3?m3[0]:null};
+    });
+    if(rows.some(function(r){return r.now==null||r.m1==null||r.m3==null}))return null;
+    return {ref:ref,d1:d1,d3:d3,rows:rows};
+  }
+  function aCurveSvg(c){
+    var W=720,H=250,L=44,R=54,T=22,B=34;
+    var vals=[];
+    c.rows.forEach(function(r){vals.push(r.now,r.m1,r.m3)});
+    var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+    var pad=Math.max(0.12,(mx-mn)*0.18);mn-=pad;mx+=pad;
+    var lo=Math.log10(0.25),hi=Math.log10(30);
+    function X(y){return L+(Math.log10(y)-lo)/(hi-lo)*(W-L-R)}
+    function Y(v){return T+(mx-v)/(mx-mn)*(H-T-B)}
+    var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="미국 수익률곡선 지금과 1개월 전, 3개월 전 겹쳐보기">';
+    for(var i=0;i<=4;i++){
+      var v=mn+(mx-mn)*i/4,y=Y(v);
+      s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>'
+        +'<text x="'+(L-7)+'" y="'+(y+4).toFixed(1)+'" font-size="11.5" fill="var(--mut)" text-anchor="end">'+v.toFixed(1)+'%</text>';
+    }
+    c.rows.forEach(function(r){
+      s+='<text x="'+X(r.years).toFixed(1)+'" y="'+(H-10)+'" font-size="12.5" fill="var(--mut)" text-anchor="middle">'+r.label+'</text>';
+    });
+    var series=[['m3','#7d8794','5 4',1.4],['m1','#a7b2bf','',1.4],['now','#56B4DC','',2.4]];
+    series.forEach(function(se){
+      var pts=c.rows.map(function(r){return X(r.years).toFixed(1)+','+Y(r[se[0]]).toFixed(1)}).join(' ');
+      s+='<polyline points="'+pts+'" fill="none" stroke="'+se[1]+'" stroke-width="'+se[3]+'"'
+        +(se[2]?' stroke-dasharray="'+se[2]+'"':'')+' stroke-linejoin="round" stroke-linecap="round"/>';
+      c.rows.forEach(function(r){
+        s+='<circle cx="'+X(r.years).toFixed(1)+'" cy="'+Y(r[se[0]]).toFixed(1)+'" r="'+(se[0]==='now'?3.4:2.6)+'" fill="'+se[1]+'"/>';
+      });
+    });
+    c.rows.forEach(function(r){
+      var above=r.now>=Math.max(r.m1,r.m3);
+      s+='<text x="'+X(r.years).toFixed(1)+'" y="'+(Y(r.now)+(above?-10:18)).toFixed(1)+'" font-size="12.5" font-weight="700" fill="#56B4DC" text-anchor="middle">'+r.now.toFixed(2)+'%</text>';
+    });
+    return s+'</svg>';
+  }
+  function aCurveCard(c){
+    var head=['만기','지금 ('+c.ref+')','1개월 전','3개월 전','1개월 변화','3개월 변화'];
+    var rows=c.rows.map(function(r){
+      return [r.label,aPct(r.now),aPct(r.m1),aPct(r.m3),aBp(r.now-r.m1),aBp(r.now-r.m3)];
+    });
+    return '<article class="card acard awide"><h2>수익률곡선 겹쳐보기 <span class="wtag">미국 국채</span></h2>'
+      +'<p class="asub">지금 곡선이 1개월 전·3개월 전보다 어디가 얼마나 움직였는지 한눈에 봐요. 5년물은 내장 시계열이 없어 넣지 않았어요.</p>'
+      +'<div class="aleg"><span><i style="border-top:2.5px solid #56B4DC"></i>지금 · '+c.ref+'</span>'
+      +'<span><i style="border-top:2px solid #a7b2bf"></i>1개월 전 · '+c.d1+' 기준</span>'
+      +'<span><i style="border-top:2px dashed #7d8794"></i>3개월 전 · '+c.d3+' 기준</span></div>'
+      +'<div class="acurve">'+aCurveSvg(c)+'</div>'
+      +tbl(head,rows)
+      +'<p class="anote">과거 값은 기준일 이전 마지막 값이에요. 3개월·2년·30년은 월말 값 중심이라 실제 값 날짜는 1개월 전 곡선이 '+aRange(c.rows,'m1Date')+', 3개월 전 곡선이 '+aRange(c.rows,'m3Date')+'예요. 출처 FRED(DGS3MO·DGS2·DGS10·DGS30).</p></article>';
+  }
+  function aSlopeCard(c){
+    var by={};c.rows.forEach(function(r){by[r.key]=r});
+    var pairs=[['10년−2년','us10y','us2y'],['30년−10년','us30y','us10y'],['10년−3개월','us10y','us3m']];
+    var rows=pairs.map(function(p){
+      var now=by[p[1]].now-by[p[2]].now,m1=by[p[1]].m1-by[p[2]].m1;
+      return [p[0],(now>0?'+':'')+now.toFixed(2)+'%p',aBp(now-m1)];
+    });
+    var d102=(by.us10y.now-by.us2y.now)-(by.us10y.m1-by.us2y.m1);
+    var d10=by.us10y.now-by.us10y.m1,d2=by.us2y.now-by.us2y.m1;
+    var verdict;
+    if(Math.abs(d102)<0.03){
+      verdict='지난 1개월 곡선 기울기(10년−2년)는 <b>거의 그대로</b>예요 ('+aBpTxt(d102)+').';
+    }else if(d102>0){
+      var kind=(d2<0&&Math.abs(d2)>=Math.abs(d10))?'불 스티프닝(단기 금리 하락 주도)'
+        :(d10>0?'베어 스티프닝(장기 금리 상승 주도)':'스티프닝');
+      verdict='지난 1개월 곡선은 <b>'+kind+'</b> 쪽으로 기울었어요. 10년−2년이 '+aBpTxt(d102)+' 벌어졌고, 2년물은 '+aBpTxt(d2)+', 10년물은 '+aBpTxt(d10)+' 움직였어요.';
+    }else{
+      var kind2=(d2>0&&Math.abs(d2)>=Math.abs(d10))?'베어 플래트닝(단기 금리 상승 주도)'
+        :(d10<0?'불 플래트닝(장기 금리 하락 주도)':'플래트닝');
+      verdict='지난 1개월 곡선은 <b>'+kind2+'</b> 쪽으로 기울었어요. 10년−2년이 '+aBpTxt(d102)+' 좁혀졌고, 2년물은 '+aBpTxt(d2)+', 10년물은 '+aBpTxt(d10)+' 움직였어요.';
+    }
+    return '<article class="card acard"><h2>커브 기울기 판정</h2>'
+      +'<p class="asub">만기 사이 금리차와 1개월 전 대비 변화예요. 기준 '+c.ref+'.</p>'
+      +tbl(['구간','지금','1개월 변화'],rows)
+      +'<p class="averdict">'+verdict+'</p>'
+      +'<p class="anote">스티프닝은 장기−단기 금리차가 벌어지는 것, 플래트닝은 좁혀지는 거예요. 10년−3개월이 마이너스로 뒤집히면 경기침체 신호로 자주 인용돼요.</p></article>';
+  }
+  function aDecompCard(){
+    var lr=aLast(DATA.real10y),lb=aLast(DATA.bei),ln=aLast(DATA.us10y);
+    if(!lr||!lb||!ln)return '';
+    var ref=[lr[0],lb[0],ln[0]].sort()[0],d1=aMinusMonths(ref,1);
+    var rNow=aAt(DATA.real10y,ref),bNow=aAt(DATA.bei,ref),nNow=aAt(DATA.us10y,ref);
+    var r1=aAt(DATA.real10y,d1),b1=aAt(DATA.bei,d1);
+    if(!rNow||!bNow||!nNow||!r1||!b1)return '';
+    var sumNow=rNow[1]+bNow[1],sum1=r1[1]+b1[1];
+    var scale=Math.max(sumNow,sum1)*1.04;
+    function bar(lab,r,b){
+      return '<div class="abar-row"><span class="alab">'+lab+'</span><div class="abar">'
+        +'<div class="aseg-real" style="width:'+(r/scale*100).toFixed(1)+'%">'+r.toFixed(2)+'%</div>'
+        +'<div class="aseg-bei" style="width:'+(b/scale*100).toFixed(1)+'%">'+b.toFixed(2)+'%</div></div>'
+        +'<span class="aval">'+(r+b).toFixed(2)+'%</span></div>';
+    }
+    var dr=rNow[1]-r1[1],db=bNow[1]-b1[1];
+    var verdict;
+    if(Math.abs(dr)<0.02&&Math.abs(db)<0.02)verdict='지난 1개월 실질금리와 기대인플레이션 모두 <b>거의 그대로</b>예요.';
+    else if(Math.abs(dr)>=Math.abs(db))verdict='지난 1개월 명목금리 움직임은 주로 <b>실질금리</b> 쪽이었어요 (실질 '+aBpTxt(dr)+' · 기대인플레이션 '+aBpTxt(db)+'). 물가 기대보다 돈값 자체가 움직였다는 뜻이에요.';
+    else verdict='지난 1개월 명목금리 움직임은 주로 <b>기대인플레이션</b> 쪽이었어요 (기대인플레이션 '+aBpTxt(db)+' · 실질 '+aBpTxt(dr)+'). 시장 물가 전망이 움직였다는 뜻이에요.';
+    return '<article class="card acard"><h2>명목금리 분해 <span class="wtag">미국 10년물</span></h2>'
+      +'<p class="asub">10년물 금리 = 실질금리(TIPS) + 기대인플레이션. 기준 '+ref+', 1개월 전은 '+d1+' 이전 마지막 값이에요.</p>'
+      +'<div class="aleg"><span><i style="border-top:9px solid #56B4DC"></i>실질금리</span><span><i style="border-top:9px solid #9db4c6"></i>기대인플레이션</span></div>'
+      +bar('지금',rNow[1],bNow[1])+bar('1개월 전',r1[1],b1[1])
+      +tbl(['구분','지금','1개월 변화'],[
+        ['실질금리',aPct(rNow[1]),aBp(dr)],
+        ['기대인플레이션',aPct(bNow[1]),aBp(db)],
+        ['합계 (명목 근사)',aPct(sumNow),aBp(sumNow-sum1)]])
+      +'<p class="averdict">'+verdict+'</p>'
+      +'<p class="anote">실제 10년물 금리는 '+aPct(nNow[1])+'예요. 합계와 조금 다를 수 있어요 — 기준일과 산출 방식이 달라서예요. 1개월 전 실제 값 날짜는 실질금리 '+r1[0]+', 기대인플레이션 '+b1[0]+'예요. 출처 FRED(DFII10·T10YIE).</p></article>';
+  }
+  function aPctCard(){
+    var items=[['하이일드 (HY OAS)','hyoas'],['투자등급 (IG OAS)','ig'],['BBB 스프레드','bbb']];
+    var starts=[],html='';
+    items.forEach(function(it){
+      var s=DATA[it[1]];
+      if(!s||s.length<5)return;
+      var cur=s[s.length-1][1],below=0,mn=Infinity,mx=-Infinity;
+      s.forEach(function(p){if(p[1]<=cur)below++;if(p[1]<mn)mn=p[1];if(p[1]>mx)mx=p[1]});
+      var pct=Math.round(below/s.length*100);
+      starts.push(s[0][0]);
+      var read=pct>=80?'과거 구간에서 벌어진 편':(pct>=60?'다소 벌어진 편':(pct>=40?'중간쯤':(pct>=20?'좁은 편':'매우 좁은 편')));
+      html+='<div class="apct-row"><div class="apct-top"><b>'+it[0]+'</b><span class="apct-v">'+aPct(cur)+'</span><span class="apct-p">'+pct+'백분위</span></div>'
+        +'<div class="apct-track"><i style="left:'+pct+'%"></i></div>'
+        +'<p class="apct-sub">'+read+' · '+s[0][0]+'~'+s[s.length-1][0]+' 관측 '+s.length+'개 중 · 범위 '+aPct(mn)+'~'+aPct(mx)+'</p></div>';
+    });
+    if(!html)return '';
+    var start=starts.sort()[0];
+    return '<article class="card acard"><h2>스프레드 백분위</h2>'
+      +'<p class="asub">지금 스프레드가 내장 시계열 안에서 어느 위치인지예요. 높을수록 과거보다 벌어진 거예요.</p>'
+      +html
+      +'<p class="anote">백분위 기준은 '+start+'부터의 내장 시계열뿐이에요. 그 이전 위기 구간(2008년·2020년 등)은 포함되지 않으니 과거 전체 위치로 읽으면 안 돼요. 지표마다 관측 주기가 달라 관측 수가 달라요. 출처 ICE BofA(FRED).</p></article>';
+  }
+  function aDurationCard(c){
+    var rows=c.rows.filter(function(r){return r.years>=2}).map(function(r){
+      var y=r.now/100,n=Math.round(r.years*2),per=y/2,mac=0;
+      for(var i=1;i<=n;i++){
+        var cf=(i===n?100:0)+100*per;
+        mac+=(i/2)*cf/Math.pow(1+per,i);
+      }
+      mac/=100;
+      var mod=mac/(1+per);
+      var chg=mod*0.1; /* 10bp=0.1%p → 가격 변화 % 근사 */
+      return [r.label,aPct(r.now),mod.toFixed(1)+'년',
+        '<span class="adn">−'+chg.toFixed(2)+'%</span>',
+        '<span class="aup">+'+chg.toFixed(2)+'%</span>'];
+    });
+    return '<article class="card acard"><h2>듀레이션 감각</h2>'
+      +'<p class="asub">금리가 0.1%p(10bp) 움직이면 채권 가격이 대략 얼마나 움직이는지예요. 기준 '+c.ref+' 금리로 계산했어요.</p>'
+      +tbl(['만기','현재 금리','수정듀레이션','금리 +0.1%p','금리 −0.1%p'],rows)
+      +'<p class="anote">근사치예요. 액면가 채권(쿠폰=현재 금리, 반기 이표)을 가정해 수정듀레이션을 계산했고, 볼록성은 빼서 큰 금리 변동에서는 실제와 차이가 나요. 만기가 길수록 같은 금리 변화에도 가격이 훨씬 크게 움직여요.</p></article>';
+  }
+  try{
+    var c=aCurves();
+    var cards=[];
+    function push(fn){try{var h=fn();if(h)cards.push(h)}catch(e){}}
+    if(c){
+      push(function(){return aCurveCard(c)});
+      push(function(){return aSlopeCard(c)});
+    }
+    push(aDecompCard);
+    push(aPctCard);
+    if(c)push(function(){return aDurationCard(c)});
+    if(cards.length){
+      document.getElementById('analyst').innerHTML=
+        '<div class="ghead"><h2>실전 채권 지표</h2><span>곡선·분해·백분위·듀레이션 — 내장 시계열로 계산</span></div>'
+        +'<div class="agrid">'+cards.join('')+'</div>';
+    }
+  }catch(e){}
+})();
+
 
 
 function tbl(head,rows){
