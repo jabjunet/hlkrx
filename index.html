@@ -3288,11 +3288,12 @@ body{background:#f4f6f8}
 #pi .wncard{border-radius:14px;box-shadow:var(--ptl-sh)}
 #p-chart .tv-panel{border-radius:14px}
 /* ===== 홈: 포털 구성 — 위에 시세 띠, 아래 2열(왼쪽 지표 그룹 · 오른쪽 스트레스 위젯) ===== */
-#ph{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "main";gap:14px;align-items:start}
+#ph{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "att" "main";gap:14px;align-items:start}
 #ph[hidden]{display:none!important}
 #ph .ixstrip{grid-area:tick;margin:0}
 #ph .hmgrps{grid-area:main;margin-top:0}
-@media(max-width:900px){#ph{grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "main"}}
+#ph .hmatt{grid-area:att;margin-top:0}
+@media(max-width:900px){#ph{grid-template-columns:minmax(0,1fr);grid-template-areas:"tick" "att" "main"}}
 #ph .hmgrp{border-radius:14px;box-shadow:var(--ptl-sh)}
 /* 시세 띠: 카테고리 줄을 틸 바(미리보기 네비)로, 선택 칩은 흰 알약 */
 #ph .ixcats button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -18527,7 +18528,7 @@ if(c.id==="robinhood"&&searchRows.length){
 var seen={};(rows||[]).forEach(function(r){seen[String(r.addr).toLowerCase()]=1});
 searchRows.forEach(function(r){if(!seen[String(r.addr).toLowerCase()]){(rows=rows||[]).push(r)}});
 }
-if(rows&&rows.length){rows.sort(function(a,b){return b.vol24-a.vol24});data[c.id]=rows.slice(0,3);any=true}
+if(rows&&rows.length){rows.sort(function(a,b){return b.vol24-a.vol24});data[c.id]=rows.slice(0,5);any=true}
 });
 if(any){
 var prev=null;try{prev=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){}
@@ -22963,7 +22964,7 @@ if(!pkList)return;
 var q=pkQ?(pkQ.value||"").trim().toLowerCase():"";
 var src=ALL.length?ALL:Object.keys(META);
 var list=[];
-for(var i=0;i<src.length&&list.length<300;i++){var s=src[i];
+for(var i=0;i<src.length&&list.length<500;i++){var s=src[i];
 if(q){var b=base(s).toLowerCase();
 if(s.toLowerCase().indexOf(q)<0&&b.indexOf(q)<0&&nameOf(s).toLowerCase().indexOf(q)<0)continue}
 list.push(s)}
@@ -26581,7 +26582,7 @@ if(m<1)return"방금 전";if(m<60)return m+"분 전";if(m<1440)return Math.floor
 function render(rows){
 if(!rows||!rows.length)return false;
 card.style.display="";
-box.innerHTML=rows.slice(0,5).map(function(r){
+box.innerHTML=rows.slice(0,3).map(function(r){
 var meta=esc(r.src)+(r.d?" · "+ago(r.d):"");
 return '<a class="hnwr" href="'+esc(r.u)+'" target="_blank" rel="noopener"><span class="nt1">'+esc(r.t)+'</span><span class="nt2">'+meta+'</span></a>'}).join("");
 return true}
@@ -26616,7 +26617,7 @@ Promise.all(FEEDS.map(loadFeed)).then(function(parts){
 var merged=[];parts.forEach(function(rows){merged=merged.concat(rows)});
 merged.sort(function(a,b){return(b.d||0)-(a.d||0)});
 var seen={},list=[];
-for(var i=0;i<merged.length&&list.length<5;i++){if(seen[merged[i].u])continue;seen[merged[i].u]=1;list.push(merged[i])}
+for(var i=0;i<merged.length&&list.length<3;i++){if(seen[merged[i].u])continue;seen[merged[i].u]=1;list.push(merged[i])}
 if(list.length){retried=false;render(list);
 try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),rows:list}))}catch(e){}}
 else if(!hasCache){
