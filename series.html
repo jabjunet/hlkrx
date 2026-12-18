@@ -757,15 +757,15 @@ function renderUserPanel(){
 }
 function userLogin(){
  var err=document.getElementById('uErr');
- function fail(){if(err){err.textContent='로그인에 실패했어요. 잠시 후 다시 시도해 주세요.';err.hidden=false}}
+ function fail(e){if(err){err.textContent='로그인에 실패했어요.'+(e&&e.code?' ('+e.code+')':'')+' 잠시 후 다시 시도해 주세요.';err.hidden=false}}
  try{
   var prov=new firebase.auth.GoogleAuthProvider();
   firebase.auth().signInWithPopup(prov).catch(function(e){
    if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){
-    firebase.auth().signInWithRedirect(prov).catch(fail);
-   }else if(e&&e.code==='auth/popup-closed-by-user'){}else fail();
+    firebase.auth().signInWithRedirect(prov).catch(function(e2){fail(e2)});
+   }else if(e&&e.code==='auth/popup-closed-by-user'){fail(e)}else fail(e);
   });
- }catch(e){fail()}
+ }catch(e){fail(e)}
 }
 function parseUserData(text){
  var lines=String(text||'').split(/\r?\n/),out=[],seen={};
@@ -812,17 +812,26 @@ function submitUserSeries(){
  }catch(e){}
  if(!userRef)return fail('아직 올릴 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.');
  var btn=document.getElementById('uSubmit');btn.disabled=true;btn.textContent='올리는 중…';
- var rec={name:name,desc:desc,unit:unit,src:src,value:value,data:parsed.data,
-  uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
+ var rec={name:name,desc:desc,uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
+ if(unit)rec.unit=unit;
+ if(src)rec.src=src;
+ if(value!=null)rec.value=value;
+ if(parsed.data&&parsed.data.length)rec.data=parsed.data;
  var pr;
  try{pr=userRef.push(rec)}catch(e){btn.disabled=false;btn.textContent='지표 올리기';return fail('올리기에 실패했어요. 잠시 후 다시 시도해 주세요.')}
- pr.then(function(ref){
+ var settled=false;
+ var timer=setTimeout(function(){if(settled)return;settled=true;btn.disabled=false;btn.textContent='지표 올리기';fail('올리기가 오래 걸리고 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')},20000);
+ pr.then(function(ref){settled=true;clearTimeout(timer);
   try{localStorage.setItem('rtede_user_series_last',String(Date.now()))}catch(e){}
   var p=document.getElementById('uPanel');if(p)p.hidden=true;
   if(ref&&ref.key)location.hash='user/'+ref.key;
- }).catch(function(){
+ }).catch(function(e){
+  settled=true;clearTimeout(timer);
   btn.disabled=false;btn.textContent='지표 올리기';
-  fail('올리기에 실패했어요. 잠시 후 다시 시도해 주세요.');
+  var code=(e&&(e.code||e.message))||'';
+  if(String(code).indexOf('PERMISSION_DENIED')>=0||String(code).indexOf('permission')>=0)
+   fail('올릴 권한이 없다고 나왔어요. 로그아웃했다가 다시 로그인한 뒤 시도해 주세요. ('+code+')');
+  else fail('올리기에 실패했어요.'+(code?' ('+code+')':'')+' 잠시 후 다시 시도해 주세요.');
  });
 }
 function renderUserList(){
