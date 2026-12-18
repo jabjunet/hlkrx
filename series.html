@@ -845,7 +845,7 @@ function updateEasyPreview(){
 }
 /* ===== 쉬운 차트 만들기: 방법 골라 쓰기 ===== */
 var ecMode='nums',ecDraw=[],ecShape=[];
-var EC_MODES=[['nums','숫자만 적기'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['rows','숫자 칸 추가'],['paste','표 붙여넣기'],['monthly','매달 기록'],['manual','날짜 직접 적기']];
+var EC_MODES=[['nums','숫자만 적기'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['rows','숫자 칸 추가'],['paste','표 붙여넣기'],['monthly','매달 기록'],['formula','공식 지표 조합'],['manual','날짜 직접 적기']];
 function easyChartHtml(){
  var h='<div class="ufield"><label>차트 만들기 <span class="hint">(선택) — 편한 방법을 골라 주세요</span></label>';
  h+='<div class="ectabs" id="ecTabs">'+EC_MODES.map(function(m){return '<button type="button" class="ectab'+(m[0]===ecMode?' on':'')+'" data-ecmode="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>';
@@ -868,6 +868,12 @@ function easyChartHtml(){
  h+='<div class="ecpanel" data-ecp="monthly" hidden><p class="ecguide">처음엔 오늘 숫자 하나만 올려도 돼요. 다음 달에 지표 상세에서 "오늘 숫자 추가"로 또 하나 넣으면 차트가 저절로 쌓여요.</p>'
   +'<label for="ecMonthVal" style="font-size:13px;font-weight:700">오늘 숫자</label>'
   +'<input class="uin" id="ecMonthVal" inputmode="decimal" placeholder="예: 42" style="margin-top:6px"></div>';
+ h+='<div class="ecpanel" data-ecp="formula" hidden><p class="ecguide">공식 지표 99개에서 최대 3개를 골라 a, b, c로 두고 식을 적으면 새 지표가 만들어져요. 예: a-b, (a+b)/2, a/b*100, 1/a. 공식 지표가 갱신되면 이 지표도 같이 다시 계산돼요.</p>'
+  +'<datalist id="ecOfficialList"></datalist>'
+  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecFmlA">a 지표</label><input class="uin" id="ecFmlA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecFmlB">b 지표 (선택)</label><input class="uin" id="ecFmlB" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecFmlC">c 지표 (선택)</label><input class="uin" id="ecFmlC" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
+  +'<div class="ufield" style="margin:8px 0 0"><label for="ecFmlExpr">식</label><input class="uin" id="ecFmlExpr" placeholder="예: a-b" maxlength="80"></div></div>';
  h+='<div class="ecpanel" data-ecp="manual" hidden><textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
  h+='<div id="ecPreview" style="margin-top:10px;color:var(--muted);font-size:13px"></div></div>';
  return h;
@@ -1009,6 +1015,7 @@ function chartDataFromForm(){
   if(!isFinite(v))return{err:'오늘 숫자는 숫자로 적어 주세요.'};
   return{data:[[fmtDateInput(new Date()),v]]};
  }
+ if(ecMode==='formula')return ecFormulaFromForm();
  if(ecMode==='manual'){
   var manual=document.getElementById('uData');
   return manual&&manual.value.trim()?parseUserData(manual.value):{data:[]};
@@ -1027,7 +1034,7 @@ function ecUpdatePreview(){
  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
  var pts=vals.map(function(v,i){return (i/(vals.length-1)*116+2).toFixed(1)+','+(30-(v-mn)/rg*26).toFixed(1)}).join(' ');
  prev.innerHTML='<svg width="120" height="34" viewBox="0 0 120 34" style="vertical-align:middle;margin-right:8px"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'
-  +'숫자 '+data.length+'개 · '+data[0][0]+' ~ '+data[data.length-1][0]+' · 차트가 그려져요';
+  +'숫자 '+data.length+'개 · '+data[0][0]+' ~ '+data[data.length-1][0]+' · 차트가 그려져요'+(ecMode==='formula'?' · 지금 값 '+fmt(data[data.length-1][1]):'');
 }
 function ecSyncStart(){
  var numsEl=document.getElementById('uNums'),startEl=document.getElementById('uStart'),stepEl=document.getElementById('uStep');
@@ -1036,6 +1043,173 @@ function ecSyncStart(){
  if(parsed.err||!parsed.nums.length)return;
  startEl.value=fmtDateInput(addStepDate(new Date(),stepEl.value,-(parsed.nums.length-1)));
 }
+
+/* ===== 공식 지표 조합 (FRED식 식 만들기) ===== */
+var ecOfficial=null,ecOfficialWait=[];
+function ecLoadOfficial(cb){
+ if(ecOfficial){cb&&cb();return}
+ if(typeof SERIES!=='undefined'&&Array.isArray(SERIES)){ecOfficial=SERIES;cb&&cb();return}
+ if(cb)ecOfficialWait.push(cb);
+ if(ecOfficialWait.length>1)return;
+ fetch('series.html').then(function(r){return r.text()}).then(function(t){
+  var i=t.indexOf('SERIES=['),j=t.indexOf('];',i);
+  if(i<0||j<0)throw new Error('no series');
+  ecOfficial=JSON.parse(t.slice(i+7,j+1));
+ }).catch(function(){ecOfficial=[]}).then(function(){
+  var w=ecOfficialWait;ecOfficialWait=[];w.forEach(function(f){f()});
+ });
+}
+function ecOfficialById(id){
+ if(!ecOfficial)return null;
+ for(var i=0;i<ecOfficial.length;i++)if(ecOfficial[i].id===id)return ecOfficial[i];
+ return null;
+}
+function ecFillOfficialList(){
+ ecLoadOfficial(function(){
+  var dl=document.getElementById('ecOfficialList');if(!dl||!ecOfficial)return;
+  dl.innerHTML=ecOfficial.map(function(s){return '<option value="'+esc(s.id)+' — '+esc(s.name)+' ('+esc(s.cat||'')+')"></option>'}).join('');
+  ecUpdatePreview();
+ });
+}
+function ecParseExpr(expr){
+ var s=String(expr||'').toLowerCase().replace(/\s+/g,''),pos=0;
+ if(!s)return{err:'식을 적어 주세요. 예: a-b'};
+ if(s.length>80)return{err:'식은 80자까지 적을 수 있어요.'};
+ function peek(){return s[pos]||''}
+ function parseExpr(){
+  var v=parseTerm();
+  while(peek()==='+'||peek()==='-'){var op=s[pos++];var r=parseTerm();v=(op==='+')?{t:'+',l:v,r:r}:{t:'-',l:v,r:r};}
+  return v;
+ }
+ function parseTerm(){
+  var v=parseFactor();
+  while(peek()==='*'||peek()==='/'){var op=s[pos++];var r=parseFactor();v={t:op,l:v,r:r};}
+  return v;
+ }
+ function parseFactor(){
+  var v=parseUnary();
+  if(peek()==='^'){pos++;v={t:'^',l:v,r:parseFactor()};}
+  return v;
+ }
+ function parseUnary(){
+  if(peek()==='-'){pos++;return{t:'neg',l:parseUnary()};}
+  if(peek()==='+'){pos++;return parseUnary();}
+  return parsePrimary();
+ }
+ function parsePrimary(){
+  var c=peek();
+  if(c==='('){pos++;var v=parseExpr();if(peek()!==')')throw new Error('괄호가 닫히지 않았어요.');pos++;return v;}
+  if(c==='a'||c==='b'||c==='c'){pos++;return{t:'var',v:c};}
+  var m=s.slice(pos).match(/^\d*\.?\d+/);
+  if(m){pos+=m[0].length;return{t:'num',v:Number(m[0])};}
+  throw new Error('식에서 "'+(c||'끝')+'" 부분을 읽지 못했어요. a, b, c와 + - * / ^ 괄호만 써 주세요.');
+ }
+ try{
+  var ast=parseExpr();
+  if(pos<s.length)throw new Error('식 뒤쪽 "'+s.slice(pos)+'" 부분을 읽지 못했어요.');
+  return{ast:ast,expr:s};
+ }catch(e){return{err:e.message}}
+}
+function ecEvalAst(node,vals){
+ if(node.t==='num')return node.v;
+ if(node.t==='var')return vals[node.v];
+ if(node.t==='neg')return -ecEvalAst(node.l,vals);
+ var l=ecEvalAst(node.l,vals),r=ecEvalAst(node.r,vals);
+ if(node.t==='+')return l+r;
+ if(node.t==='-')return l-r;
+ if(node.t==='*')return l*r;
+ if(node.t==='/')return r===0?NaN:l/r;
+ if(node.t==='^')return Math.pow(l,r);
+ return NaN;
+}
+function ecUsedVars(node,out){
+ out=out||{};
+ if(node.t==='var')out[node.v]=1;
+ if(node.l)ecUsedVars(node.l,out);
+ if(node.r)ecUsedVars(node.r,out);
+ return out;
+}
+function ecComputeFormula(ids,expr){
+ var parsed=ecParseExpr(expr);
+ if(parsed.err)return parsed;
+ var used=ecUsedVars(parsed.ast),letters=['a','b','c'],maps={},any=false;
+ for(var i=0;i<3;i++){
+  var L=letters[i],id=ids[L];
+  if(used[L]&&!id)return{err:'식에 '+L+'가 있는데 '+L+' 지표를 고르지 않았어요.'};
+  if(!id)continue;
+  var s=ecOfficialById(id);
+  if(!s)return{err:L+' 지표 "'+id+'"를 찾지 못했어요. 목록에서 골라 주세요.'};
+  any=true;
+  var map={};
+  (s.data||[]).forEach(function(p){
+   if(Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='number'&&isFinite(p[1]))
+    map[p[0].slice(0,7)]={date:p[0],value:p[1]};
+  });
+  maps[L]=map;
+ }
+ if(!any)return{err:'공식 지표를 하나 이상 골라 주세요.'};
+ var months=null;
+ letters.forEach(function(L){
+  if(!used[L])return;
+  var keys=Object.keys(maps[L]);
+  months=months===null?keys:months.filter(function(m){return maps[L][m]});
+ });
+ months=(months||[]).sort();
+ var data=[];
+ months.forEach(function(m){
+  var vals={},date='';
+  letters.forEach(function(L){if(used[L]){vals[L]=maps[L][m].value;if(maps[L][m].date>date)date=maps[L][m].date;}});
+  var v=ecEvalAst(parsed.ast,vals);
+  if(isFinite(v))data.push([date,parseFloat(v.toPrecision(8))]);
+ });
+ if(data.length>500)data=data.slice(data.length-500);
+ if(!data.length)return{err:'고른 지표들이 겹치는 기간이 없거나 계산할 수 있는 값이 없어요. 식과 지표를 바꿔 보세요.'};
+ return{data:data,formula:{ids:ids,expr:parsed.expr}};
+}
+function ecFormulaFromForm(){
+ if(!ecOfficial){ecFillOfficialList();return{err:'공식 지표 목록을 불러오는 중이에요. 잠시 뒤 다시 봐 주세요.'}}
+ function pick(id){
+  var el=document.getElementById(id),t=el?el.value.trim():'';
+  if(!t)return '';
+  return t.split(/[\s—-]/)[0].toUpperCase();
+ }
+ var ids={a:pick('ecFmlA'),b:pick('ecFmlB'),c:pick('ecFmlC')};
+ var exprEl=document.getElementById('ecFmlExpr');
+ return ecComputeFormula(ids,exprEl?exprEl.value:'');
+}
+function ecFormulaSrc(f){
+ var parts=['a','b','c'].filter(function(L){return f.ids[L]}).map(function(L){return L+'='+f.ids[L]});
+ return '공식 지표 조합 '+parts.join(', ')+' · 식: '+f.expr+' [RTEDE-FORMULA:'+parts.join(',')+';expr='+f.expr+']';
+}
+function ecParseFormulaSrc(src){
+ var m=String(src||'').match(/\[RTEDE-FORMULA:([^\]]+)\]/);
+ if(!m)return null;
+ var body=m[1],semi=body.indexOf(';expr=');
+ if(semi<0)return null;
+ var ids={a:'',b:'',c:''};
+ body.slice(0,semi).split(',').forEach(function(p){
+  var kv=p.split('=');if(kv.length===2&&ids.hasOwnProperty(kv[0]))ids[kv[0]]=kv[1];
+ });
+ return{ids:ids,expr:body.slice(semi+6)};
+}
+function ecRefreshFormulaItems(items,onDone){
+ var targets=(items||[]).filter(function(u){return ecParseFormulaSrc(u.src)});
+ if(!targets.length)return;
+ ecLoadOfficial(function(){
+  var changed=false;
+  targets.forEach(function(u){
+   var f=ecParseFormulaSrc(u.src);
+   var r=ecComputeFormula(f.ids,f.expr);
+   u.src=String(u.src).replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'')+' · 공식 지표가 갱신되면 같이 다시 계산돼요';
+   if(r.err||!r.data||!r.data.length)return;
+   var last=r.data[r.data.length-1];
+   if(!u.data||!u.data.length||u.data[u.data.length-1][0]!==last[0]||u.value!==last[1])changed=true;
+   u.data=r.data;u.value=last[1];u.formula=true;
+  });
+  if(changed&&onDone)onDone();
+ });
+}
+
 function bindEasyChart(){
  ecMode='nums';ecDraw=[];ecShape=[];
  var tabs=document.getElementById('ecTabs');if(!tabs)return;
@@ -1043,6 +1217,7 @@ function bindEasyChart(){
   ecMode=mode;
   tabs.querySelectorAll('[data-ecmode]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ecmode')===mode)});
   document.querySelectorAll('[data-ecp]').forEach(function(p){p.hidden=p.getAttribute('data-ecp')!==mode});
+  if(mode==='formula')ecFillOfficialList();
   ecUpdatePreview();
  }
  tabs.querySelectorAll('[data-ecmode]').forEach(function(b){
@@ -1056,6 +1231,7 @@ function bindEasyChart(){
  var manual=document.getElementById('uData');if(manual)manual.oninput=ecUpdatePreview;
  var paste=document.getElementById('ecPaste');if(paste)paste.oninput=ecUpdatePreview;
  var monthVal=document.getElementById('ecMonthVal');if(monthVal)monthVal.oninput=ecUpdatePreview;
+ ['ecFmlA','ecFmlB','ecFmlC','ecFmlExpr'].forEach(function(id){var el=document.getElementById(id);if(el)el.oninput=ecUpdatePreview});
  var drawSvg=document.getElementById('ecDrawSvg');
  if(drawSvg)drawSvg.addEventListener('pointerdown',function(e){
   if(ecDraw.length>=500)return;
@@ -1084,7 +1260,7 @@ function bindEasyChart(){
 }
 /* 매달 기록: 본인 지표 상세에서 오늘 숫자 추가 */
 function monthlyAddHtml(u){
- if(!fbUser||u.uid!==fbUser.uid)return '';
+ if(!fbUser||u.uid!==fbUser.uid||u.formula||ecParseFormulaSrc(u.src))return '';
  return '<div class="ecmonthly"><h3 style="margin:16px 0 4px">오늘 숫자 추가</h3>'
   +'<p class="info" style="margin:0 0 8px">숫자 하나만 넣으면 차트에 오늘 값으로 쌓여요. 오늘 날짜로 이미 넣은 값이 있으면 새 값으로 바뀌어요.</p>'
   +'<div class="cin" style="margin-top:0"><input id="ecAddVal" inputmode="decimal" placeholder="오늘 숫자'+(u.unit?' ('+esc(u.unit)+')':'')+'">'
@@ -1165,7 +1341,8 @@ function submitUserSeries(){
  var btn=document.getElementById('uSubmit');btn.disabled=true;btn.textContent='올리는 중…';
  var rec={name:name,desc:desc,cat:'기타',uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
  if(unit)rec.unit=unit;
- if(src)rec.src=src;
+ if(parsed.formula){var fsrc=ecFormulaSrc(parsed.formula);rec.src=(src&&fsrc.length+src.length+3<=200)?fsrc+' · '+src:fsrc;}
+ else if(src)rec.src=src;
  if(value==null&&parsed.data&&parsed.data.length)value=parsed.data[parsed.data.length-1][1];
  if(value!=null)rec.value=value;
  if(parsed.data&&parsed.data.length)rec.data=parsed.data;
@@ -1307,6 +1484,7 @@ function initUserSeries(){
      ts:(typeof v.ts==='number'?v.ts:0)});
    });
    arr.sort(function(a,b){return b.ts-a.ts});
+   ecRefreshFormulaItems(arr,null);
    userItems=arr;userLoadErr=false;
    renderUserList();
    var id=location.hash.replace('#','');
