@@ -695,6 +695,11 @@ tr.grp td{background:var(--sf2);color:var(--mut);font-weight:700;font-size:12px;
 .hmatt-tip{position:absolute;z-index:30;max-width:230px;min-width:130px;background:var(--sf);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:9px 11px;font-size:12.5px;line-height:1.55;color:var(--tx);pointer-events:none}
 .hmatt-tip b{display:block;margin-bottom:2px}
 .hmatt-tip .none{color:var(--mut)}
+#hmatt-calbox{cursor:default;overflow:visible}
+#hmatt-calbox *{cursor:default}
+#hmatt-calbox .hmatt-all{cursor:pointer}
+#ph #hmatt-calbox .hm-sec-t::after{content:none}
+#hmatt-calbox .hmatt-tip{z-index:60}
 @media(max-width:900px){.hmatt{grid-template-columns:1fr}}
 
 
@@ -27047,6 +27052,55 @@ function renderUser(){
   unrole();setTimeout(unrole,1000);setTimeout(unrole,3500);
  }
 }
+(function(){
+ var box=el("hmatt-calbox"),cal=el("hmatt-cal"),tip=el("hmatt-tip"),all=el("hmatt-cal-all");
+ if(!box||!cal||!tip)return;
+ var pinned=0,lastPointer="mouse";
+ function hide(){tip.hidden=true;pinned=0}
+ function show(cell){
+  var d=+cell.getAttribute("data-day");if(!d)return;
+  var list=calByDay[d]||[];
+  tip.innerHTML="<b>"+calM+"월 "+d+"일</b>"+(list.length?list.map(function(t){return esc(t)}).join("<br>"):'<span class="none">일정 없음</span>');
+  tip.hidden=false;
+  var br=box.getBoundingClientRect(),cr=cell.getBoundingClientRect();
+  var w=tip.offsetWidth,h=tip.offsetHeight;
+  var left=cr.left-br.left+cr.width/2-w/2;
+  left=Math.max(4,Math.min(left,br.width-w-4));
+  var top=cr.bottom-br.top+6;
+  if(top+h>br.height)top=cr.top-br.top-h-6;
+  tip.style.left=left+"px";tip.style.top=Math.max(4,top)+"px";
+ }
+ cal.addEventListener("pointerover",function(e){
+  if(e.pointerType==="touch")return;
+  var cell=e.target.closest?e.target.closest("[data-day]"):null;
+  if(cell)show(cell);
+ });
+ cal.addEventListener("pointerleave",function(e){if(!pinned)hide()});
+ box.addEventListener("pointerdown",function(e){lastPointer=e.pointerType||"mouse"},true);
+ box.addEventListener("click",function(e){
+  if(e.target===box)return;
+  if(e.target.closest&&e.target.closest("#hmatt-cal-all"))return;
+  e.preventDefault();e.stopPropagation();
+  var cell=e.target.closest?e.target.closest("[data-day]"):null;
+  if(lastPointer==="touch"||lastPointer==="pen"){
+   if(cell&&pinned!==+cell.getAttribute("data-day")){show(cell);pinned=+cell.getAttribute("data-day")}
+   else hide();
+  }
+ },true);
+ box.addEventListener("keydown",function(e){
+  if(e.target.closest&&e.target.closest("#hmatt-cal-all"))return;
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation()}
+ },true);
+ document.addEventListener("click",function(e){
+  if(pinned&&!(e.target.closest&&e.target.closest("#hmatt-calbox")))hide();
+ });
+ if(all)all.addEventListener("click",function(e){
+  e.preventDefault();e.stopPropagation();hide();
+  box.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));
+ });
+ function unrole(){box.removeAttribute("tabindex");box.removeAttribute("role");box.removeAttribute("aria-label")}
+ unrole();setTimeout(unrole,1000);setTimeout(unrole,3500);
+})();
 renderCal();renderRecent();renderUser();
 })();
 </script>
