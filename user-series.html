@@ -58,6 +58,9 @@ canvas{width:100%;height:360px;display:block;cursor:crosshair;touch-action:pan-y
 .btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:14px}
 .btn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .btn.primary{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:700}
+.btn.danger{background:#c0392b;color:#fff;border-color:#c0392b;font-weight:700}
+.inline-confirm{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.inline-confirm .btn{padding:6px 12px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
 .info{color:var(--muted);line-height:1.7;font-size:14px}
 .empty{color:var(--muted);padding:30px 0;text-align:center}
@@ -340,15 +343,26 @@ function render(){
   c.onclick=function(){openDetail(c.getAttribute('data-ukey'))};
  });
 }
+function inlineConfirm(btn,msg,onYes){
+ var wrap=document.createElement('span');
+ wrap.className='inline-confirm';
+ wrap.innerHTML='<span>'+msg+'</span><button class="btn danger" type="button">삭제</button><button class="btn" type="button">취소</button>';
+ btn.style.display='none';
+ btn.parentNode.insertBefore(wrap,btn.nextSibling);
+ var yes=wrap.children[1],no=wrap.children[2];
+ function restore(){wrap.remove();btn.style.display=''}
+ no.onclick=restore;
+ yes.onclick=function(){yes.disabled=true;no.disabled=true;onYes(restore)};
+}
 function bindDetail(sel){
  var csvBtn=document.getElementById('uCsv');
  if(csvBtn)csvBtn.onclick=function(){downloadCsv(sel)};
  var delBtn=document.getElementById('uDel');
  if(delBtn)delBtn.onclick=function(){
-  if(!confirm('이 지표를 삭제할까요?'))return;
-  delBtn.disabled=true;
-  userRef.child(sel.key).remove().then(function(){detailKey=null;selKey=null;render()}).catch(function(e){
-   delBtn.disabled=false;alert('삭제에 실패했어요. ('+((e&&(e.code||e.message))||'오류')+')')});
+  inlineConfirm(delBtn,'정말 지울까요?',function(restore){
+   userRef.child(sel.key).remove().then(function(){detailKey=null;selKey=null;render()}).catch(function(e){
+    restore();socialErr='삭제에 실패했어요. ('+((e&&(e.code||e.message))||'오류')+')';render()});
+  });
  };
  var likeBtn=document.getElementById('uLike');
  if(likeBtn)likeBtn.onclick=function(){
@@ -381,9 +395,10 @@ function bindDetail(sel){
  if(cIn)cIn.onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)submitComment()};
  document.querySelectorAll('[data-cdel]').forEach(function(el){
   el.onclick=function(){
-   if(!confirm('이 댓글을 삭제할까요?'))return;
-   commentRef.child(sel.key).child(el.getAttribute('data-cdel')).remove()
-    .catch(function(e){socialErr='댓글을 삭제하지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';render()});
+   inlineConfirm(el,'정말 지울까요?',function(restore){
+    commentRef.child(sel.key).child(el.getAttribute('data-cdel')).remove()
+     .catch(function(e){restore();socialErr='댓글을 삭제하지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';render()});
+   });
   };
  });
 }
