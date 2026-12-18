@@ -434,14 +434,20 @@ function renderPanel(){
   +'<textarea class="uta" id="uDesc" rows="4" maxlength="1000" placeholder="예: 매주 동네 카페 5곳의 대기 줄을 세서 만든 지수예요. 숫자가 오르면 동네 소비가 살아나는 신호로 봐요."></textarea></div>';
  h+='<div class="urow"><div class="ufield"><label for="uUnit">단위 <span class="hint">(선택)</span></label><input class="uin" id="uUnit" maxlength="20" placeholder="예: %, 명, 원"></div>'
   +'<div class="ufield"><label for="uValue">현재 값 <span class="hint">(선택, 숫자)</span></label><input class="uin" id="uValue" inputmode="decimal" placeholder="예: 3.5"></div></div>';
- h+='<div class="ufield"><label for="uData">날짜별 숫자 <span class="hint">(선택) — 한 줄에 하나씩, 날짜와 값을 쉼표로 나눠 적어 주세요. 넣으면 차트가 그려져요</span></label>'
-  +'<textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
+ h+='<div class="ufield"><label for="uNums">차트 숫자 <span class="hint">(선택) — 숫자만 쉼표나 띄어쓰기로 적으면 차트가 그려져요. 날짜는 자동으로 붙어요</span></label>'
+  +'<textarea class="uta" id="uNums" rows="3" maxlength="20000" placeholder="예: 3.1, 3.4, 3.5, 3.9"></textarea>'
+  +'<div class="urow" style="margin-top:8px"><div class="ufield" style="margin:0"><label for="uStep">간격</label><select class="uin" id="uStep"><option value="month" selected>월별</option><option value="week">주별</option><option value="day">일별</option></select></div>'
+  +'<div class="ufield" style="margin:0"><label for="uStart">첫 숫자 날짜</label><input class="uin" id="uStart" type="date"></div></div>'
+  +'<div id="uPreview" style="margin-top:8px;color:var(--muted);font-size:13px"></div>'
+  +'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">날짜를 직접 적기</summary>'
+  +'<textarea class="uta" id="uData" rows="6" maxlength="20000" style="margin-top:8px" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea>'
+  +'<div style="color:var(--muted);font-size:12px;margin-top:4px">여기에 적으면 위 숫자보다 이 날짜별 숫자가 먼저 쓰여요.</div></details></div>';
  h+='<div class="ufield"><label for="uSrc">출처 <span class="hint">(선택)</span></label><input class="uin" id="uSrc" maxlength="200" placeholder="예: 직접 조사, 통계청 자료 가공"></div>';
  h+='<div class="uerr" id="uErr" hidden></div>';
  h+='<div class="btns"><button class="btn primary" id="uSubmit" type="button">지표 올리기</button>'
   +'<button class="btn" id="uClose" type="button">닫기</button></div>';
  p.innerHTML=h;
- document.getElementById('uSubmit').onclick=submitUserSeries;
+ document.getElementById('uSubmit').onclick=submitUserSeries;bindEasyChart();
  document.getElementById('uClose').onclick=function(){p.hidden=true};
 }
 function userLogin(){
@@ -455,6 +461,85 @@ function userLogin(){
    }else fail(e);
   });
  }catch(e){fail(e)}
+}
+function parseEasyNums(text){
+ var parts=String(text||'').split(/[\s,;]+/).filter(function(x){return x!==''});
+ var out=[];
+ for(var i=0;i<parts.length;i++){
+  var v=Number(parts[i]);
+  if(!isFinite(v))return{err:(i+1)+'번째 값 "'+parts[i]+'"이 숫자가 아니에요. 숫자만 적어 주세요.'};
+  out.push(v);
+  if(out.length>500)return{err:'숫자는 500개까지 올릴 수 있어요.'};
+ }
+ return{nums:out};
+}
+function fmtDateInput(d){
+ function z(n){return (n<10?'0':'')+n}
+ return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+}
+function addStepDate(d,step,n){
+ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+ if(step==='day')x.setDate(x.getDate()+n);
+ else if(step==='week')x.setDate(x.getDate()+7*n);
+ else{
+  var day=x.getDate();
+  x.setDate(1);x.setMonth(x.getMonth()+n);
+  var last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+  x.setDate(Math.min(day,last));
+ }
+ return x;
+}
+function easyChartData(){
+ var numsEl=document.getElementById('uNums');
+ if(!numsEl)return{data:[]};
+ var parsed=parseEasyNums(numsEl.value);
+ if(parsed.err)return parsed;
+ var nums=parsed.nums;
+ if(!nums.length)return{data:[],nums:nums};
+ var step=document.getElementById('uStep').value;
+ var startVal=document.getElementById('uStart').value;
+ var start;
+ if(startVal){
+  var p=startVal.split('-');start=new Date(+p[0],+p[1]-1,+p[2]);
+  if(isNaN(start.getTime()))return{err:'첫 숫자 날짜가 올바르지 않아요.'};
+ }else{
+  start=addStepDate(new Date(),step,-(nums.length-1));
+ }
+ var data=nums.map(function(v,i){return[fmtDateInput(addStepDate(start,step,i)),v]});
+ return{data:data,nums:nums};
+}
+function updateEasyPreview(){
+ var prev=document.getElementById('uPreview');if(!prev)return;
+ var numsEl=document.getElementById('uNums'),startEl=document.getElementById('uStart'),stepEl=document.getElementById('uStep');
+ var parsed=parseEasyNums(numsEl.value);
+ if(parsed.err){prev.textContent=parsed.err;return}
+ var nums=parsed.nums;
+ if(!nums.length){prev.textContent='숫자를 2개 이상 적으면 차트가 그려져요.';return}
+ if(startEl&&!startEl.dataset.manual){
+  startEl.value=fmtDateInput(addStepDate(new Date(),stepEl.value,-(nums.length-1)));
+ }
+ var r=easyChartData();
+ if(r.err){prev.textContent=r.err;return}
+ if(nums.length<2){prev.textContent='숫자 1개예요. 하나만 더 적으면 차트가 그려져요.';return}
+ var mn=Math.min.apply(null,nums),mx=Math.max.apply(null,nums),rg=(mx-mn)||1;
+ var pts=nums.map(function(v,i){
+  return (nums.length===1?60:(i/(nums.length-1)*116+2)).toFixed(1)+','+(30-(v-mn)/rg*26).toFixed(1);
+ }).join(' ');
+ prev.innerHTML='<svg width="120" height="34" viewBox="0 0 120 34" style="vertical-align:middle;margin-right:8px"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+  +'숫자 '+nums.length+'개 · '+r.data[0][0]+' ~ '+r.data[r.data.length-1][0]+' · 차트가 그려져요';
+}
+function bindEasyChart(){
+ var numsEl=document.getElementById('uNums');if(!numsEl)return;
+ numsEl.oninput=updateEasyPreview;
+ document.getElementById('uStep').onchange=updateEasyPreview;
+ var startEl=document.getElementById('uStart');
+ startEl.onchange=function(){startEl.dataset.manual='1';updateEasyPreview()};
+ updateEasyPreview();
+}
+function chartDataFromForm(){
+ var manual=document.getElementById('uData');
+ if(manual&&manual.value.trim())return parseUserData(manual.value);
+ return easyChartData();
 }
 function parseUserData(text){
  var lines=String(text||'').split(/\r?\n/),out=[],seen={};
@@ -494,7 +579,7 @@ function submitUserSeries(){
  if(src.length>200)return fail('출처는 200자까지예요.');
  var value=null;
  if(valText){value=Number(valText.replace(/,/g,''));if(!isFinite(value))return fail('현재 값은 숫자로 적어 주세요.')}
- var parsed=parseUserData(document.getElementById('uData').value);
+ var parsed=chartDataFromForm();
  if(parsed.err)return fail(parsed.err);
  try{
   var lastSubmit=+localStorage.getItem('rtede_user_series_last')||0;
