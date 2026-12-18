@@ -364,6 +364,10 @@ html[data-theme="light"]{--up:#D64541;--dn:#2563EB;--acc:#1D7FA8}
 .aleg{display:flex;flex-wrap:wrap;gap:5px 16px;font-size:12px;color:var(--mut);margin:8px 0 2px;font-variant-numeric:tabular-nums}
 .aleg i{display:inline-block;width:18px;height:0;vertical-align:middle;margin-right:6px}
 .acurve svg{display:block;width:100%;height:auto}
+.acurve-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:6px}
+.acurve-grid .acard-tbl table{font-size:12px}
+.acurve-grid th,.acurve-grid td{padding:6px 6px}
+@media(max-width:760px){.acurve-grid{grid-template-columns:1fr}}
 .abar-row{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;gap:10px;align-items:center;margin-top:9px;font-size:12.5px}
 .abar-row .alab{color:var(--mut);font-weight:700;white-space:nowrap}
 .abar-row .aval{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1303,12 +1307,12 @@ document.getElementById('world').innerHTML=worldHtml();
     });
     return '<article class="card acard awide"><h2>수익률곡선 겹쳐보기 <span class="wtag">미국 국채</span></h2>'
       +'<p class="asub">지금 곡선이 1개월 전·3개월 전보다 어디가 얼마나 움직였는지 한눈에 봐요. 5년물은 내장 시계열이 없어 넣지 않았어요.</p>'
-      +'<div class="aleg"><span><i style="border-top:2.5px solid #56B4DC"></i>지금 · '+c.ref+'</span>'
+      +'<div class="acurve-grid"><div><div class="aleg"><span><i style="border-top:2.5px solid #56B4DC"></i>지금 · '+c.ref+'</span>'
       +'<span><i style="border-top:2px solid #a7b2bf"></i>1개월 전 · '+c.d1+' 기준</span>'
       +'<span><i style="border-top:2px dashed #7d8794"></i>3개월 전 · '+c.d3+' 기준</span></div>'
-      +'<div class="acurve">'+aCurveSvg(c)+'</div>'
-      +tbl(head,rows)
-      +'<p class="anote">과거 값은 기준일 이전 마지막 값이에요. 3개월·2년·30년은 월말 값 중심이라 실제 값 날짜는 1개월 전 곡선이 '+aRange(c.rows,'m1Date')+', 3개월 전 곡선이 '+aRange(c.rows,'m3Date')+'예요. 출처 FRED(DGS3MO·DGS2·DGS10·DGS30).</p></article>';
+      +'<div class="acurve">'+aCurveSvg(c)+'</div></div>'
+      +'<div class="acard-tbl">'+tbl(head,rows)
+      +'<p class="anote">과거 값은 기준일 이전 마지막 값이에요. 3개월·2년·30년은 월말 값 중심이라 실제 값 날짜는 1개월 전 곡선이 '+aRange(c.rows,'m1Date')+', 3개월 전 곡선이 '+aRange(c.rows,'m3Date')+'예요. 출처 FRED(DGS3MO·DGS2·DGS10·DGS30).</p></div></div></article>';
   }
   function aSlopeCard(c){
     var by={};c.rows.forEach(function(r){by[r.key]=r});
