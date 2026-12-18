@@ -3430,6 +3430,20 @@ body{background:#f4f6f8}
 #p-estate .estk-card li{font-size:14px;line-height:1.55;padding:9px 0;border-top:1px dashed var(--bd);display:flex;gap:10px;color:var(--tx)}
 #p-estate .estk-card li:first-child{border-top:0}
 #p-estate .estk-card .kn{font-weight:800;color:var(--ac);flex-shrink:0}
+#p-estate .est-top2{display:grid;grid-template-columns:340px minmax(0,1fr);gap:10px;align-items:stretch}
+#p-estate .est-top2 .estg-card,#p-estate .est-top2 .estk-card{border-radius:14px;padding:16px 18px;margin-top:0}
+#p-estate .est-top2 .estg-lab{font-size:12px;color:var(--mut)}
+#p-estate .est-top2 .estg-temp{font-size:56px;margin-top:2px}
+#p-estate .est-top2 .estg-phase{font-size:15px;margin-top:2px}
+#p-estate .est-top2 .estg-bar{margin:26px 2px 6px}
+#p-estate .est-top2 .estg-track{height:6px}
+#p-estate .est-top2 .estg-marker{top:-5px;height:16px}
+#p-estate .est-top2 .estg-note{font-size:12px;margin-top:10px;line-height:1.55}
+#p-estate .est-top2 .estk-card{padding-bottom:16px}
+#p-estate .est-top2 .estk-card h3{font-size:13.5px}
+#p-estate .est-top2 .estk-card li{font-size:13.5px;padding:8px 0}
+#p-estate .est-top2 .estk-desc{font-size:12px;color:var(--mut);line-height:1.55;margin-top:10px}
+@media(max-width:760px){#p-estate .est-top2{grid-template-columns:minmax(0,1fr)}#p-estate .est-top2 .estg-temp{font-size:48px}}
 #p-estate .est-lower{margin-top:20px}
 #p-estate .est-lhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 #p-estate .est-lhead h3{font-size:16px;font-weight:800;margin:0;color:var(--tx);letter-spacing:-.01em}
@@ -15908,14 +15922,13 @@ return '<div class="est-lower"><div class="est-grid single">'
 +'</div></div>';
 }
 function render(){var d=DATA[cur],m=META[cur],h=d.hero;
-var sig=m.signals.map(function(s){return '<span class="estg-sig"><span class="dot '+s[2]+'"></span>'+esc(s[0])+" <b>"+esc(s[1])+"</b></span>";}).join("");
 var key3=m.key3.map(function(t,i){return '<li><span class="kn">'+(i+1)+"</span><span>"+esc(t)+"</span></li>";}).join("");
 var filters=["전체"].concat(d.themes.map(function(t){return t.title;}));
 if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead" data-theme="'+esc(t.title)+'"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
-body.innerHTML='<div class="estg-card"><div class="estg-top"><div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(d.label)+" 시장 온도 · "+esc(m.phase)+"</div></div>"+'<p class="estg-note">'+esc(d.moodDesc)+" 대표 지수 "+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<div class="estg-sigs">'+sig+"</div></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul></div>"+'<div class="est-chartrow"><div id="estc-slot"></div>'+(cur==="kr"?seoulHTML():coreHTML(cur))+'</div>'+homeExtraHTML()+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
+body.innerHTML='<div class="est-top2"><div class="estg-card"><div class="estg-lab">'+esc(d.label)+" 시장 온도</div>"+'<div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(m.phase)+"</div>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<p class="estg-note">대표 지수 '+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul>"+'<div class="estk-desc">'+esc(d.moodDesc)+"</div></div></div>"+'<div class="est-chartrow"><div id="estc-slot"></div>'+(cur==="kr"?seoulHTML():coreHTML(cur))+'</div>'+homeExtraHTML()+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
 body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);
 var tg=body.querySelector(".estg-card");if(tg){tg.style.cursor="pointer";tg.title="눌러서 시장 온도 자세히 보기";tg.addEventListener("click",function(){openTemp();});}
 var tk=body.querySelector(".estk-card");if(tk){tk.style.cursor="pointer";tk.title="눌러서 핵심 3줄 자세히 보기";tk.addEventListener("click",function(){openKey();});}
