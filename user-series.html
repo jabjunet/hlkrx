@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사람들이 올린 지표 — RTEDE</title>
+<meta name="description" content="사람들이 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳입니다. 읽기는 누구나, 올리기는 구글 로그인 후 가능합니다.">
+<link rel="canonical" href="https://rtede.com/user-series.html">
+<meta property="og:title" content="사람들이 올린 지표 — RTEDE">
+<meta property="og:description" content="자기가 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳이에요.">
+<meta property="og:url" content="https://rtede.com/user-series.html">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<style>
+:root{--bg:#f7f9f9;--card:#fff;--text:#17202a;--muted:#667085;--line:#e3e8e8;--teal:#0d9488;--teal-soft:#e6f4f2;--up:#d92d20;--down:#175cd3}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#151b23;--text:#e6edf3;--muted:#9aa7b4;--line:#26303c;--teal:#2dd4bf;--teal-soft:#12312d;--up:#ff6b5e;--down:#5ea8ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif}
+a{color:inherit;text-decoration:none}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:auto;padding:14px 16px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font-size:22px;letter-spacing:-.5px}.logo b{font-weight:800}.logo span{font-weight:300}
+nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}nav a:hover{color:var(--teal)}nav a.on{color:var(--teal);font-weight:700}
+main{max-width:1180px;margin:auto;padding:22px 16px 60px}
+h1{font-size:28px;margin:4px 0 6px}.sub{color:var(--muted);margin:0 0 18px;line-height:1.55}
+.search{width:100%;padding:14px 16px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);outline:none}
+.search:focus{border-color:var(--teal)}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.catsec{margin:24px 0 4px}.cathead{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px}.cathead h2{font-size:19px;margin:0}.cathead span{color:var(--muted);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer}
+.card:hover{border-color:var(--teal)}
+.card .cat{font-size:12px;color:var(--teal);font-weight:700}
+.card h3{margin:6px 0 8px;font-size:16px;line-height:1.35}
+.card .val{font-size:24px;font-weight:800}
+.card .meta{color:var(--muted);font-size:13px;margin-top:4px}
+.card .spark{margin:10px 0 2px}
+.card .spark svg{width:100%;height:44px;display:block}
+.card .meta{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.card .meta .rng{white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+.back{color:var(--teal);cursor:pointer;font-size:14px;font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:14px}
+.big{font-size:40px;font-weight:800;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--teal-soft);border-radius:12px;padding:12px}.stat .k{font-size:12px;color:var(--muted)}.stat .v{font-size:18px;font-weight:700;margin-top:3px}
+canvas{width:100%;height:360px;display:block;cursor:crosshair;touch-action:pan-y}
+.chartwrap{position:relative}
+.charttip{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.14);z-index:2}
+.charttip .d{color:var(--muted);font-size:11px}
+.charttip .v{font-weight:800;font-size:13px}
+.chartcustom{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px;color:var(--muted);font-size:13px}
+.chartcustom.open{display:flex}
+.chartcustom input{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+.chartrange{margin-left:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;align-self:center}
+.btns .btn[data-kp-zoom]{padding:8px 11px;font-weight:800}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:14px}
+.btn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.info{color:var(--muted);line-height:1.7;font-size:14px}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
+@media(max-width:640px){canvas{height:260px}.big{font-size:32px}h1{font-size:23px}}
+
+#userWrap{max-width:1180px;margin:auto;padding:0 16px 60px}
+.usec{border-top:1px solid var(--line);padding-top:26px;margin-top:6px}
+.usec h2{font-size:22px;margin:0 0 6px}
+.uhead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.uhead .sub{flex:1;min-width:220px}
+.ufield{margin:12px 0}.ufield label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.ufield .hint{font-weight:400;color:var(--muted)}
+.uin,.uta{width:100%;padding:11px 12px;font-size:15px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);outline:none;font-family:inherit}
+.uin:focus,.uta:focus{border-color:var(--teal)}
+.uta{resize:vertical;line-height:1.55}
+.urow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.urow{grid-template-columns:1fr}}
+.uerr{color:var(--up);font-size:14px;margin:10px 0;white-space:pre-wrap}
+.ucard .desc{color:var(--muted);font-size:14px;line-height:1.55;margin:6px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.udesc{white-space:pre-wrap;word-break:break-word;line-height:1.7}
+
+.ustats{color:var(--muted);font-size:12.5px;margin-top:6px}
+.uchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;align-items:start}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ucard2.sel{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+.detail{position:sticky;top:12px;margin-top:0}
+.avatar{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--teal-soft);color:var(--teal);align-items:center;justify-content:center;font-size:11px;font-weight:700;vertical-align:-6px;margin-right:5px}
+.emptybox{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;color:var(--muted);line-height:1.7}
+.emptybox b{color:var(--text);font-size:16px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.detail{position:static}}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body><noscript><div style="padding:20px;line-height:1.7"><h1>사람들이 올린 지표 | RTEDE</h1><p>사람들이 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳입니다. 읽기는 누구나, 올리기는 구글 로그인 후 가능합니다.</p><p>실시간 화면은 자바스크립트가 필요합니다. <a href="/">홈</a> · <a href="/series">경제 지표 허브</a> · <a href="/about.html">소개</a></p></div></noscript>
+<header><div class="hwrap">
+<a class="logo" href="/"><span style="border-bottom:2.5px solid #0d9488">RTE<b>DE</b></span></a>
+<nav>
+<a href="/">홈</a><a href="/crypto">암호화폐</a><a href="/kr">국내주식</a><a href="/us">미국주식</a>
+<a href="/korea">국내지표</a><a href="/usa">해외지표</a><a href="/bond">채권</a><a href="/estate">부동산</a><a href="/macro">거시경제지표</a>
+<a href="/series" class="on">지표</a>
+</nav></div></header>
+<main>
+<div class="panel" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:0;margin-bottom:12px">
+<div style="flex:1;min-width:240px"><div style="color:var(--teal);font-weight:700;font-size:12px">RTEDE 지표 · 사람들이 만든 지표</div>
+<h1 style="margin:4px 0 6px">사람들이 올린 지표</h1>
+<p class="sub" style="margin:0">자기가 직접 생각하고 만든 지표를 올리고, 다른 사람이 차트와 설명을 읽는 곳이에요. 공식 지표 99개와는 따로 모았어요.</p>
+<div class="ustats" id="uStats"></div></div>
+<div style="text-align:right"><button class="btn primary" id="uToggle" type="button">+ 내 지표 올리기</button>
+<div style="color:var(--muted);font-size:12px;margin-top:6px">읽기는 누구나 · 올리기는 구글 로그인</div></div></div>
+<div class="panel" id="uPanel" hidden style="margin-top:0;margin-bottom:12px"></div>
+<div class="uchips" id="uChips">
+<button class="chip on" data-f="all" type="button">최신순</button>
+<button class="chip" data-f="chart" type="button">차트 있는 지표</button>
+<button class="chip" data-f="mine" type="button">내가 올린 지표</button>
+</div>
+<div id="uBody"><div class="empty">불러오는 중…</div></div>
+<p class="info" style="margin-top:20px">사람들이 올린 지표는 올린 사람이 직접 만든 것으로, 공식 통계가 아니에요. 어떻게 만들었는지는 각 지표 설명과 출처를 확인해 주세요. <a href="/series" style="color:var(--teal)">공식 지표 99개 보러 가기</a></p>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script>
+var FIREBASE_CONFIG={apiKey:"AIzaSyCK_8KrdL-JkTn7UmFz_xsDW4rTTX8Hcj8",authDomain:"rtede.com",databaseURL:"https://jabjunet-default-rtdb.firebaseio.com",projectId:"jabjunet",storageBucket:"jabjunet.firebasestorage.app",messagingSenderId:"518844585539",appId:"1:518844585539:web:8ab1132490e672dd8366f6"};
+
+var OPERATOR_EMAIL="kimsumin0327@gmail.com";
+var fbUser=null,authKnown=false,userItems=null,userLoadErr=false,userRef=null,selKey=null,filter='all';
+function esc(s){return String(s==null?'':s).replace(/[&<>\"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(v){if(v==null||isNaN(v))return '—';return Math.abs(v)>=1000?v.toLocaleString('ko-KR',{maximumFractionDigits:1}):v.toLocaleString('ko-KR',{maximumFractionDigits:2})}
+function fmtDate(ts){if(!ts)return '';var d=new Date(ts);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function myNick(){try{var p=JSON.parse(localStorage.getItem('hlkrx_prof')||'{}');var n=String((p&&p.nick)||'').trim();if(n)return n.slice(0,40)}catch(e){}return ((fbUser&&fbUser.displayName)||'익명').slice(0,40)}
+function userLatest(u){if(u.data&&u.data.length)return u.data[u.data.length-1][1];return (typeof u.value==='number'&&isFinite(u.value))?u.value:null}
+function sparkHtml(data){if(!data||data.length<2)return '';var pts=data.map(function(p){return p[1]});var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;var w=260,h=44;
+ var line=pts.map(function(v,i){return (i/(pts.length-1)*w).toFixed(1)+','+(h-4-(v-mn)/rg*(h-10)).toFixed(1)}).join(' ');
+ return '<div class="spark"><svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6"/></svg></div>'}
+function chartHtml(u){var data=u.data;if(!data||data.length<2)return '';
+ var pts=data.map(function(p){return p[1]});var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;
+ var w=520,h=190,pad=8;
+ var xy=pts.map(function(v,i){return [pad+i/(pts.length-1)*(w-pad*2),h-18-(v-mn)/rg*(h-44)]});
+ var line=xy.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ');
+ var imx=pts.indexOf(mx),imn=pts.indexOf(mn);
+ function lab(i,txt,above){var x=xy[i][0],y=xy[i][1];var anchor=x<70?'start':(x>w-70?'end':'middle');var ly=above?Math.max(12,y-8):Math.min(h-4,y+16);
+  return '<circle cx="'+x+'" cy="'+y+'" r="3" fill="#56B4DC"/><text x="'+x+'" y="'+ly+'" text-anchor="'+anchor+'" font-size="11.5" font-weight="700" fill="currentColor">'+txt+' '+fmt(pts[i])+' · '+esc(data[i][0].slice(0,7))+'</text>'}
+ return '<svg width="100%" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" role="img" aria-label="지표 차트">'
+ +'<defs><linearGradient id="ug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'
+ +'<polygon points="'+pad+','+h+' '+line+' '+(w-pad)+','+h+'" fill="url(#ug)"/>'
+ +'<polyline points="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6"/>'
+ +lab(imx,'최고',true)+(imn!==imx?lab(imn,'최저',false):'')
+ +'<circle cx="'+xy[xy.length-1][0]+'" cy="'+xy[xy.length-1][1]+'" r="3.2" fill="#56B4DC"/></svg>'
+ +'<div class="meta" style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px"><span>'+esc(data[0][0])+'</span><span>'+esc(data[data.length-1][0])+'</span></div>'}
+function filtered(){if(!userItems)return [];
+ if(filter==='chart')return userItems.filter(function(u){return u.data&&u.data.length>1});
+ if(filter==='mine')return fbUser?userItems.filter(function(u){return u.uid===fbUser.uid}):[];
+ return userItems}
+function detailHtml(u){
+ var v=userLatest(u);
+ var h='<div style="color:var(--teal);font-weight:700;font-size:12px">사람들이 올린 지표</div>';
+ h+='<h2 style="font-size:19px;margin:4px 0 6px;line-height:1.35">'+esc(u.name)+'</h2>';
+ h+='<p class="sub" style="margin:0"><span class="avatar">'+esc((u.nick||'익')[0])+'</span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</p>';
+ if(v!=null)h+='<div class="big" style="font-size:32px">'+fmt(v)+' <small style="font-size:14px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>';
+ h+=chartHtml(u);
+ h+='<p class="udesc" style="margin:12px 0 6px">'+esc(u.desc)+'</p>';
+ var srcHtml='';
+ if(u.src){srcHtml=esc(u.src);if(/^https?:\/\/[^\s]+$/.test(u.src))srcHtml='<a href="'+esc(u.src)+'" target="_blank" rel="noopener noreferrer" style="color:var(--teal)">'+esc(u.src)+'</a>'}
+ h+='<p class="info" style="margin:6px 0">'+(srcHtml?'출처: '+srcHtml:'')+(srcHtml&&u.unit?' · ':'')+(u.unit?'단위: '+esc(u.unit):'')+'</p>';
+ if(u.data&&u.data.length){
+  var rows=u.data.slice(-12).reverse();
+  h+='<h3 style="margin:14px 0 4px">최근 데이터</h3><table><tr><th>날짜</th><th>값'+(u.unit?' ('+esc(u.unit)+')':'')+'</th></tr>'
+   +rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>';
+ }
+ h+='<div class="btns">';
+ if(u.data&&u.data.length)h+='<button class="btn" id="uCsv" type="button">CSV 내려받기</button>';
+ var canDel=!!fbUser&&(u.uid===fbUser.uid||(OPERATOR_EMAIL&&String(fbUser.email||'').toLowerCase()===OPERATOR_EMAIL.toLowerCase()));
+ if(canDel)h+='<button class="btn" id="uDel" type="button">이 지표 삭제</button>';
+ h+='</div>';
+ return h;
+}
+function render(){
+ var body=document.getElementById('uBody');
+ var stats=document.getElementById('uStats');
+ if(stats)stats.textContent=userItems?('지금까지 '+userItems.length+'개가 올라와 있어요.'):'';
+ if(userLoadErr){body.innerHTML='<div class="emptybox"><b>지표를 불러오지 못했어요</b><br>잠시 후 새로고침해 주세요.</div>';return}
+ if(!userItems){body.innerHTML='<div class="empty">불러오는 중…</div>';return}
+ if(!userItems.length){
+  body.innerHTML='<div class="emptybox"><b>아직 올라온 지표가 없어요</b><br>자기가 직접 생각한 지표가 있다면 첫 지표를 올려 보세요.<br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">+ 내 지표 올리기</button></div>';
+  document.getElementById('uEmptyBtn').onclick=openPanel;
+  return;
+ }
+ var list=filtered();
+ if(filter==='mine'&&!fbUser){
+  body.innerHTML='<div class="emptybox"><b>로그인하면 내가 올린 지표를 볼 수 있어요</b><br><button class="btn primary" id="uEmptyBtn" type="button" style="margin-top:14px">구글 로그인하고 올리기</button></div>';
+  document.getElementById('uEmptyBtn').onclick=openPanel;
+  return;
+ }
+ if(!list.length){body.innerHTML='<div class="emptybox"><b>이 조건에 맞는 지표가 없어요</b><br>다른 칩을 눌러 보세요.</div>';return}
+ if(!list.some(function(u){return u.key===selKey}))selKey=list[0].key;
+ var sel=list.filter(function(u){return u.key===selKey})[0];
+ var cards=list.map(function(u){
+  var v=userLatest(u);
+  var rng=(u.data&&u.data.length>1)?u.data[0][0].slice(0,7)+' ~ '+u.data[u.data.length-1][0].slice(0,7):'';
+  return '<div class="card ucard ucard2'+(u.key===selKey?' sel':'')+'" data-ukey="'+esc(u.key)+'"><div class="cat">사람들이 올린 지표</div>'
+   +'<h3>'+esc(u.name)+'</h3>'
+   +(v==null?'':'<div class="val">'+fmt(v)+' <small style="font-size:13px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>')
+   +sparkHtml(u.data)
+   +'<div class="desc">'+esc(u.desc)+'</div>'
+   +'<div class="meta"><span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</span>'+(rng?'<span class="rng">'+esc(rng)+'</span>':'')+'</div></div>';
+ }).join('');
+ body.innerHTML='<div class="cols"><div class="cards">'+cards+'</div><div class="panel detail" id="uDetail">'+detailHtml(sel)+'</div></div>';
+ body.querySelectorAll('[data-ukey]').forEach(function(c){
+  c.onclick=function(){selKey=c.getAttribute('data-ukey');render();
+   if(window.innerWidth<=900){var d=document.getElementById('uDetail');if(d)d.scrollIntoView({block:'nearest'})}};
+ });
+ var csvBtn=document.getElementById('uCsv');
+ if(csvBtn)csvBtn.onclick=function(){downloadCsv(sel)};
+ var delBtn=document.getElementById('uDel');
+ if(delBtn)delBtn.onclick=function(){
+  if(!confirm('이 지표를 삭제할까요?'))return;
+  delBtn.disabled=true;
+  userRef.child(sel.key).remove().then(function(){selKey=null}).catch(function(){
+   delBtn.disabled=false;alert('삭제에 실패했어요. 잠시 후 다시 시도해 주세요.')});
+ };
+}
+function downloadCsv(u){
+ var rows=[['date','value']].concat(u.data||[]);
+ var csv=rows.map(function(r){return r.join(',')}).join('\n');
+ var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='user-series-'+String(u.key).replace(/[^A-Za-z0-9_-]/g,'')+'.csv';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+}
+function openPanel(){
+ var p=document.getElementById('uPanel');p.hidden=false;renderPanel();
+ p.scrollIntoView({block:'nearest'});
+}
+function renderPanel(){
+ var p=document.getElementById('uPanel');if(!p)return;
+ if(!authKnown){p.innerHTML='<p class="info" style="margin:0">로그인 상태를 확인하고 있어요. 잠시만 기다려 주세요.</p>';return}
+ if(!fbUser){
+  p.innerHTML='<p class="info" style="margin:0 0 12px">지표를 올리려면 구글 로그인이 필요해요.</p>'
+   +'<button class="btn primary" id="uLogin" type="button">구글 로그인</button>'
+   +'<div class="uerr" id="uErr" hidden></div>';
+  document.getElementById('uLogin').onclick=userLogin;
+  return;
+ }
+ var h='<h2 style="font-size:18px;margin:0">내 지표 올리기</h2>';
+ h+='<p class="info" style="margin:6px 0 0">'+esc(myNick())+'님으로 올립니다.</p>';
+ h+='<div class="ufield"><label for="uName">지표 이름</label><input class="uin" id="uName" maxlength="60" placeholder="예: 우리 동네 카페 체감경기 지수"></div>';
+ h+='<div class="ufield"><label for="uDesc">설명 <span class="hint">— 왜 만들었고, 어떻게 읽으면 되는지 자기 생각을 적어 주세요</span></label>'
+  +'<textarea class="uta" id="uDesc" rows="4" maxlength="1000" placeholder="예: 매주 동네 카페 5곳의 대기 줄을 세서 만든 지수예요. 숫자가 오르면 동네 소비가 살아나는 신호로 봐요."></textarea></div>';
+ h+='<div class="urow"><div class="ufield"><label for="uUnit">단위 <span class="hint">(선택)</span></label><input class="uin" id="uUnit" maxlength="20" placeholder="예: %, 명, 원"></div>'
+  +'<div class="ufield"><label for="uValue">현재 값 <span class="hint">(선택, 숫자)</span></label><input class="uin" id="uValue" inputmode="decimal" placeholder="예: 3.5"></div></div>';
+ h+='<div class="ufield"><label for="uData">날짜별 숫자 <span class="hint">(선택) — 한 줄에 하나씩, 날짜와 값을 쉼표로 나눠 적어 주세요. 넣으면 차트가 그려져요</span></label>'
+  +'<textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
+ h+='<div class="ufield"><label for="uSrc">출처 <span class="hint">(선택)</span></label><input class="uin" id="uSrc" maxlength="200" placeholder="예: 직접 조사, 통계청 자료 가공"></div>';
+ h+='<div class="uerr" id="uErr" hidden></div>';
+ h+='<div class="btns"><button class="btn primary" id="uSubmit" type="button">지표 올리기</button>'
+  +'<button class="btn" id="uClose" type="button">닫기</button></div>';
+ p.innerHTML=h;
+ document.getElementById('uSubmit').onclick=submitUserSeries;
+ document.getElementById('uClose').onclick=function(){p.hidden=true};
+}
+function userLogin(){
+ var err=document.getElementById('uErr');
+ function fail(e){if(err){err.textContent='로그인에 실패했어요.'+(e&&e.code?' ('+e.code+')':'')+' 잠시 후 다시 시도해 주세요.';err.hidden=false}}
+ try{
+  var prov=new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithPopup(prov).catch(function(e){
+   if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){
+    firebase.auth().signInWithRedirect(prov).catch(function(e2){fail(e2)});
+   }else fail(e);
+  });
+ }catch(e){fail(e)}
+}
+function parseUserData(text){
+ var lines=String(text||'').split(/\r?\n/),out=[],seen={};
+ for(var i=0;i<lines.length;i++){
+  var line=lines[i].trim();if(!line)continue;
+  var parts=line.split(/[,\t]/);
+  if(parts.length!==2)return{err:(i+1)+'번째 줄 형식이 달라요. "2026-01-01, 3.5"처럼 적어 주세요.'};
+  var d=parts[0].trim(),v=Number(parts[1].trim().replace(/,/g,''));
+  if(/^\d{4}-\d{2}$/.test(d))d+='-01';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return{err:(i+1)+'번째 줄 날짜 형식이 달라요. 2026-01-01처럼 적어 주세요.'};
+  var mo=+d.slice(5,7),da=+d.slice(8,10);
+  if(mo<1||mo>12||da<1||da>31)return{err:(i+1)+'번째 줄 날짜가 올바르지 않아요.'};
+  if(!isFinite(v))return{err:(i+1)+'번째 줄 값이 숫자가 아니에요.'};
+  if(seen[d])return{err:d+' 날짜가 두 번 있어요.'};
+  seen[d]=1;out.push([d,v]);
+  if(out.length>500)return{err:'날짜별 숫자는 500개까지 올릴 수 있어요.'};
+ }
+ out.sort(function(a,b){return a[0]<b[0]?-1:1});
+ return{data:out};
+}
+function submitUserSeries(){
+ var err=document.getElementById('uErr');
+ function fail(msg){err.textContent=msg;err.hidden=false}
+ err.hidden=true;
+ if(!fbUser){fail('로그인이 필요해요.');return}
+ var name=document.getElementById('uName').value.trim();
+ var desc=document.getElementById('uDesc').value.trim();
+ var unit=document.getElementById('uUnit').value.trim();
+ var src=document.getElementById('uSrc').value.trim();
+ var valText=document.getElementById('uValue').value.trim();
+ if(!name)return fail('지표 이름을 적어 주세요.');
+ if(name.length>60)return fail('지표 이름은 60자까지예요.');
+ if(!desc)return fail('설명을 적어 주세요. 자기 생각을 한 줄이라도 좋아요.');
+ if(desc.length>1000)return fail('설명은 1,000자까지예요.');
+ if(unit.length>20)return fail('단위는 20자까지예요.');
+ if(src.length>200)return fail('출처는 200자까지예요.');
+ var value=null;
+ if(valText){value=Number(valText.replace(/,/g,''));if(!isFinite(value))return fail('현재 값은 숫자로 적어 주세요.')}
+ var parsed=parseUserData(document.getElementById('uData').value);
+ if(parsed.err)return fail(parsed.err);
+ try{
+  var lastSubmit=+localStorage.getItem('rtede_user_series_last')||0;
+  if(Date.now()-lastSubmit<30000)return fail('너무 자주 올리고 있어요. 30초 뒤에 다시 시도해 주세요.');
+ }catch(e){}
+ if(!userRef)return fail('아직 올릴 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.');
+ var btn=document.getElementById('uSubmit');btn.disabled=true;btn.textContent='올리는 중…';
+ var rec={name:name,desc:desc,uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
+ if(unit)rec.unit=unit;
+ if(src)rec.src=src;
+ if(value!=null)rec.value=value;
+ if(parsed.data&&parsed.data.length)rec.data=parsed.data;
+ var pr;
+ try{pr=userRef.push(rec)}catch(e){btn.disabled=false;btn.textContent='지표 올리기';return fail('올리기에 실패했어요. 잠시 후 다시 시도해 주세요.')}
+ var settled=false;
+ var timer=setTimeout(function(){if(settled)return;settled=true;btn.disabled=false;btn.textContent='지표 올리기';fail('올리기가 오래 걸리고 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')},20000);
+ pr.then(function(ref){settled=true;clearTimeout(timer);
+  try{localStorage.setItem('rtede_user_series_last',String(Date.now()))}catch(e){}
+  var p=document.getElementById('uPanel');if(p)p.hidden=true;
+  if(ref&&ref.key)selKey=ref.key;
+  filter='all';
+  document.querySelectorAll('#uChips .chip').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-f')==='all')});
+  render();
+ }).catch(function(e){
+  settled=true;clearTimeout(timer);
+  btn.disabled=false;btn.textContent='지표 올리기';
+  var code=(e&&(e.code||e.message))||'';
+  if(String(code).indexOf('PERMISSION_DENIED')>=0||String(code).indexOf('permission')>=0)
+   fail('올릴 권한이 없다고 나왔어요. 로그아웃했다가 다시 로그인한 뒤 시도해 주세요. ('+code+')');
+  else fail('올리기에 실패했어요.'+(code?' ('+code+')':'')+' 잠시 후 다시 시도해 주세요.');
+ });
+}
+function init(){
+ document.getElementById('uToggle').onclick=function(){
+  var p=document.getElementById('uPanel');
+  if(p.hidden)openPanel();else p.hidden=true;
+ };
+ document.querySelectorAll('#uChips .chip').forEach(function(b){
+  b.onclick=function(){filter=b.getAttribute('data-f');
+   document.querySelectorAll('#uChips .chip').forEach(function(x){x.classList.toggle('on',x===b)});
+   render()};
+ });
+ if(typeof firebase==='undefined'||!firebase.initializeApp||!firebase.database){
+  userLoadErr=true;authKnown=true;render();return;
+ }
+ try{
+  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+ }catch(e){userLoadErr=true;authKnown=true;render();return}
+ try{
+  if(firebase.auth){
+   if(firebase.auth().setPersistence&&firebase.auth.Auth&&firebase.auth.Auth.Persistence){
+    var pp=firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    if(pp&&pp.catch)pp.catch(function(){});
+   }
+   firebase.auth().onAuthStateChanged(function(u){
+    fbUser=u||null;authKnown=true;
+    var p=document.getElementById('uPanel');
+    if(p&&!p.hidden)renderPanel();
+    render();
+   });
+  }else authKnown=true;
+ }catch(e){authKnown=true}
+ try{
+  userRef=firebase.database().ref('userSeries');
+  userRef.limitToLast(100).on('value',function(snap){
+   var arr=[];
+   snap.forEach(function(ch){
+    var v=ch.val()||{};
+    var data=[];
+    if(Array.isArray(v.data)){
+     v.data.forEach(function(p){
+      if(Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='number'&&isFinite(p[1]))data.push([p[0],p[1]]);
+     });
+     data.sort(function(a,b){return a[0]<b[0]?-1:1});
+    }
+    arr.push({key:ch.key,name:String(v.name||'이름 없는 지표').slice(0,60),
+     desc:String(v.desc||'').slice(0,1000),unit:String(v.unit||'').slice(0,20),
+     src:String(v.src||'').slice(0,200),
+     value:(typeof v.value==='number'&&isFinite(v.value))?v.value:null,
+     data:data,uid:String(v.uid||''),nick:String(v.nick||'익명').slice(0,40),
+     ts:(typeof v.ts==='number'?v.ts:0)});
+   });
+   arr.sort(function(a,b){return b.ts-a.ts});
+   userItems=arr;userLoadErr=false;
+   render();
+  },function(){
+   userLoadErr=true;render();
+  });
+ }catch(e){userLoadErr=true;render()}
+}
+init();
+
+</script>
+</body>
+</html>
