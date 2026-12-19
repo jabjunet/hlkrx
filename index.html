@@ -27775,7 +27775,7 @@ function load(force){
 }
 
 /* ===== 코인별 ETF 상세 (2026-12-17) ===== */
-var SLUGS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",XRP:"xrp",HYPE:"hyperliquid",LINK:"chainlink",HBAR:"hedera",AVAX:"avalanche",DOGE:"dogecoin",LTC:"litecoin",SUI:"sui",DOT:"polkadot",BNB:"bnb",NEAR:"near",TRX:"tron",ZEC:"zcash",INJ:"injective"};
+var SLUGS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",XRP:"xrp",HYPE:"hype",LINK:"chainlink",HBAR:"hedera",AVAX:"avalanche",DOGE:"dogecoin",LTC:"litecoin",SUI:"sui",DOT:"polkadot",BNB:"bnb",NEAR:"near",TRX:"tron",ZEC:"zcash",INJ:"injective"};
 /* ETF 목록: CryptoETF 추적 목록(2026-12-17 확인) 기준 티커·펀드명·운용사. 수수료는 BTC·ETH만 확인값, 나머지는 — */
 var FUNDS={
 BTC:[["IBIT","iShares Bitcoin Trust","BlackRock","0.25"],["FBTC","Fidelity Wise Origin Bitcoin Fund","Fidelity","0.25"],["GBTC","Grayscale Bitcoin Trust","Grayscale","1.50"],["BTC","Grayscale Bitcoin Mini Trust","Grayscale","0.15"],["ARKB","ARK 21Shares Bitcoin ETF","21Shares","0.21"],["BITB","Bitwise Bitcoin ETF","Bitwise","0.20"],["HODL","VanEck Bitcoin ETF","VanEck","0.20"],["BRRR","CoinShares Bitcoin ETF","CoinShares","0.25"],["EZBC","Franklin Bitcoin ETF","Franklin Templeton","0.19"],["BTCO","Invesco Galaxy Bitcoin ETF","Invesco","0.25"],["BTCW","WisdomTree Bitcoin Fund","WisdomTree","0.25"],["OBTC","Osprey Bitcoin Trust","Osprey","0.49"],["MSBT","Morgan Stanley Bitcoin Trust","Morgan Stanley","0.14"]],
@@ -27848,9 +27848,32 @@ function parseFunds(txt,sym){
   var v=parseFloat(m[2]);if(m[3]==="B")v*=1000;else if(m[3]==="K")v/=1000;
   return m[1]==="-"||m[1]==="−"?-v:v;
  }
+ function cellVal(html){
+  var plain=String(html).replace(/<[^>]*>/g," ").replace(/&minus;/g,"−").replace(/\s+/g," ").trim();
+  if(!plain||plain==="—"||/not reported/i.test(plain))return null;
+  if(plain==="0")return 0;
+  return money(plain);
+ }
  (FUNDS[sym]||[]).forEach(function(f){
+  /* 1) 출처 표의 펀드 행을 셀 단위로 읽는다: 최신일 · 최근 5거래일 · 올해 누적 · 누적 · 비중 · 수수료.
+        0인 칸은 금액 문자열이 아니라 "0"으로 찍히므로, 금액만 순서대로 읽으면 열이 밀린다. */
+  var anchor='class="mt-fundcell-tk" href="/en/etf/'+f[0].toLowerCase()+'-etf-price">'+f[0]+'</a>';
+  var ai=txt.indexOf(anchor);
+  if(ai>=0){
+   var rowEnd=txt.indexOf('</tr>',ai);
+   var row=txt.slice(ai,rowEnd>ai?rowEnd:ai+4000);
+   var fundCellEnd=row.indexOf('</td>');
+   var cells=[],cm,cellRe=/<td[^>]*>([\s\S]*?)<\/td>/g;
+   var rest=fundCellEnd>=0?row.slice(fundCellEnd+5):row;
+   while((cm=cellRe.exec(rest))&&cells.length<8)cells.push(cm[1]);
+   if(cells.length>=4){
+    var feeM=cells.length>=6?String(cells[5]).replace(/<[^>]*>/g," ").match(/([\d.]+)%/):null;
+    out[f[0]]={flow:cellVal(cells[0]),d7:cellVal(cells[1]),d30:null,ytd:cellVal(cells[2]),cum:cellVal(cells[3]),fee:feeM?+feeM[1]:null};
+    return;
+   }
+  }
+  /* 2) 행을 못 찾으면 내장 JSON에서 flow 계열 키가 실제로 붙은 자리를 찾는다 */
   var best=null,bestScore=-1;
-  /* 1) 내장 JSON: 티커가 여러 번 나오므로, flow 계열 키가 실제로 붙은 자리를 찾는다 */
   var needles=['\\"'+f[0]+'\\"','"'+f[0]+'"'];
   needles.forEach(function(nd){
    var from=0;
@@ -27859,7 +27882,7 @@ function parseFunds(txt,sym){
     var seg=txt.slice(idx,idx+1200);
     function num(keys){for(var i=0;i<keys.length;i++){var mm=seg.match(new RegExp('\\\\?"'+keys[i]+'\\\\?":\\s*(-?[\\d.]+)'));if(mm)return +mm[1]}return null}
     var d={flow:num(["flow","netFlowUsdM","net","dailyFlow","latestFlow"]),
-           d7:num(["d7","flow7d","net7d","last7","flow7"]),
+           d7:num(["d7","flow7d","net7d","last7","flow7","d5","flow5d"]),
            d30:num(["d30","flow30d","net30d"]),
            cum:num(["cum","cumFlow","cumulative","totalFlow","cumNetFlow"]),
            fee:num(["fee","expenseRatio"])};
@@ -27867,26 +27890,6 @@ function parseFunds(txt,sym){
     if(score>bestScore&&score>=2){best=d;bestScore=score}
    }
   });
-  /* 2) 표에 찍힌 금액 문자열: 최신일 · 최근 7일 · (30일/YTD) · 누적 순서 */
-  if(!best){
-   var from=0;
-   for(var n=0;n<60&&!best;n++){
-    var idx=txt.indexOf(f[0],from);if(idx<0)break;from=idx+f[0].length;
-    var seg=txt.slice(idx,idx+1600);
-    if(seg.indexOf(f[1])<0&&seg.indexOf(f[2])<0)continue;
-    var plain=seg.replace(/<[^>]*>/g," ").replace(/\\u2212/g,"−").replace(/&minus;/g,"−");
-    var toks=plain.match(/[+\-−]?\$[\d,.]+[MBK]/g)||[];
-    if(toks.length<3)continue;
-    var vals=toks.map(money);
-    if(/not reported/i.test(plain.slice(0,plain.indexOf(toks[0])))){
-     best={flow:null,d7:vals[0],d30:null,cum:vals.length>=3?vals[2]:null,fee:null};
-    }else if(vals.length>=4){
-     best={flow:vals[0],d7:vals[1],d30:vals[2],cum:vals[3],fee:null};
-    }else{
-     best={flow:vals[0],d7:vals[1],d30:null,cum:vals[2],fee:null};
-    }
-   }
-  }
   if(best)out[f[0]]=best;
  });
  return out;
@@ -27910,7 +27913,7 @@ function renderDetail(sym,extra){
   +card("올해 누적 (YTD)",r[7]==null?null:+r[7])+card("전체 누적 순유입",r[8]==null?null:+r[8])
   +'<div class="etfd-card"><small>ETF 개수</small><b>'+esc(r[6])+'개</b></div></div>'
   +'<div class="etfd-sec">일별 순유입</div><div id="cxetf-chart">'+(extra?barsChart(extra.daily):'<p class="etf-note">일별 흐름을 불러오는 중…</p>')+'</div>'
-  +'<div class="etfd-sec">ETF 목록</div><table><thead><tr><th>ETF</th><th>최신일</th><th>최근 7일</th><th>누적 순유입</th><th>수수료</th></tr></thead><tbody>'
+  +'<div class="etfd-sec">ETF 목록</div><table><thead><tr><th>ETF</th><th>최신일</th><th>최근 5거래일</th><th>누적 순유입</th><th>수수료</th></tr></thead><tbody>'
   +(fh||'<tr><td colspan="5">—</td></tr>')+'</tbody></table>'
   +'<p class="etf-note">단위는 달러예요. ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개되므로 실시간 체결값이 아니라 최신 확정일(T+1) 값이에요. 양수는 순유입, 음수는 순유출입니다. 펀드별 값이 — 인 칸은 아직 확정·수집되지 않은 값이에요. 출처: <a href="https://cryptoetf.today/en/'+esc(SLUGS[sym]||"")+'-etf-flows" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계) · 자동 갱신</p>';
  var back=document.getElementById("cxetf-back");
@@ -27920,7 +27923,7 @@ function renderDetail(sym,extra){
 function loadDetail(sym){
  renderDetail(sym,null);
  var slug=SLUGS[sym];if(!slug){renderDetail(sym,{daily:null,funds:{}});return}
- var key="kw-etf-det2-"+sym,cached=null;
+ var key="kw-etf-det3-"+sym,cached=null;
  try{cached=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
  if(cached&&Date.now()-cached.t<3600000){renderDetail(sym,cached.data);return}
  var target="https://cryptoetf.today/en/"+slug+"-etf-flows";
