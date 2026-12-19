@@ -28495,16 +28495,24 @@ row.appendChild(ck);
 try{
 /* ---- 왼쪽 도구: 트레이딩뷰식 분류 + 옆으로 뜨는 하위 목록 ---- */
 var tools=sec.querySelector(".tv-tools");if(!tools)return;
+/* 트레이딩뷰 왼쪽 막대 순서: 커서·추세선·피보나치·패턴·예측·측정·브러시(기하학 도형)·텍스트(주석)·아이콘 */
 var GROUPS=[
 ["커서",["cursor","dotcursor","arrowcursor","eraser"]],
 ["추세선",["segment","ray","infoline","xline","trendangle","hline","hray","vline","crossline","channel","regression","flattop","disjoint","pitchfork","schiff","modschiff","insidepitch"],[["라인",0],["채널",9],["피치포크",13]]],
 ["피보나치",["fib","fibext","fibchannel","fibtimezone","fibfan","fibtime","fibcircle","fibspiral","fibarc","fibwedge","pitchfan","gannbox","gannsquarefixed","gannsquare","gannfan"],[["피보나치",0],["갠",11]]],
 ["패턴",["xabcd","cypher","headshoulders","abcd","trianglepat","threedrives","elliottimpulse","elliottcorr","elliotttri","elliottdouble","elliotttriple","cycliclines","timecycles","sineline"],[["패턴",0],["엘리엇 파동",6],["사이클",11]]],
-["예측·측정",["longpos","shortpos","forecast","barspattern","ghostfeed","projection","anchoredvwap","fixedvolprofile","anchoredvolprofile","measure","pricerange","daterange"],[["예측",0],["측정",9]]],
-["기하학 도형",["brush","highlighter","arrow","rect","rotrect","path","circle","ellipse","polyline","triangleshape","arcshape","curve","polygon"],[["브러시",0],["도형",3]]],
+["예측·측정",["longpos","shortpos","forecast","barspattern","ghostfeed","projection","anchoredvwap","fixedvolprofile","anchoredvolprofile","pricerange","daterange"]],
+["기하학 도형",["brush","highlighter","arrow","rect","rotrect","path","circle","ellipse","polyline","triangleshape","arcshape","curve","polygon"]],
 ["주석",["text","anchoredtext","note","anchorednote","callout","balloon","pricelabel","pricenote","signpost","flagmark","arrowmarkup","arrowmarkdown"]],
 ["아이콘",["iconstar","iconheart","iconcheck","iconcross","iconbang","iconquestion"]]
 ];
+/* 분류 기본 아이콘은 트레이딩뷰 막대 모양 (십자 커서·예측 노드·브러시·스마일) */
+var GRPICO={
+"커서":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
+"예측·측정":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.1" fill="currentColor" stroke="none"/><path d="M5 12h7M12 5v7" stroke-dasharray="2.5 2.5"/></svg>',
+"기하학 도형":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 4.5 5 5L11 18H6v-5z"/><path d="M6 18c-1.8.2-2.8 1.2-3 3 1.8-.2 2.8-1.2 3-3Z"/><path d="m12.5 6.5 5 5"/></svg>',
+"아이콘":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/><circle cx="9" cy="9.5" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r="1" fill="currentColor" stroke="none"/></svg>'
+};
 var byTool={};
 tools.querySelectorAll("[data-tool]").forEach(function(b){byTool[b.getAttribute("data-tool")]=b});
 var firstSep=tools.querySelector(".tv-tsep");
@@ -28553,7 +28561,30 @@ fly.style.left=Math.max(8,Math.min(rr.right+6,window.innerWidth-fly.offsetWidth-
 fly.style.top=Math.max(8,Math.min(rr.top,window.innerHeight-fly.offsetHeight-8))+"px";
 });
 syncGrp();
+if(GRPICO[name])grp.innerHTML=GRPICO[name]+'<span class="tv-grptri" aria-hidden="true"></span>';
 });
+/* 구분선 아래도 트레이딩뷰 순서: 측정(자)·확대·자석·그리기 모드 유지(연필)·잠금·숨기기·삭제 */
+try{
+var ref=firstSep;
+function putAfter(el){if(el&&ref&&ref.parentNode){ref.parentNode.insertBefore(el,ref.nextSibling);ref=el}}
+var ruler=document.createElement("button");ruler.type="button";ruler.className="tv-tool";
+ruler.setAttribute("aria-label","측정");ruler.title="측정";
+ruler.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 14-14 4 4L7 21z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg>';
+ruler.addEventListener("click",function(){if(byTool.measure)byTool.measure.click()});
+if(byTool.measure)new MutationObserver(function(){ruler.classList.toggle("on",byTool.measure.classList.contains("on"))}).observe(byTool.measure,{attributes:true,attributeFilter:["class"]});
+putAfter(ruler);
+putAfter(gel("tv-zoomin"));
+putAfter(tools.querySelector('[data-tool="magnet"]'));
+var stayBtn=tools.querySelector('[data-tool="stay"]');
+if(stayBtn)stayBtn.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3.5a2.8 2.8 0 0 1 4 4L8 20.5l-5 1 1-5z"/><path d="m14.5 6 3.5 3.5"/></svg>';
+putAfter(stayBtn);
+putAfter(gel("tv-lockall"));
+putAfter(gel("tv-hideall"));
+putAfter(gel("tv-trash"));
+/* 실행취소·다시실행과 여분 구분선은 막대에서 빼고 단축키(Ctrl+Z/Y)는 그대로 */
+["tv-undo","tv-redo"].forEach(function(id){var b=gel(id);if(b)b.style.display="none"});
+tools.querySelectorAll(".tv-tsep").forEach(function(sp){if(sp!==firstSep)sp.style.display="none"});
+}catch(e){}
 document.addEventListener("click",function(e){
 if(!fly.hidden&&!e.target.closest(".tv-toolfly")&&!e.target.closest(".tv-toolgrp"))closeFly()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeFly()});
