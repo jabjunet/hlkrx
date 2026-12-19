@@ -3234,13 +3234,16 @@ function showStockNews(el,opts){
  if(!box)return;
  fetchStockNews(opts).then(function(list){
   if(!document.contains(box)||!list.length)return;
-  box.innerHTML='<h4>'+esc(opts.name)+' 뉴스</h4><div class="kpd-newslist">'+
-   list.map(function(n){
+  var first=list[0],rest=list.slice(1);
+  var fmeta=first.src||"";
+  if(first.t){var fd=new Date(first.t);fmeta+=(fmeta?" · ":"")+(fd.getMonth()+1)+"/"+fd.getDate()}
+  box.innerHTML='<h4>오늘 왜 움직였나</h4><div style="font-size:13px;line-height:1.55;margin-bottom:6px">최신 뉴스: <a href="'+esc(first.link)+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">'+esc(first.title)+'</a>'+(fmeta?' <span class="kpd-newsm">('+esc(fmeta)+')</span>':"")+'</div>'+(rest.length?'<h4>'+esc(opts.name)+' 뉴스</h4><div class="kpd-newslist">'+
+   rest.map(function(n){
     var meta=n.src||"";
     if(n.t){var d=new Date(n.t);meta+=(meta?" · ":"")+(d.getMonth()+1)+"/"+d.getDate()}
     return '<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer"><span class="kpd-newst">'+esc(n.title)+'</span>'+
      (meta?'<span class="kpd-newsm">'+esc(meta)+'</span>':"")+'</a>';
-   }).join("")+'</div>';
+   }).join("")+'</div>':"");
   box.hidden=false;
  }).catch(function(){box.hidden=true});
 }

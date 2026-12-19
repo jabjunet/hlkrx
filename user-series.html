@@ -167,6 +167,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 <div class="cafe">
 <aside class="menu" id="uMenu"></aside>
 <div>
+<div class="board" id="uPopular" hidden style="margin-bottom:12px"></div>
 <div class="board" id="uBoard"><div class="empty">불러오는 중…</div></div>
 <div class="panel" id="uPanel" hidden style="margin-top:12px"></div>
 <p class="info" style="margin-top:16px">사람들이 올린 지표는 올린 사람이 직접 만든 것으로, 공식 통계가 아니에요. 어떻게 만들었는지는 각 지표 설명과 출처를 확인해 주세요. <a href="/series" style="color:var(--teal)">공식 지표 99개 보러 가기</a></p>
@@ -337,7 +338,27 @@ function openDetail(key){
  var b=document.getElementById('uBoard');
  if(b&&window.innerWidth<=820)b.scrollIntoView({block:'start'});
 }
+
+function renderPopular(){
+ var el=document.getElementById('uPopular');if(!el)return;
+ if(!userItems||!userItems.length||detailKey){el.hidden=true;return}
+ function score(u){return likesOf(u.key)*3+viewsOf(u.key)}
+ var pop=userItems.filter(function(u){return score(u)>0}).sort(function(a,b){return score(b)-score(a)}).slice(0,5);
+ var weekAgo=Date.now()-7*864e5;
+ var wk=userItems.filter(function(u){return u.ts>=weekAgo&&viewsOf(u.key)>0}).sort(function(a,b){return viewsOf(b.key)-viewsOf(a.key)}).slice(0,5);
+ if(!pop.length&&!wk.length){el.hidden=true;return}
+ function rows(list,metric){
+  return list.map(function(u,i){
+   return '<div class="post" data-pkey="'+esc(u.key)+'" style="padding:9px 16px"><h3 style="font-size:14px">'+(i+1)+'. '+esc(u.name)+'</h3><div class="pmeta"><span>조회 '+viewsOf(u.key)+'</span><span>추천 '+likesOf(u.key)+'</span><span>댓글 '+commentsOf(u.key).length+'</span></div></div>';
+  }).join('');
+ }
+ el.innerHTML='<div class="bhead"><h2>인기 지표 순위</h2><span class="sorts">추천·조회 기준</span></div>'+rows(pop)
+  +(wk.length?'<div class="bhead"><h2>이번 주 많이 본 지표</h2><span class="sorts">최근 7일 올라온 지표 중 조회순</span></div>'+rows(wk):'');
+ el.hidden=false;
+ el.querySelectorAll('[data-pkey]').forEach(function(c){c.onclick=function(){openDetail(c.getAttribute('data-pkey'))}});
+}
 function render(){
+ renderPopular();
  renderMenu();
  var board=document.getElementById('uBoard');
  if(userLoadErr){board.innerHTML=boardHead('사람들이 올린 지표')+'<div class="emptybox" style="border:0"><b>지표를 불러오지 못했어요</b><br>잠시 후 새로고침해 주세요.</div>';bindSorts(board);return}
