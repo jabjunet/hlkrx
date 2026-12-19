@@ -3532,6 +3532,24 @@ function paint(el,opts,days,period){
   '<div class="kpd-axbtns" data-kpd-axbtns hidden><button type="button" data-kpd-ax-auto aria-pressed="true" aria-label="최근 가격 위치로 이동" title="최근 가격 위치로 이동">A</button><button type="button" data-kpd-ax-log aria-pressed="false" aria-label="로그 스케일" title="로그 스케일">L</button></div>'+
   '</div></div></div>';
  var profileSec='<div class="kpd-sec lay-profile-sec"><h4>매물대 전체<span class="kpd-pzoom"><button type="button" data-kpd-pzoom="in" aria-label="매물대 확대" title="가격대 행 확대">＋</button><button type="button" data-kpd-pzoom="out" aria-label="매물대 축소" title="가격대 행 축소">－</button></span></h4><div data-kpd-profile style="margin-top:10px"></div></div>';
+ /* 투자자 이익·손실 추정: 가격대별 거래량(매물대와 같은 일봉) 기반 추정값.
+    실제 보유자 취득가와 다르다. */
+ var plSec=(function(){
+  var ds=days.slice(-250),tot=0,prof=0,cost=0;
+  ds.forEach(function(d){
+   var typ=(d.h+d.l+d.c)/3,vol=d.v;
+   if(!(typ>0)||!(vol>0))return;
+   tot+=vol;cost+=typ*vol;if(typ<price)prof+=vol;
+  });
+  if(!(tot>0))return "";
+  var profPct=prof/tot*100,lossPct=100-profPct,avg=cost/tot;
+  var diff=(price/avg-1)*100;
+  return '<div class="kpd-sec"><h4>투자자 이익 · 손실 추정</h4>'+
+   '<div class="sub">추정값이라 정확하지 않아요. 실제 보유자 취득가와 다를 수 있어요.</div>'+
+   '<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--sf2);margin-top:8px"><i style="display:block;height:100%;background:#f04438;width:'+profPct.toFixed(1)+'%"></i><i style="display:block;height:100%;background:#1261e8;width:'+lossPct.toFixed(1)+'%"></i></div>'+
+   '<div style="display:flex;justify-content:space-between;margin-top:6px"><span>이익 물량 <b style="color:#f04438">'+profPct.toFixed(1)+'%</b></span><span>손실 물량 <b style="color:#1261e8">'+lossPct.toFixed(1)+'%</b></span></div>'+
+   '<p class="kpd-note">산출 기준: 최근 '+ds.length+'거래일 일봉 거래량을 그날 대표가격(고가·저가·종가 평균)에 쌓아, 현재가 '+esc(fmt(price,market))+'보다 아래에서 거래된 물량을 이익, 위에서 거래된 물량을 손실로 봤어요. 거래량 가중 평균 거래가격은 '+esc(fmt(avg,market))+'로 현재가가 그보다 '+pct(diff)+' 위치예요. 오래된 보유 물량과 실제 매입가는 반영되지 않는 추정값이에요.</p></div>';
+ })();
  var flowSec='<div class="kpd-sec kpd-flowsec">'+flowHtml+'</div>';
  var srSec='<div class="kpd-sec"><h4>지지 · 저항</h4><div class="sub">최근 6개월 스윙 고점·저점 기반 가격대</div><div class="kpd-sr">'+
   '<div class="kpd-srbox"><h5>위 저항</h5>'+srRows(sw.res)+'</div>'+
@@ -3541,7 +3559,7 @@ function paint(el,opts,days,period){
   '<div class="lay-railgrid"><div class="lay-maincol"><div class="kpd-tvstage">'+chartBodyHtml+'</div></div>'+
   '<aside class="lay-rail">'+profileSec+'</aside></div>'+
   '<div data-kpd-surge hidden></div>'+
-  '<div class="lay-masonry">'+flowSec+srSec+(market==="kr"?'<div data-kpd-val class="lay-contents"></div><div data-kpd-rs class="lay-contents"></div>':"")+'<div data-kpd-pz class="lay-contents"></div></div>'+
+  '<div class="lay-masonry">'+flowSec+plSec+srSec+(market==="kr"?'<div data-kpd-val class="lay-contents"></div><div data-kpd-rs class="lay-contents"></div>':"")+'<div data-kpd-pz class="lay-contents"></div></div>'+
   '<div data-kpd-divhist></div>'+
   '<p class="kpd-note">지표는 과거 일봉 기준 계산값이라 미래를 보장하지 않아요. 실적 예정일은 트레이딩뷰 기준이라 실제 발표일과 다를 수 있어요.</p>';
  var profileCenterUntil=0;

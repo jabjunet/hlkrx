@@ -26340,6 +26340,59 @@ function upgradeBox(sym,name,host,boxId){
   if(boxId==="coind-upgrades"&&body&&body.parentNode===host){host.appendChild(box);}
   else host.appendChild(box);
 }
+
+/* 투자자 이익·손실 추정: 모든 코인 상세. 최근 최대 1,000일 일봉의 거래량을
+   그날 대표가격((고+저+종)/3)에 쌓아, 현재가보다 아래에서 거래된 물량을 이익,
+   위에서 거래된 물량을 손실로 본 추정값이다. 실제 보유자 취득가와 다르다. */
+function plBox(sym,name,host,boxId){
+  boxId=boxId||"coind-pl";
+  var old=document.getElementById(boxId);if(old)old.remove();
+  if(!host){var b=document.getElementById("coind-body");if(!b||!b.parentNode)return;host=b.parentNode;}
+  var box=document.createElement("div");box.id=boxId;
+  box.style.cssText="border:1px solid var(--bd);border-radius:12px;background:var(--sf);padding:12px 14px;margin:10px 0;font-size:13px;line-height:1.55";
+  box.innerHTML='<b style="font-size:14px">투자자 이익 · 손실 추정</b><div style="color:var(--mut);font-size:12px;margin:2px 0 8px">추정값이라 정확하지 않아요. 실제 보유자 취득가와 다를 수 있어요.</div><div style="color:var(--mut)">계산 중…</div>';
+  host.appendChild(box);
+  var pair=sym+"USDT";
+  fetch("https://api.binance.com/api/v3/klines?symbol="+pair+"&interval=1d&limit=1000")
+  .then(function(r){if(!r.ok)throw 0;return r.json()})
+  .then(function(k){
+    if(!k||k.length<30)throw 0;
+    var price=Number(k[k.length-1][4]);
+    var tot=0,prof=0,loss=0,cost=0,profAmtW=0,lossAmtW=0;
+    k.forEach(function(c){
+      var typ=(Number(c[2])+Number(c[3])+Number(c[4]))/3, vol=Number(c[5]);
+      if(!(typ>0)||!(vol>0))return;
+      tot+=vol;cost+=typ*vol;
+      if(typ<price){prof+=vol;profAmtW+=vol*(price-typ);}
+      else{loss+=vol;lossAmtW+=vol*(typ-price);}
+    });
+    if(!(tot>0)||!(price>0))throw 0;
+    var avg=cost/tot, profPct=prof/tot*100, lossPct=100-profPct;
+    var cgId=({BTC:"bitcoin",ETH:"ethereum",XRP:"ripple",SOL:"solana"})[sym]||CG[sym];
+    function paint(mcap){
+      if(!box.isConnected)return;
+      var circ=mcap?mcap/price:null;
+      var profAmt=circ?circ*profAmtW/tot:null, lossAmt=circ?circ*lossAmtW/tot:null;
+      var net=(profAmt!=null)?profAmt-lossAmt:null;
+      box.innerHTML='<b style="font-size:14px">투자자 이익 · 손실 추정</b>'
+        +'<div style="color:var(--mut);font-size:12px;margin:2px 0 8px">추정값이라 정확하지 않아요. 실제 보유자 취득가와 다를 수 있어요.</div>'
+        +'<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--sf2)"><i style="display:block;height:100%;background:#f04438;width:'+profPct.toFixed(1)+'%"></i><i style="display:block;height:100%;background:#1261e8;width:'+lossPct.toFixed(1)+'%"></i></div>'
+        +'<div style="display:flex;justify-content:space-between;margin-top:6px"><span>이익 물량 <b style="color:#f04438">'+profPct.toFixed(1)+'%</b></span><span>손실 물량 <b style="color:#1261e8">'+lossPct.toFixed(1)+'%</b></span></div>'
+        +(profAmt!=null?'<div style="display:flex;justify-content:space-between;margin-top:4px"><span>추정 평가이익 <b>'+money(profAmt)+'</b></span><span>추정 평가손실 <b>'+money(lossAmt)+'</b></span></div>'
+        +'<div style="margin-top:4px">합산 추정 '+(net>=0?'<b style="color:#f04438">+':'<b style="color:#1261e8">−')+money(Math.abs(net))+'</b></div>':"")
+        +'<div style="color:var(--mut);font-size:12px;margin-top:8px">산출 기준: 최근 '+k.length+'일 바이낸스 일봉 거래량을 그날 대표가격(고가·저가·종가 평균)에 쌓아, 현재가 $'+num(price,price<1?4:2)+'보다 아래에서 거래된 물량을 이익, 위에서 거래된 물량을 손실로 봤어요. 거래량 가중 평균 거래가격은 $'+num(avg,avg<1?4:2)+'예요.'+(mcap?' 금액은 시가총액(CoinGecko) 기준 유통량에 비율을 적용한 추정이에요.':"")+' 오래된 보유 물량과 거래소 밖 이동은 반영되지 않아요.</div>';
+    }
+    if(cgId){
+      fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids="+encodeURIComponent(cgId))
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(a){paint(a&&a[0]?a[0].market_cap:null)})
+      .catch(function(){paint(null)});
+    }else paint(null);
+  }).catch(function(){
+    if(box.isConnected)box.innerHTML='<b style="font-size:14px">투자자 이익 · 손실 추정</b><div style="color:var(--mut);font-size:12px;margin:2px 0 8px">추정값이라 정확하지 않아요.</div><div>이 코인은 일봉 거래량 자료를 불러오지 못해 추정하지 못했어요.</div>';
+  });
+}
+
 var KWNAME={kwbtc:["비트코인","BTC"],kweth:["이더리움","ETH"],kwxrp:["리플","XRP"],kwsol:["솔라나","SOL"]};
 
 /* 코인 상세 시안 1: 좌우 독립 열 (2026-12-19 사용자 선택)
@@ -26378,6 +26431,8 @@ function arrangeKw(view){
   boxes=Array.prototype.slice.call(page.querySelectorAll(":scope > .kw-box, .cd-col > .kw-box"));
   var why=view.querySelector('[id^="coind-why-"]');
   var up=view.querySelector('[id^="coind-upgrades-"]');
+  var pl=view.querySelector('[id^="coind-pl-"]');
+  if(pl)left.insertBefore(pl,left.firstChild);
   if(why)left.insertBefore(why,left.firstChild);
   boxes.forEach(function(box,i){
     var ti=(box.querySelector(".kw-ti")||{}).textContent||"";
@@ -26400,7 +26455,9 @@ function arrangeCoind(){
   var why=document.getElementById("coind-why");
   var body=document.getElementById("coind-body");
   var up=document.getElementById("coind-upgrades");
+  var pl=document.getElementById("coind-pl");
   if(body){body.classList.add("cd-bodycard");left.appendChild(body);}
+  if(pl)left.insertBefore(pl,left.firstChild);
   if(why)left.insertBefore(why,left.firstChild);
   if(up)right.appendChild(up);
 }
@@ -26408,6 +26465,7 @@ function resetCoind(){
   var box=document.getElementById("coind-box");if(!box)return;
   var body=document.getElementById("coind-body");
   var up=document.getElementById("coind-upgrades");if(up)up.remove();
+  var pl=document.getElementById("coind-pl");if(pl)pl.remove();
   if(body){body.classList.remove("cd-bodycard");box.appendChild(body);}
   var cols=box.querySelector(":scope > .cd-cols");if(cols)cols.remove();
 }
@@ -26419,6 +26477,7 @@ function whyKw(key){
   var holder=document.createElement("div");
   coin.parentNode.insertBefore(holder,coin);
   whyLine(info[0],info[1],holder,"coind-why-"+key);
+  plBox(info[1],info[0],holder,"coind-pl-"+key);
   upgradeBox(info[1],info[0],holder,"coind-upgrades-"+key);
   while(holder.firstChild)holder.parentNode.insertBefore(holder.firstChild,holder);
   holder.remove();
@@ -26436,7 +26495,7 @@ Object.keys(KWNAME).forEach(function(key){
   if(!view.hidden)whyKw(key);
 });
 function coinDetail(sym,name,price,chg){
-  head(sym,name,price,chg);openView();upgradeBox(sym,name);arrangeCoind();
+  head(sym,name,price,chg);openView();plBox(sym,name);upgradeBox(sym,name);arrangeCoind();
   var body=document.getElementById("coind-body");
   var id=CG[sym];
   if(!id){body.innerHTML='<p class="kw-note2">이 코인은 공급량 자료를 아직 연결하지 못했어요. 목록 값만 표시합니다.</p>'+kv("현재가",price)+kv("24시간 변동",chg);return}
