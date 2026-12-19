@@ -12292,6 +12292,7 @@ syncAxBtns()}
 
 /* ---------- 커스텀 오버레이: 사각형·텍스트·측정 ---------- */
 function ovColorOf(overlay){try{return overlay.styles.line.color||"#2962ff"}catch(e){return "#2962ff"}}
+var KWFIGFN={},kwHitFigCache={};
 function registerKwOverlays(K){
 if(registerKwOverlays._on||!K.registerOverlay)return;registerKwOverlays._on=1;
 try{K.registerOverlay({name:"kwRect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
@@ -12363,7 +12364,7 @@ function kwScaleY(c,pts){if(c.length<2||pts.length<2||Math.abs(pts[1].value-pts[
 function kwNb(pts){var a=kwIdxOf(pts[0]),b=kwIdxOf(pts[1]);return a==null||b==null?0:Math.round(Math.abs(b-a))}
 function kwScaleX(c,pts){if(c.length<2||pts.length<2)return null;var i0=kwIdxOf(pts[0]),i1=kwIdxOf(pts[1]);if(i0==null||i1==null||i1===i0)return null;var s=(c[1].x-c[0].x)/(i1-i0);return function(i){return c[0].x+(i-i0)*s}}
 var kwFigCache={},KWHEAVY={kwRegression:1,kwAnchoredVwap:1,kwLongVwap:1,kwFixedVolProfile:1,kwAnchoredVolProfile:1};
-function kwReg(name,steps,fn){try{K.registerOverlay({name:name,totalStep:steps+1,needDefaultPointFigure:true,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
+function kwReg(name,steps,fn){KWFIGFN[name]=fn;try{K.registerOverlay({name:name,totalStep:steps+1,needDefaultPointFigure:true,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
 createPointFigures:function(a){var c=a.coordinates,pts=a.overlay.points||[];if(!c.length)return[];
 try{
 if(KWHEAVY[name]){var last=disp[disp.length-1];
@@ -12749,7 +12750,7 @@ function applyOvStyle(id){
 if(!chart||!id)return;var st=ovStyles[id]||OVDEF;
 try{chart.overrideOverlay({id:id,styles:{
 line:{color:st.color,size:st.size,style:st.style==="solid"?"solid":"dashed",dashedValue:ovDash(st.style),smooth:false},
-point:{color:st.color,activeColor:st.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:2,radius:2,activeRadius:3},
+point:{color:st.color,activeColor:st.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:2,radius:3,activeRadius:4},
 rect:{borderColor:st.color,color:rgba(st.color,0.08)}}})}catch(e){}}
 function ovLocked(id){if(!chart||!id)return false;try{var o=chart.getOverlayById(id);return !!(o&&o.lock)}catch(e){return false}}
 function syncOvBar(){
@@ -12827,7 +12828,7 @@ setCur("cross");
 var oid=null;
 try{oid=chart.createOverlay({name:DRAWTOOLS[key],mode:S.magnetMode,lock:false,
 styles:{line:{color:OVDEF.color,size:OVDEF.size,style:"solid",dashedValue:[],smooth:false},
-point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:2,activeRadius:3}},
+point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:3,activeRadius:4}},
 onDrawEnd:function(){pendingOid=null;try{chart.setScrollEnabled(true)}catch(e){}setCur("");if(S.drawKey===key)setDrawBtn(null);if(S.stayDraw)setTimeout(function(){startOverlay(key)},30);
 if(oid)selectOv(oid);remapDrawings();saveDrawings();
 if(["text","anchoredtext","note","anchorednote","callout","balloon","pricenote","signpost","commenttool","pricecomment"].indexOf(key)>=0&&oid)editTextInline(oid,true)},
@@ -12900,16 +12901,50 @@ if(xy.y>=vt&&xy.y<=vt+paneH())return "vol"}
 return null}
 var ovDrag=null;
 function ovEventXY(e){var r=chartEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+/* 그린 도형 클릭 판정: 기준점 상자가 아니라 실제로 그려진 선·면·글자
+   모양 기준으로 판정한다. 옵션 손익선처럼 기준점 밖으로 뻗은 선도
+   근처를 누르면 선택된다(트레이딩뷰식). 도형 그림은 캐시해
+   마우스 이동마다 다시 계산하지 않는다 */
+function kwHitFigs(en){
+var fn=KWFIGFN[en.name];if(!fn)return null;
+var last=disp[disp.length-1];
+var key=en.pts.map(function(p){return Math.round(p.x)+","+Math.round(p.y)}).join(";")+"|"+(en.text||"")+"|"+disp.length+"|"+(last?last.time+":"+last.close:"");
+var c=kwHitFigCache[en.id];if(c&&c.key===key)return c.figs;
+var figs=[];try{figs=fn(en.pts,en.inst.points||[],ovColorOf(en.inst),{coordinates:en.pts,overlay:en.inst})||[]}catch(e){figs=[]}
+if(Object.keys(kwHitFigCache).length>200)kwHitFigCache={};
+kwHitFigCache[en.id]={key:key,figs:figs};return figs}
+function kwFigHit(figs,xy,tol){
+function sd(a,b){var vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy;
+if(l2<1)return Math.hypot(xy.x-a.x,xy.y-a.y);
+var t=((xy.x-a.x)*vx+(xy.y-a.y)*vy)/l2;t=Math.max(0,Math.min(1,t));
+return Math.hypot(xy.x-(a.x+vx*t),xy.y-(a.y+vy*t))}
+for(var i=0;i<figs.length;i++){var f=figs[i];if(!f||!f.attrs)continue;var at=f.attrs;
+if(f.type==="line"&&at.coordinates){var cs=at.coordinates;
+if(cs.length===1&&Math.hypot(xy.x-cs[0].x,xy.y-cs[0].y)<=tol)return true;
+for(var j=1;j<cs.length;j++)if(sd(cs[j-1],cs[j])<=tol)return true}
+else if(f.type==="rect"){var rx=Math.min(at.x,at.x+at.width),ry=Math.min(at.y,at.y+at.height);
+if(xy.x>=rx-tol&&xy.x<=rx+Math.abs(at.width)+tol&&xy.y>=ry-tol&&xy.y<=ry+Math.abs(at.height)+tol)return true}
+else if(f.type==="polygon"&&at.coordinates){var ps=at.coordinates,inside=false;
+for(var k=0;k<ps.length;k++){var a=ps[k],b=ps[(k+1)%ps.length];
+if(sd(a,b)<=tol)return true;
+if((a.y>xy.y)!==(b.y>xy.y)&&xy.x<(b.x-a.x)*(xy.y-a.y)/(b.y-a.y)+a.x)inside=!inside}
+if(inside)return true}
+else if(f.type==="text"){var txt=String(at.text||""),sz=(f.styles&&f.styles.size)||11,tw=0;
+for(var m=0;m<txt.length;m++)tw+=txt.charCodeAt(m)>255?sz:sz*0.55;
+var x0=at.align==="center"?at.x-tw/2:at.align==="right"?at.x-tw:at.x;
+var y0=at.baseline==="bottom"?at.y-sz:at.baseline==="top"?at.y:at.y-sz/2;
+if(xy.x>=x0-6&&xy.x<=x0+tw+6&&xy.y>=y0-6&&xy.y<=y0+sz+6)return true}}
+return false}
 function ovHitTest(xy){
 if(!chart)return null;
-var tolP=window.__kwTouch?22:14,tolB=window.__kwTouch?16:10,entries=[];
+var tolP=window.__kwTouch?24:16,tolB=window.__kwTouch?20:12,entries=[];
 for(var oi=ovIds.length-1;oi>=0;oi--){
 var id=ovIds[oi],inst=null;try{inst=chart.getOverlayById(id)}catch(e){}
 if(!inst||!inst.points||!inst.points.length||inst.visible===false)continue;
 var px=null;try{px=chart.convertToPixel(inst.points,{paneId:MAINP})}catch(e){}
 if(!px||!px.length)continue;
 var pts=Array.isArray(px)?px:[px];
-entries.push({id:id,name:inst.name,pts:pts,text:(inst.extendData&&inst.extendData.text)||"",orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})})}
+entries.push({id:id,name:inst.name,pts:pts,inst:inst,text:(inst.extendData&&inst.extendData.text)||"",orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})})}
 for(var e1=0;e1<entries.length;e1++){var en=entries[e1];
 for(var i=0;i<en.pts.length;i++){if(!isFinite(en.pts[i].x)||!isFinite(en.pts[i].y))continue;
 var dx=xy.x-en.pts[i].x,dy=xy.y-en.pts[i].y;
@@ -12919,16 +12954,17 @@ var t=((xy.x-a.x)*vx+(xy.y-a.y)*vy)/len2;t=Math.max(tMin,Math.min(tMax,t));
 var qx=a.x+vx*t,qy=a.y+vy*t;return Math.hypot(xy.x-qx,xy.y-qy)}
 for(var e2=0;e2<entries.length;e2++){var en2=entries[e2],pts2=en2.pts,nm=en2.name;
 var hit={id:en2.id,mode:"move",index:-1,pts:pts2,orig:en2.orig};
+if(KWFIGFN[nm]){var figs=kwHitFigs(en2);if(figs&&figs.length){if(kwFigHit(figs,xy,tolB))return hit;continue}}
 if(nm==="kwText"){var tw=14;for(var ci=0;ci<(en2.text||"").length;ci++)tw+=en2.text.charCodeAt(ci)>255?14:8;
-if(xy.x>=pts2[0].x-4&&xy.x<=pts2[0].x+tw&&xy.y>=pts2[0].y-20&&xy.y<=pts2[0].y+6)return hit}
+if(xy.x>=pts2[0].x-8&&xy.x<=pts2[0].x+tw+4&&xy.y>=pts2[0].y-24&&xy.y<=pts2[0].y+10)return hit}
 if(nm==="horizontalStraightLine"&&Math.abs(xy.y-pts2[0].y)<=tolB)return hit;
 if(nm==="verticalStraightLine"&&Math.abs(xy.x-pts2[0].x)<=tolB)return hit;
 if(nm==="horizontalRayLine"&&Math.abs(xy.y-pts2[0].y)<=tolB&&xy.x>=pts2[0].x-tolB)return hit;
 if(pts2.length>=1&&nm.indexOf("kw")===0){
 var xs=pts2.map(function(q){return q.x}),ys=pts2.map(function(q){return q.y});
-if(xy.x>=Math.min.apply(null,xs)-4&&xy.x<=Math.max.apply(null,xs)+4&&xy.y>=Math.min.apply(null,ys)-4&&xy.y<=Math.max.apply(null,ys)+4)return hit}
+if(xy.x>=Math.min.apply(null,xs)-10&&xy.x<=Math.max.apply(null,xs)+10&&xy.y>=Math.min.apply(null,ys)-10&&xy.y<=Math.max.apply(null,ys)+10)return hit}
 for(var sg=1;sg<pts2.length;sg++){
-var tMax=nm==="rayLine"?1e9:1,tMin=nm==="straightLine"?-1e9:0;
+var tMax=(nm==="rayLine"||nm==="straightLine")?1e9:1,tMin=nm==="straightLine"?-1e9:0;
 if(segDist(pts2[sg-1],pts2[sg],tMin,tMax)<=tolB)return hit}
 if(nm==="kwChannel"&&pts2.length>=3){
 var p3={x:pts2[1].x+(pts2[2].x-pts2[0].x),y:pts2[1].y+(pts2[2].y-pts2[0].y)};
