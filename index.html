@@ -11857,7 +11857,7 @@ s.onload=function(){var ok=!!window.klinecharts;if(!ok)loadKc._on=0;kcWait.splic
 s.onerror=function(){loadKc._on=0;kcWait.splice(0).forEach(function(f){f(false)})};
 document.head.appendChild(s)}
 /* ---------- 데이터: Binance REST 히스토리 + 웹소켓 실시간 (거래소 데이터피드 방식) ---------- */
-var RESTH=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com"];
+var RESTH=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com","https://www.binance.com"];
 var WSH=["wss://fstream.binance.com"];
 function fetchKlines(endTime,limit){
 var path="/fapi/v1/klines?symbol="+S.sym+"&interval="+S.iv+"&limit="+limit+(endTime?"&endTime="+endTime:"");
@@ -23344,7 +23344,7 @@ Pof(cur).nextFund=d.T||0;renderInfo()}
 sock.onclose=function(){if(ws!==sock)return;ws=null;
 if(!sec.hidden)setTimeout(wsConnect,Math.min(1500+wsRetry*1500,8000));wsRetry++};
 sock.onerror=function(){try{sock.close()}catch(e){}}}
-function api(path){return fetch("https://fapi.binance.com"+path).then(function(r){if(!r.ok)throw new Error("fapi "+r.status);return r.json()})}
+function api(path){var H=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com","https://www.binance.com"];function go(i){return fetch(H[i]+path).then(function(r){if(!r.ok)throw new Error("fapi "+r.status);return r.json()}).catch(function(e){if(i+1<H.length)return go(i+1);throw e})}return go(0)}
 function fetchSnap(sym){
 api("/fapi/v1/ticker/24hr?symbol="+sym).then(function(j){
 Pof(sym).last=parseFloat(j.lastPrice);Pof(sym).high=parseFloat(j.highPrice);Pof(sym).low=parseFloat(j.lowPrice);
@@ -27845,7 +27845,7 @@ var sec=document.getElementById("p-chart");if(!sec)return;
 function gel(id){return document.getElementById(id)}
 var bar=sec.querySelector(".tv-bar"),main=sec.querySelector(".tv-main"),wrap=gel("tv-wrap");
 if(!bar||!main||!wrap)return;
-var HOSTS=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com"];
+var HOSTS=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com","https://www.binance.com"];
 function fj(path){function go(i){return fetch(HOSTS[i]+path).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(e){if(i+1<HOSTS.length)return go(i+1);throw e})}return go(0)}
 function curSym(){var e=gel("vt-sym");var t=e?e.textContent.trim():"";return /^[A-Z0-9]{5,20}$/.test(t)?t:"BTCUSDT"}
 function curIv(){var b=sec.querySelector('[data-iv][aria-pressed="true"]');if(b)return b.getAttribute("data-iv");
@@ -27909,7 +27909,7 @@ splitBar.setAttribute("role","group");splitBar.setAttribute("aria-label","차트
 splitBar.innerHTML='<button type="button" data-split="1" aria-pressed="true">1개</button><button type="button" data-split="2" aria-pressed="false">2분할</button><button type="button" data-split="4" aria-pressed="false">4분할</button>';
 var liveEl=sec.querySelector(".tv-live"),infoEl=sec.querySelector(".vt-info");
 if(liveEl&&infoEl){var noteEl=infoEl.querySelector(".vt-note");if(noteEl){noteEl.style.marginLeft="6px";infoEl.insertBefore(liveEl,noteEl)}else infoEl.appendChild(liveEl)}
-if(panel){var srow=document.createElement("div");srow.className="tv-irow tv-splitrow";
+var splitRow=null;if(panel){var srow=document.createElement("div");srow.className="tv-irow tv-splitrow";splitRow=srow;
 srow.innerHTML='<div class="tv-prow" style="cursor:default"><span>차트 분할</span><small class="tv-ind-desc">전체화면에서 여러 차트를 나란히 보기</small></div>';
 srow.firstChild.appendChild(splitBar);panel.appendChild(srow)}else bar.insertBefore(splitBar,bar.firstChild);
 var grid=document.createElement("div");grid.className="tv-splitgrid";grid.hidden=true;
@@ -27947,10 +27947,10 @@ splitBar.querySelectorAll("[data-split]").forEach(function(b){b.addEventListener
 if(!inFs())return; /* 분할 보기는 전체화면에서만 */
 applySplit(+b.getAttribute("data-split"))})});
 /* 전체화면을 나가면 분할을 1개로 되돌리고, 들어가면 칸 크기를 다시 맞춘다 */
-function fsChanged(){if(!inFs()){if(splitN!==1)applySplit(1)}
+function fsChanged(){if(splitRow)splitRow.hidden=!inFs();if(!inFs()){if(splitN!==1)applySplit(1)}
 else if(splitN>1)setTimeout(function(){panes.forEach(function(p,i){
 if(i<splitN-1&&p.chart)try{p.chart.resize()}catch(e){}})},80)}
-document.addEventListener("fullscreenchange",fsChanged);
+document.addEventListener("fullscreenchange",fsChanged);fsChanged();
 if(stage&&window.MutationObserver)new MutationObserver(fsChanged).observe(stage,{attributes:true,attributeFilter:["class"]});
 setInterval(function(){if(sec.hidden||grid.hidden)return;
 panes.forEach(function(p,i){if(i<splitN-1)loadPane(p)})},60000);
@@ -28161,7 +28161,7 @@ var GROUPS=[
 var byTool={};
 tools.querySelectorAll("[data-tool]").forEach(function(b){byTool[b.getAttribute("data-tool")]=b});
 var firstSep=tools.querySelector(".tv-tsep");
-var fly=document.createElement("div");fly.className="tv-toolfly";fly.hidden=true;document.body.appendChild(fly);
+var fly=document.createElement("div");fly.className="tv-toolfly";fly.hidden=true;(gel("tv-stage")||sec).appendChild(fly);
 var openGrp=null;
 function closeFly(){fly.hidden=true;if(openGrp)openGrp.setAttribute("aria-expanded","false");openGrp=null}
 GROUPS.forEach(function(g){
