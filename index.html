@@ -4063,8 +4063,6 @@ return {btns:btns,bind:bind};
 .etfd-chips{display:inline-flex;gap:2px;background:var(--sf2,transparent);border:1px solid var(--bd);border-radius:999px;padding:2px}
 .etfd-chip{border:0;background:transparent;color:var(--mut);font-size:12px;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .etfd-chip.on{background:var(--tx);color:var(--bg,#fff);font-weight:700}
-.etfd-zoomrow{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 4px}
-.etfd-zoom{width:30px;height:26px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;padding:0}
 .etfd-svgwrap{touch-action:none;cursor:grab}
 .etfd-svgwrap:active{cursor:grabbing}
 .etfd-axis{gap:8px;flex-wrap:wrap}
@@ -27809,7 +27807,7 @@ INJ:[["INJC","Canary Staked INJ ETF","Canary Capital",""]]};
 var curSym=null;
 function card(lb,v){return '<div class="etfd-card"><small>'+lb+'</small><b class="'+(v==null?"etf-zero":cls(v))+'">'+(v==null?"—":fmt(v))+'</b></div>'}
 /* ETF 상세 차트 2개(일별 막대·누적 선): 기간 칩(1개월·3개월·6개월·1년·전체)과
-   확대·축소(＋/－ 버튼·핀치·Ctrl+휠)·드래그 이동을 차트마다 따로 쓸 수 있다. 모든 코인 공통. */
+   확대·축소(핀치·Ctrl+휠)·드래그 이동을 차트마다 따로 쓸 수 있다. 모든 코인 공통. */
 var etfPts=null,etfView={bar:null,line:null};
 var ETF_PERIODS=[[30,"1개월"],[90,"3개월"],[180,"6개월"],[365,"1년"],[0,"전체"]];
 function etfSetPeriod(kind,days){
@@ -27847,8 +27845,6 @@ function etfChartBox(kind,title){
  var chips=ETF_PERIODS.map(function(p){
   return '<button type="button" class="etfd-chip'+(p[0]===90?" on":"")+'" data-kind="'+kind+'" data-days="'+p[0]+'">'+p[1]+'</button>'}).join("");
  return '<div class="etfd-charthead"><span class="etfd-sec">'+title+'</span><span class="etfd-chips" role="group" aria-label="'+title+' 기간">'+chips+'</span></div>'
-  +'<div class="etfd-zoomrow"><button type="button" class="etfd-zoom" data-kind="'+kind+'" data-z="in" aria-label="'+title+' 확대">＋</button>'
-  +'<button type="button" class="etfd-zoom" data-kind="'+kind+'" data-z="out" aria-label="'+title+' 축소">－</button></div>'
   +'<div class="etfd-svgwrap" id="etfc-'+kind+'" data-kind="'+kind+'"></div>';
 }
 function barsChart(pts){
@@ -27913,10 +27909,6 @@ function wireEtfCharts(){
    var kind=c.getAttribute("data-kind");
    etfSetPeriod(kind,+c.getAttribute("data-days"));
    drawEtfChart(kind);
-  })});
- document.querySelectorAll(".etfd-zoom").forEach(function(b){
-  b.addEventListener("click",function(){
-   etfZoom(b.getAttribute("data-kind"),b.getAttribute("data-z")==="in"?0.6:1/0.6);
   })});
  document.querySelectorAll(".etfd-svgwrap").forEach(function(box){
   var kind=box.getAttribute("data-kind"),pointers={},startView=null,startX=0,startDist=0;
