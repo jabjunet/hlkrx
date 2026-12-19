@@ -239,8 +239,6 @@ table.stocks th:nth-child(5),table.stocks td:nth-child(5),table.stocks th:nth-ch
 .card{padding:14px}
 }
 @media(max-width:400px){.idxrow{grid-template-columns:repeat(2,1fr)}}
-#idxRow{grid-template-columns:repeat(4,1fr)}
-@media(max-width:1180px){#idxRow{grid-template-columns:repeat(2,1fr)}}
 .mktseg{display:flex;gap:4px;background:var(--sf2);padding:4px;border-radius:12px;margin-bottom:10px}
 .mktseg button{flex:1;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:800;font-size:14px;padding:9px 0;border-radius:9px;cursor:pointer}
 .mktseg button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 3px rgba(25,31,40,.14)}
@@ -280,9 +278,9 @@ table.stocks tbody tr.open{background:var(--sf2)}
 .dtlin .di{font-size:12px;color:var(--mut)}
 .dtlin .di b{color:var(--tx);font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
 @media(max-width:720px){
-#idxRow{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px;scrollbar-width:none}
-#idxRow::-webkit-scrollbar{display:none}
-#idxRow .idxcard{flex:0 0 148px;scroll-snap-align:start}
+.idxrow{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px;scrollbar-width:none}
+.idxrow::-webkit-scrollbar{display:none}
+.idxrow .idxcard{flex:0 0 148px;scroll-snap-align:start}
 }
 /* [분류 고정·표 접기 2026-11-15] */
 #tblMore{margin-left:auto}
@@ -398,6 +396,12 @@ html[data-theme="dark"] .vpm-detail-btn{border-color:#2dd4bf;color:#2dd4bf;backg
 /* 표 중심형 v2 (2026-12-12): 요약 띠 + 표 펼침 */
 .d1-strip{background:#0f766e;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600}
 .d1-strip span{opacity:.85;font-weight:400}
+/* 대표 종목 청록 띠 (2026-12-19): 국내·미국 공통. 값은 종목표가 이미 불러온
+   TradingView 스캐너 시세에서 채운다 — 날짜·가격 하드코딩 금지. */
+.vpm2-strip{background:#0f766e;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.vpm2-strip span{opacity:.88;font-weight:400}
+.vpm2-strip[hidden]{display:none}
+@media(max-width:720px){.vpm2-strip{padding:9px 12px;font-size:13.5px}}
 .vpm-xgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vpm-xbox{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0;cursor:pointer}
 .vpm-xbox .vpm-strip{border-top:0;margin-top:0;padding-top:0}
@@ -564,8 +568,11 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
     <div class="idxcard" data-tv="KRX:KOSPI" data-mkt="korea"><h3>코스피</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
     <div class="idxcard" data-tv="KRX:KOSDAQ" data-mkt="korea"><h3>코스닥</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
     <div class="idxcard" data-tv="KRX:KOSPI200" data-mkt="korea"><h3>코스피 200</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
+    <div class="idxcard" data-tv="KRX:KOSDAQ150" data-mkt="korea"><h3>코스닥 150</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
     <div class="idxcard" data-tv="FX:USDKRW" data-mkt="forex" title="TradingView FX:USDKRW — 홈 상단 띠·국내지표 원/달러와 같은 소스"><h3>원/달러 환율</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
+    <div class="idxcard" data-tv="TVC:GOLD" data-mkt="global" data-pre="$"><h3>금</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
   </section>
+<div class="vpm2-strip" id="repStrip">최근 시세 <span>· 삼성전자 — · SK하이닉스 — · 현대차 — · 네이버 —</span></div>
 <div class="tbl-layout">
 <div class="tbl-left">
 <div class="card" id="stocksCard">
@@ -1383,13 +1390,40 @@ function rowOf(x){
           name:(meta&&meta.n)||d[1]||d[0], mkt:meta?meta.m:null};
 }
 var univFull=false,univLoading=false,univFails=0;
+/* 대표 종목 청록 띠 (2026-12-19, 미국주식과 같은 모양): 종목표가 이미 불러온
+   TradingView 스캐너 전체 종목(ALL)에서 삼성전자·SK하이닉스·현대차·네이버 가격을
+   그대로 가져온다. 종목표가 3분마다 다시 불러오므로 띠도 함께 갱신된다.
+   스캐너 close에는 거래일이 없어 기준은 불러온 시각(KST)으로 적는다.
+   값을 하나도 못 받으면 띠를 숨긴다(낡은 값 금지). */
+var REP_KR=[['005930','삼성전자'],['000660','SK하이닉스'],['005380','현대차'],['035420','네이버']];
+function repStamp(){
+  try{
+    var p=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+    var m={}; p.forEach(function(x){m[x.type]=x.value});
+    return m.year+'-'+m.month+'-'+m.day+' '+m.hour+':'+m.minute+' KST';
+  }catch(e){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+}
+function repChg(v){ return (v==null||isNaN(v))?'':' ('+(v>0?'+':'')+Number(v).toFixed(2)+'%)'; }
+function fillRepStripKR(){
+  var el=document.getElementById('repStrip'); if(!el||typeof ALL==='undefined'||!ALL.length)return;
+  var by={}; ALL.forEach(function(r){ if(r&&r.code&&r.price>0)by[r.code]=r; });
+  var got=0, items=REP_KR.map(function(x){
+    var r=by[x[0]]; if(!r)return x[1]+' —'; got++;
+    return x[1]+' '+Math.round(r.price).toLocaleString('ko-KR')+'원'+repChg(r.chg);
+  });
+  if(!got)return;
+  el.hidden=false; el.dataset.filled='1';
+  el.textContent='최근 시세 · '+repStamp()+' 불러온 값 ';
+  var sp=document.createElement('span'); sp.textContent='· '+items.join(' · '); el.appendChild(sp);
+}
+setTimeout(function(){ var el=document.getElementById('repStrip'); if(el&&!el.dataset.filled)el.hidden=true; },30000);
 function loadUniverse(){
   if(univLoading)return;univLoading=true;
   function done(j,full){
     ALL=(j.data||[]).map(rowOf).filter(function(r){ return r.mkt && r.price>0; });
     if(ALL.length)univFails=0;
     if(full){univFull=true;renderStats()}
-    applyView(); if(window.__kpTblTime)__kpTblTime(Date.now(),false);
+    applyView(); fillRepStripKR(); if(window.__kpTblTime)__kpTblTime(Date.now(),false);
     if(full&&curFilter==='cap'){try{localStorage.setItem('kp_kr_univ3',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }
   function full(){

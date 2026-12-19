@@ -506,7 +506,7 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
     <div class="idxcard" data-tv="TVC:GOLD" data-pre="$"><h3>금</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
     <div class="idxcard" data-tv="NYMEX:CL1!" data-pre="$"><h3>WTI 원유</h3><span class="p">–</span><div><span class="c"></span><span class="amt"></span></div><div class="sub">전일 –</div></div>
   </section>
-<div class="vpm2-strip">2026-12-09 종가 기준 <span>· 엔비디아 $129.72 · 테슬라 $364.57 · 애플 $354.03 · 마이크로소프트 $476.82</span></div>
+<div class="vpm2-strip" id="repStrip">최근 시세 <span>· 엔비디아 — · 테슬라 — · 애플 — · 마이크로소프트 —</span></div>
 <div class="tbl-layout">
 <div class="tbl-left">
 <div class="card" id="stocksCard">
@@ -560,6 +560,19 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
 <p class="note">막대는 1위 대비 상대 크기예요. 연간 주당배당금은 직전 회계연도 합계라 최근 인상분이 반영되지 않았을 수 있어요.</p>
 </section>
 </div>
+<div class="sb-sec"><h2>시장 전체 밸류에이션</h2><p>시총 상위 60개 중앙값으로 본 지금 가격 수준</p></div>
+<div class="sb-grid">
+<section class="card sb-card sb-s7">
+<h2>밸류에이션 중앙값</h2><span class="sb-desc">PER·PBR은 양수인 종목만 · 배당은 주는 종목만</span>
+<table><thead><tr><th>지표</th><th class="sb-num">중앙값</th><th class="sb-num">가운데 절반 범위</th><th class="sb-num">종목 수</th></tr></thead><tbody id="sbVal"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<p class="note" id="sbValNote">불러오는 중…</p>
+</section>
+<section class="card sb-card sb-s5">
+<h2>수익성·재무 중앙값</h2><span class="sb-desc">같은 시총 상위 60개 기준</span>
+<table><thead><tr><th>지표</th><th class="sb-num">중앙값</th><th class="sb-num">종목 수</th></tr></thead><tbody id="sbFin"><tr><td colspan="3" class="sb-sub">불러오는 중…</td></tr></tbody></table>
+<p class="note">부채비율은 부채÷자본을 %로 바꿨어요. 은행 같은 금융주는 부채비율이 원래 높으니, 업종이 다른 종목끼리 그대로 비교하면 안 돼요.</p>
+</section>
+</div>
 <div class="sb-sec"><h2>지금 위치</h2><p>고점·저점에 얼마나 가까운지</p></div>
 <div class="sb-grid">
 <section class="card sb-card sb-s6">
@@ -587,19 +600,6 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
 <h2>애널리스트 의견</h2><span class="sb-desc">증권사 의견 분포 · 시총 상위 종목</span>
 <table><tbody id="sbAnalyst"><tr><td class="sb-sub">불러오는 중…</td></tr></tbody></table>
 <p class="note">목표주가는 증권사 평균이라 최근 주가 급변 뒤에는 아직 안 고쳐졌을 수 있어요. 의견 수와 함께 봐야 해요.</p>
-</section>
-</div>
-<div class="sb-sec"><h2>시장 전체 밸류에이션</h2><p>시총 상위 60개 중앙값으로 본 지금 가격 수준</p></div>
-<div class="sb-grid">
-<section class="card sb-card sb-s7">
-<h2>밸류에이션 중앙값</h2><span class="sb-desc">PER·PBR은 양수인 종목만 · 배당은 주는 종목만</span>
-<table><thead><tr><th>지표</th><th class="sb-num">중앙값</th><th class="sb-num">가운데 절반 범위</th><th class="sb-num">종목 수</th></tr></thead><tbody id="sbVal"><tr><td colspan="4" class="sb-sub">불러오는 중…</td></tr></tbody></table>
-<p class="note" id="sbValNote">불러오는 중…</p>
-</section>
-<section class="card sb-card sb-s5">
-<h2>수익성·재무 중앙값</h2><span class="sb-desc">같은 시총 상위 60개 기준</span>
-<table><thead><tr><th>지표</th><th class="sb-num">중앙값</th><th class="sb-num">종목 수</th></tr></thead><tbody id="sbFin"><tr><td colspan="3" class="sb-sub">불러오는 중…</td></tr></tbody></table>
-<p class="note">부채비율은 부채÷자본을 %로 바꿨어요. 은행 같은 금융주는 부채비율이 원래 높으니, 업종이 다른 종목끼리 그대로 비교하면 안 돼요.</p>
 </section>
 </div>
 <p class="sb-foot" id="sbFoot" style="margin-top:12px"></p>
@@ -1300,10 +1300,44 @@ function renderStockRows(rows){
     if(window.__vpm2HlWarm)__vpm2HlWarm();
     {var kcPre=function(){if(window.__kpDetail&&__kpDetail.preload)__kpDetail.preload()};if(window.requestIdleCallback)requestIdleCallback(kcPre,{timeout:4000});else setTimeout(kcPre,2500)}
 }
+/* 대표 종목 청록 띠 (2026-12-19): 종목표(시가총액순)가 이미 불러온 TradingView
+   스캐너 행에서 엔비디아·테슬라·애플·마이크로소프트 가격을 그대로 가져온다.
+   스캐너 close에는 거래일이 없어 '종가 기준 날짜'로 적으면 주말·휴일에 틀리므로,
+   기준은 불러온 시각(KST)으로 적는다. 값을 하나도 못 받으면 띠를 숨긴다(낡은 값 금지). */
+var REP_US=[['NVDA','엔비디아'],['TSLA','테슬라'],['AAPL','애플'],['MSFT','마이크로소프트']];
+function repStamp(){
+  try{
+    var p=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+    var m={}; p.forEach(function(x){m[x.type]=x.value});
+    return m.year+'-'+m.month+'-'+m.day+' '+m.hour+':'+m.minute+' KST';
+  }catch(e){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+}
+function repChg(v){ return (v==null||isNaN(v))?'':' ('+(v>0?'+':'')+Number(v).toFixed(2)+'%)'; }
+function fillRepStripUS(rows){
+  var el=document.getElementById('repStrip'); if(!el||!rows)return;
+  var by={}; rows.forEach(function(r){ var d=r&&r.d; if(d&&d[0]&&d[2]>0)by[d[0]]=d; });
+  var got=0, items=REP_US.map(function(x){
+    var d=by[x[0]]; if(!d)return x[1]+' —'; got++;
+    return x[1]+' $'+Number(d[2]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+repChg(d[3]);
+  });
+  if(!got)return;
+  el.hidden=false; el.dataset.filled='1';
+  el.textContent='최근 시세 · '+repStamp()+' 불러온 값 ';
+  var sp=document.createElement('span'); sp.textContent='· '+items.join(' · '); el.appendChild(sp);
+}
+setTimeout(function(){ var el=document.getElementById('repStrip'); if(el&&!el.dataset.filled)el.hidden=true; },30000);
+/* 미국 종목표는 한 번 불러온 시총순 행을 캐시해 화면을 켜 둔 동안 다시 받지 않으므로,
+   띠만 같은 스캐너(scanTV)로 3분마다 대표 4종목을 다시 받아 최신으로 유지한다. */
+setInterval(function(){
+  if(document.hidden)return;
+  scanTV({symbols:{tickers:['NASDAQ:NVDA','NASDAQ:TSLA','NASDAQ:AAPL','NASDAQ:MSFT']},columns:COLS})
+    .then(function(j){ fillRepStripUS(j.data||[]); }).catch(function(){});
+},180000);
 function loadStocks(spec, note){
   lastSpec=spec; lastNote=note;
   $note.textContent=(showAll?'':'상위 10개 · ')+(note||'');
   if(lastRows&&lastRowsSpec===spec&&lastRows.length>=60){
+    if(spec===FILTERS.cap.spec)fillRepStripUS(lastRows);
     renderStockRows(lastRows.slice(0,showAll?60:10));
     if(window.__vpm2AfterLoad)window.__vpm2AfterLoad(spec===FILTERS.cap.spec);
     return;
@@ -1313,7 +1347,7 @@ function loadStocks(spec, note){
   scanTV({columns:COLS, range:[0,60], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
     if(!j.data||!j.data.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
     lastRows=j.data;lastRowsSpec=spec;loadFails=0;
-    if(spec===FILTERS.cap.spec)renderStats(lastRows);
+    if(spec===FILTERS.cap.spec){renderStats(lastRows);fillRepStripUS(lastRows);}
     renderStockRows(lastRows.slice(0,showAll?60:10)); if(window.__kpTblTime)__kpTblTime(Date.now(),false);
     if(window.__vpm2AfterLoad)window.__vpm2AfterLoad(spec===FILTERS.cap.spec);
     if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks4',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
@@ -1646,8 +1680,12 @@ tr[data-bx] td:last-child::after{content:" ›";color:var(--mut)}
 </style>
 <style>
 /* ===== 표 중심형 v2 · 펼치는 표 (2026-12-12) ===== */
-.vpm2-strip{background:#0f766e;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600}
-.vpm2-strip span{opacity:.85;font-weight:400}
+/* 대표 종목 청록 띠 (2026-12-19): 국내·미국 공통. 값은 종목표가 이미 불러온
+   TradingView 스캐너 시세에서 채운다 — 날짜·가격 하드코딩 금지. */
+.vpm2-strip{background:#0f766e;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.vpm2-strip span{opacity:.88;font-weight:400}
+.vpm2-strip[hidden]{display:none}
+@media(max-width:720px){.vpm2-strip{padding:9px 12px;font-size:13.5px}}
 .vpm2-exp{margin-top:10px}
 .vpm2-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .vpm2-periods{display:flex;gap:6px;flex-wrap:wrap}
