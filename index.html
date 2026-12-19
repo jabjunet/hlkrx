@@ -12364,7 +12364,7 @@ function kwScaleY(c,pts){if(c.length<2||pts.length<2||Math.abs(pts[1].value-pts[
 function kwNb(pts){var a=kwIdxOf(pts[0]),b=kwIdxOf(pts[1]);return a==null||b==null?0:Math.round(Math.abs(b-a))}
 function kwScaleX(c,pts){if(c.length<2||pts.length<2)return null;var i0=kwIdxOf(pts[0]),i1=kwIdxOf(pts[1]);if(i0==null||i1==null||i1===i0)return null;var s=(c[1].x-c[0].x)/(i1-i0);return function(i){return c[0].x+(i-i0)*s}}
 var kwFigCache={},KWHEAVY={kwRegression:1,kwAnchoredVwap:1,kwLongVwap:1,kwFixedVolProfile:1,kwAnchoredVolProfile:1};
-function kwReg(name,steps,fn){KWFIGFN[name]=fn;try{K.registerOverlay({name:name,totalStep:steps+1,needDefaultPointFigure:true,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
+function kwReg(name,steps,fn){KWFIGFN[name]=fn;try{K.registerOverlay({name:name,totalStep:steps+1,needDefaultPointFigure:["kwBrush","kwHighlighter","kwPath"].indexOf(name)<0,needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,
 createPointFigures:function(a){var c=a.coordinates,pts=a.overlay.points||[];if(!c.length)return[];
 try{
 if(KWHEAVY[name]){var last=disp[disp.length-1];
@@ -12554,13 +12554,13 @@ var nb=pts.length>=2?kwNb(pts):0;
 return[kwL([{x:c[0].x,y:-9999},{x:c[0].x,y:9999}],col,1),kwL([{x:c[1].x,y:-9999},{x:c[1].x,y:9999}],col,1),
 kwL([{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y}],col),
 kwT((c[0].x+c[1].x)/2,c[0].y-14,nb+"봉",col,"center")]});
-kwReg("kwBrush",10,function(c,pts,col){return c.length>=2?[kwL(c,col,3)]:[]});
-kwReg("kwHighlighter",10,function(c,pts,col){return c.length>=2?[kwL(c,rgba(col,0.35),14)]:[]});
+kwReg("kwBrush",10,function(c,pts,col){if(c.length<2)return[];var sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,3,3,col,true)]:[kwL(c,col,3)]});
+kwReg("kwHighlighter",10,function(c,pts,col){if(c.length<2)return[];var sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,7,7,col,true)]:[kwL(c,rgba(col,0.35),14)]});
 kwReg("kwRotRect",3,function(c,pts,col){if(c.length<3)return kwPoly(c,col);
 var vx=c[1].x-c[0].x,vy=c[1].y-c[0].y,len=Math.hypot(vx,vy)||1;
 var px=-vy/len,py=vx/len,d=(c[2].x-c[0].x)*px+(c[2].y-c[0].y)*py;
 return[kwP([c[0],c[1],{x:c[1].x+px*d,y:c[1].y+py*d},{x:c[0].x+px*d,y:c[0].y+py*d}],col,true,1)]});
-kwReg("kwPath",6,function(c,pts,col){return kwPoly(c,col)});
+kwReg("kwPath",6,function(c,pts,col){if(c.length<2)return[];var sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,3,3,col,true)]:kwPoly(c,col)});
 kwReg("kwCircle",2,function(c,pts,col){if(c.length<2)return[];
 var r=Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y);return[kwCirc(c[0].x,c[0].y,r,r,col,true)]});
 kwReg("kwPolyline",6,function(c,pts,col){return kwPoly(c,col)});
@@ -12819,9 +12819,15 @@ else if(e.key==="Escape"){e.preventDefault();closeTextEdit(false)}});
 inp.addEventListener("pointerdown",function(e){e.stopPropagation()});
 inp.addEventListener("blur",function(){closeTextEdit(true)});
 setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},0)}
+var freeDraw=null;
+function freePad(pts){var out=pts.slice();while(out.length<12)out.push(out[out.length-1]);return out}
 function startOverlay(key){
 if(!chart)return;
 if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}
+freeDraw=null;
+if(key==="brush"||key==="highlighter"||key==="path"){
+setDrawBtn(key);try{chart.setScrollEnabled(false)}catch(e){}setCur("cross");
+freeDraw={key:key,oid:null,pts:[],drawing:false,lastX:0,lastY:0};return}
 pushUndo();setDrawBtn(key);
 try{chart.setScrollEnabled(false)}catch(e){}
 setCur("cross");
@@ -12975,6 +12981,46 @@ try{var p=chart.convertFromPixel(pixel,{paneId:MAINP});var one=Array.isArray(p)?
 if(one)return{timestamp:one.timestamp,dataIndex:one.dataIndex,value:one.value}}catch(e){}
 return null}
 if(chartEl){
+/* 브러시·형광펜·경로: 클릭 여러 번이 아니라 누른 채 끌면 그어진다(트레이딩뷰식).
+   끄는 동안 점이 쌓이며 선이 바로 보이고, 놓으면 확정된다 */
+function freePoint(xy){var pt=ovDragPoint(null,xy);if(!pt)return null;
+if(!pt.timestamp&&pt.dataIndex!=null&&disp.length)pt.timestamp=(disp[0].time+pt.dataIndex*(IVS[S.iv]||900))*1000;
+return pt}
+chartEl.addEventListener("pointerdown",function(e){
+if(!chart||!freeDraw||S.drawKey!==freeDraw.key||freeDraw.drawing)return;
+if(e.button!=null&&e.button!==0)return;
+var xy=ovEventXY(e);if(xy.y>mainPaneH())return;
+var pt=freePoint(xy);if(!pt)return;
+e.stopPropagation();e.preventDefault();
+pushUndo();
+freeDraw.drawing=true;freeDraw.pts=[pt];freeDraw.lastX=xy.x;freeDraw.lastY=xy.y;
+var oid=null;
+try{oid=chart.createOverlay({name:DRAWTOOLS[freeDraw.key],points:freePad(freeDraw.pts),lock:false,
+styles:{line:{color:OVDEF.color,size:OVDEF.size,style:"solid",dashedValue:[],smooth:false},
+point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:3,activeRadius:4}},
+onSelected:function(ev){try{var id2=ev&&ev.overlay?ev.overlay.id:null;if(id2)selectOv(id2)}catch(err){}},
+onRemoved:function(){if(oid){var ix=ovIds.indexOf(oid);if(ix>=0)ovIds.splice(ix,1);delete ovStyles[oid]}
+if(selOverlay===oid)selOverlay=null;syncOvBar()}})}catch(err){}
+if(oid){freeDraw.oid=oid;ovIds.push(oid);ovStyles[oid]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style}}
+try{chartEl.setPointerCapture(e.pointerId)}catch(err){}},true);
+window.addEventListener("pointermove",function(e){
+if(!freeDraw||!freeDraw.drawing||!chart)return;
+var xy=ovEventXY(e);
+if(Math.hypot(xy.x-freeDraw.lastX,xy.y-freeDraw.lastY)<3)return;
+var pt=freePoint(xy);if(!pt)return;
+freeDraw.lastX=xy.x;freeDraw.lastY=xy.y;
+if(freeDraw.pts.length<400)freeDraw.pts.push(pt);
+if(freeDraw.oid)try{chart.overrideOverlay({id:freeDraw.oid,points:freePad(freeDraw.pts)})}catch(err){}
+e.preventDefault()},true);
+function freeEnd(){
+if(!freeDraw||!freeDraw.drawing)return;
+var key=freeDraw.key,oid=freeDraw.oid;freeDraw.drawing=false;freeDraw=null;
+try{chart.setScrollEnabled(true)}catch(err){}
+setCur("");if(S.drawKey===key)setDrawBtn(null);
+if(oid)selectOv(oid);remapDrawings();saveDrawings();
+if(S.stayDraw)setTimeout(function(){startOverlay(key)},30)}
+window.addEventListener("pointerup",freeEnd,true);
+window.addEventListener("pointercancel",freeEnd,true);
 chartEl.addEventListener("pointerdown",function(e){
 if(!chart||S.drawKey||ovDrag)return;
 if(e.button!=null&&e.button!==0)return;
@@ -12987,8 +13033,8 @@ if(ovLocked(hit.id))return;
 ovDrag={hit:hit,start:ovEventXY(e),moved:false};setCur("grabbing");
 try{chart.setScrollEnabled(false)}catch(err){}
 try{chartEl.setPointerCapture(e.pointerId)}catch(err){}},true);
-chartEl.addEventListener("mousedown",function(e){if(ovDrag)e.stopPropagation()},true);
-chartEl.addEventListener("touchstart",function(e){if(ovDrag)e.stopPropagation()},{capture:true,passive:true});
+chartEl.addEventListener("mousedown",function(e){if(ovDrag||(freeDraw&&S.drawKey===freeDraw.key))e.stopPropagation()},true);
+chartEl.addEventListener("touchstart",function(e){if(ovDrag||(freeDraw&&S.drawKey===freeDraw.key))e.stopPropagation()},{capture:true,passive:true});
 window.addEventListener("pointermove",function(e){
 if(!ovDrag||!chart)return;
 var xy=ovEventXY(e),hit=ovDrag.hit;
