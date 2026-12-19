@@ -26162,32 +26162,91 @@ function head(sym,name,price,chg){
   document.getElementById("coind-sub").textContent=sym+" · 목록 현재가 "+price+" · 24시간 "+chg;whyLine(name,sym);
 }
 
-function whyLine(name,sym){
- var box=document.getElementById("coind-why");if(box)box.remove();
- var host=document.getElementById("coind-body");if(!host||!host.parentNode)return;
- box=document.createElement("div");box.id="coind-why";box.hidden=true;
- box.style.cssText="border:1px solid var(--bd);border-radius:12px;background:var(--sf2);padding:10px 14px;margin:10px 0;font-size:13px;line-height:1.55";
- host.parentNode.insertBefore(box,host);
- var q=encodeURIComponent(name+" "+(sym||"")+" 주가 코인 뉴스");
- var bing="https://www.bing.com/news/search?q="+q+"&format=rss";
- var urls=["https://api.allorigins.win/raw?url="+encodeURIComponent(bing),"https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing)];
- var done=false;
- urls.forEach(function(u){
-  fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
-   if(done)return;
-   var doc=new DOMParser().parseFromString(t,"text/xml");
-   var it=doc.getElementsByTagName("item")[0];if(!it)return;
-   function tx(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""}
-   var title=tx("title"),link=tx("link"),src=tx("source");
-   if(!src){var sn=it.getElementsByTagNameNS("*","Source")[0];if(sn)src=(sn.textContent||"").trim()}
-   var d=new Date(tx("pubDate"));var meta=src+(isNaN(d)?"":(src?" · ":"")+(d.getMonth()+1)+"/"+d.getDate());
-   if(!title||!/^https?:\/\//.test(link))return;
-   done=true;
-   box.innerHTML='<b>오늘 왜 움직였나</b> · 최신 뉴스: <a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">'+esc(title)+'</a>'+(meta?' <span style="color:var(--mut)">('+esc(meta)+')</span>':"");
-   box.hidden=false;
-  }).catch(function(){});
- });
+/* 오늘 왜 움직였나: 모든 코인 상세(전용 4개+일반 전부)에 최신 뉴스 한 줄.
+   실제 뉴스 제목·출처·날짜만, 제목에 코인 이름/심볼이 있는 기사만, 없으면 숨김.
+   코인별 30분 캐시 + 프록시 순차 시도라 로딩을 막지 않는다. */
+var whyCache={};
+function whyPaint(box,title,link,meta){
+  if(!box||!box.isConnected)return;
+  box.innerHTML='<b>오늘 왜 움직였나</b> · 최신 뉴스: <a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">'+esc(title)+'</a>'+(meta?' <span style="color:var(--mut)">('+esc(meta)+')</span>':"");
+  box.hidden=false;
 }
+function whyLine(name,sym,host,boxId){
+  boxId=boxId||"coind-why";
+  var old=document.getElementById(boxId);if(old)old.remove();
+  if(!host){
+    host=document.getElementById("coind-body");
+    if(!host||!host.parentNode)return;
+    host=host.parentNode;
+  }
+  var box=document.createElement("div");box.id=boxId;box.hidden=true;
+  box.style.cssText="border:1px solid var(--bd);border-radius:12px;background:var(--sf2);padding:10px 14px;margin:10px 0;font-size:13px;line-height:1.55";
+  if(host.id==="coind-body"||boxId==="coind-why"){
+    var body=document.getElementById("coind-body");
+    body.parentNode.insertBefore(box,body);
+  }else{
+    host.insertBefore(box,host.firstChild);
+  }
+  var ck="whynews:"+(sym||name);
+  try{
+    var cv=JSON.parse(localStorage.getItem(ck)||"null");
+    if(cv&&Date.now()-cv.t<1800000){if(cv.title)whyPaint(box,cv.title,cv.link,cv.meta);return}
+  }catch(e){}
+  if(whyCache[ck]){var c=whyCache[ck];if(c.title)whyPaint(box,c.title,c.link,c.meta);return}
+  var q=encodeURIComponent((name&&name!==sym?name+" ":"")+(sym||"")+" 코인 뉴스");
+  var bing="https://www.bing.com/news/search?q="+q+"&format=rss";
+  var urls=["https://api.allorigins.win/raw?url="+encodeURIComponent(bing),"https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing)];
+  var nameKey=String(name||"").split(/\s+/)[0].toLowerCase(),symKey=String(sym||"").toLowerCase();
+  function tryUrl(i){
+    if(i>=urls.length)return;
+    var ctl=("AbortController" in window)?new AbortController():null;
+    var timer=ctl?setTimeout(function(){ctl.abort()},7000):null;
+    fetch(urls[i],ctl?{signal:ctl.signal}:undefined).then(function(r){if(timer)clearTimeout(timer);if(!r.ok)throw 0;return r.text()}).then(function(txt){
+      var doc=new DOMParser().parseFromString(txt,"text/xml");
+      var items=doc.getElementsByTagName("item");
+      for(var j=0;j<Math.min(items.length,6);j++){
+        var it=items[j];
+        function tx(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""}
+        var title=tx("title"),link=tx("link"),src=tx("source");
+        if(!src){var sn=it.getElementsByTagNameNS("*","Source")[0];if(sn)src=(sn.textContent||"").trim()}
+        if(!title||!/^https?:\/\//.test(link))continue;
+        var low=title.toLowerCase();
+        if(symKey&&low.indexOf(symKey)<0&&(!nameKey||low.indexOf(nameKey)<0))continue;
+        var d=new Date(tx("pubDate"));
+        var meta=src+(isNaN(d)?"":(src?" · ":"")+(d.getMonth()+1)+"/"+d.getDate());
+        whyCache[ck]={title:title,link:link,meta:meta};
+        try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),title:title,link:link,meta:meta}))}catch(e){}
+        whyPaint(box,title,link,meta);
+        return;
+      }
+      tryUrl(i+1);
+    }).catch(function(){if(timer)clearTimeout(timer);tryUrl(i+1)});
+  }
+  tryUrl(0);
+}
+var KWNAME={kwbtc:["비트코인","BTC"],kweth:["이더리움","ETH"],kwxrp:["리플","XRP"],kwsol:["솔라나","SOL"]};
+function whyKw(key){
+  var info=KWNAME[key];if(!info)return;
+  var view=document.getElementById("cxv-"+key);if(!view)return;
+  var coin=view.querySelector(".kw-box .kw-coin");
+  if(!coin||!coin.parentNode)return;
+  var holder=document.createElement("div");
+  coin.parentNode.insertBefore(holder,coin);
+  whyLine(info[0],info[1],holder,"coind-why-"+key);
+  if(holder.firstChild)holder.parentNode.insertBefore(holder.firstChild,holder);
+  holder.remove();
+}
+document.addEventListener("click",function(e){
+  var g=e.target&&e.target.closest?e.target.closest("[data-kwgo]"):null;
+  if(g)setTimeout(function(){whyKw(g.getAttribute("data-kwgo"))},60);
+});
+Object.keys(KWNAME).forEach(function(key){
+  var view=document.getElementById("cxv-"+key);if(!view)return;
+  try{
+    new MutationObserver(function(){if(!view.hidden)whyKw(key)}).observe(view,{attributes:true,attributeFilter:["hidden"]});
+  }catch(e){}
+  if(!view.hidden)whyKw(key);
+});
 function coinDetail(sym,name,price,chg){
   head(sym,name,price,chg);openView();
   var body=document.getElementById("coind-body");
@@ -26281,7 +26340,7 @@ document.addEventListener("click",function(e){
   var price=tds[1].textContent.trim(),chg=tds[2].textContent.trim();
   e.preventDefault();e.stopPropagation();
   lastY=window.scrollY||0;
-  if(KW[sym]){if(typeof window.__cxGo==="function")window.__cxGo(KW[sym]);return}
+  if(KW[sym]){if(typeof window.__cxGo==="function")window.__cxGo(KW[sym]);whyKw(KW[sym]);return}
   if(STOCK[sym])stockDetail(sym,name,price,chg);
   else coinDetail(sym,name,price,chg);
 },true);
@@ -26324,7 +26383,7 @@ document.addEventListener("click",function(e){
   var ab=e.target.closest("#ab3kr tr");
   if(ab){var l=ab.querySelector("span.l"),bb=ab.querySelector("b");var sym=l?l.textContent.trim().replace(/^xyz:/,""):"";var nm2=bb?bb.textContent.trim():sym;
     if(KRCODE[nm2]){e.preventDefault();e.stopPropagation();lastY=window.scrollY||0;krStockDetail(nm2,KRCODE[nm2]);return}
-    if(sym&&/^[A-Z0-9.]{1,10}$/.test(sym)){e.preventDefault();e.stopPropagation();lastY=window.scrollY||0;if(KW[sym]){if(typeof window.__cxGo==="function")window.__cxGo(KW[sym])}else if(STOCK[sym])stockDetail(sym,nm2,"—","—");else coinDetail(sym,nm2,"—","—")}}
+    if(sym&&/^[A-Z0-9.]{1,10}$/.test(sym)){e.preventDefault();e.stopPropagation();lastY=window.scrollY||0;if(KW[sym]){if(typeof window.__cxGo==="function")window.__cxGo(KW[sym]);whyKw(KW[sym])}else if(STOCK[sym])stockDetail(sym,nm2,"—","—");else coinDetail(sym,nm2,"—","—")}}
 },true);
 /* 뒤로 가면 목록 원래 위치로 */
 document.addEventListener("click",function(e){
