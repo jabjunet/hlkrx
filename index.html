@@ -28034,22 +28034,42 @@ input.addEventListener("keydown",function(e){e.stopPropagation()});
 })();
 </script>
 <style>
-/* 차트 상단 바·왼쪽 도구 트레이딩뷰식 (2026-12-19) */
+/* 차트 상단 바·왼쪽 도구 트레이딩뷰식 (2026-12-19, 눌림 수정·안쪽 메뉴 포함) */
 #p-chart .tv-ctbar .tv-iv-favs{display:inline-flex;align-items:center;gap:2px}
 #p-chart .tv-ctbar .tv-iv-fav{border:0;background:none;border-radius:4px;min-height:28px;padding:4px 8px;font:inherit;font-size:13px;font-weight:500;color:#d1d4dc;cursor:pointer}
 html[data-theme="light"] #p-chart .tv-ctbar .tv-iv-fav{color:#131722}
 #p-chart .tv-ctbar .tv-iv-fav:hover{background:#2a2e39}
 html[data-theme="light"] #p-chart .tv-ctbar .tv-iv-fav:hover{background:#f0f3fa}
 #p-chart .tv-ctbar .tv-iv-fav[aria-pressed="true"]{color:#089981;font-weight:700;background:none}
-#p-chart #tv-iv-btn{padding:4px 5px;display:inline-flex;align-items:center}
-#p-chart #tv-ctype-btn{padding:4px 8px;display:inline-flex;align-items:center}
-#p-chart #tv-ind-btn{display:inline-flex;align-items:center;gap:6px}
+#p-chart #tv-iv-btn{padding:4px 5px;display:inline-flex;align-items:center;cursor:pointer}
+#p-chart #tv-ctype-btn{padding:4px 8px;display:inline-flex;align-items:center;cursor:pointer}
+#p-chart #tv-ind-btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 #p-chart #tv-ind-btn .tv-fx{font-style:italic;font-weight:700;font-family:Georgia,serif}
-#p-chart .tv-toolgrp{position:relative}
+#p-chart .tv-toolgrp{position:relative;cursor:pointer}
 #p-chart .tv-toolgrp .tv-grptri{position:absolute;right:2px;bottom:2px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.65;pointer-events:none}
 #p-chart .tv-toolgrp.on{background:#2a2e39;color:#2962ff}
 html[data-theme="light"] #p-chart .tv-toolgrp.on{background:#e3effd}
-.tv-toolfly{position:fixed;z-index:1200;min-width:210px;padding:6px;border-radius:8px;background:#1e222d;border:1px solid #363c4e;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+/* 안쪽 메뉴: 봉 드롭다운·캔들 종류 목록 트레이딩뷰식 */
+#p-chart #tv-iv-panel,#p-chart #tv-ctype-panel{width:230px;padding:6px;border-radius:8px;background:#1e222d;border:1px solid #363c4e;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+html[data-theme="light"] #p-chart #tv-iv-panel,html[data-theme="light"] #p-chart #tv-ctype-panel{background:#fff;border-color:#e0e3eb;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#p-chart #tv-iv-panel h3,#p-chart #tv-ctype-panel h3{margin:4px 8px 6px;font-size:11px;font-weight:700;color:#787b86;letter-spacing:.02em}
+#p-chart #tv-iv-panel .tv-prow,#p-chart #tv-ctype-panel .tv-prow{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:5px;background:none;color:#d1d4dc;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+html[data-theme="light"] #p-chart #tv-iv-panel .tv-prow,html[data-theme="light"] #p-chart #tv-ctype-panel .tv-prow{color:#131722}
+#p-chart #tv-iv-panel .tv-prow:hover,#p-chart #tv-ctype-panel .tv-prow:hover{background:#2a2e39}
+html[data-theme="light"] #p-chart #tv-iv-panel .tv-prow:hover,html[data-theme="light"] #p-chart #tv-ctype-panel .tv-prow:hover{background:#f0f3fa}
+#p-chart #tv-iv-panel .tv-prow[aria-pressed="true"],#p-chart #tv-ctype-panel .tv-prow[aria-pressed="true"]{background:#2a2e39}
+html[data-theme="light"] #p-chart #tv-iv-panel .tv-prow[aria-pressed="true"],html[data-theme="light"] #p-chart #tv-ctype-panel .tv-prow[aria-pressed="true"]{background:#e3effd}
+#p-chart #tv-iv-panel .tv-eye,#p-chart #tv-ctype-panel .tv-eye{display:none}
+#p-chart .tv-menu-ico{flex:none;display:inline-flex;color:#787b86}
+#p-chart .tv-prow[aria-pressed="true"] .tv-menu-ico{color:#2962ff}
+#p-chart .tv-menu-code{flex:none;min-width:34px;font-weight:700}
+#p-chart .tv-menu-name{flex:1;color:#787b86;font-size:12px}
+#p-chart .tv-menu-ck{flex:none;margin-left:auto;color:#089981;font-weight:800;opacity:0}
+#p-chart .tv-prow[aria-pressed="true"] .tv-menu-ck{opacity:1}
+#p-chart .tv-menu-sep{height:1px;background:#363c4e;margin:5px 4px}
+html[data-theme="light"] #p-chart .tv-menu-sep{background:#e0e3eb}
+/* 왼쪽 도구 하위 목록 */
+.tv-toolfly{position:fixed;z-index:1200;min-width:230px;padding:6px;border-radius:8px;background:#1e222d;border:1px solid #363c4e;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 html[data-theme="light"] .tv-toolfly{background:#fff;border-color:#e0e3eb;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 .tv-toolfly[hidden]{display:none}
 .tv-toolfly h4{margin:4px 8px 6px;font-size:11px;font-weight:700;color:#787b86;letter-spacing:.02em}
@@ -28061,6 +28081,11 @@ html[data-theme="light"] .tv-toolfly .tv-tool:hover{background:#f0f3fa}
 html[data-theme="light"] .tv-toolfly .tv-tool.on{background:#e3effd}
 .tv-toolfly .tv-tool svg{flex:none}
 .tv-toolfly .tv-tool .tv-tool-lbl{flex:1}
+.tv-toolfly .tv-tool .tv-tool-key{flex:none;font-size:11px;color:#787b86}
+.tv-toolfly .tv-tool .tv-tool-ck{flex:none;color:#089981;font-weight:800;opacity:0}
+.tv-toolfly .tv-tool.on .tv-tool-ck{opacity:1}
+.tv-toolfly .tv-menu-sep{height:1px;background:#363c4e;margin:5px 4px}
+html[data-theme="light"] .tv-toolfly .tv-menu-sep{background:#e0e3eb}
 </style>
 <script>
 (function(){
@@ -28068,21 +28093,59 @@ html[data-theme="light"] .tv-toolfly .tv-tool.on{background:#e3effd}
 var sec=document.getElementById("p-chart");if(!sec)return;
 function gel(id){return document.getElementById(id)}
 try{
-/* ---- 상단 바: 즐겨찾기 봉 + ∨ | 캔들 아이콘 | fx Indicators ---- */
+/* ---- 상단 바: 즐겨찾기 봉 + ∨ | 캔들 아이콘 | fx Indicators ----
+   주의: innerHTML 문자열 비교로 복원 여부를 판단하면 브라우저 직렬화
+   차이로 항상 다르다고 나와 MutationObserver가 무한 반복돼 화면이
+   멈춘다. 아이콘(svg) 존재 여부로만 판단한다. */
 var ivBtn=gel("tv-iv-btn"),ctypeBtn=gel("tv-ctype-btn"),indBtn=gel("tv-ind-btn");
 var chev='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 var candleIco='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3v3M7 15v6M17 6v3M17 18v3"/><rect x="4.5" y="6" width="5" height="9" rx="1"/><rect x="14.5" y="9" width="5" height="9" rx="1"/></svg>';
 function dressTop(){
 var favs=sec.querySelector(".tv-iv-favs");
 if(favs&&ivBtn&&favs.nextSibling!==ivBtn)ivBtn.parentNode.insertBefore(favs,ivBtn);
-if(ivBtn&&ivBtn.innerHTML!==chev){ivBtn.innerHTML=chev;ivBtn.title="봉 간격 전체 보기";ivBtn.setAttribute("aria-label","봉 간격 전체 보기")}
-if(ctypeBtn&&ctypeBtn.innerHTML!==candleIco){var t=ctypeBtn.textContent.trim();if(t)ctypeBtn.title="차트 종류 · "+t;ctypeBtn.innerHTML=candleIco;ctypeBtn.setAttribute("aria-label","차트 종류")}
+if(ivBtn&&!ivBtn.querySelector("svg")){ivBtn.innerHTML=chev;ivBtn.title="봉 간격 전체 보기";ivBtn.setAttribute("aria-label","봉 간격 전체 보기")}
+if(ctypeBtn&&!ctypeBtn.querySelector("svg")){var t=ctypeBtn.textContent.trim();if(t)ctypeBtn.title="차트 종류 · "+t;ctypeBtn.innerHTML=candleIco;ctypeBtn.setAttribute("aria-label","차트 종류")}
 if(indBtn&&!indBtn.querySelector(".tv-fx"))indBtn.innerHTML='<span class="tv-fx">fx</span><span>Indicators</span>';
 if(ctypeBtn&&indBtn&&!sec.querySelector(".tv-ctsep2")){var s=document.createElement("span");s.className="tv-ctsep tv-ctsep2";s.setAttribute("aria-hidden","true");indBtn.parentNode.insertBefore(s,indBtn)}
 }
 dressTop();setTimeout(dressTop,300);setTimeout(dressTop,1200);
-if(ivBtn)new MutationObserver(function(){if(ivBtn.innerHTML!==chev)dressTop()}).observe(ivBtn,{childList:true,characterData:true,subtree:true});
-if(ctypeBtn)new MutationObserver(function(){if(ctypeBtn.innerHTML!==candleIco)dressTop()}).observe(ctypeBtn,{childList:true,characterData:true,subtree:true});
+if(ivBtn)new MutationObserver(function(){if(!ivBtn.querySelector("svg"))dressTop()}).observe(ivBtn,{childList:true,characterData:true,subtree:true});
+if(ctypeBtn)new MutationObserver(function(){if(!ctypeBtn.querySelector("svg"))dressTop()}).observe(ctypeBtn,{childList:true,characterData:true,subtree:true});
+}catch(e){}
+try{
+/* ---- 안쪽 메뉴 트레이딩뷰식: 아이콘/코드 + 이름 + 구분선 + 선택 체크 ---- */
+var ivPanel=gel("tv-iv-panel");
+if(ivPanel){
+ivPanel.querySelectorAll("[data-iv]").forEach(function(row){
+if(row.querySelector(".tv-menu-code"))return;
+var iv=row.getAttribute("data-iv");
+var code=document.createElement("span");code.className="tv-menu-code";
+code.textContent=iv==="1d"?"1D":iv==="3d"?"3D":iv==="1w"?"1W":iv;
+var name=row.querySelector("span");if(name)name.className="tv-menu-name";
+row.insertBefore(code,row.firstChild);
+var ck=document.createElement("span");ck.className="tv-menu-ck";ck.textContent="✓";ck.setAttribute("aria-hidden","true");
+row.appendChild(ck);
+if(iv==="1h"||iv==="1d"){var sep=document.createElement("div");sep.className="tv-menu-sep";sep.setAttribute("aria-hidden","true");row.parentNode.insertBefore(sep,row)}
+});
+}
+var ctypePanel=gel("tv-ctype-panel");
+var CTICO={
+candle:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3v3M7 15v6M17 6v3M17 18v3"/><rect x="4.5" y="6" width="5" height="9" rx="1"/><rect x="14.5" y="9" width="5" height="9" rx="1"/></svg>',
+bar:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M4 9h3M7 15h3M17 4v16M14 12h3M17 8h3"/></svg>',
+line:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 8 10l4 3 5-7 4 4"/></svg>',
+area:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 8 10l4 3 5-7 4 4v10H3z"/></svg>',
+heikin:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3v3M7 15v6M17 6v3M17 18v3"/><rect x="4.5" y="6" width="5" height="9" rx="1" fill="currentColor"/><rect x="14.5" y="9" width="5" height="9" rx="1"/></svg>'
+};
+if(ctypePanel){
+ctypePanel.querySelectorAll("[data-ctype]").forEach(function(row){
+if(row.querySelector(".tv-menu-ico"))return;
+var ico=document.createElement("span");ico.className="tv-menu-ico";
+ico.innerHTML=CTICO[row.getAttribute("data-ctype")]||CTICO.candle;
+row.insertBefore(ico,row.firstChild);
+var ck=document.createElement("span");ck.className="tv-menu-ck";ck.textContent="✓";ck.setAttribute("aria-hidden","true");
+row.appendChild(ck);
+});
+}
 }catch(e){}
 try{
 /* ---- 왼쪽 도구: 트레이딩뷰식 분류 + 옆으로 뜨는 하위 목록 ---- */
@@ -28100,22 +28163,26 @@ tools.querySelectorAll("[data-tool]").forEach(function(b){byTool[b.getAttribute(
 var firstSep=tools.querySelector(".tv-tsep");
 var fly=document.createElement("div");fly.className="tv-toolfly";fly.hidden=true;document.body.appendChild(fly);
 var openGrp=null;
-function closeFly(){fly.hidden=true;openGrp=null}
+function closeFly(){fly.hidden=true;if(openGrp)openGrp.setAttribute("aria-expanded","false");openGrp=null}
 GROUPS.forEach(function(g){
 var name=g[0],keys=g[1].filter(function(k){return byTool[k]});
 if(!keys.length)return;
 var grp=document.createElement("button");grp.type="button";grp.className="tv-tool tv-toolgrp";
 grp.setAttribute("aria-label",name);grp.title=name;grp.setAttribute("aria-haspopup","true");grp.setAttribute("aria-expanded","false");
 var cur=byTool[keys[0]];
-function setIcon(b){grp.innerHTML=b.innerHTML+'<span class="tv-grptri" aria-hidden="true"></span>';grp.title=name+" · "+(b.getAttribute("aria-label")||"");cur=b}
+function setIcon(b){grp.innerHTML=b.querySelector("svg").outerHTML+'<span class="tv-grptri" aria-hidden="true"></span>';grp.title=name+" · "+(b.getAttribute("aria-label")||"");cur=b}
 setIcon(cur);
 tools.insertBefore(grp,firstSep);
 var menu=document.createElement("div");menu.hidden=true;
-menu.innerHTML="<h4>"+name+"</h4>";
+menu.innerHTML="<h4>"+name+'</h4><div class="tv-menu-sep" aria-hidden="true"></div>';
 keys.forEach(function(k){
 var b=byTool[k];
 var lbl=document.createElement("span");lbl.className="tv-tool-lbl";lbl.textContent=b.getAttribute("aria-label")||k;
-b.appendChild(lbl);menu.appendChild(b);
+b.appendChild(lbl);
+var m=(b.getAttribute("title")||"").match(/\(([^)]+)\)/);
+if(m){var key=document.createElement("span");key.className="tv-tool-key";key.textContent=m[1];b.appendChild(key)}
+var ck=document.createElement("span");ck.className="tv-tool-ck";ck.textContent="✓";ck.setAttribute("aria-hidden","true");b.appendChild(ck);
+menu.appendChild(b);
 b.addEventListener("click",function(){setIcon(b);syncGrp();closeFly()});
 new MutationObserver(syncGrp).observe(b,{attributes:true,attributeFilter:["class"]});
 });
@@ -28125,24 +28192,15 @@ var anyOn=keys.some(function(k){return byTool[k].classList.contains("on")});
 grp.classList.toggle("on",anyOn);
 if(anyOn){var onB=keys.map(function(k){return byTool[k]}).filter(function(b){return b.classList.contains("on")})[0];if(onB&&onB!==cur)setIcon(onB)}
 }
-grp._sync=syncGrp;grp._menu=menu;grp._cur=function(){return cur};
 grp.addEventListener("click",function(e){
-var r=grp.getBoundingClientRect();
-var nearTri=(e.clientX>r.right-16&&e.clientY>r.bottom-16);
-if(keys.length>1&&(nearTri||openGrp===grp&&false)){toggleFly();return}
-if(keys.length>1&&e.detail===0){toggleFly();return}
-/* 아이콘 본체: 마지막 도구 바로 선택. 삼각형 근처: 목록 열기.
-   단, 목록이 닫혀 있고 다른 도구가 켜진 상태면 먼저 목록을 보여준다 */
-if(keys.length>1&&!grp.classList.contains("on")&&openGrp!==grp){toggleFly();return}
-cur.click();closeFly();
-function toggleFly(){
-if(openGrp===grp&&!fly.hidden){closeFly();grp.setAttribute("aria-expanded","false");return}
+e.stopPropagation();
+if(keys.length===1){cur.click();closeFly();return}
+if(openGrp===grp&&!fly.hidden){closeFly();return}
 fly.querySelectorAll(":scope > div").forEach(function(m){m.hidden=true});
 menu.hidden=false;fly.hidden=false;openGrp=grp;grp.setAttribute("aria-expanded","true");
 var rr=grp.getBoundingClientRect();
-fly.style.left=Math.min(rr.right+6,window.innerWidth-230)+"px";
+fly.style.left=Math.min(rr.right+6,Math.max(8,window.innerWidth-240))+"px";
 fly.style.top=Math.max(8,Math.min(rr.top,window.innerHeight-fly.offsetHeight-8))+"px";
-}
 });
 syncGrp();
 });
