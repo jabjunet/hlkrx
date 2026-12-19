@@ -701,6 +701,17 @@ tr.grp td{background:var(--sf2);color:var(--mut);font-weight:700;font-size:12px;
 #hmatt-recentbox{cursor:default}
 #hmatt-recentbox *{cursor:default}
 #ph #hmatt-recentbox .hm-sec-t::after{content:none}
+/* 방금 나온 지표 날짜 블록 (2026-12-19 시안 1): 다음 발표 날짜를 왼쪽 블록으로, 남은 기간을 오른쪽 크게 */
+#hmatt-recent .hmatt-nextblk{display:flex;gap:14px;align-items:center;padding:6px 0 2px}
+#hmatt-recent .hmatt-nextblk .dt{flex:0 0 62px;text-align:center;background:rgba(14,124,134,.09);border:1px solid rgba(14,124,134,.28);border-radius:10px;padding:7px 0}
+#hmatt-recent .hmatt-nextblk .dt b{display:block;font-size:22px;line-height:1.1;color:#0e7c86}
+#hmatt-recent .hmatt-nextblk .dt span{font-size:11px;color:var(--mut)}
+#hmatt-recent .hmatt-nextblk .nm{min-width:0}
+#hmatt-recent .hmatt-nextblk .nm small{display:block;color:var(--mut);font-size:12.5px}
+#hmatt-recent .hmatt-nextblk .nm .t{display:block;font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hmatt-recent .hmatt-nextblk .dd{margin-left:auto;text-align:right;flex:none}
+#hmatt-recent .hmatt-nextblk .dd b{font-size:20px;color:#0e7c86;white-space:nowrap}
+#hmatt-recent .hmatt-nextblk .dd span{display:block;font-size:11px;color:var(--mut)}
 #hmatt-calbox .hmatt-tip{z-index:60}
 @media(max-width:900px){.hmatt{grid-template-columns:1fr}}
 /* 홈 위쪽 반반 배치 (2026-12-19 시안): 캘린더|AI 브리핑, 방금 나온 지표|뉴스, 아래 그룹과 같은 2열 */
@@ -27446,7 +27457,7 @@ function renderRecent(){
  if(next){
   var p=next.d.split("-"),nd=new Date(+p[0],+p[1]-1,+p[2]);
   var diff=Math.round((nd-now)/86400000);
-  h+='<div class="hmatt-row hmatt-rel"><span>다음 발표<small>'+(+p[1])+'월 '+(+p[2])+'일 '+esc(next.label)+'</small></span><b>'+(diff===1?"내일":diff+"일 뒤")+'</b></div>';
+  h+='<div class="hmatt-nextblk"><div class="dt"><span>'+(+p[1])+'월</span><b>'+(+p[2])+'</b></div><div class="nm"><small>다음 발표</small><span class="t">'+esc(next.label)+'</span></div><div class="dd"><b>'+(diff===1?"내일":diff+"일 뒤")+'</b><span>'+(+p[1])+'월 '+(+p[2])+'일</span></div></div>';
  }
  box.innerHTML=h||'<p class="hmatt-note">최근 발표를 불러오는 중…</p>';
 }
