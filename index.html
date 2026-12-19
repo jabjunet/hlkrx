@@ -26353,8 +26353,10 @@ function plBox(sym,name,host,boxId){
   box.innerHTML='<b style="font-size:14px">투자자 이익 · 손실 추정</b><div style="color:var(--mut);font-size:12px;margin:2px 0 8px">추정값이라 정확하지 않아요. 실제 보유자 취득가와 다를 수 있어요.</div><div style="color:var(--mut)">계산 중…</div>';
   host.appendChild(box);
   var pair=sym+"USDT";
-  fetch("https://api.binance.com/api/v3/klines?symbol="+pair+"&interval=1d&limit=1000")
-  .then(function(r){if(!r.ok)throw 0;return r.json()})
+  function kl(host){return fetch(host+"/api/v3/klines?symbol="+pair+"&interval=1d&limit=1000").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(k){if(!k||k.length<30)throw 0;return k});}
+  kl("https://data-api.binance.vision")
+  .catch(function(){return kl("https://api.binance.com")})
+  .catch(function(){return kl("https://data-api.binance.vision")})
   .then(function(k){
     if(!k||k.length<30)throw 0;
     var price=Number(k[k.length-1][4]);
