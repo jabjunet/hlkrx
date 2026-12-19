@@ -27980,5 +27980,58 @@ r.style.background="linear-gradient(to right,"+ac+" "+v+"%,"+sf+" "+v+"%)"}
 r.addEventListener("input",paint);paint();
 setInterval(paint,800)})();
 </script>
+<style>/* 지표 패널 검색·영어 이름 (2026-12-19) */
+#p-chart .tv-ind-search{position:sticky;top:-6px;z-index:2;padding:6px 2px;background:inherit}
+#p-chart .tv-ind-search input{width:100%;box-sizing:border-box;min-height:34px;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;font-size:13px;outline:none}
+#p-chart .tv-ind-search input:focus{border-color:var(--ac)}
+#p-chart .tv-ind-en{font-size:11px;font-weight:600;color:var(--mut)}
+#p-chart .tv-irow[hidden]{display:none!important}
+#p-chart .tv-ind-none{padding:10px 8px;font-size:12.5px;color:var(--mut)}
+</style>
+<script>
+/* 지표 패널 검색 + 영어 이름: 한글·영어·약자로 찾고, 각 행에 영어 이름을 같이 보여준다 */
+(function(){
+"use strict";
+var panel=document.getElementById("tv-ind-panel");if(!panel||panel.querySelector(".tv-ind-search"))return;
+var EN={ma:"Moving Average (SMA)",ema:"Exponential Moving Average",bb:"Bollinger Bands",vol:"Volume",
+rsi:"Relative Strength Index",macd:"Moving Average Convergence Divergence",stoch:"Stochastic (KDJ)",
+sar:"Parabolic SAR",vwap:"Volume Weighted Average Price",ichimoku:"Ichimoku Cloud",supertrend:"Supertrend",
+donchian:"Donchian Channels",keltner:"Keltner Channels",pivot:"Pivot Points",cci:"Commodity Channel Index",
+atr:"Average True Range",adx:"Average Directional Index (DMI)",obv:"On-Balance Volume",wr:"Williams %R",
+mfi:"Money Flow Index",roc:"Rate of Change",ao:"Awesome Oscillator",trix:"Triple Exponential Average",
+psy:"Psychological Line",vr:"Volume Ratio",mtm:"Momentum",emv:"Ease of Movement",
+oi:"Open Interest · Long/Short Ratio",cvd:"Cumulative Volume Delta"};
+function norm(t){return (t||"").toLowerCase().replace(/[\s·%()\/-]/g,"")}
+function rows(){return panel.querySelectorAll(".tv-irow")}
+function decorate(){
+rows().forEach(function(r){
+var b=r.querySelector("[data-ind],[data-xind]");if(!b)return;
+var key=b.getAttribute("data-ind")||b.getAttribute("data-xind");
+var en=EN[key]||"";
+if(en&&!b.querySelector(".tv-ind-en")){
+var name=b.querySelector("span");
+var e=document.createElement("small");e.className="tv-ind-en";e.textContent=en;
+if(name&&name.nextSibling)b.insertBefore(e,name.nextSibling);else b.appendChild(e)}
+r.setAttribute("data-search",norm(b.textContent+" "+en+" "+key))})}
+decorate();
+/* OI·CVD·분할 행은 다른 스크립트가 뒤에 붙이므로 잠시 뒤 한 번 더 */
+setTimeout(decorate,600);setTimeout(decorate,2000);
+var box=document.createElement("div");box.className="tv-ind-search";
+box.innerHTML='<input type="search" placeholder="지표 검색 · 한글·영어·약자 (예: RSI, 볼린저, Bollinger)" aria-label="지표 검색">';
+panel.insertBefore(box,panel.firstChild);
+var none=document.createElement("div");none.className="tv-ind-none";none.hidden=true;
+none.textContent="찾는 지표가 없어요. 다른 이름으로 검색해 보세요.";
+panel.appendChild(none);
+var input=box.querySelector("input");
+input.addEventListener("input",function(){
+var q=norm(input.value),shown=0;
+rows().forEach(function(r){
+if(r.classList.contains("tv-splitrow"))return; /* 분할 행은 전체화면 규칙 그대로 */
+var hit=!q||(r.getAttribute("data-search")||"").indexOf(q)>-1;
+r.hidden=!hit;if(hit)shown++});
+none.hidden=shown>0});
+input.addEventListener("keydown",function(e){e.stopPropagation()});
+})();
+</script>
 </body>
 </html>
