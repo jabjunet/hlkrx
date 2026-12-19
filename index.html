@@ -4058,6 +4058,17 @@ return {btns:btns,bind:bind};
 .etfd-chart{width:100%;height:auto;display:block;background:var(--sf2,transparent);border:1px solid var(--bd);border-radius:12px;padding:6px 4px;box-sizing:border-box}
 .etfd-axis{margin-top:4px}
 .etfd-axis{display:flex;justify-content:space-between;color:var(--mut);font-size:11px}
+.etfd-charthead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.etfd-charthead .etfd-sec{margin:0}
+.etfd-chips{display:inline-flex;gap:2px;background:var(--sf2,transparent);border:1px solid var(--bd);border-radius:999px;padding:2px}
+.etfd-chip{border:0;background:transparent;color:var(--mut);font-size:12px;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.etfd-chip.on{background:var(--tx);color:var(--bg,#fff);font-weight:700}
+.etfd-zoomrow{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 4px}
+.etfd-zoom{width:30px;height:26px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;padding:0}
+.etfd-svgwrap{touch-action:none;cursor:grab}
+.etfd-svgwrap:active{cursor:grabbing}
+.etfd-axis{gap:8px;flex-wrap:wrap}
+@media(max-width:720px){.etfd-chip{padding:4px 7px;font-size:11.5px}}
 @media(max-width:720px){.etfd-cards{grid-template-columns:1fr 1fr}#cxv-etf .etfd-fundname{display:none}}
 @media(max-width:720px){.etf-grid{grid-template-columns:1fr 1fr}.etf-date{margin-left:0;width:100%}#cxv-etf .etf-box{padding:10px 8px}#cxv-etf td,#cxv-etf th{padding:7px 3px}#cxv-etf .etf-nm{display:none}}
 </style>
@@ -27745,13 +27756,13 @@ function render(rows){
  if(tb)tb.innerHTML=rows.map(function(r){return '<tr data-etfsym="'+esc(r[0])+'" title="'+esc(r[0])+' ETF 상세 보기"><td><span class="etf-sym">'+esc(r[0])+'</span> <span class="etf-nm">'+esc(r[1])+'</span> <span class="etf-funds">ETF '+esc(r[6])+'개</span></td><td class="'+cls(+r[2])+'"><b>'+fmt(+r[2])+'</b></td><td class="'+cls(+r[4])+'">'+fmt(+r[4])+'</td><td class="'+cls(+r[5])+'">'+fmt(+r[5])+'</td></tr>'}).join("");
 }
 function parse(txt){
- var re=/\\"ticker\\":\\"([A-Z]+)\\",\\"name\\":\\"([^\\"]+)\\",\\"logo\\":\\"[^\\"]+\\",\\"href\\":\\"[^\\"]+\\",\\"major\\":(?:true|false),\\"flow\\":(-?[\d.]+),\\"flowDate\\":\\"([\d-]+)\\",\\"d7\\":(-?[\d.]+),\\"d30\\":(-?[\d.]+),\\"ytd\\":-?[\d.]+,\\"cum\\":-?[\d.]+,\\"funds\\":(\d+)/g;
+ var re=/\\"ticker\\":\\"([A-Z]+)\\",\\"name\\":\\"([^\\"]+)\\",\\"logo\\":\\"[^\\"]+\\",\\"href\\":\\"[^\\"]+\\",\\"major\\":(?:true|false),\\"flow\\":(-?[\d.]+),\\"flowDate\\":\\"([\d-]+)\\",\\"d7\\":(-?[\d.]+),\\"d30\\":(-?[\d.]+),\\"ytd\\":(-?[\d.]+),\\"cum\\":(-?[\d.]+),\\"funds\\":(\d+)/g;
  var out=[],m,seen={};
  while((m=re.exec(txt))&&out.length<30){if(seen[m[1]])continue;seen[m[1]]=1;out.push([m[1],NAMES[m[1]]||m[2],+m[3],m[4],+m[5],+m[6],+m[9],+m[7],+m[8]])}
  if(out.length<10||!seen.BTC||!seen.ETH)throw new Error("etf parse");
  return out;
 }
-var KEY="kw-etf-flow-v1",busy=false;
+var KEY="kw-etf-flow-v2",busy=false;
 function load(force){
  if(busy)return;
  var cached=null;try{cached=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
@@ -27797,48 +27808,167 @@ ZEC:[["ZCSH","The Zcash ETF","Grayscale",""]],
 INJ:[["INJC","Canary Staked INJ ETF","Canary Capital",""]]};
 var curSym=null;
 function card(lb,v){return '<div class="etfd-card"><small>'+lb+'</small><b class="'+(v==null?"etf-zero":cls(v))+'">'+(v==null?"—":fmt(v))+'</b></div>'}
+/* ETF 상세 차트 2개(일별 막대·누적 선): 기간 칩(1개월·3개월·6개월·1년·전체)과
+   확대·축소(＋/－ 버튼·핀치·Ctrl+휠)·드래그 이동을 차트마다 따로 쓸 수 있다. 모든 코인 공통. */
+var etfPts=null,etfView={bar:null,line:null};
+var ETF_PERIODS=[[30,"1개월"],[90,"3개월"],[180,"6개월"],[365,"1년"],[0,"전체"]];
+function etfSetPeriod(kind,days){
+ if(!etfPts)return;
+ var end=etfPts.length,start=0;
+ if(days>0){
+  var cut=new Date(etfPts[end-1][0]+"T00:00:00Z").getTime()-days*86400000;
+  start=end-1;
+  while(start>0&&new Date(etfPts[start-1][0]+"T00:00:00Z").getTime()>=cut)start--;
+ }
+ if(end-start<5)start=Math.max(0,end-5);
+ etfView[kind]={s:start,e:end,days:days};
+}
+function etfZoom(kind,factor,centerRatio){
+ var v=etfView[kind];if(!v||!etfPts)return;
+ var total=etfPts.length,len=v.e-v.s;
+ var nlen=Math.max(7,Math.min(total,Math.round(len*factor)));
+ if(nlen===len)return;
+ var cr=(centerRatio==null?0.5:centerRatio);
+ var center=v.s+len*cr;
+ var s=Math.round(center-nlen*cr);
+ s=Math.max(0,Math.min(total-nlen,s));
+ etfView[kind]={s:s,e:s+nlen,days:null};
+ drawEtfChart(kind);
+}
+function etfPan(kind,shift){
+ var v=etfView[kind];if(!v||!etfPts)return;
+ var total=etfPts.length,len=v.e-v.s;
+ var s=Math.max(0,Math.min(total-len,v.s+shift));
+ if(s===v.s)return;
+ etfView[kind]={s:s,e:s+len,days:null};
+ drawEtfChart(kind);
+}
+function etfChartBox(kind,title){
+ var chips=ETF_PERIODS.map(function(p){
+  return '<button type="button" class="etfd-chip'+(p[0]===90?" on":"")+'" data-kind="'+kind+'" data-days="'+p[0]+'">'+p[1]+'</button>'}).join("");
+ return '<div class="etfd-charthead"><span class="etfd-sec">'+title+'</span><span class="etfd-chips" role="group" aria-label="'+title+' 기간">'+chips+'</span></div>'
+  +'<div class="etfd-zoomrow"><button type="button" class="etfd-zoom" data-kind="'+kind+'" data-z="in" aria-label="'+title+' 확대">＋</button>'
+  +'<button type="button" class="etfd-zoom" data-kind="'+kind+'" data-z="out" aria-label="'+title+' 축소">－</button></div>'
+  +'<div class="etfd-svgwrap" id="etfc-'+kind+'" data-kind="'+kind+'"></div>';
+}
 function barsChart(pts){
- if(!pts||pts.length<3)return '<p class="etf-note">일별 흐름 데이터를 받지 못해 차트는 — 로 둡니다. 위 요약 숫자는 최신 확정값이에요.</p>';
+ if(!pts||pts.length<3)return '<div class="etfd-sec">일별 순유입</div><p class="etf-note">일별 흐름 데이터를 받지 못해 차트는 — 로 둡니다. 위 요약 숫자는 최신 확정값이에요.</p>';
+ etfPts=pts;
+ etfSetPeriod("bar",90);etfSetPeriod("line",90);
+ return etfChartBox("bar","일별 순유입")+etfChartBox("line","누적 흐름 (표시 기간)");
+}
+function drawEtfChart(kind){
+ var box=document.getElementById("etfc-"+kind);
+ if(!box||!etfPts||!etfView[kind])return;
+ var v=etfView[kind],pts=etfPts.slice(v.s,v.e);
+ if(pts.length<2)return;
  var W=720,H=210,pl=62,pr=10,pt=14,pb=10,iw=W-pl-pr,ih=H-pt-pb;
- var vmax=0,vmin=0;pts.forEach(function(p){vmax=Math.max(vmax,p[1]);vmin=Math.min(vmin,p[1])});
- if(vmax===vmin){vmax+=1;vmin-=1}
- var up=getComputedStyle(document.documentElement).getPropertyValue("--up")||"#e5484d",dn=getComputedStyle(document.documentElement).getPropertyValue("--dn")||"#3e7bfa";
- function Y(v){return pt+(vmax-v)/(vmax-vmin)*ih}
- var h='<svg class="etfd-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="일별 순유입 차트">';
- [vmax,vmax/2,0,vmin/2,vmin].forEach(function(v){var y=Y(v);
-  h+='<line x1="'+pl+'" y1="'+y.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y.toFixed(1)+'" stroke="var(--bd)" stroke-width="'+(v===0?1.2:0.6)+'" '+(v===0?'':'stroke-dasharray="3 4" opacity="0.7"')+'/>'
-   +'<text x="'+(pl-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fmt(v)+'</text>'});
- var bw=iw/pts.length;
- pts.forEach(function(p,i){var y1=Y(Math.max(0,p[1])),y2=Y(Math.min(0,p[1]));
-  h+='<rect x="'+(pl+i*bw+0.6).toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+Math.max(1.4,bw-1.2).toFixed(1)+'" height="'+Math.max(1.4,y2-y1).toFixed(1)+'" rx="1.5" fill="'+(p[1]>=0?up:dn)+'" opacity="0.92"><title>'+esc(p[0])+' '+fmt(p[1])+'</title></rect>'});
- h+='</svg><div class="etfd-axis"><span>'+esc(pts[0][0])+'</span><span>가장 많이 들어온 날 '+fmt(vmax)+' · 가장 많이 나간 날 '+fmt(vmin)+'</span><span>'+esc(pts[Math.floor(pts.length/2)][0])+'</span><span>'+esc(pts[pts.length-1][0])+'</span></div>';
- var cum=0,cs=pts.map(function(p){cum+=p[1];return cum}),cmin=Math.min.apply(null,cs.concat([0])),cmax=Math.max.apply(null,cs.concat([0]));
- if(cmax>cmin){
-  function CY(v){return pt+(cmax-v)/(cmax-cmin)*ih}
+ var range=esc(pts[0][0])+" ~ "+esc(pts[pts.length-1][0]);
+ var h="";
+ if(kind==="bar"){
+  var vmax=0,vmin=0;pts.forEach(function(p){vmax=Math.max(vmax,p[1]);vmin=Math.min(vmin,p[1])});
+  if(vmax===vmin){vmax+=1;vmin-=1}
+  var up=getComputedStyle(document.documentElement).getPropertyValue("--up")||"#e5484d",dn=getComputedStyle(document.documentElement).getPropertyValue("--dn")||"#3e7bfa";
+  function Y(val){return pt+(vmax-val)/(vmax-vmin)*ih}
+  h='<svg class="etfd-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="일별 순유입 차트">';
+  [vmax,vmax/2,0,vmin/2,vmin].forEach(function(val){var y=Y(val);
+   h+='<line x1="'+pl+'" y1="'+y.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y.toFixed(1)+'" stroke="var(--bd)" stroke-width="'+(val===0?1.2:0.6)+'" '+(val===0?'':'stroke-dasharray="3 4" opacity="0.7"')+'/>'
+    +'<text x="'+(pl-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fmt(val)+'</text>'});
+  var bw=iw/pts.length;
+  pts.forEach(function(p,i){var y1=Y(Math.max(0,p[1])),y2=Y(Math.min(0,p[1]));
+   h+='<rect x="'+(pl+i*bw+0.6).toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+Math.max(0.8,bw-1.2).toFixed(1)+'" height="'+Math.max(1.4,y2-y1).toFixed(1)+'" rx="1.5" fill="'+(p[1]>=0?up:dn)+'" opacity="0.92"><title>'+esc(p[0])+' '+fmt(p[1])+'</title></rect>'});
+  h+='</svg><div class="etfd-axis"><span>가장 많이 들어온 날 '+fmt(vmax)+' · 가장 많이 나간 날 '+fmt(vmin)+'</span><span>'+range+'</span></div>';
+ }else{
+  var cum=0,cs=pts.map(function(p){cum+=p[1];return cum});
+  var cmin=Math.min.apply(null,cs.concat([0])),cmax=Math.max.apply(null,cs.concat([0]));
+  if(cmax===cmin){cmax+=1;cmin-=1}
+  function CY(val){return pt+(cmax-val)/(cmax-cmin)*ih}
   function CX(i){return pl+i*iw/Math.max(1,cs.length-1)}
-  var line=cs.map(function(v,i){return CX(i).toFixed(1)+","+CY(v).toFixed(1)}).join(" ");
-  var area="M"+CX(0).toFixed(1)+","+CY(cs[0]).toFixed(1)+" L"+cs.map(function(v,i){return CX(i).toFixed(1)+","+CY(v).toFixed(1)}).join(" L")+" L"+CX(cs.length-1).toFixed(1)+","+(H-pb)+" L"+CX(0).toFixed(1)+","+(H-pb)+" Z";
-  var imax=cs.indexOf(cmax),imin=cs.indexOf(cmin);
-  h+='<div class="etfd-sec">누적 흐름 (표시 기간)</div><svg class="etfd-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="누적 순유입 차트">'
+  var line=cs.map(function(val,i){return CX(i).toFixed(1)+","+CY(val).toFixed(1)}).join(" ");
+  var area="M"+CX(0).toFixed(1)+","+CY(cs[0]).toFixed(1)+" L"+cs.map(function(val,i){return CX(i).toFixed(1)+","+CY(val).toFixed(1)}).join(" L")+" L"+CX(cs.length-1).toFixed(1)+","+(H-pb)+" L"+CX(0).toFixed(1)+","+(H-pb)+" Z";
+  var imax=cs.indexOf(cmax);
+  h='<svg class="etfd-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="누적 순유입 차트">'
    +'<defs><linearGradient id="etfdGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity="0.28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0.02"/></linearGradient></defs>';
-  [cmax,(cmax+cmin)/2,cmin].forEach(function(v){var y=CY(v);
+  [cmax,(cmax+cmin)/2,cmin].forEach(function(val){var y=CY(val);
    h+='<line x1="'+pl+'" y1="'+y.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y.toFixed(1)+'" stroke="var(--bd)" stroke-width="0.6" stroke-dasharray="3 4" opacity="0.7"/>'
-    +'<text x="'+(pl-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fmt(v)+'</text>'});
+    +'<text x="'+(pl-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fmt(val)+'</text>'});
   if(cmin<0&&cmax>0)h+='<line x1="'+pl+'" y1="'+CY(0).toFixed(1)+'" x2="'+(W-pr)+'" y2="'+CY(0).toFixed(1)+'" stroke="var(--bd)" stroke-width="1.2"/>';
-  h+='<path d="'+area+'" fill="url(#etfdGrad)"/><polyline points="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
-   +'<circle cx="'+CX(imax).toFixed(1)+'" cy="'+CY(cmax).toFixed(1)+'" r="3" fill="#56B4DC"/><text x="'+Math.min(W-70,Math.max(pl,CX(imax))).toFixed(1)+'" y="'+Math.max(12,CY(cmax)-8).toFixed(1)+'" font-size="11" font-weight="700" fill="var(--tx)">최고 '+fmt(cmax)+'</text>'
+  h+='<path d="'+area+'" fill="url(#etfdGrad)"/><polyline points="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  var step=Math.max(1,Math.ceil(cs.length/120));
+  for(var i=0;i<cs.length;i+=step){
+   h+='<circle cx="'+CX(i).toFixed(1)+'" cy="'+CY(cs[i]).toFixed(1)+'" r="7" fill="transparent"><title>'+esc(pts[i][0])+' 누적 '+fmt(cs[i])+'</title></circle>'}
+  h+='<circle cx="'+CX(imax).toFixed(1)+'" cy="'+CY(cmax).toFixed(1)+'" r="3" fill="#56B4DC"/><text x="'+Math.min(W-70,Math.max(pl,CX(imax))).toFixed(1)+'" y="'+Math.max(12,CY(cmax)-8).toFixed(1)+'" font-size="11" font-weight="700" fill="var(--tx)">최고 '+fmt(cmax)+'</text>'
    +'<circle cx="'+CX(cs.length-1).toFixed(1)+'" cy="'+CY(cs[cs.length-1]).toFixed(1)+'" r="3.5" fill="#56B4DC" stroke="var(--bg,#fff)" stroke-width="1.5"/>'
-   +'</svg><div class="etfd-axis"><span>'+esc(pts[0][0])+'</span><span>기간 누적 '+fmt(cum)+'</span><span>'+esc(pts[Math.floor(pts.length/2)][0])+'</span><span>'+esc(pts[pts.length-1][0])+'</span></div>'}
- return h;
+   +'</svg><div class="etfd-axis"><span>기간 누적 '+fmt(cum)+'</span><span>'+range+'</span></div>';
+ }
+ box.innerHTML=h;
+ document.querySelectorAll('.etfd-chip[data-kind="'+kind+'"]').forEach(function(c){
+  c.classList.toggle("on",v.days!=null&&+c.getAttribute("data-days")===v.days)});
+}
+function wireEtfCharts(){
+ if(!etfPts)return;
+ drawEtfChart("bar");drawEtfChart("line");
+ document.querySelectorAll(".etfd-chip").forEach(function(c){
+  c.addEventListener("click",function(){
+   var kind=c.getAttribute("data-kind");
+   etfSetPeriod(kind,+c.getAttribute("data-days"));
+   drawEtfChart(kind);
+  })});
+ document.querySelectorAll(".etfd-zoom").forEach(function(b){
+  b.addEventListener("click",function(){
+   etfZoom(b.getAttribute("data-kind"),b.getAttribute("data-z")==="in"?0.6:1/0.6);
+  })});
+ document.querySelectorAll(".etfd-svgwrap").forEach(function(box){
+  var kind=box.getAttribute("data-kind"),pointers={},startView=null,startX=0,startDist=0;
+  box.addEventListener("wheel",function(e){
+   if(!e.ctrlKey)return;
+   e.preventDefault();
+   var r=box.getBoundingClientRect();
+   etfZoom(kind,e.deltaY<0?0.8:1.25,(e.clientX-r.left)/Math.max(1,r.width));
+  },{passive:false});
+  box.addEventListener("dblclick",function(){etfSetPeriod(kind,90);drawEtfChart(kind)});
+  box.addEventListener("pointerdown",function(e){
+   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+   startView=etfView[kind]?{s:etfView[kind].s,e:etfView[kind].e}:null;
+   startX=e.clientX;
+   var ps=Object.keys(pointers);
+   if(ps.length===2){var a=pointers[ps[0]],b=pointers[ps[1]];startDist=Math.hypot(a.x-b.x,a.y-b.y)}
+   try{box.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  box.addEventListener("pointermove",function(e){
+   if(!pointers[e.pointerId]||!startView)return;
+   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+   var ps=Object.keys(pointers),len=startView.e-startView.s;
+   if(ps.length===2&&startDist>0){
+    var a=pointers[ps[0]],b=pointers[ps[1]],dist=Math.hypot(a.x-b.x,a.y-b.y);
+    if(dist>0){
+     etfView[kind]={s:startView.s,e:startView.e,days:null};
+     var r=box.getBoundingClientRect();
+     etfZoom(kind,startDist/dist,((a.x+b.x)/2-r.left)/Math.max(1,r.width));
+    }
+   }else if(ps.length===1){
+    var w=Math.max(1,box.getBoundingClientRect().width);
+    var shift=Math.round(-(e.clientX-startX)/w*len);
+    etfView[kind]={s:startView.s,e:startView.e,days:null};
+    etfPan(kind,shift);
+   }
+  });
+  function endPointer(e){
+   delete pointers[e.pointerId];
+   if(!Object.keys(pointers).length)startView=null;
+  }
+  box.addEventListener("pointerup",endPointer);
+  box.addEventListener("pointercancel",endPointer);
+ });
 }
 function parseDaily(txt){
  var pts=[],seen={};
  var re1=/\\?"(?:date|day|d)\\?":\\?"(\d{4}-\d{2}-\d{2})\\?"[^}]{0,160}?\\?"(?:flow|net|value|v)\\?":(-?[\d.]+)/g,m;
- while((m=re1.exec(txt))&&pts.length<400){if(!seen[m[1]]){seen[m[1]]=1;pts.push([m[1],+m[2]])}}
+ while((m=re1.exec(txt))&&pts.length<2000){if(!seen[m[1]]){seen[m[1]]=1;pts.push([m[1],+m[2]])}}
  if(pts.length<5){pts=[];seen={};var re2=/\["(\d{4}-\d{2}-\d{2})",(-?[\d.]+)\]/g;
-  while((m=re2.exec(txt))&&pts.length<400){if(!seen[m[1]]){seen[m[1]]=1;pts.push([m[1],+m[2]])}}}
+  while((m=re2.exec(txt))&&pts.length<2000){if(!seen[m[1]]){seen[m[1]]=1;pts.push([m[1],+m[2]])}}}
  pts.sort(function(a,b){return a[0]<b[0]?-1:1});
- return pts.length>=5?pts.slice(-90):null;
+ return pts.length>=5?pts:null;
 }
 function parseFunds(txt,sym){
  var out={};
@@ -27907,15 +28037,27 @@ function renderDetail(sym,extra){
    +'<td class="'+(d.d7==null?"etf-zero":cls(d.d7))+'">'+(d.d7==null?"—":fmt(d.d7))+'</td>'
    +'<td class="'+(d.cum==null?"etf-zero":cls(d.cum))+'">'+(d.cum==null?"—":fmt(d.cum))+'</td>'
    +'<td>'+fee+'</td></tr>'}).join("");
+ var ytdVal=(r[7]==null||!isFinite(+r[7]))?null:+r[7];
+ var cumVal=(r[8]==null||!isFinite(+r[8]))?null:+r[8];
+ if(ytdVal==null||cumVal==null){
+  var ySum=0,cSum=0,yHas=false,cHas=false;
+  funds.forEach(function(f){var d=fp[f[0]]||{};
+   if(d.ytd!=null){ySum+=d.ytd;yHas=true}
+   if(d.cum!=null){cSum+=d.cum;cHas=true}});
+  if(ytdVal==null&&yHas)ytdVal=ySum;
+  if(cumVal==null&&cHas)cumVal=cSum;
+ }
+ var fundCount=Math.max(+r[6]||0,funds.length);
  det.innerHTML='<button type="button" class="etfd-back" id="cxetf-back">← ETF 전체 목록</button>'
   +'<div class="etf-hd"><span class="etf-ti">'+esc(sym)+' '+esc(r[1])+' ETF</span><span class="etf-sub">미국 현물 ETF '+esc(Math.max(+r[6]||0,funds.length))+'개</span><span class="etf-date">'+esc(r[3])+' 확정</span></div>'
   +'<div class="etfd-cards">'+card("최신일 순유입",+r[2])+card("최근 7일",+r[4])+card("최근 30일",+r[5])
-  +card("올해 누적 (YTD)",r[7]==null?null:+r[7])+card("전체 누적 순유입",r[8]==null?null:+r[8])
-  +'<div class="etfd-card"><small>ETF 개수</small><b>'+esc(r[6])+'개</b></div></div>'
-  +'<div class="etfd-sec">일별 순유입</div><div id="cxetf-chart">'+(extra?barsChart(extra.daily):'<p class="etf-note">일별 흐름을 불러오는 중…</p>')+'</div>'
+  +card("올해 누적 (YTD)",ytdVal)+card("전체 누적 순유입",cumVal)
+  +'<div class="etfd-card"><small>ETF 개수</small><b>'+esc(fundCount)+'개</b></div></div>'
+  +'<div id="cxetf-chart">'+(extra?barsChart(extra.daily):'<p class="etf-note">일별 흐름을 불러오는 중…</p>')+'</div>'
   +'<div class="etfd-sec">ETF 목록</div><table><thead><tr><th>ETF</th><th>최신일</th><th>최근 5거래일</th><th>누적 순유입</th><th>수수료</th></tr></thead><tbody>'
   +(fh||'<tr><td colspan="5">—</td></tr>')+'</tbody></table>'
   +'<p class="etf-note">단위는 달러예요. ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개되므로 실시간 체결값이 아니라 최신 확정일(T+1) 값이에요. 양수는 순유입, 음수는 순유출입니다. 펀드별 값이 — 인 칸은 아직 확정·수집되지 않은 값이에요. 출처: <a href="https://cryptoetf.today/en/'+esc(SLUGS[sym]||"")+'-etf-flows" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계) · 자동 갱신</p>';
+ if(extra&&extra.daily)wireEtfCharts();
  var back=document.getElementById("cxetf-back");
  if(back)back.addEventListener("click",function(){det.hidden=true;list.hidden=false;curSym=null;window.scrollTo(0,0)});
  window.scrollTo(0,0);
@@ -27923,7 +28065,7 @@ function renderDetail(sym,extra){
 function loadDetail(sym){
  renderDetail(sym,null);
  var slug=SLUGS[sym];if(!slug){renderDetail(sym,{daily:null,funds:{}});return}
- var key="kw-etf-det3-"+sym,cached=null;
+ var key="kw-etf-det4-"+sym,cached=null;
  try{cached=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
  if(cached&&Date.now()-cached.t<3600000){renderDetail(sym,cached.data);return}
  var target="https://cryptoetf.today/en/"+slug+"-etf-flows";
