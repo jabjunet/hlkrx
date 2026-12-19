@@ -12178,16 +12178,28 @@ if(window.matchMedia&&matchMedia("(max-width:720px)").matches)return Math.round(
 if((window.innerWidth||1400)>=1449)return Math.round(Math.max(480,Math.min(660,(window.innerHeight||800)*0.6)));
 return 430}
 function mainPaneH(){var h=baseChartH()-paneH();return h<200?200:h}
+/* 분할 중에는 거래량 같은 아래 보조 지표 칸을 1px로 접어 안 보이게 하고,
+   1개로 돌아오면 원래 높이로 복원한다 (분할 스크립트가 상태만 알려준다) */
+var splitSubHidden=false;
+function subPaneH(){return splitSubHidden?1:paneH()}
+function applySubPaneHeights(){if(!chart)return;
+SUBKEYS.forEach(function(k){if(paneIds[k])try{chart.setPaneOptions({id:paneIds[k],height:subPaneH(),minHeight:splitSubHidden?0:30,dragEnabled:!splitSubHidden})}catch(e){}})}
+function applySplitLegend(){if(!chart)return;
+try{chart.setStyles({candle:{tooltip:{showRule:splitSubHidden?"none":"always"}},indicator:{tooltip:{showRule:splitSubHidden?"none":"always"}}})}catch(e){}}
+window.__rtedeSetSplitSubHidden=function(on){splitSubHidden=!!on;applySubPaneHeights();applySplitLegend();
+if(chart)try{chart.resize()}catch(e){}
+setTimeout(function(){applySubPaneHeights();if(chart)try{chart.resize()}catch(e){}},90)};
 function layoutChartH(){
 if(!chartEl)return;
 if(fsOn()){if(chartEl.style.height)chartEl.style.height="";
+applySubPaneHeights();applySplitLegend();
 if(chart)try{chart.resize()}catch(e){}return}
-var total=mainPaneH()+subCount()*(paneH()+6);
+var total=mainPaneH()+subCount()*(subPaneH()+(splitSubHidden?1:6));
 chartEl.style.height=total+"px";
 if(!chart)return;
 try{chart.resize()}catch(e){}
 try{chart.setPaneOptions({id:MAINP,height:mainPaneH()})}catch(e){}
-SUBKEYS.forEach(function(k){if(paneIds[k])try{chart.setPaneOptions({id:paneIds[k],height:paneH()})}catch(e){}});
+applySubPaneHeights();
 placeAxBtns()}
 function syncInd(key){
 if(!chart)return;
@@ -12198,7 +12210,7 @@ return}
 /* 지표를 켜고 끌 때 보던 위치가 튀지 않게 페이지 스크롤과 차트의
    보이는 오른쪽 끝 캔들의 시각을 저장했다가 그대로 되돌린다 */
 var sy=window.pageYOffset||0,edgeTs=viewEdgeTs();
-if(indOn(key)){if(!paneIds[key])paneIds[key]=chart.createIndicator(indSpec(key),false,{height:paneH()})}
+if(indOn(key)){if(!paneIds[key])paneIds[key]=chart.createIndicator(indSpec(key),false,{height:subPaneH(),minHeight:splitSubHidden?0:30,dragEnabled:!splitSubHidden})}
 else if(paneIds[key]){chart.removeIndicator(paneIds[key],SUB_IND[key]);paneIds[key]=null}
 if(_building)return;
 layoutChartH();
@@ -13369,8 +13381,7 @@ function setOrderOpen(on){stage.classList.toggle("fs-order-open",!!on);
 function fsResize(){
 layoutChartH();
 if(chart){try{chart.resize()}catch(e){}placeAxBtns();
-["vol","rsi","macd","stoch"].forEach(function(k){
-if(paneIds[k])try{chart.setPaneOptions({id:paneIds[k],height:paneH()})}catch(e){}})}
+applySubPaneHeights()}
 setTimeout(function(){if(chart)try{chart.resize()}catch(e){}},180)}
 function enterFs(){stage.classList.add("is-fs");setOrderOpen(false);
 try{var pr=stage.requestFullscreen&&stage.requestFullscreen();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
@@ -28384,6 +28395,45 @@ renderCal();renderRecent();setInterval(renderCal,3600000);
 #p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-rangebar{grid-area:6/1/7/2}
 #p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-n2 .tv-rangebar{grid-area:4/1/5/2}
 }
+/* 분할 칸 더블클릭: 그 차트만 크게, 다시 더블클릭하면 분할로 복귀 */
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus .tv-main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus .tv-ctbar{grid-area:1/1/2/2}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus .tv-rangebar{grid-area:3/1/4/2}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-0 .tv-wrap{grid-area:2/1/3/2}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-0 .tv-splitpane{display:none!important}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-1 .tv-wrap,#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-2 .tv-wrap,#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-3 .tv-wrap{display:none!important}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-1 .tv-splitpane,#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-2 .tv-splitpane,#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-3 .tv-splitpane{display:none!important}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-1 .tv-splitpane:nth-child(1),#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-2 .tv-splitpane:nth-child(2),#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on.split-focus-3 .tv-splitpane:nth-child(3){display:flex!important;grid-area:2/1/3/2}
+/* 분할: 맨 위 줄(비트코인·이더리움·주문 패널·종료) 없애고 칸을 꽉 채운다.
+   종목·기간 선택은 각 칸 왼쪽 위에 붙이고, 가운데 떠 있던 선택칸은 없앤다 */
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-bar{display:none!important}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-main{gap:1px;padding:0;background:var(--tvbd,#2a2e39)}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-wrap,#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-splitpane{border:0;border-radius:0}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-splitpane{position:relative}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-splitpane .hd{position:absolute;left:6px;top:6px;z-index:6;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;align-items:center;margin:0;gap:4px;padding:0;border:0;background:transparent}
+#p-chart .tv-mainpick{display:none}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-mainpick{position:absolute;left:6px;top:6px;z-index:6;display:flex;gap:4px}
+#p-chart .tv-splitpane .hd button,#p-chart .tv-splitpane .hd select,#p-chart .tv-mainpick button,#p-chart .tv-mainpick select{height:28px;padding:2px 8px;border:1px solid var(--tvbd,#363c4e);border-radius:6px;background:var(--tvmenu,#1e222d);color:var(--tvtx,#d1d4dc);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;opacity:1}
+#p-chart .tv-pane-picker{position:absolute;left:6px;top:38px;z-index:20;width:min(360px,calc(100% - 12px));max-height:calc(100% - 46px);display:flex;flex-direction:column;background:var(--tvmenu,#1e222d);border:1px solid var(--tvbd,#363c4e);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);overflow:hidden}
+#p-chart .tv-pane-picker[hidden]{display:none}
+#p-chart .tv-pane-picker input{flex:none;height:36px;margin:8px 8px 6px;padding:0 10px;border:1px solid var(--tvbd,#363c4e);border-radius:7px;background:var(--tvbg,#131722);color:var(--tvtx,#d1d4dc);font:inherit;font-size:13px}
+#p-chart .tv-pane-secs{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 6px}
+#p-chart .tv-pane-secs button{min-height:26px;padding:2px 9px;border:1px solid var(--tvbd,#363c4e);border-radius:999px;background:transparent;color:var(--tvmut,#787b86);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#p-chart .tv-pane-secs button[aria-pressed="true"]{background:#2962ff;border-color:transparent;color:#fff}
+#p-chart .tv-pane-list{overflow-y:auto;min-height:0}
+#p-chart .tv-pane-row{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:5px 10px;border:0;border-bottom:1px solid var(--tvbd,#2a2e39);background:none;color:var(--tvtx,#d1d4dc);font:inherit;text-align:left;cursor:pointer}
+#p-chart .tv-pane-row:hover{background:var(--tvhov,#2a2e39)}
+/* 메뉴·패널은 흐리게 뜨지 않게 불투명 배경 + 진한 글자 (2026-12-20) */
+#p-chart .tv-stage .tv-topmenu,#p-chart .tv-stage .tv-toolfly,#p-chart .tv-stage .tv-panel,#p-chart .tv-stage .vt-symmenu,#p-chart .tv-stage .tv-pane-picker,#p-chart .tv-stage .tv-alertbar,#p-chart .tv-stage .tv-replaybar{opacity:1;background:#1e222d;color:#f0f3fa}
+html[data-theme="light"] #p-chart .tv-stage .tv-topmenu,html[data-theme="light"] #p-chart .tv-stage .tv-toolfly,html[data-theme="light"] #p-chart .tv-stage .tv-panel,html[data-theme="light"] #p-chart .tv-stage .vt-symmenu,html[data-theme="light"] #p-chart .tv-stage .tv-pane-picker,html[data-theme="light"] #p-chart .tv-stage .tv-alertbar,html[data-theme="light"] #p-chart .tv-stage .tv-replaybar{background:#fff;color:#131722}
+#p-chart .tv-stage .tv-topmenu button,#p-chart .tv-stage .tv-toolfly .tv-tool,#p-chart .tv-stage .tv-panel .tv-prow,#p-chart .tv-stage .tv-pane-row{color:inherit;font-weight:600;opacity:1}
+#p-chart .tv-pane-row .l{display:flex;flex-direction:column;min-width:0}
+#p-chart .tv-pane-row .l b{font-size:13.5px}
+#p-chart .tv-pane-row .l small,#p-chart .tv-pane-row .r small{font-size:11px;color:var(--tvmut,#787b86)}
+#p-chart .tv-pane-row .r{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;flex:none}
+#p-chart .tv-pane-row .tag{margin-left:5px;padding:1px 5px;border:1px solid var(--tvbd,#363c4e);border-radius:4px;font-size:10px;color:var(--tvmut,#787b86)}
+#p-chart .tv-pane-ft{flex:none;padding:6px 10px;font-size:11px;color:var(--tvmut,#787b86);border-top:1px solid var(--tvbd,#2a2e39)}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .vt-symmenu.vt-picker{position:fixed;left:64px;top:92px;z-index:1300}
 /* 지표 패널은 왼쪽에 붙지 않게 조금 중간쪽으로 (2026-12-19): 화면 밖으로
    나가지 않게 오른쪽 끝에서 패널 폭만큼은 남긴다. 모바일은 기존 전체 폭 유지 */
 @media(min-width:721px){#p-chart #tv-ind-panel{left:clamp(8px,16%,calc(100% - 262px))}}
@@ -28468,39 +28518,126 @@ srow.innerHTML='<div class="tv-prow" style="cursor:default"><span>차트 분할<
 srow.firstChild.appendChild(splitBar);panel.appendChild(srow)}else bar.insertBefore(splitBar,bar.firstChild);
 var grid=document.createElement("div");grid.className="tv-splitgrid";grid.hidden=true;
 main.appendChild(grid);
-var SYMS=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","BNBUSDT"],IVS2=["15m","1h","4h","1d"];
+/* 메인 칸 왼쪽 위 종목·기간 선택 (분할에서만 보임) */
+var mainPick=document.createElement("div");mainPick.className="tv-mainpick";
+mainPick.innerHTML='<button type="button" aria-label="메인 종목 선택"></button><select aria-label="메인 봉 간격">'+
+["1m","3m","5m","15m","30m","1h","2h","4h","1d","3d","1w","1M"].map(function(s){return'<option>'+s+'</option>'}).join("")+'</select>';
+wrap.appendChild(mainPick);
+var mainPickBtn=mainPick.querySelector("button"),mainPickIv=mainPick.querySelector("select");
+function syncMainPick(){var s=curSym(),iv=curIv();
+if(mainPickBtn.textContent!==s+" \u25be")mainPickBtn.textContent=s+" \u25be";
+if(document.activeElement!==mainPickIv&&mainPickIv.value!==iv)mainPickIv.value=iv}
+syncMainPick();setInterval(syncMainPick,800);
+mainPickBtn.addEventListener("click",function(e){e.stopPropagation();
+var menu=gel("vt-symmenu");if(menu&&stage&&menu.parentNode!==stage)stage.appendChild(menu);
+var b=gel("vt-sym-btn");if(b)b.click()});
+mainPickIv.addEventListener("change",function(){
+var row=sec.querySelector('[data-iv="'+this.value+'"]');if(row)row.click()});
+var SYMS=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","BNBUSDT"],IVS2=["1m","5m","15m","30m","1h","2h","4h","1d","1w"];
+/* 분할 칸 전 종목 목록: 메인 종목 선택 창과 같은 기준(바이낸스 선물 USDT 무기한,
+   거래대금순, 섹터 분류)으로 검색·섹터 칩으로 전부 고를 수 있게 한다 */
+var ALL_SYMS=null,allSymsP=null;
+var STOCK_KR={TSLA:"테슬라",NVDA:"엔비디아",AAPL:"애플",MSFT:"마이크로소프트",AMZN:"아마존",GOOGL:"알파벳 · 구글",GOOG:"알파벳 · 구글",META:"메타",AMD:"AMD",AVGO:"브로드컴",COIN:"코인베이스",MSTR:"스트래티지",PLTR:"팔란티어",NFLX:"넷플릭스",TSM:"TSMC",BABA:"알리바바",INTC:"인텔",QCOM:"퀄컴",MU:"마이크론",HOOD:"로빈후드",CRCL:"서클",UBER:"우버",DIS:"디즈니",XAU:"금",XAG:"은",SPY:"S&P 500 ETF",QQQ:"나스닥 100 ETF"};
+function symName(base){return STOCK_KR[base]||(window.__cxKr&&window.__cxKr[base])||base}
+function symSector(x){if(x.stock)return"stock";return window.__cxSecOf?window.__cxSecOf(x.base):"alt"}
+function loadAllSyms(){if(ALL_SYMS)return Promise.resolve(ALL_SYMS);
+if(allSymsP)return allSymsP;
+allSymsP=Promise.all([fj("/fapi/v1/exchangeInfo"),fj("/fapi/v1/ticker/24hr").catch(function(){return[]})]).then(function(r){
+var tick={};(r[1]||[]).forEach(function(t){tick[t.symbol]=t});
+ALL_SYMS=(r[0].symbols||[]).filter(function(s){return s&&s.quoteAsset==="USDT"&&s.status==="TRADING"&&
+(s.contractType==="PERPETUAL"||s.contractType==="TRADIFI_PERPETUAL")}).map(function(s){
+var t=tick[s.symbol]||{};return{s:s.symbol,base:s.baseAsset,stock:s.contractType==="TRADIFI_PERPETUAL",
+last:parseFloat(t.lastPrice),chg:parseFloat(t.priceChangePercent),qv:parseFloat(t.quoteVolume)||0}});
+ALL_SYMS.sort(function(a,b){return b.qv-a.qv});return ALL_SYMS}).catch(function(){allSymsP=null;return[]});
+return allSymsP}
 var panes=[];
 function loadPane(p){fj("/fapi/v1/klines?symbol="+p.sym+"&interval="+p.iv+"&limit=300").then(function(k){
 if(!p.chart)return;p.chart.applyNewData(k.map(function(x){return{timestamp:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}}));
 try{p.chart.scrollToRealTime()}catch(e){}}).catch(function(){})}
 function mkPane(i){var d=document.createElement("div");d.className="tv-splitpane";
-var sym=SYMS[i%SYMS.length],iv=IVS2[i%IVS2.length];
-d.innerHTML='<div class="hd"><select aria-label="분할 종목">'+SYMS.map(function(s){return'<option'+(s===sym?" selected":"")+'>'+s+'</option>'}).join("")+
-'</select><select aria-label="분할 봉 간격">'+IVS2.map(function(s){return'<option'+(s===iv?" selected":"")+'>'+s+'</option>'}).join("")+'</select></div><div class="ch"></div>';
+var sym=SYMS[i%SYMS.length],iv=["15m","1h","4h","1d"][i%4];
+d.innerHTML='<div class="hd"><button type="button" aria-label="분할 종목 선택">'+sym+' \u25be</button>'+
+'<select aria-label="분할 봉 간격">'+IVS2.map(function(s){return'<option'+(s===iv?" selected":"")+'>'+s+'</option>'}).join("")+'</select></div>'+
+'<div class="tv-pane-picker" hidden><input type="text" placeholder="종목 검색 · SOL, 테슬라, TSLA" aria-label="분할 종목 검색" autocomplete="off">'+
+'<div class="tv-pane-secs" role="group" aria-label="섹터 선택">'+
+[["all","전체"],["major","메이저"],["alt","알트"],["meme","밈"],["ai","AI"],["rwa","RWA"],["stock","주식"]].map(function(c){
+return'<button type="button" data-sec="'+c[0]+'" aria-pressed="'+String(c[0]==="all")+'">'+c[1]+'</button>'}).join("")+'</div>'+
+'<div class="tv-pane-list"></div><div class="tv-pane-ft">바이낸스 선물 USDT 무기한 · 거래대금순</div></div><div class="ch"></div>';
 grid.appendChild(d);
-var p={el:d,sym:sym,iv:iv,chart:null};
-var sels=d.querySelectorAll("select");
-sels[0].addEventListener("change",function(){p.sym=this.value;loadPane(p)});
-sels[1].addEventListener("change",function(){p.iv=this.value;loadPane(p)});
+var p={el:d,sym:sym,iv:iv,chart:null,sec:"all"};
+var symBtn=d.querySelector(".hd button"),ivSel=d.querySelector(".hd select"),
+picker=d.querySelector(".tv-pane-picker"),qIn=picker.querySelector("input"),listEl=picker.querySelector(".tv-pane-list");
+function renderList(){
+if(!ALL_SYMS){listEl.innerHTML='<div class="tv-pane-ft">종목 목록을 불러오는 중…</div>';return}
+var q=(qIn.value||"").trim().toLowerCase(),rows=[];
+for(var j=0;j<ALL_SYMS.length&&rows.length<200;j++){var x=ALL_SYMS[j];
+if(p.sec!=="all"&&symSector(x)!==p.sec)continue;
+if(q&&x.s.toLowerCase().indexOf(q)<0&&x.base.toLowerCase().indexOf(q)<0&&symName(x.base).toLowerCase().indexOf(q)<0)continue;
+rows.push(x)}
+listEl.innerHTML=rows.length?rows.map(function(x){
+var chg=isFinite(x.chg)?(x.chg>0?"+":"")+x.chg.toFixed(2)+"%":"—";
+var col=x.chg>0?"#089981":x.chg<0?"#f23645":"inherit";
+var last=isFinite(x.last)?x.last.toLocaleString("en-US",{minimumFractionDigits:x.last>=1?2:4,maximumFractionDigits:x.last>=1?2:6}):"—";
+return'<button type="button" class="tv-pane-row" data-sym="'+x.s+'"><span class="l"><b>'+x.s+
+(x.stock?'<span class="tag">주식</span>':"")+'</b><small>'+symName(x.base)+(x.qv?" · 거래대금 $"+fmtN(x.qv):"")+'</small></span>'+
+'<span class="r"><b>'+last+'</b><small style="color:'+col+'">'+chg+'</small></span></button>'}).join("")
+:'<div class="tv-pane-ft">검색 결과가 없어요</div>'}
+symBtn.addEventListener("click",function(e){e.stopPropagation();
+var open=picker.hidden;
+sec.querySelectorAll(".tv-pane-picker").forEach(function(x){x.hidden=true});
+picker.hidden=!open;if(open){renderList();loadAllSyms().then(renderList);
+setTimeout(function(){try{qIn.focus()}catch(err){}},40)}});
+qIn.addEventListener("input",renderList);
+qIn.addEventListener("click",function(e){e.stopPropagation()});
+picker.querySelector(".tv-pane-secs").addEventListener("click",function(e){e.stopPropagation();
+var b=e.target.closest?e.target.closest("[data-sec]"):null;if(!b)return;p.sec=b.getAttribute("data-sec");
+picker.querySelectorAll("[data-sec]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});renderList()});
+listEl.addEventListener("click",function(e){e.stopPropagation();
+var r=e.target.closest?e.target.closest("[data-sym]"):null;if(!r)return;
+p.sym=r.getAttribute("data-sym");symBtn.textContent=p.sym+" \u25be";picker.hidden=true;loadPane(p)});
+document.addEventListener("click",function(e){if(!picker.hidden&&!d.contains(e.target))picker.hidden=true});
+ivSel.addEventListener("change",function(){p.iv=this.value;loadPane(p)});
 function init(){if(!window.klinecharts){setTimeout(init,400);return}
 p.chart=window.klinecharts.init(d.querySelector(".ch"),{timezone:"Asia/Seoul",styles:{candle:{tooltip:{showRule:"none"}},indicator:{tooltip:{showRule:"none"}}}});
 loadPane(p)}
 init();panes.push(p);return p}
-var splitN=1;
+var splitN=1,focusIdx=-1;
 var stage=sec.querySelector(".tv-stage");
 function inFs(){return !!(stage&&(document.fullscreenElement===stage||stage.classList.contains("is-fs")))}
-function applySplit(n){splitN=n;
+function setSplitSubHidden(){try{if(window.__rtedeSetSplitSubHidden)window.__rtedeSetSplitSubHidden(splitN>1)}catch(e){}}
+function resizeSplitCharts(){try{window.dispatchEvent(new Event("resize"))}catch(e){}
+panes.forEach(function(p,i){if(i<splitN-1&&p.chart)try{p.chart.resize()}catch(e){}})}
+function applyFocus(){if(stage){stage.classList.toggle("split-focus",focusIdx>=0);
+[0,1,2,3].forEach(function(i){stage.classList.toggle("split-focus-"+i,focusIdx===i)})}
+setTimeout(resizeSplitCharts,80)}
+function setFocus(idx){focusIdx=(splitN>1&&inFs()&&idx>=0&&idx<splitN&&focusIdx!==idx)?idx:-1;applyFocus()}
+function applySplit(n){splitN=n;focusIdx=-1;
 splitBar.querySelectorAll("[data-split]").forEach(function(x){x.setAttribute("aria-pressed",String(+x.getAttribute("data-split")===n))});
 var extra=splitN-1;grid.hidden=extra===0;grid.setAttribute("data-n",String(splitN));
 if(stage){stage.classList.toggle("split-on",extra>0);stage.classList.toggle("split-n2",splitN===2);stage.classList.toggle("split-n4",splitN===4)}
+applyFocus();setSplitSubHidden();
+sec.querySelectorAll(".tv-pane-picker").forEach(function(x){x.hidden=true});
+if(splitN===1){var menu=gel("vt-symmenu"),home=sec.querySelector(".vt-sympick");
+if(menu){menu.hidden=true;if(home&&menu.parentNode!==home)home.appendChild(menu)}}
 while(panes.length<extra)mkPane(panes.length+1);
 panes.forEach(function(p,i){p.el.style.display=i<extra?"":"none";
 if(i<extra){if(p.chart)try{p.chart.resize()}catch(e){}loadPane(p)}});
 setTimeout(function(){try{window.dispatchEvent(new Event("resize"))}catch(e){}
 panes.forEach(function(p,i){if(i<extra&&p.chart)try{p.chart.resize()}catch(e){}})},80)}
+window.__rtedeSetPaneSym=function(i,sym){var p=panes[i];if(!p)return;p.sym=sym;
+var btn=p.el.querySelector(".hd button");if(btn)btn.textContent=sym+" ▾";loadPane(p)};
 splitBar.querySelectorAll("[data-split]").forEach(function(b){b.addEventListener("click",function(){
 if(!inFs())return; /* 분할 보기는 전체화면에서만 */
 applySplit(+b.getAttribute("data-split"))})});
+/* 분할 칸 더블클릭: 그 차트만 크게, 다시 더블클릭하면 분할로 복귀 */
+main.addEventListener("dblclick",function(e){
+if(splitN<=1||!inFs())return;
+if(e.target.closest&&e.target.closest("select,button,input,textarea,a,.hd,.tv-mainpick,.tv-pane-picker,.tv-ovbar,.tv-panel,.tv-ctbar,.tv-rangebar"))return;
+var idx=-1,paneEl=e.target.closest?e.target.closest(".tv-splitpane"):null;
+if(paneEl){idx=Array.prototype.slice.call(grid.querySelectorAll(".tv-splitpane")).indexOf(paneEl)+1}
+else if(e.target.closest&&e.target.closest("#tv-wrap"))idx=0;
+if(idx<0||idx>=splitN)return;
+e.preventDefault();e.stopPropagation();setFocus(idx)},true);
 /* 전체화면을 나가면 분할을 1개로 되돌리고, 들어가면 칸 크기를 다시 맞춘다 */
 function fsChanged(){if(splitRow)splitRow.hidden=!inFs();if(!inFs()){if(splitN!==1)applySplit(1)}
 else if(splitN>1)setTimeout(function(){panes.forEach(function(p,i){
@@ -29065,8 +29202,7 @@ symSearch.addEventListener("click",openPicker);
 function splitTo(n,sym){
   if(fsBtn&&!document.fullscreenElement&&!sec.querySelector(".tv-stage.is-fs"))fsBtn.click();
   setTimeout(function(){var b=sec.querySelector('[data-split="'+n+'"]');if(b)b.click();
-    if(sym)setTimeout(function(){var sel=sec.querySelector(".tv-splitpane select");
-      if(sel){sel.value=sym;sel.dispatchEvent(new Event("change",{bubbles:true}))}},350)},450);
+    if(sym)setTimeout(function(){if(window.__rtedeSetPaneSym)window.__rtedeSetPaneSym(0,sym)},350)},450);
 }
 var compare=mkBtn("tv-compare","비교 종목 추가","비교 종목 추가 (분할 보기)",svg('<path d="M12 5v14M5 12h14"/>'));
 compare.addEventListener("click",function(e){e.stopPropagation();openMenu(compare,
