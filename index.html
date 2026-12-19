@@ -28033,5 +28033,125 @@ none.hidden=shown>0});
 input.addEventListener("keydown",function(e){e.stopPropagation()});
 })();
 </script>
+<style>
+/* 차트 상단 바·왼쪽 도구 트레이딩뷰식 (2026-12-19) */
+#p-chart .tv-ctbar .tv-iv-favs{display:inline-flex;align-items:center;gap:2px}
+#p-chart .tv-ctbar .tv-iv-fav{border:0;background:none;border-radius:4px;min-height:28px;padding:4px 8px;font:inherit;font-size:13px;font-weight:500;color:#d1d4dc;cursor:pointer}
+html[data-theme="light"] #p-chart .tv-ctbar .tv-iv-fav{color:#131722}
+#p-chart .tv-ctbar .tv-iv-fav:hover{background:#2a2e39}
+html[data-theme="light"] #p-chart .tv-ctbar .tv-iv-fav:hover{background:#f0f3fa}
+#p-chart .tv-ctbar .tv-iv-fav[aria-pressed="true"]{color:#089981;font-weight:700;background:none}
+#p-chart #tv-iv-btn{padding:4px 5px;display:inline-flex;align-items:center}
+#p-chart #tv-ctype-btn{padding:4px 8px;display:inline-flex;align-items:center}
+#p-chart #tv-ind-btn{display:inline-flex;align-items:center;gap:6px}
+#p-chart #tv-ind-btn .tv-fx{font-style:italic;font-weight:700;font-family:Georgia,serif}
+#p-chart .tv-toolgrp{position:relative}
+#p-chart .tv-toolgrp .tv-grptri{position:absolute;right:2px;bottom:2px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.65;pointer-events:none}
+#p-chart .tv-toolgrp.on{background:#2a2e39;color:#2962ff}
+html[data-theme="light"] #p-chart .tv-toolgrp.on{background:#e3effd}
+.tv-toolfly{position:fixed;z-index:1200;min-width:210px;padding:6px;border-radius:8px;background:#1e222d;border:1px solid #363c4e;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+html[data-theme="light"] .tv-toolfly{background:#fff;border-color:#e0e3eb;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tv-toolfly[hidden]{display:none}
+.tv-toolfly h4{margin:4px 8px 6px;font-size:11px;font-weight:700;color:#787b86;letter-spacing:.02em}
+.tv-toolfly .tv-tool{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;border:0;border-radius:5px;background:none;color:#d1d4dc;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+html[data-theme="light"] .tv-toolfly .tv-tool{color:#131722}
+.tv-toolfly .tv-tool:hover{background:#2a2e39}
+html[data-theme="light"] .tv-toolfly .tv-tool:hover{background:#f0f3fa}
+.tv-toolfly .tv-tool.on{background:#2a2e39;color:#2962ff}
+html[data-theme="light"] .tv-toolfly .tv-tool.on{background:#e3effd}
+.tv-toolfly .tv-tool svg{flex:none}
+.tv-toolfly .tv-tool .tv-tool-lbl{flex:1}
+</style>
+<script>
+(function(){
+"use strict";
+var sec=document.getElementById("p-chart");if(!sec)return;
+function gel(id){return document.getElementById(id)}
+try{
+/* ---- 상단 바: 즐겨찾기 봉 + ∨ | 캔들 아이콘 | fx Indicators ---- */
+var ivBtn=gel("tv-iv-btn"),ctypeBtn=gel("tv-ctype-btn"),indBtn=gel("tv-ind-btn");
+var chev='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+var candleIco='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3v3M7 15v6M17 6v3M17 18v3"/><rect x="4.5" y="6" width="5" height="9" rx="1"/><rect x="14.5" y="9" width="5" height="9" rx="1"/></svg>';
+function dressTop(){
+var favs=sec.querySelector(".tv-iv-favs");
+if(favs&&ivBtn&&favs.nextSibling!==ivBtn)ivBtn.parentNode.insertBefore(favs,ivBtn);
+if(ivBtn&&ivBtn.innerHTML!==chev){ivBtn.innerHTML=chev;ivBtn.title="봉 간격 전체 보기";ivBtn.setAttribute("aria-label","봉 간격 전체 보기")}
+if(ctypeBtn&&ctypeBtn.innerHTML!==candleIco){var t=ctypeBtn.textContent.trim();if(t)ctypeBtn.title="차트 종류 · "+t;ctypeBtn.innerHTML=candleIco;ctypeBtn.setAttribute("aria-label","차트 종류")}
+if(indBtn&&!indBtn.querySelector(".tv-fx"))indBtn.innerHTML='<span class="tv-fx">fx</span><span>Indicators</span>';
+if(ctypeBtn&&indBtn&&!sec.querySelector(".tv-ctsep2")){var s=document.createElement("span");s.className="tv-ctsep tv-ctsep2";s.setAttribute("aria-hidden","true");indBtn.parentNode.insertBefore(s,indBtn)}
+}
+dressTop();setTimeout(dressTop,300);setTimeout(dressTop,1200);
+if(ivBtn)new MutationObserver(function(){if(ivBtn.innerHTML!==chev)dressTop()}).observe(ivBtn,{childList:true,characterData:true,subtree:true});
+if(ctypeBtn)new MutationObserver(function(){if(ctypeBtn.innerHTML!==candleIco)dressTop()}).observe(ctypeBtn,{childList:true,characterData:true,subtree:true});
+}catch(e){}
+try{
+/* ---- 왼쪽 도구: 트레이딩뷰식 분류 + 옆으로 뜨는 하위 목록 ---- */
+var tools=sec.querySelector(".tv-tools");if(!tools)return;
+var GROUPS=[
+["커서",["cursor"]],
+["추세선",["segment","ray","xline","hline","hray","vline","channel","arrow"]],
+["피보나치",["fib"]],
+["기하학 도형",["rect","ellipse"]],
+["예측·측정",["measure"]],
+["주석",["text"]]
+];
+var byTool={};
+tools.querySelectorAll("[data-tool]").forEach(function(b){byTool[b.getAttribute("data-tool")]=b});
+var firstSep=tools.querySelector(".tv-tsep");
+var fly=document.createElement("div");fly.className="tv-toolfly";fly.hidden=true;document.body.appendChild(fly);
+var openGrp=null;
+function closeFly(){fly.hidden=true;openGrp=null}
+GROUPS.forEach(function(g){
+var name=g[0],keys=g[1].filter(function(k){return byTool[k]});
+if(!keys.length)return;
+var grp=document.createElement("button");grp.type="button";grp.className="tv-tool tv-toolgrp";
+grp.setAttribute("aria-label",name);grp.title=name;grp.setAttribute("aria-haspopup","true");grp.setAttribute("aria-expanded","false");
+var cur=byTool[keys[0]];
+function setIcon(b){grp.innerHTML=b.innerHTML+'<span class="tv-grptri" aria-hidden="true"></span>';grp.title=name+" · "+(b.getAttribute("aria-label")||"");cur=b}
+setIcon(cur);
+tools.insertBefore(grp,firstSep);
+var menu=document.createElement("div");menu.hidden=true;
+menu.innerHTML="<h4>"+name+"</h4>";
+keys.forEach(function(k){
+var b=byTool[k];
+var lbl=document.createElement("span");lbl.className="tv-tool-lbl";lbl.textContent=b.getAttribute("aria-label")||k;
+b.appendChild(lbl);menu.appendChild(b);
+b.addEventListener("click",function(){setIcon(b);syncGrp();closeFly()});
+new MutationObserver(syncGrp).observe(b,{attributes:true,attributeFilter:["class"]});
+});
+fly.appendChild(menu);
+function syncGrp(){
+var anyOn=keys.some(function(k){return byTool[k].classList.contains("on")});
+grp.classList.toggle("on",anyOn);
+if(anyOn){var onB=keys.map(function(k){return byTool[k]}).filter(function(b){return b.classList.contains("on")})[0];if(onB&&onB!==cur)setIcon(onB)}
+}
+grp._sync=syncGrp;grp._menu=menu;grp._cur=function(){return cur};
+grp.addEventListener("click",function(e){
+var r=grp.getBoundingClientRect();
+var nearTri=(e.clientX>r.right-16&&e.clientY>r.bottom-16);
+if(keys.length>1&&(nearTri||openGrp===grp&&false)){toggleFly();return}
+if(keys.length>1&&e.detail===0){toggleFly();return}
+/* 아이콘 본체: 마지막 도구 바로 선택. 삼각형 근처: 목록 열기.
+   단, 목록이 닫혀 있고 다른 도구가 켜진 상태면 먼저 목록을 보여준다 */
+if(keys.length>1&&!grp.classList.contains("on")&&openGrp!==grp){toggleFly();return}
+cur.click();closeFly();
+function toggleFly(){
+if(openGrp===grp&&!fly.hidden){closeFly();grp.setAttribute("aria-expanded","false");return}
+fly.querySelectorAll(":scope > div").forEach(function(m){m.hidden=true});
+menu.hidden=false;fly.hidden=false;openGrp=grp;grp.setAttribute("aria-expanded","true");
+var rr=grp.getBoundingClientRect();
+fly.style.left=Math.min(rr.right+6,window.innerWidth-230)+"px";
+fly.style.top=Math.max(8,Math.min(rr.top,window.innerHeight-fly.offsetHeight-8))+"px";
+}
+});
+syncGrp();
+});
+document.addEventListener("click",function(e){
+if(!fly.hidden&&!e.target.closest(".tv-toolfly")&&!e.target.closest(".tv-toolgrp"))closeFly()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeFly()});
+window.addEventListener("resize",closeFly);
+}catch(e){}
+})();
+</script>
 </body>
 </html>
