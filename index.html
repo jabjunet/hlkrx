@@ -26341,6 +26341,76 @@ function upgradeBox(sym,name,host,boxId){
   else host.appendChild(box);
 }
 var KWNAME={kwbtc:["비트코인","BTC"],kweth:["이더리움","ETH"],kwxrp:["리플","XRP"],kwsol:["솔라나","SOL"]};
+
+/* 코인 상세 시안 1: 좌우 독립 열 (2026-12-19 사용자 선택)
+   왼쪽 열과 오른쪽 열이 따로 쌓여 빈 공간이 안 생긴다. 모바일은 위아래. */
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".cd-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.cd-col{display:grid;gap:10px;align-content:start;min-width:0}.cd-col>*{margin:0!important;min-width:0}.cd-bodycard{border:1px solid var(--bd);border-radius:12px;background:var(--sf);padding:12px 14px}@media(max-width:800px){.cd-cols{grid-template-columns:1fr}}";
+  document.head.appendChild(st);
+})();
+function cdCols(host){
+  var cols=host.querySelector(":scope > .cd-cols");
+  if(!cols){
+    cols=document.createElement("div");cols.className="cd-cols";
+    cols.innerHTML='<div class="cd-col cd-left"></div><div class="cd-col cd-right"></div>';
+    host.appendChild(cols);
+  }
+  return [cols.querySelector(".cd-left"),cols.querySelector(".cd-right")];
+}
+function arrangeKw(view){
+  var page=view.querySelector(".dvpage");if(!page)return;
+  var cols=cdCols(page),left=cols[0],right=cols[1];
+  var boxes=Array.prototype.slice.call(page.querySelectorAll(":scope > .kw-box, .cd-col > .kw-box"));
+  /* 비트코인 국가·스트래티지 한 칸을 시안처럼 두 칸으로 나눈다 (내용 그대로) */
+  boxes.forEach(function(box){
+    if(box.dataset.cdSplit)return;
+    var heads=Array.prototype.slice.call(box.children);
+    var cut=null;
+    heads.forEach(function(el){if(!cut&&/스트레티지 \(Strategy/.test(el.textContent||"")&&el.querySelector&&!el.classList.contains("kw-ti"))cut=el;});
+    if(cut&&box.querySelector(".kw-ti")&&/국가/.test(box.querySelector(".kw-ti").textContent)){
+      var clone=box.cloneNode(false);clone.dataset.cdSplit="1";box.dataset.cdSplit="1";
+      var node=cut;
+      while(node){var next=node.nextSibling;clone.appendChild(node);node=next;}
+      box.parentNode.insertBefore(clone,box.nextSibling);
+    }
+  });
+  boxes=Array.prototype.slice.call(page.querySelectorAll(":scope > .kw-box, .cd-col > .kw-box"));
+  var why=view.querySelector('[id^="coind-why-"]');
+  var up=view.querySelector('[id^="coind-upgrades-"]');
+  if(why)left.insertBefore(why,left.firstChild);
+  boxes.forEach(function(box,i){
+    var ti=(box.querySelector(".kw-ti")||{}).textContent||"";
+    if(i===0||/국가/.test(ti))left.appendChild(box);
+    else right.appendChild(box);
+  });
+  if(up)right.insertBefore(up,right.firstChild);
+  /* 스트래티지 칸은 업그레이드 아래, 사토시 칸은 그 아래 순서 유지 */
+  var strat=null,sat=null;
+  Array.prototype.slice.call(right.children).forEach(function(el){
+    if(/스트레티지 \(Strategy/.test(el.textContent||"")&&el!==up)strat=el;
+    if(/사토시 · 초기/.test(el.textContent||""))sat=el;
+  });
+  if(strat)right.appendChild(strat);
+  if(sat)right.appendChild(sat);
+}
+function arrangeCoind(){
+  var box=document.getElementById("coind-box");if(!box)return;
+  var cols=cdCols(box),left=cols[0],right=cols[1];
+  var why=document.getElementById("coind-why");
+  var body=document.getElementById("coind-body");
+  var up=document.getElementById("coind-upgrades");
+  if(body){body.classList.add("cd-bodycard");left.appendChild(body);}
+  if(why)left.insertBefore(why,left.firstChild);
+  if(up)right.appendChild(up);
+}
+function resetCoind(){
+  var box=document.getElementById("coind-box");if(!box)return;
+  var body=document.getElementById("coind-body");
+  var up=document.getElementById("coind-upgrades");if(up)up.remove();
+  if(body){body.classList.remove("cd-bodycard");box.appendChild(body);}
+  var cols=box.querySelector(":scope > .cd-cols");if(cols)cols.remove();
+}
 function whyKw(key){
   var info=KWNAME[key];if(!info)return;
   var view=document.getElementById("cxv-"+key);if(!view)return;
@@ -26352,6 +26422,7 @@ function whyKw(key){
   upgradeBox(info[1],info[0],holder,"coind-upgrades-"+key);
   while(holder.firstChild)holder.parentNode.insertBefore(holder.firstChild,holder);
   holder.remove();
+  arrangeKw(view);
 }
 document.addEventListener("click",function(e){
   var g=e.target&&e.target.closest?e.target.closest("[data-kwgo]"):null;
@@ -26365,7 +26436,7 @@ Object.keys(KWNAME).forEach(function(key){
   if(!view.hidden)whyKw(key);
 });
 function coinDetail(sym,name,price,chg){
-  head(sym,name,price,chg);openView();upgradeBox(sym,name);
+  head(sym,name,price,chg);openView();upgradeBox(sym,name);arrangeCoind();
   var body=document.getElementById("coind-body");
   var id=CG[sym];
   if(!id){body.innerHTML='<p class="kw-note2">이 코인은 공급량 자료를 아직 연결하지 못했어요. 목록 값만 표시합니다.</p>'+kv("현재가",price)+kv("24시간 변동",chg);return}
@@ -26412,7 +26483,7 @@ function coinDetail(sym,name,price,chg){
   });
 }
 function stockDetail(sym,name,price,chg){
-  head(sym,name,price,chg);openView();
+  resetCoind();head(sym,name,price,chg);openView();
   var body=document.getElementById("coind-body");
   var ck="kwstockd:"+sym,painted=false;
   try{var cv=localStorage.getItem(ck);if(cv){var co=JSON.parse(cv);if(co&&co.h){body.innerHTML=co.h;painted=true}}}catch(e){}
