@@ -5082,7 +5082,19 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 
 <section id="pa" hidden>
 <div class="cxcats" role="group" aria-label="암호화폐 카테고리"><button type="button" class="cxcat" data-cx="krex" aria-pressed="false">국내거래소</button><button type="button" class="cxcat" data-cx="stock" aria-pressed="false">주식</button><button type="button" class="cxcat" data-cx="airdrop" aria-pressed="false">에어드랍</button><button type="button" class="cxcat" data-cx="meme" aria-pressed="false">밈</button><button type="button" class="cxcat" data-cx="dex" aria-pressed="false">DEX</button><button type="button" class="cxcat" data-cx="lp" aria-pressed="false">LP</button><button type="button" class="cxcat" data-cx="nft" aria-pressed="false">NFT</button><button type="button" class="cxcat" data-cx="etf" aria-pressed="false">ETF</button></div>
-<div class="cxstrip cxhdr"><div class="cxtiles"><div class="ixt"><small>BTC 가격</small><b id="cxm-btc-v">—</b><span class="ixc na" id="cxm-btc-c">—</span><svg class="cxspk" id="cxm-btc-s" width="72" height="20" viewBox="0 0 72 20" aria-hidden="true"></svg></div><div class="ixt"><small>ETH 가격</small><b id="cxm-eth-v">—</b><span class="ixc na" id="cxm-eth-c">—</span><svg class="cxspk" id="cxm-eth-s" width="72" height="20" viewBox="0 0 72 20" aria-hidden="true"></svg></div><div class="ixt"><small>BTC 도미넌스</small><b id="cxm-dom-v">—</b><span class="cxsub" id="cxm-dom-s"></span></div><div class="ixt"><small>전체 시가총액</small><b id="cxm-mcap">—</b><span class="ixc" id="cxm-mcap-c" style="display:none"></span></div><div class="ixt"><small>24시간 거래량</small><b id="cxm-vol">—</b><span class="ixc" id="cxm-vol-c" style="display:none"></span></div><div class="ixt"><small>공포·탐욕 지수</small><b id="cxm-fg">—</b><span class="cxfgw" id="cxm-fg-c" style="display:none"></span></div><div class="ixt"><small>BTC 펀딩비</small><b id="cxm-fund">—</b><span class="cxsub">바이낸스 선물</span></div></div></div>
+<style>
+/* 암호화폐 시장 밴드 축소 (2026-12-19 사용자 "빈칸도 많고 크기도 너무 크다") */
+#pa .cxstrip.cxhdr{padding:8px 12px 9px;margin:2px 0 10px;border-radius:14px}
+#pa .cxhdr .cxtiles .ixt{padding:0 10px}
+#pa .cxhdr .cxtiles .ixt:first-child{padding-left:2px}
+#pa .cxhdr .ixt small{font-size:11px;font-weight:600;color:var(--mut);margin-bottom:1px}
+#pa .cxhdr .ixt b{font-size:17px;line-height:1.25}
+#pa .cxhdr .ixt .ixc{margin:0 0 0 5px;padding:1px 6px;font-size:11px;vertical-align:2px}
+#pa .cxhdr .cxsub{display:block;font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap}
+#pa .cxhdr .cxfgw{font-size:12px;margin-left:5px}
+@media(max-width:720px){#pa .cxstrip.cxhdr{padding:8px 10px 9px}#pa .cxhdr .cxtiles .ixt{min-width:112px;padding:0 9px}}
+</style>
+<div class="cxstrip cxhdr"><div class="cxtiles"><div class="ixt"><small>BTC 가격</small><b id="cxm-btc-v">—</b><span class="ixc na" id="cxm-btc-c">—</span><span class="cxsub" id="cxm-btc-sub">24h 고 — · 저 —</span></div><div class="ixt"><small>ETH 가격</small><b id="cxm-eth-v">—</b><span class="ixc na" id="cxm-eth-c">—</span><span class="cxsub" id="cxm-eth-sub">24h 고 — · 저 —</span></div><div class="ixt"><small>BTC 도미넌스</small><b id="cxm-dom-v">—</b><span class="cxsub" id="cxm-dom-s">ETH — · 스테이블 —</span></div><div class="ixt"><small>전체 시가총액</small><b id="cxm-mcap">—</b><span class="ixc" id="cxm-mcap-c" style="display:none"></span><span class="cxsub" id="cxm-mcap-sub">BTC 시총 —</span></div><div class="ixt"><small>24시간 거래량</small><b id="cxm-vol">—</b><span class="ixc" id="cxm-vol-c" style="display:none"></span><span class="cxsub" id="cxm-vol-sub">시총 대비 —</span></div><div class="ixt"><small>공포·탐욕 지수</small><b id="cxm-fg">—</b><span class="cxfgw" id="cxm-fg-c" style="display:none"></span><span class="cxsub" id="cxm-fg-sub">어제 —</span></div><div class="ixt"><small>BTC 펀딩비</small><b id="cxm-fund">—</b><span class="cxsub" id="cxm-fund-sub">연환산 — · 바이낸스</span></div></div></div>
 <div class="cxsum" id="cxsum" style="display:none"></div>
 <div id="cxetf-main" aria-label="미국 현물 ETF 유입 유출"><div class="etf-hd"><span class="etf-ti">ETF 유입·유출</span><span class="etf-sub">미국 현물 ETF · 코인별 순유입</span><span class="etf-total" id="cxetf-total">—</span><span class="etf-date" id="cxetf-date"></span></div><div class="etf-grid" id="cxetf-grid"></div><button type="button" class="etf-more" id="cxetf-more">ETF 있는 코인 전체 보기</button><p class="etf-note">ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개돼요. 최신 확정일 값을 자동으로 받아오며, 양수는 유입·음수는 유출이에요. 출처: <a href="https://cryptoetf.today" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계)</p></div>
 <div class="pasplit">
@@ -18067,37 +18079,45 @@ if(vol>0){
 var vo=gel("cxm-vol");if(vo)vo.textContent=fmtBig(vol);
 var vhist=histLoad("cxm_vol_hist"),vbase=histBase(vhist,now);
 drawPctPill(gel("cxm-vol-c"),vbase?(vol-vbase.v)/vbase.v*100:null);
-histSave("cxm_vol_hist",vhist,now,vol);
+histSave("cxm_vol_hist",vhist,now,vol);var vse=gel("cxm-vol-sub");if(vse)vse.textContent="시총 대비 "+((mc>0)?(vol/mc*100).toFixed(1)+"%":"—");
 }
 var dom=d.market_cap_percentage&&d.market_cap_percentage.btc;
 if(dom>0){
 var dv=gel("cxm-dom-v");if(dv)dv.textContent=dom.toFixed(1)+"%";
 var dhist=histLoad("cxm_dom_hist"),dbase=histBase(dhist,now);
 drawPctPill(gel("cxm-dom-c"),dbase?dom-dbase.v:null);
-histSave("cxm_dom_hist",dhist,now,dom);var ethp=d.market_cap_percentage&&d.market_cap_percentage.eth;var dse=gel("cxm-dom-s");if(dse)dse.textContent=(ethp>0)?("ETH "+ethp.toFixed(1)+"%"):"";
+histSave("cxm_dom_hist",dhist,now,dom);var ethp=d.market_cap_percentage&&d.market_cap_percentage.eth;var dse=gel("cxm-dom-s");var stb=((d.market_cap_percentage&&d.market_cap_percentage.usdt)||0)+((d.market_cap_percentage&&d.market_cap_percentage.usdc)||0);if(dse)dse.textContent="ETH "+(ethp>0?ethp.toFixed(1)+"%":"—")+" · 스테이블 "+(stb>0?stb.toFixed(1)+"%":"—");var mse=gel("cxm-mcap-sub");if(mse)mse.textContent="BTC 시총 "+((mc>0&&dom>0)?fmtBig(mc*dom/100):"—");
 }
 }).catch(function(){})}
 var FGKO={"Extreme Fear":"극단적 공포","Fear":"공포","Neutral":"중립","Greed":"탐욕","Extreme Greed":"극단적 탐욕"};
 function fgFetch(){
-fetch("https://api.alternative.me/fng/?limit=1").then(function(r){if(!r.ok)throw new Error("fng "+r.status);return r.json()}).then(function(j){
+fetch("https://api.alternative.me/fng/?limit=2").then(function(r){if(!r.ok)throw new Error("fng "+r.status);return r.json()}).then(function(j){
 var d=j&&j.data&&j.data[0];if(!d)return;
 var v=parseInt(d.value,10);if(isNaN(v))return;
 var elx=gel("cxm-fg");if(!elx)return;
 var st=FGKO[d.value_classification]||d.value_classification||"";
 elx.textContent=String(v);
 var ce=gel("cxm-fg-c");
-if(ce){if(st){ce.textContent=st;ce.className="cxfgw";ce.style.display=""}else{ce.textContent="";ce.style.display="none"}}
+if(ce){if(st){ce.textContent=st;ce.className="cxfgw";ce.style.display=""}else{ce.textContent="";ce.style.display="none"}};var fse=gel("cxm-fg-sub");var yv=j&&j.data&&j.data[1]?parseInt(j.data[1].value,10):NaN;if(fse)fse.textContent="어제 "+(isNaN(yv)?"—":yv)
 }).catch(function(){})}
 function fundFetch(){
 fetch("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT").then(function(r){if(!r.ok)throw new Error("fapi "+r.status);return r.json()}).then(function(j){
 var rate=parseFloat(j&&j.lastFundingRate);if(isNaN(rate))return;
 var elx=gel("cxm-fund");if(!elx)return;
 var pct=rate*100;
-elx.textContent=(pct<0?"-":"+")+Math.abs(pct).toFixed(3)+"%";
+elx.textContent=(pct<0?"-":"+")+Math.abs(pct).toFixed(3)+"%";var fde=gel("cxm-fund-sub");if(fde){var ann=pct*3*365;fde.textContent="연환산 "+(ann<0?"-":"+")+Math.abs(ann).toFixed(1)+"% · 바이낸스"}
+}).catch(function(){})}
+function cxhlFetch(){
+var path="/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(["BTCUSDT","ETHUSDT"]));
+function go(hosts){return fetch(hosts[0]+path).then(function(r){if(!r.ok)throw new Error("bn "+r.status);return r.json()}).catch(function(e){if(hosts.length>1)return go(hosts.slice(1));throw e})}
+go(["https://data-api.binance.vision","https://api.binance.com"]).then(function(j){
+var m={};(j||[]).forEach(function(x){if(x&&x.symbol)m[x.symbol]=x});
+function fmtHL(v){if(!(v>0))return "—";if(v>=10000)return "$"+(v/1000).toFixed(1)+"k";return fmtPrice(v)}
+[["btc","BTCUSDT"],["eth","ETHUSDT"]].forEach(function(p){var x=m[p[1]];if(!x)return;var hi=parseFloat(x.highPrice),lo=parseFloat(x.lowPrice);var se=gel("cxm-"+p[0]+"-sub");if(se)se.textContent="24h 고 "+fmtHL(hi)+" · 저 "+fmtHL(lo)});
 }).catch(function(){})}
 function slowFetch(){globalFetch();fgFetch();fundFetch()}
-drawPrice();priceFetch();slowFetch();
-setInterval(function(){if(!document.hidden)priceFetch()},60000);
+drawPrice();priceFetch();cxhlFetch();slowFetch();
+setInterval(function(){if(!document.hidden){priceFetch();cxhlFetch()}},60000);
 setInterval(function(){if(!document.hidden)slowFetch()},300000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){priceFetch();slowFetch()}});
 })();
