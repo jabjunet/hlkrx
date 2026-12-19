@@ -27717,6 +27717,21 @@ renderCal();renderRecent();setInterval(renderCal,3600000);
 #p-chart .tv-splitpane select{background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:3px 6px;font:inherit;font-size:12.5px}
 #p-chart .tv-splitpane .ch{height:260px}
 @media(max-width:720px){#p-chart .tv-splitgrid{grid-template-columns:1fr}#p-chart .tv-splitpane .ch{height:220px}}
+/* 분할 보기는 전체화면에서만 (2026-12-19 사용자 정정): 일반 화면에서는 지표
+   패널의 분할 선택 행과 분할 그리드를 숨기고, 전체화면에 들어가면 고를 수 있다.
+   전체화면에서는 메인 차트와 분할 칸이 높이를 나눠 갖고 그리드는 안에서 스크롤된다 */
+#p-chart .tv-splitrow{display:none!important}
+#p-chart .tv-splitgrid{display:none!important}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-splitrow{display:flex!important}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-splitgrid:not([hidden]){display:grid!important;flex:1 1 52%;min-height:0;overflow-y:auto;padding:4px}
+#p-chart .tv-stage:is(:fullscreen,.is-fs).split-on .tv-wrap{flex:1 1 48%;min-height:0}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-splitgrid[data-n="2"]{grid-template-columns:1fr}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-splitpane{display:flex;flex-direction:column;min-height:0}
+#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-splitpane .ch{flex:1 1 auto;height:auto;min-height:170px}
+@media(max-width:720px){#p-chart .tv-stage:is(:fullscreen,.is-fs) .tv-splitgrid:not([hidden]){grid-template-columns:1fr}}
+/* 지표 패널은 왼쪽에 붙지 않게 조금 중간쪽으로 (2026-12-19): 화면 밖으로
+   나가지 않게 오른쪽 끝에서 패널 폭만큼은 남긴다. 모바일은 기존 전체 폭 유지 */
+@media(min-width:721px){#p-chart #tv-ind-panel{left:clamp(8px,16%,calc(100% - 262px))}}
 </style>
 <script>
 /* ===== 차트 보조 지표(OI·롱숏, CVD) + 분할 보기 =====
@@ -27793,8 +27808,8 @@ splitBar.setAttribute("role","group");splitBar.setAttribute("aria-label","차트
 splitBar.innerHTML='<button type="button" data-split="1" aria-pressed="true">1개</button><button type="button" data-split="2" aria-pressed="false">2분할</button><button type="button" data-split="4" aria-pressed="false">4분할</button>';
 var liveEl=sec.querySelector(".tv-live"),infoEl=sec.querySelector(".vt-info");
 if(liveEl&&infoEl){var noteEl=infoEl.querySelector(".vt-note");if(noteEl){noteEl.style.marginLeft="6px";infoEl.insertBefore(liveEl,noteEl)}else infoEl.appendChild(liveEl)}
-if(panel){var srow=document.createElement("div");srow.className="tv-irow";
-srow.innerHTML='<div class="tv-prow" style="cursor:default"><span>차트 분할</span><small class="tv-ind-desc">여러 차트를 나란히 보기</small></div>';
+if(panel){var srow=document.createElement("div");srow.className="tv-irow tv-splitrow";
+srow.innerHTML='<div class="tv-prow" style="cursor:default"><span>차트 분할</span><small class="tv-ind-desc">전체화면에서 여러 차트를 나란히 보기</small></div>';
 srow.firstChild.appendChild(splitBar);panel.appendChild(srow)}else bar.insertBefore(splitBar,bar.firstChild);
 var grid=document.createElement("div");grid.className="tv-splitgrid";grid.hidden=true;
 main.appendChild(grid);
@@ -27818,13 +27833,24 @@ try{p.chart.createIndicator("VOL",false)}catch(e){}
 loadPane(p)}
 init();panes.push(p);return p}
 var splitN=1;
-splitBar.querySelectorAll("[data-split]").forEach(function(b){b.addEventListener("click",function(){
-splitN=+b.getAttribute("data-split");
-splitBar.querySelectorAll("[data-split]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
-var extra=splitN-1;grid.hidden=extra===0;
+var stage=sec.querySelector(".tv-stage");
+function inFs(){return !!(stage&&(document.fullscreenElement===stage||stage.classList.contains("is-fs")))}
+function applySplit(n){splitN=n;
+splitBar.querySelectorAll("[data-split]").forEach(function(x){x.setAttribute("aria-pressed",String(+x.getAttribute("data-split")===n))});
+var extra=splitN-1;grid.hidden=extra===0;grid.setAttribute("data-n",String(splitN));
+if(stage)stage.classList.toggle("split-on",extra>0);
 while(panes.length<extra)mkPane(panes.length+1);
 panes.forEach(function(p,i){p.el.style.display=i<extra?"":"none";
-if(i<extra){if(p.chart)try{p.chart.resize()}catch(e){}loadPane(p)}})})});
+if(i<extra){if(p.chart)try{p.chart.resize()}catch(e){}loadPane(p)}})}
+splitBar.querySelectorAll("[data-split]").forEach(function(b){b.addEventListener("click",function(){
+if(!inFs())return; /* 분할 보기는 전체화면에서만 */
+applySplit(+b.getAttribute("data-split"))})});
+/* 전체화면을 나가면 분할을 1개로 되돌리고, 들어가면 칸 크기를 다시 맞춘다 */
+function fsChanged(){if(!inFs()){if(splitN!==1)applySplit(1)}
+else if(splitN>1)setTimeout(function(){panes.forEach(function(p,i){
+if(i<splitN-1&&p.chart)try{p.chart.resize()}catch(e){}})},80)}
+document.addEventListener("fullscreenchange",fsChanged);
+if(stage&&window.MutationObserver)new MutationObserver(fsChanged).observe(stage,{attributes:true,attributeFilter:["class"]});
 setInterval(function(){if(sec.hidden||grid.hidden)return;
 panes.forEach(function(p,i){if(i<splitN-1)loadPane(p)})},60000);
 })();
