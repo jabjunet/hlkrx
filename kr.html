@@ -1302,9 +1302,9 @@ var KRQ="493410넥스아이|495910이에스티|359410영광|420610인텔리빅�
 var KRMAP={};
 KRK.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'K'}; });
 KRQ.split('|').forEach(function(s){ if(s.length>6) KRMAP[s.slice(0,6)]={n:s.slice(6), m:'Q'}; });
-var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid'];
+var COLS=['name','description','close','change','market_cap_basic','volume','Value.Traded','sector','industry','price_earnings_ttm','logoid','subtype'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-window.__kpTblTime=function(t,cached){try{var f=document.getElementById('tblFoot');if(!f||!t)return;if(!f.getAttribute('data-base'))f.setAttribute('data-base',f.textContent);var d=new Date(t),s=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);f.textContent=(cached?'이전에 불러온 값 · '+s+' 기준 · 새 값을 불러오는 중이에요. ':'값 기준 '+s+' 불러온 값이에요. ')+f.getAttribute('data-base')}catch(e){}};try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ3')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1){$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');__kpTblTime(_u.t,true)}}catch(e){}
+window.__kpTblTime=function(t,cached){try{var f=document.getElementById('tblFoot');if(!f||!t)return;if(!f.getAttribute('data-base'))f.setAttribute('data-base',f.textContent);var d=new Date(t),s=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);f.textContent=(cached?'이전에 불러온 값 · '+s+' 기준 · 새 값을 불러오는 중이에요. ':'값 기준 '+s+' 불러온 값이에요. ')+f.getAttribute('data-base')}catch(e){}};try{var _u=JSON.parse(localStorage.getItem('kp_kr_univ4')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1){$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');__kpTblTime(_u.t,true)}}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -1386,7 +1386,9 @@ function setActive(name){
 var ALL=[], curFilter='cap', curSector=null, showAll=false;
 function rowOf(x){
   var d=x.d, meta=KRMAP[d[0]];
-  return {code:d[0], en:d[1], price:d[2], chg:d[3], cap:d[4], vol:d[5], vt:d[6], sector:d[7], ind:d[8], per:d[9], logo:d[10],
+  /* 우선주 등 보통주가 아닌 종목은 스캐너 시총이 회사 전체 시총으로 잡혀
+     보통주와 같게 보이므로(예: 삼성전자우=삼성전자) 시총을 비워 순위에서 뺀다 */
+  return {code:d[0], en:d[1], price:d[2], chg:d[3], cap:(d[11]&&d[11]!=='common')?null:d[4], vol:d[5], vt:d[6], sector:d[7], ind:d[8], per:d[9], logo:d[10], subtype:d[11],
           name:(meta&&meta.n)||d[1]||d[0], mkt:meta?meta.m:null};
 }
 var univFull=false,univLoading=false,univFails=0;
@@ -1424,7 +1426,7 @@ function loadUniverse(){
     if(ALL.length)univFails=0;
     if(full){univFull=true;renderStats()}
     applyView(); fillRepStripKR(); if(window.__kpTblTime)__kpTblTime(Date.now(),false);
-    if(full&&curFilter==='cap'){try{localStorage.setItem('kp_kr_univ3',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
+    if(full&&curFilter==='cap'){try{localStorage.setItem('kp_kr_univ4',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }
   function full(){
     return scanKR({columns:COLS, sort:{sortBy:'market_cap_basic',sortOrder:'desc'}, range:[0,2400]}).then(function(j){done(j,true)});

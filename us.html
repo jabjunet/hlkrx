@@ -1176,9 +1176,9 @@ function idxBatch(){
 idxBatch(); setTimeout(idxBatch, 20000); setInterval(idxBatch, 60000);
 
 /* ---------- 종목표 (TradingView 스캐너) ---------- */
-var COLS=['name','description','close','change','market_cap_basic','volume','sector','industry','price_earnings_ttm','logoid'];
+var COLS=['name','description','close','change','market_cap_basic','volume','sector','industry','price_earnings_ttm','logoid','subtype'];
 var $b=document.getElementById('stockBody'), $note=document.getElementById('listNote');
-window.__kpTblTime=function(t,cached){try{var f=document.getElementById('tblFoot');if(!f||!t)return;if(!f.getAttribute('data-base'))f.setAttribute('data-base',f.textContent);var d=new Date(t),s=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);f.textContent=(cached?'이전에 불러온 값 · '+s+' 기준 · 새 값을 불러오는 중이에요. ':'값 기준 '+s+' 불러온 값이에요. ')+f.getAttribute('data-base')}catch(e){}};try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks4')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1){$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');__kpTblTime(_u.t,true)}}catch(e){}
+window.__kpTblTime=function(t,cached){try{var f=document.getElementById('tblFoot');if(!f||!t)return;if(!f.getAttribute('data-base'))f.setAttribute('data-base',f.textContent);var d=new Date(t),s=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);f.textContent=(cached?'이전에 불러온 값 · '+s+' 기준 · 새 값을 불러오는 중이에요. ':'값 기준 '+s+' 불러온 값이에요. ')+f.getAttribute('data-base')}catch(e){}};try{var _u=JSON.parse(localStorage.getItem('kp_us_stocks5')||'null');if(_u&&_u.h&&Date.now()-_u.t<259200000&&$b.innerHTML.indexOf('불러오는 중')>-1){$b.innerHTML=_u.h.replace(/class="dtl show"/g,'class="dtl"').replace(/ class="open"/g,'');__kpTblTime(_u.t,true)}}catch(e){}
 /* 고정 레이아웃 표에서 상세 행을 펼칠 때 종목 열 너비가 재배분되는 현상 방지:
    펼치는 동안 머리글 셀 너비를 지금 값으로 고정하고, 접으면 되돌린다 */
 function col2Th(){ return document.querySelector('table.stocks thead th:nth-child(2)'); }
@@ -1344,13 +1344,19 @@ function loadStocks(spec, note){
   }
   if(!$b.querySelector('tr[data-tk]'))
     $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">불러오는 중…</td></tr>';
-  scanTV({columns:COLS, range:[0,60], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
+  scanTV({columns:COLS, range:[0,120], sort:spec.sort, filter:spec.filter||[]}).then(function(j){
+    /* 같은 회사의 주식 종류(예: Alphabet GOOG·GOOGL·GOOGM·GOOGN)는 스캐너 시총이
+       회사 전체로 같게 잡혀 상위권에 중복으로 뜨므로, 보통주만 남기고 회사당 한 줄로 줄인다 */
+    if(j.data){var seenCo={};j.data=j.data.filter(function(x){var d=x.d||[];
+      if(d[10]&&d[10]!=='common')return false;
+      var co=String(d[1]||d[0]||'').toLowerCase().replace(/\bclass\s*[a-z]\b/g,'').replace(/\b(inc|corp|corporation|company|co|ltd|plc|holdings?)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
+      if(!co)return true;if(seenCo[co])return false;seenCo[co]=1;return true;}).slice(0,60);}
     if(!j.data||!j.data.length){ $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">표시할 종목이 없어요.</td></tr>'; return; }
     lastRows=j.data;lastRowsSpec=spec;loadFails=0;
     if(spec===FILTERS.cap.spec){renderStats(lastRows);fillRepStripUS(lastRows);}
     renderStockRows(lastRows.slice(0,showAll?60:10)); if(window.__kpTblTime)__kpTblTime(Date.now(),false);
     if(window.__vpm2AfterLoad)window.__vpm2AfterLoad(spec===FILTERS.cap.spec);
-    if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks4',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
+    if(spec===FILTERS.cap.spec){try{localStorage.setItem('kp_us_stocks5',JSON.stringify({t:Date.now(),h:$b.innerHTML}))}catch(e){}}
   }).catch(function(){
     if(!$b.querySelector('tr[data-tk]')){
       $b.innerHTML='<tr><td colspan="8" style="text-align:left;color:var(--mut)">종목을 불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</td></tr>';
