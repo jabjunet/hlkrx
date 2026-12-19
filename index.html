@@ -27841,12 +27841,53 @@ function parseDaily(txt){
  return pts.length>=5?pts.slice(-90):null;
 }
 function parseFunds(txt,sym){
- var out={};(FUNDS[sym]||[]).forEach(function(f){
-  var idx=txt.indexOf('\\"'+f[0]+'\\"');if(idx<0)idx=txt.indexOf('"'+f[0]+'"');if(idx<0)return;
-  var seg=txt.slice(idx,idx+900);
-  function num(k){var mm=seg.match(new RegExp('\\\\?"'+k+'\\\\?":(-?[\\d.]+)'));return mm?+mm[1]:null}
-  var fl=num("flow");if(fl==null)fl=num("net");
-  out[f[0]]={flow:fl,d7:num("d7"),d30:num("d30"),cum:num("cum"),fee:num("fee")};
+ var out={};
+ function money(tok){
+  var m=String(tok).replace(/,/g,"").match(/([+\-−]?)\$([\d.]+)([MBK])/);
+  if(!m)return null;
+  var v=parseFloat(m[2]);if(m[3]==="B")v*=1000;else if(m[3]==="K")v/=1000;
+  return m[1]==="-"||m[1]==="−"?-v:v;
+ }
+ (FUNDS[sym]||[]).forEach(function(f){
+  var best=null,bestScore=-1;
+  /* 1) 내장 JSON: 티커가 여러 번 나오므로, flow 계열 키가 실제로 붙은 자리를 찾는다 */
+  var needles=['\\"'+f[0]+'\\"','"'+f[0]+'"'];
+  needles.forEach(function(nd){
+   var from=0;
+   for(var n=0;n<40;n++){
+    var idx=txt.indexOf(nd,from);if(idx<0)break;from=idx+nd.length;
+    var seg=txt.slice(idx,idx+1200);
+    function num(keys){for(var i=0;i<keys.length;i++){var mm=seg.match(new RegExp('\\\\?"'+keys[i]+'\\\\?":\\s*(-?[\\d.]+)'));if(mm)return +mm[1]}return null}
+    var d={flow:num(["flow","netFlowUsdM","net","dailyFlow","latestFlow"]),
+           d7:num(["d7","flow7d","net7d","last7","flow7"]),
+           d30:num(["d30","flow30d","net30d"]),
+           cum:num(["cum","cumFlow","cumulative","totalFlow","cumNetFlow"]),
+           fee:num(["fee","expenseRatio"])};
+    var score=(d.flow!=null)+(d.d7!=null)+(d.cum!=null);
+    if(score>bestScore&&score>=2){best=d;bestScore=score}
+   }
+  });
+  /* 2) 표에 찍힌 금액 문자열: 최신일 · 최근 7일 · (30일/YTD) · 누적 순서 */
+  if(!best){
+   var from=0;
+   for(var n=0;n<60&&!best;n++){
+    var idx=txt.indexOf(f[0],from);if(idx<0)break;from=idx+f[0].length;
+    var seg=txt.slice(idx,idx+1600);
+    if(seg.indexOf(f[1])<0&&seg.indexOf(f[2])<0)continue;
+    var plain=seg.replace(/<[^>]*>/g," ").replace(/\\u2212/g,"−").replace(/&minus;/g,"−");
+    var toks=plain.match(/[+\-−]?\$[\d,.]+[MBK]/g)||[];
+    if(toks.length<3)continue;
+    var vals=toks.map(money);
+    if(/not reported/i.test(plain.slice(0,plain.indexOf(toks[0])))){
+     best={flow:null,d7:vals[0],d30:null,cum:vals.length>=3?vals[2]:null,fee:null};
+    }else if(vals.length>=4){
+     best={flow:vals[0],d7:vals[1],d30:vals[2],cum:vals[3],fee:null};
+    }else{
+     best={flow:vals[0],d7:vals[1],d30:null,cum:vals[2],fee:null};
+    }
+   }
+  }
+  if(best)out[f[0]]=best;
  });
  return out;
 }
@@ -27879,11 +27920,11 @@ function renderDetail(sym,extra){
 function loadDetail(sym){
  renderDetail(sym,null);
  var slug=SLUGS[sym];if(!slug){renderDetail(sym,{daily:null,funds:{}});return}
- var key="kw-etf-det-"+sym,cached=null;
+ var key="kw-etf-det2-"+sym,cached=null;
  try{cached=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
  if(cached&&Date.now()-cached.t<3600000){renderDetail(sym,cached.data);return}
  var target="https://cryptoetf.today/en/"+slug+"-etf-flows";
- var urls=["https://cors.tools/proxy?url="+encodeURIComponent(target),"https://proxy.cors.dev/"+target],i=0;
+ var urls=["https://cors.tools/proxy?url="+encodeURIComponent(target),"https://proxy.cors.dev/"+target,"https://api.allorigins.win/raw?url="+encodeURIComponent(target)],i=0;
  function next(){
   if(i>=urls.length){if(curSym===sym)renderDetail(sym,{daily:null,funds:{}});return}
   var ctl=window.AbortController?new AbortController():null;
@@ -27891,7 +27932,7 @@ function loadDetail(sym){
   fetch(urls[i++],ctl?{signal:ctl.signal}:undefined).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(txt){
    if(timer)clearTimeout(timer);
    var data={daily:parseDaily(txt),funds:parseFunds(txt,sym)};
-   try{localStorage.setItem(key,JSON.stringify({t:Date.now(),data:data}))}catch(e){}
+   try{if(data.daily||Object.keys(data.funds).length)localStorage.setItem(key,JSON.stringify({t:Date.now(),data:data}))}catch(e){}
    if(curSym===sym)renderDetail(sym,data);
   }).catch(function(){if(timer)clearTimeout(timer);next()});
  }
