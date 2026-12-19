@@ -12292,6 +12292,20 @@ syncAxBtns()}
 
 /* ---------- 커스텀 오버레이: 사각형·텍스트·측정 ---------- */
 function ovColorOf(overlay){try{return overlay.styles.line.color||"#2962ff"}catch(e){return "#2962ff"}}
+function ovSizeOf(overlay){try{var n=+overlay.styles.line.size;return n>=1&&n<=4?n:2}catch(e){return 2}}
+/* 브러시 곡선 부드럽게(트레이딩뷰식): 점들을 Chaikin 모서리 깎기로
+   두 번 다듬어 각진 꺾임 없이 매끈한 선으로 그린다. 양 끝점은 그대로 */
+function kwSmooth(c){
+var p=[],i;for(i=0;i<c.length;i++){if(!p.length||Math.hypot(c[i].x-p[p.length-1].x,c[i].y-p[p.length-1].y)>=1.5)p.push(c[i])}
+if(p.length&&c.length&&p[p.length-1]!==c[c.length-1])p.push(c[c.length-1]);
+if(p.length<3)return p;
+var it=p.length>400?1:2;
+for(var k=0;k<it;k++){var q=[p[0]];
+for(i=0;i<p.length-1;i++){var a=p[i],b=p[i+1];
+q.push({x:a.x*0.75+b.x*0.25,y:a.y*0.75+b.y*0.25});
+q.push({x:a.x*0.25+b.x*0.75,y:a.y*0.25+b.y*0.75})}
+q.push(p[p.length-1]);p=q}
+return p}
 var KWFIGFN={},kwHitFigCache={};
 function registerKwOverlays(K){
 if(registerKwOverlays._on||!K.registerOverlay)return;registerKwOverlays._on=1;
@@ -12554,8 +12568,8 @@ var nb=pts.length>=2?kwNb(pts):0;
 return[kwL([{x:c[0].x,y:-9999},{x:c[0].x,y:9999}],col,1),kwL([{x:c[1].x,y:-9999},{x:c[1].x,y:9999}],col,1),
 kwL([{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y}],col),
 kwT((c[0].x+c[1].x)/2,c[0].y-14,nb+"봉",col,"center")]});
-kwReg("kwBrush",10,function(c,pts,col){if(c.length<2)return[];var sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,3,3,col,true)]:[kwL(c,col,3)]});
-kwReg("kwHighlighter",10,function(c,pts,col){if(c.length<2)return[];var sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,7,7,col,true)]:[kwL(c,rgba(col,0.35),14)]});
+kwReg("kwBrush",10,function(c,pts,col,a){if(c.length<2)return[];var w=ovSizeOf(a&&a.overlay)+1,sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,Math.max(2,w/2),Math.max(2,w/2),col,true)]:[kwL(kwSmooth(c),col,w)]});
+kwReg("kwHighlighter",10,function(c,pts,col,a){if(c.length<2)return[];var w=8+ovSizeOf(a&&a.overlay)*3,sp=0;for(var i=1;i<c.length;i++)sp=Math.max(sp,Math.hypot(c[i].x-c[0].x,c[i].y-c[0].y));return sp<2?[kwCirc(c[0].x,c[0].y,w/2,w/2,rgba(col,0.35),true)]:[kwL(kwSmooth(c),rgba(col,0.35),w)]});
 kwReg("kwRotRect",3,function(c,pts,col){if(c.length<3)return kwPoly(c,col);
 var vx=c[1].x-c[0].x,vy=c[1].y-c[0].y,len=Math.hypot(vx,vy)||1;
 var px=-vy/len,py=vx/len,d=(c[2].x-c[0].x)*px+(c[2].y-c[0].y)*py;
@@ -12735,7 +12749,8 @@ S.drawKey=key;
 if(!_toolBtns||_toolBtns.length<50)_toolBtns=sec.querySelectorAll("[data-tool]");
 _toolBtns.forEach(function(b){
 if(b.getAttribute("data-tool")==="magnet"||b.getAttribute("data-tool")==="stay"||b.getAttribute("data-tool")==="eraser"||b.getAttribute("data-tool")==="magiccursor")return;
-b.classList.toggle("on",b.getAttribute("data-tool")===key||(key==null&&b.getAttribute("data-tool")==="cursor"))})}
+b.classList.toggle("on",b.getAttribute("data-tool")===key||(key==null&&b.getAttribute("data-tool")==="cursor"))});
+if(typeof syncOvBar==="function")syncOvBar()}
 /* ---------- 그은 선: 선택·이동·수정 + 설정 막대 ----------
    엔진 내장 선 판정은 본선에서 2px 안에 들어와야만 걸려 사실상 클릭이
    안 됐다. 그래서 선 목록·스타일을 이쪽에서 들고, 차트 위 pointerdown을
@@ -12745,9 +12760,12 @@ b.classList.toggle("on",b.getAttribute("data-tool")===key||(key==null&&b.getAttr
    색·굵기·스타일·잠금·삭제를 그 자리에서 바꿀 수 있다 */
 var ovIds=[],ovStyles={},ovBar=gel("tv-ovbar"),ovColorInp=gel("tv-ov-color"),ovLockBtn=gel("tv-ov-lock");
 var OVDEF={color:"#2962ff",size:2,style:"solid"};
+/* 브러시·형광펜·경로는 마지막 색·굵기를 기억해 다음 획에 그대로 쓴다(트레이딩뷰식) */
+var lastFreeStyle={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style};
 function ovDash(st){return st==="dashed"?[6,4]:st==="dotted"?[1,4]:[]}
 function applyOvStyle(id){
 if(!chart||!id)return;var st=ovStyles[id]||OVDEF;
+try{var _on=chart.getOverlayById(id);if(_on&&["kwBrush","kwHighlighter","kwPath"].indexOf(_on.name)>=0){lastFreeStyle.color=st.color;lastFreeStyle.size=st.size}}catch(e){}
 try{chart.overrideOverlay({id:id,styles:{
 line:{color:st.color,size:st.size,style:st.style==="solid"?"solid":"dashed",dashedValue:ovDash(st.style),smooth:false},
 point:{color:st.color,activeColor:st.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:2,radius:3,activeRadius:4},
@@ -12755,9 +12773,12 @@ rect:{borderColor:st.color,color:rgba(st.color,0.08)}}})}catch(e){}}
 function ovLocked(id){if(!chart||!id)return false;try{var o=chart.getOverlayById(id);return !!(o&&o.lock)}catch(e){return false}}
 function syncOvBar(){
 if(!ovBar)return;
-if(!selOverlay||ovIds.indexOf(selOverlay)<0){ovBar.hidden=true;return}
-var st=ovStyles[selOverlay]||OVDEF;
+var armedFree=!selOverlay&&typeof freeDraw!=="undefined"&&freeDraw&&S.drawKey===freeDraw.key;
+if(!armedFree&&(!selOverlay||ovIds.indexOf(selOverlay)<0)){ovBar.hidden=true;return}
+var st=armedFree?lastFreeStyle:(ovStyles[selOverlay]||OVDEF);
 ovBar.hidden=false;
+["tv-ov-lock","tv-ov-hide","tv-ov-dup","tv-ov-del"].forEach(function(bid){var bb=gel(bid);if(bb)bb.style.display=armedFree?"none":""});
+var _sw=ovBar.querySelector('[data-ovdd="tv-ovdd-style"]');if(_sw&&_sw.parentNode)_sw.parentNode.style.display=armedFree?"none":"";
 if(ovColorInp)ovColorInp.value=st.color;
 ovBar.querySelectorAll("[data-ovcolor]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-ovcolor")===st.color))});
 ovBar.querySelectorAll("[data-ovsize]").forEach(function(b){b.setAttribute("aria-pressed",String(+b.getAttribute("data-ovsize")===st.size))});
@@ -12826,8 +12847,8 @@ if(!chart)return;
 if(pendingOid){try{chart.removeOverlay(pendingOid)}catch(e){}pendingOid=null}
 freeDraw=null;
 if(key==="brush"||key==="highlighter"||key==="path"){
-setDrawBtn(key);try{chart.setScrollEnabled(false)}catch(e){}setCur("cross");
-freeDraw={key:key,oid:null,pts:[],drawing:false,lastX:0,lastY:0};return}
+freeDraw={key:key,oid:null,pts:[],drawing:false,lastX:0,lastY:0};selOverlay=null;
+setDrawBtn(key);try{chart.setScrollEnabled(false)}catch(e){}setCur("cross");return}
 pushUndo();setDrawBtn(key);
 try{chart.setScrollEnabled(false)}catch(e){}
 setCur("cross");
@@ -12996,20 +13017,20 @@ pushUndo();
 freeDraw.drawing=true;freeDraw.pts=[pt];freeDraw.lastX=xy.x;freeDraw.lastY=xy.y;
 var oid=null;
 try{oid=chart.createOverlay({name:DRAWTOOLS[freeDraw.key],points:freePad(freeDraw.pts),lock:false,
-styles:{line:{color:OVDEF.color,size:OVDEF.size,style:"solid",dashedValue:[],smooth:false},
-point:{color:OVDEF.color,activeColor:OVDEF.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:3,activeRadius:4}},
+styles:{line:{color:lastFreeStyle.color,size:lastFreeStyle.size,style:"solid",dashedValue:[],smooth:false},
+point:{color:lastFreeStyle.color,activeColor:lastFreeStyle.color,borderColor:"#ffffff",activeBorderColor:"#ffffff",radius:3,activeRadius:4}},
 onSelected:function(ev){try{var id2=ev&&ev.overlay?ev.overlay.id:null;if(id2)selectOv(id2)}catch(err){}},
 onRemoved:function(){if(oid){var ix=ovIds.indexOf(oid);if(ix>=0)ovIds.splice(ix,1);delete ovStyles[oid]}
 if(selOverlay===oid)selOverlay=null;syncOvBar()}})}catch(err){}
-if(oid){freeDraw.oid=oid;ovIds.push(oid);ovStyles[oid]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style}}
+if(oid){freeDraw.oid=oid;ovIds.push(oid);ovStyles[oid]={color:lastFreeStyle.color,size:lastFreeStyle.size,style:lastFreeStyle.style}}
 try{chartEl.setPointerCapture(e.pointerId)}catch(err){}},true);
 window.addEventListener("pointermove",function(e){
 if(!freeDraw||!freeDraw.drawing||!chart)return;
 var xy=ovEventXY(e);
-if(Math.hypot(xy.x-freeDraw.lastX,xy.y-freeDraw.lastY)<3)return;
+if(Math.hypot(xy.x-freeDraw.lastX,xy.y-freeDraw.lastY)<2)return;
 var pt=freePoint(xy);if(!pt)return;
 freeDraw.lastX=xy.x;freeDraw.lastY=xy.y;
-if(freeDraw.pts.length<400)freeDraw.pts.push(pt);
+if(freeDraw.pts.length<800)freeDraw.pts.push(pt);
 if(freeDraw.oid)try{chart.overrideOverlay({id:freeDraw.oid,points:freePad(freeDraw.pts)})}catch(err){}
 e.preventDefault()},true);
 function freeEnd(){
@@ -13087,14 +13108,14 @@ setTimeout(function(){try{openIndSet(d.key)}catch(err){}},60)}})}
 /* 설정 막대 배선 */
 if(ovBar){
 ovBar.querySelectorAll("[data-ovcolor]").forEach(function(b){b.addEventListener("click",function(){
-if(!selOverlay)return;var st=ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style});
-st.color=b.getAttribute("data-ovcolor");applyOvStyle(selOverlay);syncOvBar();saveDrawings()})});
+var st=selOverlay?(ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style})):lastFreeStyle;
+st.color=b.getAttribute("data-ovcolor");if(selOverlay){applyOvStyle(selOverlay);saveDrawings()}else lastFreeStyle.color=st.color;syncOvBar()})});
 if(ovColorInp)ovColorInp.addEventListener("input",function(){
-if(!selOverlay)return;var st=ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style});
-st.color=ovColorInp.value;applyOvStyle(selOverlay);syncOvBar()});
+var st=selOverlay?(ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style})):lastFreeStyle;
+st.color=ovColorInp.value;if(selOverlay)applyOvStyle(selOverlay);syncOvBar()});
 ovBar.querySelectorAll("[data-ovsize]").forEach(function(b){b.addEventListener("click",function(){
-if(!selOverlay)return;var st=ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style});
-st.size=+b.getAttribute("data-ovsize");applyOvStyle(selOverlay);syncOvBar();saveDrawings()})});
+var st=selOverlay?(ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style})):lastFreeStyle;
+st.size=+b.getAttribute("data-ovsize");if(selOverlay){applyOvStyle(selOverlay);saveDrawings()}syncOvBar()})});
 ovBar.querySelectorAll("[data-ovstyle]").forEach(function(b){b.addEventListener("click",function(){
 if(!selOverlay)return;var st=ovStyles[selOverlay]||(ovStyles[selOverlay]={color:OVDEF.color,size:OVDEF.size,style:OVDEF.style});
 st.style=b.getAttribute("data-ovstyle");applyOvStyle(selOverlay);syncOvBar();saveDrawings()})});
@@ -29635,6 +29656,31 @@ function reorder(){
   panels.forEach(function(el){ctbar.appendChild(el)});
 }
 reorder();
+})();
+</script>
+<script>
+/* 브러시·형광펜 커서(트레이딩뷰식): 도구 선택 중 차트 위에 굵기만큼의
+   원이 마우스를 따라다녀 그어질 굵기를 미리 보여준다 */
+(function(){"use strict";
+var sec=document.getElementById("p-chart");if(!sec)return;
+var ring=document.createElement("div");
+ring.setAttribute("aria-hidden","true");
+ring.style.cssText="position:fixed;left:0;top:0;border:1.5px solid #2962ff;border-radius:50%;pointer-events:none;z-index:9999;display:none;transform:translate(-50%,-50%)";
+document.body.appendChild(ring);
+function armed(){var b=sec.querySelector('[data-tool="brush"].on');if(b)return"brush";
+b=sec.querySelector('[data-tool="highlighter"].on');return b?"highlighter":null}
+sec.addEventListener("pointermove",function(e){
+var k=armed();
+if(!k||e.pointerType==="touch"||!e.target.closest||!e.target.closest(".tv-chart")){ring.style.display="none";return}
+var cs=document.getElementById("tv-ov-cursize"),cc=document.getElementById("tv-ov-curcolor");
+var size=cs?parseFloat(cs.style.height)||2:2;
+var d=k==="highlighter"?8+size*3:size+1;
+ring.style.width=d+"px";ring.style.height=d+"px";
+ring.style.borderColor=cc&&cc.style.background?cc.style.background:"#2962ff";
+ring.style.left=e.clientX+"px";ring.style.top=e.clientY+"px";
+ring.style.display="block"},{passive:true});
+sec.addEventListener("pointerleave",function(){ring.style.display="none"});
+document.addEventListener("pointerup",function(){if(!armed())ring.style.display="none"});
 })();
 </script>
 </body>
