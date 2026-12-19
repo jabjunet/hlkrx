@@ -29578,5 +29578,64 @@ if(main&&wrap&&!gel("tv-rangebar")){
 })();
 </script>
 
+
+<style>
+/* 트레이딩뷰 최종 맞춤 (2026-12-20): 칸 카드 제거·한 면으로 평평하게, 상단 바 한 줄, 선택 상태 검정 */
+#p-chart .tv-stage{gap:0!important;padding:0!important;background:var(--tvbg)!important;border:1px solid var(--tvbd)!important;border-radius:4px!important;overflow:hidden!important;color:var(--tvtx)}
+#p-chart .tv-stage:is(:fullscreen,.is-fs){border:0!important;border-radius:0!important}
+#p-chart .tv-bar,#p-chart .vt-info,#p-chart .tv-tools,#p-chart .tv-main,#p-chart .vt-side,#p-chart .vt-order{background:var(--tvbg)!important;border:0!important;border-radius:0!important;margin:0!important}
+#p-chart .vt-info{border-bottom:1px solid var(--tvbd)!important;padding:6px 12px!important;font-size:13px}
+#p-chart .vt-info .vt-big{font-size:15px}
+#p-chart .tv-body{gap:0!important}
+#p-chart .tv-tools{width:52px!important;border-right:1px solid var(--tvbd)!important;padding:4px 0!important;align-items:center}
+#p-chart .tv-tools>.tv-tool{width:42px!important;height:38px!important;border-radius:6px!important;color:var(--tvtx)!important}
+#p-chart .tv-tools>.tv-tool svg{width:20px!important;height:20px!important}
+#p-chart .tv-tools>.tv-tool:hover{background:var(--tvhov)!important}
+#p-chart .tv-tools>.tv-tool.on{background:var(--tvhov)!important;color:var(--tvtx)!important}
+#p-chart .tv-main{border-radius:0!important}
+#p-chart .vt-side,#p-chart .vt-order{border-left:1px solid var(--tvbd)!important}
+#p-chart .tv-ctbar{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:40px!important;padding:0 6px!important;gap:2px!important;background:var(--tvbg)!important;border-bottom:1px solid var(--tvbd)!important}
+#p-chart .tv-ctbar::-webkit-scrollbar{display:none}
+#p-chart .tv-ctbar>*{flex:none}
+#p-chart .tv-ctbar .tv-barbtn,#p-chart .tv-ctbar .tv-iconbtn,#p-chart .tv-ctbar .tv-iv-fav{height:32px!important;min-height:32px!important;border-radius:6px!important;font-size:14px!important;color:var(--tvtx)!important;background:none!important;border:0!important}
+#p-chart .tv-ctbar .tv-barbtn:hover,#p-chart .tv-ctbar .tv-iconbtn:hover,#p-chart .tv-ctbar .tv-iv-fav:hover{background:var(--tvhov)!important}
+#p-chart .tv-ctbar .tv-iv-fav[aria-pressed="true"]{background:var(--tvtx)!important;color:var(--tvbg)!important;font-weight:700}
+#p-chart .tv-ctsep{width:1px;height:22px;background:var(--tvbd);margin:0 4px;flex:none}
+#p-chart .tv-toolfly .tv-tool.on{background:var(--tvhov)!important;color:var(--tvtx)!important}
+#p-chart .tv-toolfly .tv-tool.on .tv-tool-ck{color:#2962ff}
+#p-chart .tv-rangebar{min-height:38px!important;background:var(--tvbg)!important;border-top:1px solid var(--tvbd)!important;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#p-chart .tv-rangebar::-webkit-scrollbar{display:none}
+#p-chart .tv-rangebar button{flex:none}
+@media(max-width:720px){#p-chart .tv-tools{width:46px!important}#p-chart .tv-tools>.tv-tool{width:38px!important;height:38px!important}}
+</style>
+<script>
+/* 트레이딩뷰 최종 맞춤: 상단 바 순서를 햄버거·종목·비교·간격·차트종류·지표·Alert·Replay·실행취소 … 레이아웃·Save·검색·설정·전체화면·스냅샷으로 고정 */
+(function(){"use strict";
+var sec=document.getElementById("p-chart");if(!sec)return;
+function gel(id){return document.getElementById(id)}
+function reorder(){
+  var ctbar=sec.querySelector(".tv-ctbar");if(!ctbar)return;
+  function sep(){var d=document.createElement("span");d.className="tv-ctsep";d.setAttribute("aria-hidden","true");return d}
+  var spacer=document.createElement("span");spacer.style.flex="1 1 auto";spacer.style.minWidth="8px";
+  var favs=ctbar.querySelector(".tv-iv-favs");
+  var order=[gel("tv-burger"),gel("tv-symsearch"),gel("tv-compare"),sep(),favs,gel("tv-iv-btn"),
+    gel("tv-ctype-btn"),gel("tv-ind-btn"),gel("tv-alert-btn"),gel("tv-replay-btn"),sep(),
+    gel("tv-undo"),gel("tv-redo"),spacer,gel("tv-layout"),gel("tv-save"),gel("tv-topsearch"),
+    gel("tv-set-btn"),gel("tv-fs-btn"),gel("tv-snap-btn")];
+  var placed={};order.forEach(function(el){if(el)placed[el.id||""]=1});
+  /* 순서에 없는 비패널 버튼은 스냅샷 뒤로, 패널은 맨 뒤로 */
+  var rest=[],panels=[];
+  Array.prototype.slice.call(ctbar.children).forEach(function(el){
+    if(order.indexOf(el)>=0)return;
+    if(el.classList&&(el.classList.contains("tv-panel")||el.classList.contains("tv-topmenu")))panels.push(el);
+    else if(el.classList&&el.classList.contains("tv-ctsep"))el.remove();
+    else rest.push(el)});
+  order.forEach(function(el){if(el)ctbar.appendChild(el)});
+  rest.forEach(function(el){ctbar.appendChild(el)});
+  panels.forEach(function(el){ctbar.appendChild(el)});
+}
+reorder();
+})();
+</script>
 </body>
 </html>
