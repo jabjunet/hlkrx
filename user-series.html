@@ -490,10 +490,14 @@ function openDetail(key){
 function renderPopular(){
  var el=document.getElementById('uPopular');if(!el)return;
  if(!userItems||!userItems.length||detailKey){el.hidden=true;return}
+ /* 분류를 고르면 인기·이번 주 칸도 그 테마 지표만 보여준다 (2026-12-20) */
+ var scope=userItems;
+ if(filter==='mine')scope=fbUser?scope.filter(function(u){return u.uid===fbUser.uid}):[];
+ else if(catFilter!=='전체글')scope=scope.filter(function(u){return catOf(u)===catFilter});
  function score(u){return likesOf(u.key)*3+viewsOf(u.key)}
- var pop=userItems.filter(function(u){return score(u)>0}).sort(function(a,b){return score(b)-score(a)}).slice(0,5);
+ var pop=scope.filter(function(u){return score(u)>0}).sort(function(a,b){return score(b)-score(a)}).slice(0,5);
  var weekAgo=Date.now()-7*864e5;
- var wk=userItems.filter(function(u){return u.ts>=weekAgo&&viewsOf(u.key)>0}).sort(function(a,b){return viewsOf(b.key)-viewsOf(a.key)}).slice(0,5);
+ var wk=scope.filter(function(u){return u.ts>=weekAgo&&viewsOf(u.key)>0}).sort(function(a,b){return viewsOf(b.key)-viewsOf(a.key)}).slice(0,5);
  if(!pop.length&&!wk.length){el.hidden=true;return}
  function rows(list,metric){
   return list.map(function(u,i){
