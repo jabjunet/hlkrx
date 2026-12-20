@@ -3337,6 +3337,113 @@ function surgeHtml(days,nDays,market,periodLabel){
    (dividend_yield_recent·eps_yoy_growth_ttm은 한국 종목 값이 안 와서 제외).
    debt_to_equity는 전체 부채가 아니라 차입금÷자본이라 그렇게 표기한다.
    위치(중앙값·순위)는 시총 상위 80개 보통주 중 값이 조회된 종목 기준. */
+
+/* PER 추이 (2026-12-20): 현재 EPS(주식)·최근 12개월 수익(코인)을 기준으로
+   과거 가격을 나눈 추이. 산출 기준은 칸 아래에 명시한다. */
+function perTrendInit(root){
+ if(!root||root._perInit)return;root._perInit=1;
+ var pts=root._pts||[];if(pts.length<5)return;
+ var chart=root.querySelector('[data-per-chart]'),tip=root.querySelector('[data-per-tip]');
+ function fmtV(v){return v>=100?Math.round(v).toLocaleString('ko-KR'):v.toFixed(1)}
+ function draw(years){
+  var cut=years?pts[pts.length-1].t-years*365.25*86400000:0;
+  var ds=pts.filter(function(p){return p.t>=cut});
+  if(ds.length<5)ds=pts;
+  var W=720,H=230,L=8,R=54,T=16,B=26;
+  var vs=ds.map(function(p){return p.v}).sort(function(a,b){return a-b});
+  var med=vs[Math.floor(vs.length/2)];
+  var lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs);
+  var pad=(hi-lo)*0.08||1;lo=Math.max(0,lo-pad);hi=hi+pad;
+  function X(t){return L+(t-ds[0].t)/Math.max(1,ds[ds.length-1].t-ds[0].t)*(W-L-R)}
+  function Y(v){return T+(hi-v)/(hi-lo)*(H-T-B)}
+  var step=Math.max(1,Math.floor(ds.length/220)),sp=[];
+  for(var i=0;i<ds.length;i+=step)sp.push(ds[i]);
+  if(sp[sp.length-1]!==ds[ds.length-1])sp.push(ds[ds.length-1]);
+  var line=sp.map(function(p,i){return (i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)}).join(' ');
+  var hiP=ds.reduce(function(a,p){return p.v>a.v?p:a}),loP=ds.reduce(function(a,p){return p.v<a.v?p:a});
+  var last=ds[ds.length-1];
+  function ymd(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  var grid='';
+  for(var g=0;g<=3;g++){var gv=lo+(hi-lo)*g/3,gy=Y(gv);
+   grid+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="var(--bd)" stroke-width="1" opacity=".55"/>'+
+   '<text x="'+(W-R+6)+'" y="'+(gy+4)+'" font-size="11" fill="var(--mut)">'+fmtV(gv)+'배</text>';}
+  chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="PER 추이 차트">'+
+   '<defs><linearGradient id="perg'+root._uid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'+
+   grid+
+   '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(med)+'" y2="'+Y(med)+'" stroke="var(--mut)" stroke-width="1" stroke-dasharray="4 4" opacity=".7"/>'+
+   '<text x="'+(L+2)+'" y="'+(Y(med)-5)+'" font-size="11" fill="var(--mut)">기간 중앙값 '+fmtV(med)+'배</text>'+
+   '<path d="'+line+' L'+X(last.t).toFixed(1)+' '+(H-B)+' L'+X(ds[0].t).toFixed(1)+' '+(H-B)+' Z" fill="url(#perg'+root._uid+')"/>'+
+   '<path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round"/>'+
+   '<circle cx="'+X(last.t)+'" cy="'+Y(last.v)+'" r="3.2" fill="#56B4DC"/>'+
+   '<text x="'+Math.min(W-R-70,X(hiP.t))+'" y="'+Math.max(12,Y(hiP.v)-7)+'" font-size="11" font-weight="700" fill="var(--tx)">최고 '+fmtV(hiP.v)+'배</text>'+
+   '<text x="'+Math.min(W-R-70,X(loP.t))+'" y="'+Math.min(H-B-4,Y(loP.v)+16)+'" font-size="11" font-weight="700" fill="var(--tx)">최저 '+fmtV(loP.v)+'배</text>'+
+   '<text x="'+L+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+ymd(ds[0].t)+'</text>'+
+   '<text x="'+(W-R-72)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+ymd(last.t)+'</text></svg>';
+  root._ds=ds;root._geo={W:W,L:L,R:R};
+ }
+ root.querySelectorAll('[data-per-y]').forEach(function(b){
+  b.addEventListener('click',function(){
+   root.querySelectorAll('[data-per-y]').forEach(function(x){x.classList.toggle('on',x===b);
+    x.style.background=x===b?'var(--sf2)':'transparent';x.style.fontWeight=x===b?'800':'600';});
+   draw(Number(b.getAttribute('data-per-y'))||0);
+  });
+ });
+ function hover(e){
+  var ds=root._ds;if(!ds||!tip)return;
+  var r=chart.getBoundingClientRect();if(!r.width)return;
+  var cx=(e.touches?e.touches[0].clientX:e.clientX);
+  var frac=(cx-r.left)/r.width,geo=root._geo;
+  var fx=(frac*geo.W-geo.L)/(geo.W-geo.L-geo.R);
+  var t=ds[0].t+fx*(ds[ds.length-1].t-ds[0].t);
+  var best=ds[0];ds.forEach(function(p){if(Math.abs(p.t-t)<Math.abs(best.t-t))best=p});
+  var d=new Date(best.t);
+  tip.textContent=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' · PER '+fmtV(best.v)+'배';
+  tip.style.display='block';
+  tip.style.left=Math.max(0,Math.min(r.width-130,cx-r.left+10))+'px';
+ }
+ chart.addEventListener('mousemove',hover);
+ chart.addEventListener('touchmove',hover,{passive:true});
+ chart.addEventListener('mouseleave',function(){if(tip)tip.style.display='none'});
+ draw(3);
+}
+
+function perStockTrend(per,days){
+ if(!(per>0)||!days||days.length<30){
+  return '<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><b style="font-size:14px">PER 추이</b><div style="color:var(--mut);font-size:12.5px;margin-top:4px">적자 등으로 PER이 잡히지 않아 추이를 그릴 수 없어요.</div></div>';
+ }
+ var last=days[days.length-1].c;if(!(last>0))return '';
+ var eps=last/per;
+ var pts=days.filter(function(d){return d.c>0}).map(function(d){return{t:d.t,v:d.c/eps}});
+ var cur=per>=100?Math.round(per).toLocaleString('ko-KR'):per.toFixed(1);
+ return perTrendHtml(pts,'최근 12개월 주당순이익(EPS '+eps.toLocaleString('ko-KR',{maximumFractionDigits:2})+')을 고정하고 과거 종가를 나눈 추이예요. 실적이 바뀌면 과거 구간 값도 달라져요. 출처: TradingView 스캐너 PER·일봉 종가.',cur+'배');
+}
+
+var perTrendUid=0;
+function perTrendHtml(pts,note,curTxt,hideTitle){
+ if(!pts||pts.length<5)return '';
+ var uid=++perTrendUid;
+ var chips=[[1,'1년'],[3,'3년'],[5,'5년'],[0,'전체']].map(function(c){
+  var on=c[0]===3;
+  return '<button type="button" data-per-y="'+c[0]+'" style="border:1px solid var(--bd);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--tx);background:'+(on?'var(--sf2)':'transparent')+';font-weight:'+(on?'800':'600')+'">'+c[1]+'</button>';
+ }).join('');
+ setTimeout(function(){
+  document.querySelectorAll('[data-pertrend]').forEach(function(el){
+   if(el._pts||el._perInit)return;
+   el._pts=window.__perPts&&window.__perPts[el.getAttribute('data-pertrend')];
+   el._uid=el.getAttribute('data-pertrend');
+   perTrendInit(el);
+  });
+ },30);
+ window.__perPts=window.__perPts||{};window.__perPts[uid]=pts;
+ return '<div data-pertrend="'+uid+'" style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px;position:relative">'+
+  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(hideTitle?'':'<b style="font-size:14px">PER 추이</b>')+
+  '<span style="color:var(--mut);font-size:12px">지금 <b style="color:var(--tx)">'+curTxt+'</b></span>'+
+  '<span style="margin-left:auto;display:flex;gap:5px">'+chips+'</span></div>'+
+  '<div data-per-chart style="position:relative;margin-top:6px"></div>'+
+  '<div data-per-tip style="display:none;position:absolute;top:44px;pointer-events:none;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--tx);z-index:3"></div>'+
+  '<p class="kpd-note" style="margin:6px 0 0">'+note+'</p></div>';
+}
+
 var KR_BOND10Y=3.90; /* 한국 10년 국채금리 2026-11 월평균 (채권 페이지 기준값) */
 var VAL_COLS=["name","subtype","price_earnings_ttm","price_book_fq","dividends_yield","return_on_equity","debt_to_equity","operating_margin","total_revenue_yoy_growth_ttm"];
 var VAL_DEFS=[
@@ -3376,7 +3483,7 @@ function valFmt(v,def){
  if(Math.abs(v)>=1000)return Math.round(v).toLocaleString("ko-KR")+def.unit;
  return v.toFixed(def.dec)+def.unit;
 }
-function valuationHtml(own,univ){
+function valuationHtml(own,univ,days){
  var rows=VAL_DEFS.map(function(def){
   var v=own?own[def.k]:null;
   var dist=univ.map(function(r){return r[def.k]}).filter(function(x){return x!=null&&isFinite(x)&&def.valid(x)});
@@ -3398,10 +3505,10 @@ function valuationHtml(own,univ){
  }
  return '<div class="kpd-sec"><h4>밸류에이션 · 재무 한눈에</h4>'+
   '<div class="sub">지금 값이 비싼지 싼지, 돈은 잘 버는지 · 위치는 시총 상위 80개 보통주 중 값이 조회된 종목 기준</div>'+
-  rows+'<div class="val-bond">'+bond+'</div>'+
+  rows+perStockTrend(own?own.per:null,days)+'<div class="val-bond">'+bond+'</div>'+
   '<p class="kpd-note">출처: TradingView 스캐너 (PER price_earnings_ttm · PBR price_book_fq · 배당수익률 dividends_yield · ROE return_on_equity · 차입금/자본 debt_to_equity · 영업이익률 operating_margin · 매출성장률 total_revenue_yoy_growth_ttm). 지주·금융사는 영업이익률과 차입금 비율이 일반 제조업과 기준이 달라 그대로 비교하면 안 돼요.</p></div>';
 }
-function showValuation(el,opts){
+function showValuation(el,opts,days){
  var box=el.querySelector("[data-kpd-val]");if(!box)return;
  box.innerHTML='<div class="kpd-sec"><h4>밸류에이션 · 재무 한눈에</h4><div class="kpd-empty">불러오는 중…</div></div>';
  fetchValUniverse().then(function(univ){
@@ -3415,7 +3522,7 @@ function showValuation(el,opts){
     return{own:d?valRowOf(d):null,univ:univ};
    }).catch(function(){return{own:null,univ:univ}});
  }).then(function(res){
-  if(document.contains(box))box.innerHTML=valuationHtml(res.own,res.univ);
+  if(document.contains(box))box.innerHTML=valuationHtml(res.own,res.univ,days);
  }).catch(function(){
   if(document.contains(box))box.innerHTML='<div class="kpd-sec"><h4>밸류에이션 · 재무 한눈에</h4><div class="kpd-empty">밸류에이션 값을 불러오지 못했어요. 잠시 후 다시 눌러 보세요.</div></div>';
  });
@@ -3680,7 +3787,7 @@ function paint(el,opts,days,period){
   }).catch(fail);
  })();
  showStockNews(el,opts);
- if(market==="kr"){showValuation(el,opts);showRelStrength(el,opts,days)}
+ if(market==="kr"){showValuation(el,opts,days);showRelStrength(el,opts,days)}
 }
 var overlay=null,savedScroll=0;
 function open(opts){
