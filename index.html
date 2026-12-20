@@ -8154,6 +8154,23 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
 #p-chart .tv-tool[aria-pressed="true"]{background:var(--ac);color:var(--acx)}
 #p-chart .tv-chart{touch-action:none}
 </style>
+<style>/* 모바일 차트 위 칸 한 줄·가격축 A/L (2026-12-20) */
+@media(max-width:720px){
+#p-chart .vt-info{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:12px;padding:6px 10px;align-items:center;scrollbar-width:none}
+#p-chart .vt-info::-webkit-scrollbar{display:none}
+#p-chart .vt-sym{order:0;flex:none}
+#p-chart .vt-sym b{font-size:14px}
+#p-chart .vt-sym .vt-big{font-size:15px}
+#p-chart #vt-chg{font-size:12px}
+#p-chart .vt-it{order:0;flex:none;flex-direction:row;align-items:baseline;gap:4px}
+#p-chart .vt-it small{font-size:10px}
+#p-chart .vt-it b{font-size:12px}
+#p-chart .vt-note{order:9;flex:none;margin-left:0;text-align:left;font-size:10px}
+#p-chart .tv-axbtns{opacity:0;pointer-events:none;transition:opacity .15s;padding:1px 0}
+#p-chart .tv-axbtns.kw-show{opacity:1;pointer-events:auto}
+#p-chart .tv-axbtns button{min-width:20px;height:18px;padding:0 3px;font-size:10.5px;border-radius:3px}
+}
+</style>
 <style>/* 차트 트뷰 동일화 tv2 */
 #p-chart .tv-stage{border-radius:0;border-color:#2a2e39;background:#131722}
 html[data-theme="light"] #p-chart .tv-stage{background:#fff;border-color:#e0e3eb}
@@ -13142,6 +13159,7 @@ window.addEventListener("pointerup",ovDragEnd);
 window.addEventListener("pointercancel",ovDragEnd);
 var curRaf=0,curXY=null,indDown=null,lastHitXY=null;
 chartEl.addEventListener("pointermove",function(e){
+if(e.pointerType==="touch")return;
 if(S.drawKey)return;
 if(ovDrag){setCur("grabbing");return}
 window.__kwTouch=e.pointerType==="touch";curXY=ovEventXY(e);
@@ -13449,6 +13467,37 @@ applyAutoFlag();
 showLast();
 syncAxBtns()});
 if(chartEl)chartEl.addEventListener("pointerup",function(){syncAxBtns()});
+/* 가격축 드래그(모바일 포함): 엔진 축 드래그는 마우스만 받아 터치에서는
+   안 움직였다. 가격축 칸을 누른 채 위아래로 끌면 범위 배율이 바뀌고,
+   A·L 버튼은 모바일에서 축을 눌렀을 때만 작게 떴다 사라진다(트뷰식) */
+var axDrag=null,axShowT=0;
+function axShow(){if(window.innerWidth>720||!axBtnsBox)return;axBtnsBox.classList.add("kw-show");clearTimeout(axShowT);axShowT=setTimeout(function(){axBtnsBox.classList.remove("kw-show")},2600)}
+function axArea(e){if(!chart||!chartEl)return false;var r=chartEl.getBoundingClientRect();var x=e.clientX-r.left,y=e.clientY-r.top;var w=64,h=0;
+try{var dm=chart.getDom(MAINP,"yAxis");if(dm&&dm.offsetWidth)w=dm.offsetWidth}catch(err){}
+try{var sz=chart.getSize(MAINP);if(sz)h=sz.height||0}catch(err){}
+return x>=r.width-w&&(!h||y<=h)}
+if(chartEl)chartEl.addEventListener("pointerdown",function(e){
+if(S.drawKey||axDrag||!axArea(e))return;
+var ax=kcAxis();if(!ax||!ax.getRange||!ax.setRange)return;
+var rg=null;try{rg=ax.getRange()}catch(err){}
+if(!rg||!isFinite(rg.from)||!isFinite(rg.to)||rg.to===rg.from)return;
+axDrag={id:e.pointerId,y:e.clientY,from:rg.from,to:rg.to};
+axShow();e.stopPropagation();e.preventDefault();
+try{chartEl.setPointerCapture(e.pointerId)}catch(err){}},true);
+window.addEventListener("pointermove",function(e){
+if(!axDrag||e.pointerId!==axDrag.id||!chart)return;
+var ax=kcAxis();if(!ax||!ax.setRange)return;
+var f=Math.exp((e.clientY-axDrag.y)*0.005);
+var c=(axDrag.from+axDrag.to)/2,half=(axDrag.to-axDrag.from)/2*f;
+var from=c-half,to=c+half;
+try{var rf=ax.convertToRealValue?ax.convertToRealValue(from):from;
+var rt=ax.convertToRealValue?ax.convertToRealValue(to):to;
+ax.setRange({from:from,to:to,range:to-from,realFrom:rf,realTo:rt,realRange:rt-rf});
+if(chart.adjustPaneViewport)chart.adjustPaneViewport(false,true,true,true)}catch(err){}
+S.auto=false;axShow();e.preventDefault()});
+function axDragEnd(e){if(!axDrag||(e&&e.pointerId!==axDrag.id))return;axDrag=null;syncAxBtns();axShow()}
+window.addEventListener("pointerup",axDragEnd);
+window.addEventListener("pointercancel",axDragEnd);
 /* ---------- 종목 선택 패널 (정보 줄) ----------
    종목명·화살표 버튼으로 열리는 검색 + 전 종목 목록 패널은 가상매매
    엔진 스크립트가 소유한다(__vtTogglePicker). 차트 쪽 종목 전환은
