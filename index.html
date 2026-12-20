@@ -16258,8 +16258,12 @@ try{run();}catch(e){}
 #p-estate .flip-count{color:var(--mut);font-size:13px;margin:10px 2px}
 #p-estate .flip-empty{background:var(--sf);border:1px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;color:var(--mut);line-height:1.6}
 #p-estate .flip-foot{color:var(--mut);font-size:12px;line-height:1.6;margin-top:18px;border-top:1px solid var(--bd);padding-top:12px}
-#p-estate .flip-split{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}
-#p-estate .flip-side{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;position:static}
+#p-estate .flip-split{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:stretch}
+#p-estate .flip-side{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;position:static;display:flex;flex-direction:column;box-sizing:border-box;height:100%}
+#p-estate .flip-search{margin-bottom:10px}
+#p-estate .flip-search input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:14px;font-family:inherit;outline:none}
+#p-estate .flip-search input:focus{border-color:#0d9488}
+#p-estate .flip-side-list{display:flex;flex-direction:column;flex:1}
 #p-estate .flip-side button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14px;font-family:inherit}
 #p-estate .flip-side button.on{background:#0d9488;color:#fff;font-weight:700}
 #p-estate .flip-side button span{opacity:.75;font-size:12px}
@@ -16274,13 +16278,14 @@ try{run();}catch(e){}
 #p-estate .flip-profit b{color:#0d9488;font-size:17px;white-space:nowrap}
 #p-estate .flip-profit span{display:block;color:var(--mut);font-size:12px;margin-top:3px;white-space:nowrap}
 #p-estate .flip-more{width:100%;padding:12px;margin-top:12px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);cursor:pointer;font-size:14px;font-family:inherit}
+#p-estate .flip-more-row{display:flex;gap:8px}#p-estate .flip-more-row .flip-more{flex:1}
 #p-estate .uv-gap{color:#0d9488;font-size:13px;font-weight:800}
-#p-estate .uv-spark{display:block;width:100%;max-width:340px;height:64px;margin-top:8px}
+#p-estate .uv-spark{display:block;width:100%;max-width:640px;height:auto;margin-top:8px}
 #p-estate .uv-legend{color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.5}
 #p-estate .uv-legend .uv-a{color:#56B4DC;font-weight:700}
 #p-estate .uv-legend .uv-hist{display:block}
 #p-estate .uv-sec{font-size:16px;font-weight:800;color:var(--tx);margin:18px 2px 8px}
-@media(max-width:700px){#p-estate .flip-tabs{gap:5px}#p-estate .flip-tabs button{font-size:12.5px;padding:10px 2px;border-radius:10px}#p-estate .flip-split{grid-template-columns:1fr}#p-estate .flip-side{position:static;display:flex;overflow-x:auto}#p-estate .flip-side button{flex:0 0 auto;width:auto;gap:8px}#p-estate .flip-tr{grid-template-columns:34px 1fr}#p-estate .flip-profit{grid-column:2;text-align:left}}
+@media(max-width:700px){#p-estate .flip-tabs{gap:5px}#p-estate .flip-tabs button{font-size:12.5px;padding:10px 2px;border-radius:10px}#p-estate .flip-split{grid-template-columns:1fr}#p-estate .flip-side{position:static;display:flex;flex-direction:column}#p-estate .flip-side-list{flex-direction:row;overflow-x:auto}#p-estate .flip-side button{flex:0 0 auto;width:auto;gap:8px}#p-estate .flip-tr{grid-template-columns:34px 1fr}#p-estate .flip-profit{grid-column:2;text-align:left}}
 @media(max-width:560px){#p-estate .erank .pr{font-size:15px}#p-estate .erank .nm{font-size:14px}}
 </style>
 <div id="erank-wrap"></div>
@@ -28824,6 +28829,14 @@ function flipProfit(r){return r.sell-r.bid}
 function flipMoney(v){return (v>=0?'+':'−')+fmtPrice('한국',Math.abs(v))}
 function flipHold(r){var a=String(r.bidDate||'').split('.'),b=String(r.sellDate||'').split('.');if(a.length<3||b.length<3)return null;var d=Math.round((new Date(+b[0],+b[1]-1,+b[2])-new Date(+a[0],+a[1]-1,+a[2]))/86400000);return isNaN(d)?null:d}
 function flipCounts(data,fn){var c={};data.forEach(function(r){var v=fn(r);c[v]=(c[v]||0)+1});return Object.keys(c).sort(function(a,b){return c[b]-c[a]}).map(function(k){return[k,c[k]]})}
+function flipQ(sel){return (sel&&sel.q||'').trim()}
+function flipMatch(q,parts){if(!q)return true;var n=function(s){return String(s==null?'':s).replace(/\s+/g,'').toLowerCase()};var hay=n(parts.join(' '));return q.split(/\s+/).every(function(w){return hay.indexOf(n(w))>=0})}
+function flipSearchHTML(sel){return '<div class="flip-search"><input type="search" data-fp-search="1" placeholder="단지명·지역 검색" value="'+esc(sel.q||'')+'" aria-label="단지명·지역 검색"></div>'}
+function flipMoreHTML(total,shown,unit){
+ if(!total)return '';
+ if(shown>=total)return '<div class="flip-count" style="text-align:center;margin-top:14px">전부 표시 중 · '+total.toLocaleString()+unit+'</div>';
+ return '<div class="flip-more-row"><button type="button" class="flip-more" data-fp-more="1">더 보기 ('+(total-shown).toLocaleString()+unit+' 남음)</button>'
+  +'<button type="button" class="flip-more" data-fp-all="1">전부 보기 ('+total.toLocaleString()+unit+')</button></div>'}
 function flipEntryHTML(){
  var best=PUBLIC_FLIP.slice().sort(function(a,b){return flipProfit(b)-flipProfit(a)})[0];
  var mini='<div><b>'+PUBLIC_FLIP.length+'건</b><span>공매 추정 매칭</span></div>'
@@ -28863,6 +28876,7 @@ function generalPageHTML(h,sel){
    if(sel.gu!='전체'&&gk!=sel.gu)return;
    ro.gus[gk].top.forEach(function(t){filt.push(t.concat([rk,gk]))})})});
  filt.sort(function(a,b){return b[5]-a[5]});
+ var q=flipQ(sel);if(q)filt=filt.filter(function(r){return flipMatch(q,[r[0],r[1],r[6],r[7]])});
  if(regObj){totalN=regObj.n;med=regObj.med;
   if(sel.gu!='전체'){totalN=regObj.gus[sel.gu].n;med=regObj.gus[sel.gu].med}}
  var list=filt.slice(0,FLIPPAGE.limit);
@@ -28871,31 +28885,68 @@ function generalPageHTML(h,sel){
  if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1].toLocaleString()+'</button>'}).join('')+'</div>'}
- var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · '+GENERAL_TRADE.period+' 아파트 실거래 '+totalN.toLocaleString()+'건 · 중간값 '+fmtPrice('한국',med)+' · 가격순 상위 '+list.length+'건</div>';
- var main=list.length?generalRowsHTML(list):'<div class="flip-empty">이 지역에는 표시할 실거래가 없어요.</div>';
- h+='<div class="flip-split"><div class="flip-side">'
+ var count='<div class="flip-count">'+(q?'검색 '+esc(q)+' · ':'')+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · '+GENERAL_TRADE.period+' 아파트 실거래 '+totalN.toLocaleString()+'건 · 중간값 '+fmtPrice('한국',med)+' · '+(q?'검색 결과 ':'모아 둔 자료 ')+filt.length.toLocaleString()+'건 중 '+list.length.toLocaleString()+'건 표시 (가격순)</div>';
+ var main=list.length?generalRowsHTML(list):'<div class="flip-empty">'+(q?'검색 결과가 없어요. 단지명이나 지역을 바꿔 보세요.':'이 지역에는 표시할 실거래가 없어요.')+'</div>';
+ h+='<div class="flip-split"><div class="flip-side">'+flipSearchHTML(sel)+'<div class="flip-side-list">'
   +'<button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전국<span>'+GENERAL_TRADE.n.toLocaleString()+'</span></button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+'<span>'+r[1].toLocaleString()+'</span></button>'}).join('')
-  +'</div><div>'+count+main+'</div></div>';
- if(FLIPPAGE.limit<filt.length)h+='<button type="button" class="flip-more" data-fp-more="1">더 보기 ('+(filt.length-FLIPPAGE.limit)+'건 남음)</button>';
+  +'</div></div><div>'+count+main+'</div></div>';
+ h+=flipMoreHTML(filt.length,list.length,'건');
  h+='<div class="flip-foot">국토교통부 아파트 매매 실거래가 공개 자료(공공데이터포털 공식 API 15126469) · '+GENERAL_TRADE.period+' 계약분 · '+GENERAL_TRADE.asof+' 기준 · 해제 신고 건 제외<br>'
-  +'전국 시군구마다 건수와 중간값(거래금액을 줄 세웠을 때 가운데 값)을 계산하고, 가격 상위 10건씩 모아 가격순으로 보여줘요. 실거래는 계약 후 30일 이내 신고라 최근 계약은 아직 안 올라온 것이 있어요. 층까지만 공개되고 동은 소유권 이전등기가 끝난 건만 나와요. 신고 자료라 해제·정정될 수 있어요.</div>';
+  +'전국 시군구마다 건수와 중간값(거래금액을 줄 세웠을 때 가운데 값)을 계산하고, 가격 상위 10건씩 모아 가격순으로 보여줘요. 왼쪽 검색칸은 이렇게 모아 둔 자료 안에서 단지명·지역으로 찾아줘요. 실거래는 계약 후 30일 이내 신고라 최근 계약은 아직 안 올라온 것이 있어요. 층까지만 공개되고 동은 소유권 이전등기가 끝난 건만 나와요. 신고 자료라 해제·정정될 수 있어요.</div>';
  return h}
-function uvSparkHTML(it){
+function uvSparkHTML(it,idx){
  var keys={};it.series.forEach(function(p){keys[p[0]]=1});it.peer_series.forEach(function(p){keys[p[0]]=1});
  var ks=Object.keys(keys).sort();
  var m1={},m2={};it.series.forEach(function(p){m1[p[0]]=p[1]});it.peer_series.forEach(function(p){m2[p[0]]=p[1]});
  var vals=it.series.concat(it.peer_series).map(function(p){return p[1]});
  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);if(hi<=lo)hi=lo+1;
- var W=260,H=64,P=4;
- function pts(m){return ks.filter(function(k){return m[k]!=null}).map(function(k){
-  var x=P+(W-2*P)*(ks.length<2?0.5:ks.indexOf(k)/(ks.length-1));
-  var y=H-P-(H-2*P)*(m[k]-lo)/(hi-lo);return x.toFixed(1)+','+y.toFixed(1)}).join(' ')}
- return '<svg class="uv-spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'
-  +'<polyline points="'+pts(m2)+'" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="4 3"/>'
-  +'<polyline points="'+pts(m1)+'" fill="none" stroke="#56B4DC" stroke-width="1.8"/></svg>'
+ var pad=(hi-lo)*0.14;lo-=pad;hi+=pad;
+ var W=560,H=210,L=58,R=58,T=20,B=36;
+ function X(i){return L+(W-L-R)*(ks.length<2?0.5:i/(ks.length-1))}
+ function Y(v){return T+(H-T-B)*(1-(v-lo)/(hi-lo))}
+ function fmt(v){return Math.round(v).toLocaleString()+'만'}
+ function pts(m){var out=[];ks.forEach(function(k,i){if(m[k]!=null)out.push([X(i),Y(m[k]),k,m[k]])});return out}
+ function smooth(p){
+  if(p.length<2)return p.length?'M'+p[0][0].toFixed(1)+','+p[0][1].toFixed(1):'';
+  var d='M'+p[0][0].toFixed(1)+','+p[0][1].toFixed(1);
+  for(var i=0;i<p.length-1;i++){
+   var p0=p[Math.max(0,i-1)],p1=p[i],p2=p[i+1],p3=p[Math.min(p.length-1,i+2)];
+   var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+   var c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+   d+=' C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}
+  return d}
+ var p1=pts(m1),p2=pts(m2),gid='uv-g-'+(idx||0);
+ var s='<svg class="uv-spark" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(it.apt)+'와 '+esc(it.peer)+' ㎡당 가격 흐름">'
+  +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#56B4DC" stop-opacity="0.28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0.02"/></linearGradient></defs>'
+  +'<text x="'+L+'" y="13" font-size="11" style="fill:var(--mut)">㎡당 가격 (만원)</text>';
+ for(var t=0;t<=4;t++){
+  var tv=lo+(hi-lo)*t/4,ty=Y(tv);
+  s+='<line x1="'+L+'" y1="'+ty.toFixed(1)+'" x2="'+(W-R)+'" y2="'+ty.toFixed(1)+'" style="stroke:var(--bd)" stroke-width="1"/>'
+   +'<text x="'+(L-8)+'" y="'+(ty+4).toFixed(1)+'" font-size="11" text-anchor="end" style="fill:var(--mut)">'+fmt(tv)+'</text>'}
+ if(p1.length>1)s+='<path d="'+smooth(p1)+' L'+p1[p1.length-1][0].toFixed(1)+','+(H-B)+' L'+p1[0][0].toFixed(1)+','+(H-B)+' Z" fill="url(#'+gid+')"/>';
+ if(p2.length)s+='<path d="'+smooth(p2)+'" fill="none" style="stroke:var(--mut)" stroke-width="1.4" stroke-dasharray="5 4" stroke-linecap="round"/>';
+ if(p1.length)s+='<path d="'+smooth(p1)+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linecap="round"/>';
+ p2.forEach(function(p){s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2" style="fill:var(--mut)"><title>'+esc(it.peer)+' · '+esc(p[2])+' · ㎡당 '+fmt(p[3])+'</title></circle>'});
+ p1.forEach(function(p){s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.6" fill="#56B4DC"><title>'+esc(it.apt)+' · '+esc(p[2])+' · ㎡당 '+fmt(p[3])+'</title></circle>'});
+ if(p1.length){
+  var mx=p1[0],mn=p1[0];p1.forEach(function(p){if(p[3]>mx[3])mx=p;if(p[3]<mn[3])mn=p});
+  function clampX(x){return Math.max(L+24,Math.min(W-R-24,x))}
+  s+='<text x="'+clampX(mx[0]).toFixed(1)+'" y="'+(mx[1]-9).toFixed(1)+'" font-size="11" font-weight="700" text-anchor="middle" style="fill:var(--tx)">최고 '+fmt(mx[3])+'</text>';
+  if(mn!==mx)s+='<text x="'+clampX(mn[0]).toFixed(1)+'" y="'+(mn[1]+17).toFixed(1)+'" font-size="11" font-weight="700" text-anchor="middle" style="fill:var(--tx)">최저 '+fmt(mn[3])+'</text>';
+  var e1=p1[p1.length-1];
+  s+='<text x="'+(W-R+7)+'" y="'+(e1[1]+4).toFixed(1)+'" font-size="12" font-weight="800" fill="#56B4DC">'+fmt(e1[3])+'</text>'}
+ if(p2.length){
+  var e2=p2[p2.length-1],ey=e2[1]+4;
+  if(p1.length&&Math.abs(ey-(p1[p1.length-1][1]+4))<15)ey=p1[p1.length-1][1]+4+(ey>=p1[p1.length-1][1]+4?15:-15);
+  s+='<text x="'+(W-R+7)+'" y="'+ey.toFixed(1)+'" font-size="12" font-weight="700" style="fill:var(--mut)">'+fmt(e2[3])+'</text>'}
+ [0,Math.floor((ks.length-1)/2),ks.length-1].forEach(function(i,vi){
+  s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-12)+'" font-size="11" text-anchor="'+(vi==0?'start':vi==2?'end':'middle')+'" style="fill:var(--mut)">'+esc(ks[i])+'</text>'});
+ s+='</svg>'
   +'<div class="uv-legend"><span class="uv-a">— '+esc(it.apt)+'</span> <span class="uv-b">- - '+esc(it.peer)+'</span>'
-  +'<span class="uv-hist">㎡당 가격 · '+esc(ks[0])+' ~ '+esc(ks[ks.length-1])+' 반기 중간값</span></div>'}
+  +'<span class="uv-hist">㎡당 가격 · '+esc(ks[0])+' ~ '+esc(ks[ks.length-1])+' 반기 중간값 · 점에 마우스를 올리면 값이 보여요</span></div>';
+ return s}
 function uvRowsHTML(list){
  return '<div class="flip-tbl">'+list.map(function(it,i){
   return '<div class="flip-tr"><div class="flip-rank">'+(i+1)+'</div><div style="min-width:0">'
@@ -28903,7 +28954,7 @@ function uvRowsHTML(list){
    +'<div class="flip-meta">'+esc(it.sido+' '+it.gu+' '+it.umd)+' · 전용 '+it.area+'㎡ · 최근 3개월 '+it.n+'건 중간값 '+fmtPrice('한국',it.amt)
    +'<br>비교: '+esc(it.peer)+' ('+esc(it.peer_umd)+') 전용 '+it.peer_area+'㎡ · '+it.peer_n+'건 중간값 '+fmtPrice('한국',it.peer_amt)
    +(it.widen!=null&&it.widen>0.03?'<br>2023~2025년 평균보다 격차가 '+(Math.round(it.widen*1000)/10)+'%p 벌어졌어요':'')
-   +'</div>'+uvSparkHTML(it)+'</div>'
+   +'</div>'+uvSparkHTML(it,i)+'</div>'
    +'<div class="flip-profit"><b>'+fmtPrice('한국',it.amt)+'</b><span>비교 단지 '+fmtPrice('한국',it.peer_amt)+'</span></div></div>'}).join('')+'</div>'}
 function undervaluedPageHTML(h,sel){
  var data=UNDERVALUED.items;
@@ -28913,6 +28964,7 @@ function undervaluedPageHTML(h,sel){
  var gus=flipCounts(inReg,function(r){return r.gu});
  if(sel.gu!='전체'&&!gus.some(function(r){return r[0]==sel.gu}))sel.gu='전체';
  var filt=inReg.filter(function(r){return sel.gu=='전체'||r.gu==sel.gu})
+  .filter(function(r){return flipMatch(flipQ(sel),[r.apt,r.peer,r.sido,r.gu,r.umd,r.peer_umd])})
   .slice().sort(function(a,b){return b.gap-a.gap});
  var list=filt.slice(0,FLIPPAGE.limit);
  h+='<div class="flip-chips"><button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전체 '+data.length+'</button>'
@@ -28920,13 +28972,13 @@ function undervaluedPageHTML(h,sel){
  if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>'}
- var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 저평가 비교 '+filt.length+'곳 중 상위 '+list.length+'곳 · 비교 단지보다 ㎡당 가격이 낮은 순</div>';
- var main=list.length?uvRowsHTML(list):'<div class="flip-empty">이 지역에는 표시할 저평가 비교 단지가 없어요.</div>';
- h+='<div class="flip-split"><div class="flip-side">'
+ var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 저평가 비교 '+filt.length+'곳 중 '+list.length+'곳 표시 · 비교 단지보다 ㎡당 가격이 낮은 순</div>';
+ var main=list.length?uvRowsHTML(list):'<div class="flip-empty">'+(flipQ(sel)?'검색 결과가 없어요. 단지명이나 지역을 바꿔 보세요.':'이 지역에는 표시할 저평가 비교 단지가 없어요.')+'</div>';
+ h+='<div class="flip-split"><div class="flip-side">'+flipSearchHTML(sel)+'<div class="flip-side-list">'
   +'<button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전국<span>'+data.length+'</span></button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+'<span>'+r[1]+'</span></button>'}).join('')
-  +'</div><div>'+count+main+'</div></div>';
- if(FLIPPAGE.limit<filt.length)h+='<button type="button" class="flip-more" data-fp-more="1">더 보기 ('+(filt.length-FLIPPAGE.limit)+'곳 남음)</button>';
+  +'</div></div><div>'+count+main+'</div></div>';
+ h+=flipMoreHTML(filt.length,list.length,'곳');
  h+='<div class="flip-foot">국토교통부 아파트 매매 실거래가 공개 자료(공공데이터포털 공식 API 15126469) · '+UNDERVALUED.period+' · '+UNDERVALUED.asof+' 기준 · 해제 신고 건 제외<br>'
   +'같은 시군구에서 전용면적 구간이 비슷한 단지끼리 ㎡당 가격 중간값을 비교했어요. 최근 3개월 거래가 8건 이상인 단지만 넣고, 비교 단지는 그 구간 중간값에 가장 가까운 단지로 골랐어요. 격차가 18~45%인 곳만 보여줘요. 흐름 그래프는 '+UNDERVALUED.hist+'이에요.<br>'
   +'연식·입지·층·향·수리 상태 차이는 반영되지 않아서 오래된 단지가 많이 나올 수 있어요. 싸게 거래된다는 뜻이지 앞으로 오른다는 뜻은 아니에요. 실거래는 계약 후 30일 이내 신고라 최근 계약은 아직 안 올라온 것이 있어요.</div>';
@@ -28963,6 +29015,7 @@ function flipPageHTML(){
  var gus=flipCounts(inReg,flipGu);
  if(kind!='general'&&kind!='undervalued'&&kind!='market'&&sel.gu!='전체'&&!gus.some(function(r){return r[0]==sel.gu}))sel.gu='전체';
  var filt=inReg.filter(function(r){return sel.gu=='전체'||flipGu(r)==sel.gu})
+  .filter(function(r){return flipMatch(flipQ(sel),[r.name,flipReg(r),flipGu(r),r.addr])})
   .slice().sort(function(a,b){return flipProfit(b)-flipProfit(a)});
  var list=filt.slice(0,FLIPPAGE.limit);
  var h='<button type="button" class="flip-back" data-fp-back="1">‹ 부동산 국내</button>'
@@ -28983,13 +29036,13 @@ function flipPageHTML(){
  if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>'}
- var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 추정 매칭 '+filt.length+'건 중 상위 '+list.length+'건</div>';
- var main=list.length?flipRowsHTML(list):'<div class="flip-empty">이 지역에는 아직 표시할 쌍이 없어요.</div>';
- h+='<div class="flip-split"><div class="flip-side">'
+ var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 추정 매칭 '+filt.length+'건 중 '+list.length+'건 표시</div>';
+ var main=list.length?flipRowsHTML(list):'<div class="flip-empty">'+(flipQ(sel)?'검색 결과가 없어요. 단지명이나 지역을 바꿔 보세요.':'이 지역에는 아직 표시할 쌍이 없어요.')+'</div>';
+ h+='<div class="flip-split"><div class="flip-side">'+flipSearchHTML(sel)+'<div class="flip-side-list">'
   +'<button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전국<span>'+data.length+'</span></button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+'<span>'+r[1]+'</span></button>'}).join('')
-  +'</div><div>'+count+main+'</div></div>';
- if(FLIPPAGE.limit<filt.length)h+='<button type="button" class="flip-more" data-fp-more="1">더 보기 ('+(filt.length-FLIPPAGE.limit)+'건 남음)</button>';
+  +'</div></div><div>'+count+main+'</div></div>';
+ h+=flipMoreHTML(filt.length,list.length,'건');
  if(kind=='public'){
   h+='<div class="flip-foot">온비드 공매 낙찰(2025.01~2026.12) 2,018건 중 주소·면적·호가 확인되는 1,107건을 국토부 실거래와 대조한 추정 매칭 '+data.length+'건 · 2026-12-21 기준<br>'
    +'단지 지번·면적·층 일치, 낙찰 후 12개월 이내 매각, 해제·후보 여럿·낙찰 자체 신고 건 제외. 실거래는 층까지만 공개돼 같은 층 다른 호실과 헷갈릴 수 있어요. 차익은 매각가-낙찰가 단순 차이로 취득세·양도세·명도·수리 비용은 빼지 않았어요. 실거래는 계약 후 30일 이내 신고라 공개까지 늦어져, 매각 직후 바로바로 뜨지 않고 몇 주 뒤에 확인돼요.</div>'}
@@ -29012,7 +29065,15 @@ function renderFlipPage(){
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-gu]'),function(b){
   b.onclick=function(){FLIPSEL[FLIPPAGE.kind].gu=b.getAttribute('data-fp-gu');FLIPPAGE.limit=10;renderFlipPage()}});
  var more=detail.querySelector('[data-fp-more]');
- if(more)more.onclick=function(){FLIPPAGE.limit+=20;renderFlipPage()}}
+ if(more)more.onclick=function(){FLIPPAGE.limit+=50;renderFlipPage()}
+ var allBtn=detail.querySelector('[data-fp-all]');
+ if(allBtn)allBtn.onclick=function(){FLIPPAGE.limit=999999;renderFlipPage()}
+ var si=detail.querySelector('[data-fp-search]');
+ if(si){var composing=false;
+  si.addEventListener('compositionstart',function(){composing=true});
+  si.addEventListener('compositionend',function(){composing=false;si.oninput()});
+  si.oninput=function(){if(composing)return;var sel=FLIPSEL[FLIPPAGE.kind]||(FLIPSEL[FLIPPAGE.kind]={reg:'전체',gu:'전체'});sel.q=si.value;FLIPPAGE.limit=10;FLIPPAGE.searchFocus=1;var y=window.scrollY;renderFlipPage();window.scrollTo(0,y)};
+  if(FLIPPAGE.searchFocus){FLIPPAGE.searchFocus=0;si.focus();var v=si.value;try{si.setSelectionRange(v.length,v.length)}catch(e){}}}}
 function openFlipPage(){
  flipOpen=true;flipChrome(true);
  body.style.display='none';wrap.style.display='none';detail.hidden=false;
