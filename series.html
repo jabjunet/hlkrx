@@ -202,6 +202,31 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 .ecmax{font-size:13px;color:var(--muted)}
 .ecrowline{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px}
 @media(max-width:640px){.ecrowline{grid-template-columns:1fr 1fr}.ecrowline .ecrowdel{grid-column:1/-1}}
+/* 지표 선택 칸 (2026-12-20): 기본 드롭다운의 오른쪽 슬라이드 대신
+   사이트 색의 종류별·검색 목록. 스크롤바는 보이지 않게 숨긴다 */
+.kpick{position:relative;flex:1;min-width:180px}
+.kpick.compact{flex:none;min-width:0}
+.kpick-btn{width:100%;display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.kpick-btn:hover,.kpick.open .kpick-btn{border-color:var(--teal)}
+.kpick-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpick-caret{color:var(--muted);font-size:11px;transition:transform .15s}
+.kpick.open .kpick-caret{transform:rotate(180deg)}
+.kpick.compact .kpick-btn{border:0;background:transparent;padding:0;width:auto;max-width:200px}
+.kpick-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:max(100%,300px);max-width:min(360px,92vw);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.35);padding:8px}
+.kpick.compact .kpick-panel{width:300px}
+.kpick-search{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13.5px;outline:none;margin-bottom:6px}
+.kpick-search:focus{border-color:var(--teal)}
+.kpick-list{max-height:308px;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+.kpick-list::-webkit-scrollbar{display:none;width:0;height:0}
+.kpick-cat{font-size:11.5px;font-weight:700;color:var(--teal);padding:9px 8px 3px}
+.kpick-opt{display:flex;align-items:baseline;gap:8px;width:100%;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.kpick-opt:hover{background:var(--teal-soft)}
+.kpick-opt.on{background:var(--teal-soft);font-weight:700}
+.kpick-opt .nm{flex:1}
+.kpick-opt small{color:var(--muted);font-size:11px;white-space:nowrap}
+.kpick-opt.on::after{content:'\2713';color:var(--teal);font-weight:800}
+.kpick-empty{color:var(--muted);font-size:13px;padding:14px 8px;text-align:center}
+@media(max-width:640px){.kpick{min-width:150px}.kpick-panel{width:min(320px,92vw)}}
 </style>
 </head>
 <body><noscript><div style="padding:20px;line-height:1.7"><h1>경제 지표 허브 | RTEDE</h1><p>미국 기준금리, CPI, 실업률, 국채 금리, 환율 등 99개 지표를 검색해 지표별 전체 기간부터의 긴 과거 차트와 출처, 단위, 발표 주기, CSV 데이터로 확인합니다. 사람들이 직접 만든 지표도 올리고 볼 수 있습니다.</p><p>실시간 화면은 자바스크립트가 필요합니다. <a href="/">홈</a> · <a href="/about.html">소개</a> · <a href="/guide.html">가이드</a> · <a href="/data.html">데이터 출처와 산출 기준</a></p></div></noscript>
@@ -396,20 +421,110 @@ var CAT_ORDER=["금리", "신용", "물가", "고용", "성장", "경기·심리
    겹쳐 본다. 단위가 달라 각자 자체 축(기간 안 최저~최고)으로 정규화해 그리고,
    실제 값은 범례와 마우스 위치 툴팁에 적는다. 지표 상세의 겹쳐 보기와 같은 방식 */
 function cmpSeries(id){return SERIES.filter(function(x){return x.id===id})[0]||SERIES[0]}
-function cmpOptions(sel){return SERIES.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')}
+/* 지표 선택 칸: 종류별로 묶고 검색되는 자체 목록 (기본 select의 슬라이드 제거) */
+function kpPickHtml(id,label,sel,exclude,allowOff,compact){
+ var cur=sel?cmpSeries(sel):null;
+ var catsIn=CAT_ORDER.slice();
+ SERIES.forEach(function(x){if(catsIn.indexOf(x.cat)<0)catsIn.push(x.cat)});
+ var list='';
+ if(allowOff)list+='<button type="button" class="kpick-opt'+(!sel?' on':'')+'" data-val="" data-search="끄기"><span class="nm">끄기</span></button>';
+ catsIn.forEach(function(cat){
+  var items=SERIES.filter(function(x){return x.cat===cat&&x.id!==exclude});
+  if(!items.length)return;
+  list+='<div class="kpick-cat" data-cathead="'+esc(cat)+'">'+esc(cat)+'</div>';
+  list+=items.map(function(x){
+   return '<button type="button" class="kpick-opt'+(x.id===sel?' on':'')+'" data-val="'+esc(x.id)+'" data-kcat="'+esc(cat)+'" data-search="'+esc((x.name+' '+x.id+' '+x.cat).toLowerCase())+'" role="option" aria-selected="'+(x.id===sel)+'"><span class="nm">'+esc(x.name)+'</span><small>'+esc(x.id)+'</small></button>';
+  }).join('');
+ });
+ return '<div class="kpick'+(compact?' compact':'')+'" id="'+id+'">'
+  +'<button type="button" class="kpick-btn" aria-label="'+esc(label)+'" aria-haspopup="listbox" aria-expanded="false"><span class="kpick-name">'+esc(cur?cur.name:'끄기')+'</span><span class="kpick-caret">▾</span></button>'
+  +'<div class="kpick-panel" hidden><input class="kpick-search" type="search" placeholder="지표 검색 (예: 실업률, CPI)" aria-label="지표 검색">'
+  +'<div class="kpick-list" role="listbox" aria-label="'+esc(label)+' 목록">'+list+'<div class="kpick-empty" hidden>검색 결과가 없어요.</div></div></div></div>';
+}
+function kpClosePicks(except){
+ document.querySelectorAll('.kpick.open').forEach(function(w){
+  if(w===except)return;
+  w.classList.remove('open');
+  var p=w.querySelector('.kpick-panel');if(p)p.hidden=true;
+  var b=w.querySelector('.kpick-btn');if(b)b.setAttribute('aria-expanded','false');
+ });
+}
+function kpPickSet(id,val){
+ var w=document.getElementById(id);if(!w)return;
+ var cur=val?cmpSeries(val):null;
+ var nm=w.querySelector('.kpick-name');if(nm)nm.textContent=cur?cur.name:'끄기';
+ w.querySelectorAll('.kpick-opt').forEach(function(o){
+  var on=o.getAttribute('data-val')===(val||'');
+  o.classList.toggle('on',on);o.setAttribute('aria-selected',on?'true':'false');
+ });
+}
+function kpPickFilter(w,q){
+ q=(q||'').trim().toLowerCase();
+ var visible=0,catVisible={};
+ w.querySelectorAll('.kpick-opt').forEach(function(o){
+  var show=!q||(o.getAttribute('data-search')||'').indexOf(q)>=0;
+  o.style.display=show?'':'none';
+  if(show){visible++;var c=o.getAttribute('data-kcat');if(c)catVisible[c]=1}
+ });
+ w.querySelectorAll('[data-cathead]').forEach(function(h){
+  h.style.display=catVisible[h.getAttribute('data-cathead')]?'':'none';
+ });
+ var empty=w.querySelector('.kpick-empty');if(empty)empty.hidden=visible>0;
+}
+function kpBindPick(id,onPick){
+ var w=document.getElementById(id);if(!w)return;
+ if(!window.__kpPickDoc){
+  window.__kpPickDoc=1;
+  document.addEventListener('click',function(ev){
+   if(!ev.target.closest||!ev.target.closest('.kpick'))kpClosePicks(null);
+  });
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape')kpClosePicks(null)});
+ }
+ var btn=w.querySelector('.kpick-btn'),panel=w.querySelector('.kpick-panel'),
+     search=w.querySelector('.kpick-search'),list=w.querySelector('.kpick-list');
+ btn.onclick=function(){
+  var willOpen=!w.classList.contains('open');
+  kpClosePicks(w);
+  w.classList.toggle('open',willOpen);
+  panel.hidden=!willOpen;
+  btn.setAttribute('aria-expanded',willOpen?'true':'false');
+  if(willOpen){
+   search.value='';kpPickFilter(w,'');
+   var on=w.querySelector('.kpick-opt.on');
+   if(on&&list)list.scrollTop=Math.max(0,on.offsetTop-90);
+   if(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches)search.focus();
+  }
+ };
+ search.oninput=function(){kpPickFilter(w,search.value);if(list)list.scrollTop=0};
+ search.onkeydown=function(ev){
+  if(ev.key!=='Enter')return;
+  ev.preventDefault();
+  var first=null;
+  w.querySelectorAll('.kpick-opt').forEach(function(o){if(!first&&o.style.display!=='none')first=o});
+  if(first)first.click();
+ };
+ w.querySelectorAll('.kpick-opt').forEach(function(o){
+  o.onclick=function(){
+   var val=o.getAttribute('data-val');
+   kpPickSet(id,val);
+   kpClosePicks(null);
+   onPick(val);
+  };
+ });
+}
 function cmpHtml(){
  var chips=[['12','1년'],['36','3년'],['60','5년'],['120','10년'],['all','전체']].map(function(x){
   return '<button class="chip'+(state.cmpPer===x[0]?' on':'')+'" data-cmp-per="'+x[0]+'">'+x[1]+'</button>';
  }).join('');
  return '<section class="card" style="cursor:default;margin:0 0 16px" aria-label="지표 겹쳐 보기">'
   +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:17px;margin:0">지표 겹쳐 보기</h2>'
-  +'<span style="color:var(--muted);font-size:12.5px">공식 지표 두 개를 한 차트에 겹쳐 봐요. 단위가 달라 각자 자체 축으로 그려요.</span></div>'
+  +'<span style="color:var(--muted);font-size:12.5px">공식 지표 두 개를 한 차트에 겹쳐 봐요. 단위가 달라 각자 자체 축으로 그려요. 차트는 확대·축소와 드래그 이동이 돼요.</span></div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">'
-  +'<select id="cmpA" aria-label="첫 번째 지표" style="flex:1;min-width:180px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:14px">'+cmpOptions(state.cmpA)+'</select>'
+  +kpPickHtml('cmpA','첫 번째 지표',state.cmpA,null,false,false)
   +'<button class="btn" id="cmpSwap" type="button" aria-label="두 지표 바꾸기" title="두 지표 바꾸기">⇄</button>'
-  +'<select id="cmpB" aria-label="두 번째 지표" style="flex:1;min-width:180px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:14px">'+cmpOptions(state.cmpB)+'</select>'
-  +'<span style="display:inline-flex;gap:6px;flex-wrap:wrap">'+chips+'</span></div>'
-  +'<div class="chartwrap"><canvas id="cmpChart" role="img" aria-label="두 지표 겹쳐 보기 차트" style="width:100%;height:240px;display:block"></canvas><div class="charttip" id="cmpTip"></div></div>'
+  +kpPickHtml('cmpB','두 번째 지표',state.cmpB,null,false,false)
+  +'<span style="display:inline-flex;gap:6px;flex-wrap:wrap">'+chips+'<button class="chip" data-cmp-zoom="in" aria-label="차트 확대" title="확대">＋</button><button class="chip" data-cmp-zoom="out" aria-label="차트 축소" title="축소">－</button></span></div>'
+  +'<div class="chartwrap"><canvas id="cmpChart" role="img" aria-label="두 지표 겹쳐 보기 차트" style="width:100%;height:240px;display:block;touch-action:none;cursor:grab"></canvas><div class="charttip" id="cmpTip"></div></div>'
   +'<div id="cmpLegend" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px"></div>'
   +'</section>';
 }
@@ -435,12 +550,21 @@ function cmpAligned(a,b){
 function drawCmp(hover){
  var cv=document.getElementById('cmpChart');if(!cv)return;
  var a=cmpSeries(state.cmpA),b=cmpSeries(state.cmpB);
- var rows=cmpAligned(a,b);
+ var allRows=cmpAligned(a,b);
+ var cmpKey=state.cmpA+'|'+state.cmpB+'|'+state.cmpPer+'|'+allRows.length+'|'+(allRows[0]?allRows[0][0]:'')+'|'+(allRows.length?allRows[allRows.length-1][0]:'');
+ var rows=allRows;
+ if(state.cmpView&&state.cmpView.key===cmpKey){
+  rows=allRows.slice(state.cmpView.a,state.cmpView.b+1);
+  if(rows.length<2){rows=allRows;state.cmpView=null}
+ }
+ cv._cmpFull={n:allRows.length,key:cmpKey,
+  a:(state.cmpView&&state.cmpView.key===cmpKey)?state.cmpView.a:0,
+  b:(state.cmpView&&state.cmpView.key===cmpKey)?state.cmpView.b:allRows.length-1};
  var legend=document.getElementById('cmpLegend');
  if(legend){
   var la=last(a),lb=last(b);
   legend.innerHTML='<span><b style="color:#56B4DC">━</b> <a href="#'+esc(a.id)+'">'+esc(a.name)+'</a> '+fmt(la[1])+' '+esc(a.unit)+' <span style="color:var(--muted)">('+la[0]+')</span></span>'
-   +'<span><b style="color:#e8b34b">┄</b> <a href="#'+esc(b.id)+'">'+esc(b.name)+'</a> '+fmt(lb[1])+' '+esc(b.unit)+' <span style="color:var(--muted)">('+lb[0]+')</span></span>'
+   +'<span><b style="color:#e8b34b">━</b> <a href="#'+esc(b.id)+'">'+esc(b.name)+'</a> '+fmt(lb[1])+' '+esc(b.unit)+' <span style="color:var(--muted)">('+lb[0]+')</span></span>'
    +'<span style="color:var(--muted)">출처: '+esc(a.src)+' · '+esc(b.src)+' (FRED 경유)</span>';
  }
  if(rows.length<2)return;
@@ -454,19 +578,19 @@ function drawCmp(hover){
  var L=8,R=8,T=14,B=22,PW=W-L-R,PH=H-T-B;
  ctx.strokeStyle=lineC;ctx.lineWidth=1;
  [0,0.25,0.5,0.75,1].forEach(function(f){var y=T+PH*f;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke()});
- function plot(colIdx,color,dash){
+ function plot(colIdx,color,fill){
   var vals=rows.map(function(r){return r[colIdx]});
   var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
   if(mx===mn){mx+=1;mn-=1}
   var pts=vals.map(function(v,i){return [L+PW*i/(rows.length-1),T+PH*(1-(v-mn)/(mx-mn))]});
   /* 옅은 면 채우기 (실선 지표만) */
-  if(!dash){
+  if(fill){
    ctx.beginPath();ctx.moveTo(pts[0][0],T+PH);
    pts.forEach(function(p){ctx.lineTo(p[0],p[1])});
    ctx.lineTo(pts[pts.length-1][0],T+PH);ctx.closePath();
    ctx.fillStyle='rgba(86,180,220,.12)';ctx.fill();
   }
-  ctx.beginPath();ctx.setLineDash(dash||[]);ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.lineJoin='round';
+  ctx.beginPath();ctx.setLineDash([]);ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.lineJoin='round';
   pts.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});
   ctx.stroke();ctx.setLineDash([]);
   var ep=pts[pts.length-1];
@@ -480,8 +604,8 @@ function drawCmp(hover){
   ctx.fillText(fmt(mn),pts[loI][0],pts[loI][1]+3);
   return pts;
  }
- var ptsA=plot(1,'#56B4DC',null);
- var ptsB=plot(2,'#e8b34b',[5,4]);
+ var ptsA=plot(1,'#56B4DC',true);
+ var ptsB=plot(2,'#e8b34b',false);
  ctx.font='11px sans-serif';ctx.fillStyle=mutC;ctx.textBaseline='top';
  ctx.textAlign='left';ctx.fillText(rows[0][0],L,H-B+6);
  ctx.textAlign='center';ctx.fillText(rows[Math.floor(rows.length/2)][0],L+PW/2,H-B+6);
@@ -498,17 +622,40 @@ function drawCmp(hover){
   });
  }
 }
+function cmpZoom(factor,frac){
+ var cv=document.getElementById('cmpChart');if(!cv||!cv._cmpFull)return;
+ var f=cv._cmpFull,n=f.n;if(n<3)return;
+ var span=f.b-f.a;
+ var newSpan=Math.max(4,Math.min(n-1,Math.round(span*factor)));
+ frac=(frac==null?0.5:Math.max(0,Math.min(1,frac)));
+ var center=f.a+span*frac;
+ var na=Math.round(center-newSpan*frac),nb=na+newSpan;
+ if(na<0){nb-=na;na=0}
+ if(nb>n-1){na-=nb-(n-1);nb=n-1}
+ na=Math.max(0,na);nb=Math.min(n-1,nb);
+ state.cmpView=(na===0&&nb===n-1)?null:{a:na,b:nb,key:f.key};
+ drawCmp(null);
+}
+function cmpPanTo(a,span){
+ var cv=document.getElementById('cmpChart');if(!cv||!cv._cmpFull)return;
+ var f=cv._cmpFull,n=f.n;
+ var na=Math.max(0,Math.min(n-1-span,Math.round(a)));
+ state.cmpView=(na===0&&span>=n-1)?null:{a:na,b:na+span,key:f.key};
+ drawCmp(null);
+}
 function bindCmp(){
- var selA=document.getElementById('cmpA'),selB=document.getElementById('cmpB');
- if(!selA||!selB)return;
- selA.onchange=function(){state.cmpA=selA.value;drawCmp(null)};
- selB.onchange=function(){state.cmpB=selB.value;drawCmp(null)};
+ if(!document.getElementById('cmpA')||!document.getElementById('cmpB'))return;
+ kpBindPick('cmpA',function(v){state.cmpA=v;state.cmpView=null;drawCmp(null)});
+ kpBindPick('cmpB',function(v){state.cmpB=v;state.cmpView=null;drawCmp(null)});
  var swap=document.getElementById('cmpSwap');
- if(swap)swap.onclick=function(){var t=state.cmpA;state.cmpA=state.cmpB;state.cmpB=t;selA.value=state.cmpA;selB.value=state.cmpB;drawCmp(null)};
+ if(swap)swap.onclick=function(){var t=state.cmpA;state.cmpA=state.cmpB;state.cmpB=t;kpPickSet('cmpA',state.cmpA);kpPickSet('cmpB',state.cmpB);state.cmpView=null;drawCmp(null)};
  document.querySelectorAll('[data-cmp-per]').forEach(function(btn){
-  btn.onclick=function(){state.cmpPer=btn.getAttribute('data-cmp-per');
+  btn.onclick=function(){state.cmpPer=btn.getAttribute('data-cmp-per');state.cmpView=null;
    document.querySelectorAll('[data-cmp-per]').forEach(function(x){x.classList.toggle('on',x===btn)});
    drawCmp(null)};
+ });
+ document.querySelectorAll('[data-cmp-zoom]').forEach(function(btn){
+  btn.onclick=function(){cmpZoom(btn.getAttribute('data-cmp-zoom')==='in'?0.6:1.7,0.5)};
  });
  var cv=document.getElementById('cmpChart'),tip=document.getElementById('cmpTip');
  if(cv){
@@ -527,9 +674,55 @@ function bindCmp(){
     tip.style.left=Math.max(4,tx)+'px';tip.style.top='8px';
    }
   };
-  cv.addEventListener('pointermove',show);
-  cv.addEventListener('pointerdown',show);
-  cv.addEventListener('pointerleave',function(){drawCmp(null);if(tip)tip.style.opacity='0'});
+  var pointers={},drag=null,pinchD=0;
+  cv.addEventListener('wheel',function(ev){
+   if(!(ev.ctrlKey||ev.metaKey))return;
+   ev.preventDefault();
+   var g=cv._cmpGeom,rect=cv.getBoundingClientRect();
+   cmpZoom(ev.deltaY<0?0.8:1.25,g?(ev.clientX-rect.left-g.L)/g.PW:0.5);
+  },{passive:false});
+  cv.addEventListener('dblclick',function(){state.cmpView=null;drawCmp(null);if(tip)tip.style.opacity='0'});
+  cv.addEventListener('pointerdown',function(ev){
+   pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+   var ids=Object.keys(pointers);
+   if(ids.length===2){
+    var p1=pointers[ids[0]],p2=pointers[ids[1]];
+    pinchD=Math.hypot(p1.x-p2.x,p1.y-p2.y);drag=null;
+    if(tip)tip.style.opacity='0';
+   }else if(cv._cmpFull){
+    drag={x:ev.clientX,a:cv._cmpFull.a,b:cv._cmpFull.b,moved:false};
+   }
+   show(ev);
+  });
+  cv.addEventListener('pointermove',function(ev){
+   if(pointers[ev.pointerId])pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+   var ids=Object.keys(pointers);
+   if(ids.length===2&&pinchD>0){
+    var p1=pointers[ids[0]],p2=pointers[ids[1]];
+    var d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+    if(d>0&&Math.abs(d-pinchD)>8){cmpZoom(pinchD/d,0.5);pinchD=d}
+    return;
+   }
+   if(drag&&ev.buttons){
+    var g=cv._cmpGeom,dx=ev.clientX-drag.x;
+    if(Math.abs(dx)>4)drag.moved=true;
+    if(drag.moved&&g){
+     var span=drag.b-drag.a;
+     cmpPanTo(drag.a+Math.round(-dx/g.PW*span),span);
+     if(tip)tip.style.opacity='0';
+     return;
+    }
+   }
+   show(ev);
+  });
+  var endPointer=function(ev){
+   delete pointers[ev.pointerId];
+   if(Object.keys(pointers).length<2)pinchD=0;
+   if(!Object.keys(pointers).length)drag=null;
+  };
+  cv.addEventListener('pointerup',endPointer);
+  cv.addEventListener('pointercancel',endPointer);
+  cv.addEventListener('pointerleave',function(){if(!drag||!drag.moved){drawCmp(null);if(tip)tip.style.opacity='0'}});
  }
  drawCmp(null);
 }
@@ -717,7 +910,7 @@ function drawChart(s){
   var ep=pts[pts.length-1];
   ctx.beginPath();ctx.arc(ep[0],ep[1],2.4,0,Math.PI*2);
   ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=cardC;ctx.lineWidth=1.1;ctx.stroke();
-  /* 공식 지표 겹쳐 보기 (2026-12-20): 겹친 지표는 자체 축으로 정규화해 점선으로 그려요 */
+  /* 공식 지표 겹쳐 보기 (2026-12-20): 겹친 지표는 자체 축으로 정규화해 일반 선으로 그려요 */
   if(cv._kpOverlay&&cv._kpOverlay.data&&cv._kpOverlay.data.length>1){
    try{
     var od=cv._kpOverlay.data,oi=0,ovals=[];
@@ -729,7 +922,7 @@ function drawChart(s){
     if(onums.length>1){
      var omn=Math.min.apply(null,onums),omx=Math.max.apply(null,onums);
      if(omx===omn){omx+=1;omn-=1}
-     ctx.beginPath();ctx.setLineDash([5,4]);ctx.strokeStyle='#e8b34b';ctx.lineWidth=1.3;ctx.lineJoin='round';
+     ctx.beginPath();ctx.setLineDash([]);ctx.strokeStyle='#e8b34b';ctx.lineWidth=1.3;ctx.lineJoin='round';
      var started=false;
      ovals.forEach(function(val,i){
       if(val==null)return;
@@ -1007,10 +1200,9 @@ function renderDetail(s){
  h+='<div class="btns" style="margin-top:-4px"><button class="btn primary" id="csv">CSV 내려받기</button>'
   +'<button class="btn" id="citeBtn" type="button">인용문 복사</button>'
   +'<button class="btn" id="shareBtn" type="button">공유 주소 복사</button>'
-  +'<label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">공식 지표 겹쳐 보기 '
-  +'<select id="overlaySel" style="font:inherit;background:transparent;color:inherit;border:0;max-width:180px"><option value="">끄기</option>'
-  +SERIES.filter(function(x){return x.id!==s.id}).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('')
-  +'</select></label></div>';
+  +'<span class="btn" style="display:inline-flex;align-items:center;gap:6px">공식 지표 겹쳐 보기 '
+  +kpPickHtml('overlaySel','공식 지표 겹쳐 보기','',s.id,true,true)
+  +'</span></div>';
  h+='<div class="chartwrap"><canvas id="chart" role="img" aria-label="지표 차트"></canvas><div class="charttip" id="chartTip"></div></div>';
  h+=sgHtml(s.data,s.unit,s.name);
  h+='<p class="info">출처: '+esc(s.src)+' (FRED 경유) · 단위: '+esc(s.unit)+' · 발표 주기: '+esc(s.freq)+' · 최근 데이터 날짜: '+l[0]+'<br>차트는 월별 마지막 값으로 그렸어요. CSV도 같은 데이터예요.</p>';
@@ -1031,13 +1223,12 @@ document.getElementById('csv').onclick=function(){downloadCsv(s)};
  if(citeBtn)citeBtn.onclick=function(){var el=document.getElementById('citeText');kpCopyText(el?el.textContent.replace(/^인용: /,''):'',citeBtn)};
  var shareBtn=document.getElementById('shareBtn');
  if(shareBtn)shareBtn.onclick=function(){kpCopyText('https://rtede.com/series#'+s.id,shareBtn)};
- var overlaySel=document.getElementById('overlaySel');
- if(overlaySel)overlaySel.onchange=function(){
+ kpBindPick('overlaySel',function(v){
   var cv=document.getElementById('chart');if(!cv)return;
-  var o=SERIES.filter(function(x){return x.id===overlaySel.value})[0];
+  var o=SERIES.filter(function(x){return x.id===v})[0];
   cv._kpOverlay=o?{name:o.name,data:o.data}:null;
   if(cv._kpPaint)cv._kpPaint(null);
- };
+ });
  drawChart(s);
 }
 function route(){
