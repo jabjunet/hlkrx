@@ -28765,19 +28765,28 @@ function boxHTML(c){fixState(c);var q=st(c);
   pointHTML(c,r.rows.slice(0,10))+
   '<div class="more">눌러서 전체 매매내역 보기 ›</div></div>'}
 function curTab(){var t=sec.querySelector('.est-tab.on');return t?t.getAttribute('data-pn'):'kr'}
-var AUCTION_FLIP=[]; /* {name,addr,area,floor,bidDate,bid,sellDate,sell} 만원 단위, 확인된 쌍만 넣는다 */
-function auctionFlipHTML(){
- var rows=AUCTION_FLIP.slice().sort(function(a,b){return (b.sell-b.bid)-(a.sell-a.bid)}).slice(0,10);
+var AUCTION_FLIP=[]; /* 법원 경매 {name,addr,area,floor,bidDate,bid,sellDate,sell} 만원 단위, 확인된 쌍만 넣는다 */
+var PUBLIC_FLIP=[]; /* 온비드 공매 같은 형식. 공공데이터포털 키 발급 후 온비드 입찰결과(15157252)+국토부 실거래(15126469) 이어붙인 확인 쌍만 넣는다 */
+function flipHTML(title,data,emptySub,intro,src){
+ var rows=data.slice().sort(function(a,b){return (b.sell-b.bid)-(a.sell-a.bid)}).slice(0,10);
  var body=rows.length?rows.map(function(r,i){var d=r.sell-r.bid;
   return '<div class="row"><div class="no">'+(i+1)+'</div><div style="min-width:0"><div class="nm">'+esc(r.name)+'</div><div class="sub">'+esc(r.addr)+' · '+r.area+'㎡'+(r.floor?' · '+r.floor+'층':'')+' · 낙찰 '+esc(r.bidDate)+' → 매각 '+esc(r.sellDate)+'</div></div><div class="pr">+'+fmtPrice('한국',d)+'<div class="sub">낙찰 '+fmtPrice('한국',r.bid)+' → 매각 '+fmtPrice('한국',r.sell)+'</div></div></div>'}).join('')
- :'<div class="row"><div><div class="nm">아직 표시할 낙찰·매각 쌍이 없어요</div><div class="sub">법원 경매 낙찰 기록은 대량으로 받을 수 있는 공개 API가 없어 자료 연결을 준비 중이에요. 확인되지 않은 숫자는 넣지 않아요.</div></div></div>';
+ :'<div class="row"><div><div class="nm">아직 표시할 낙찰·매각 쌍이 없어요</div><div class="sub">'+emptySub+'</div></div></div>';
  return '<div class="est-card wide erank" style="cursor:default;margin-top:14px">'+
- '<div class="est-rhead"><span class="est-rname">경매 단타 매각 차익 랭킹</span><span class="est-code">국내</span><span class="est-asof">자료 연결 준비 중</span></div>'+
- '<div style="font-size:12.5px;color:var(--mut);margin:6px 0">같은 집이 법원 경매로 낙찰된 뒤 다시 팔린 경우만, 주소·단지·면적·층이 일치할 때 이어붙여요. 차익은 매각가에서 낙찰가를 뺀 값으로, 취득세·양도세·명도·수리 비용은 빼지 않은 단순 차이예요.</div>'+
+ '<div class="est-rhead"><span class="est-rname">'+title+'</span><span class="est-code">국내</span><span class="est-asof">'+(rows.length?'확인된 쌍 '+rows.length+'건':'자료 연결 준비 중')+'</span></div>'+
+ '<div style="font-size:12.5px;color:var(--mut);margin:6px 0">'+intro+'</div>'+
  '<div>'+body+'</div>'+
- '<p class="est-src" style="margin-top:10px">자료: 대한민국법원 법원경매정보 낙찰 결과와 국토교통부 실거래가 공개시스템 신고 자료를 이어붙이는 기준이에요. 실거래는 계약 후 30일 이내 신고라 공개까지 늦어져, 매각 직후 바로바로 뜨지 않고 몇 주 뒤에 확인돼요. 신고 자료라 해제·정정될 수 있어요.</p></div>'}
+ '<p class="est-src" style="margin-top:10px">'+src+'</p></div>'}
+function auctionFlipHTML(){return flipHTML('경매 단타 매각 차익 랭킹',AUCTION_FLIP,
+ '법원 경매 낙찰 기록은 대량으로 받을 수 있는 공개 API가 없어 자료 연결을 준비 중이에요. 확인되지 않은 숫자는 넣지 않아요.',
+ '같은 집이 법원 경매로 낙찰된 뒤 다시 팔린 경우만, 주소·단지·면적·층이 일치할 때 이어붙여요. 차익은 매각가에서 낙찰가를 뺀 값으로, 취득세·양도세·명도·수리 비용은 빼지 않은 단순 차이예요.',
+ '자료: 대한민국법원 법원경매정보 낙찰 결과와 국토교통부 실거래가 공개시스템 신고 자료를 이어붙이는 기준이에요. 실거래는 계약 후 30일 이내 신고라 공개까지 늦어져, 매각 직후 바로바로 뜨지 않고 몇 주 뒤에 확인돼요. 신고 자료라 해제·정정될 수 있어요.')}
+function publicFlipHTML(){return flipHTML('공매 단타 매각 차익 랭킹',PUBLIC_FLIP,
+ '온비드 공매 낙찰 자료는 공공데이터포털 공식 API 키가 발급되면 연결해 채워요. 확인되지 않은 숫자는 넣지 않아요.',
+ '같은 집이 온비드 공매로 낙찰된 뒤 다시 팔린 경우만, 단지·면적·층이 일치하고 낙찰 후 12개월 안에 매각된 경우 이어붙여요. 실거래는 층까지만 공개돼 같은 층 다른 호실과 헷갈릴 수 있어, 후보가 여럿이면 빼고 추정 매칭으로 표시해요. 차익은 매각가에서 낙찰가를 뺀 값으로, 취득세·양도세·명도·수리 비용은 빼지 않은 단순 차이예요.',
+ '자료: 한국자산관리공사 온비드 공매 입찰결과(공공데이터포털)와 국토교통부 실거래가 공개시스템 신고 자료를 이어붙이는 기준이에요. 실거래는 계약 후 30일 이내 신고라 공개까지 늦어져, 매각 직후 바로바로 뜨지 않고 몇 주 뒤에 확인돼요. 신고 자료라 해제·정정될 수 있어요.')}
 function renderBoxes(){var cs=TABMAP[curTab()]||['한국'];
- wrap.innerHTML=cs.map(boxHTML).join('')+(curTab()=='kr'?auctionFlipHTML():'');
+ wrap.innerHTML=cs.map(boxHTML).join('')+(curTab()=='kr'?auctionFlipHTML()+publicFlipHTML():'');
  Array.prototype.forEach.call(wrap.querySelectorAll('[data-erank]'),function(el){
   el.onclick=function(){openDetail(el.getAttribute('data-erank'))}})}
 function chipsHTML(c,arr,key){var q=st(c);
