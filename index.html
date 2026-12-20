@@ -24426,15 +24426,15 @@ loadPrices();
 [3000,8000,20000,40000].forEach(function(ms){setTimeout(function(){hdtSyncBody();if(!hdtFilled())loadPrices()},ms)});
 setInterval(loadPrices,60000);
 /* 유틸 링크: 김프 계산기=기존 계산기 버튼 클릭(패널 토글 그대로),
-   경제 캘린더=지표 탭의 '실적·지표 캘린더', 거래 세션=시장 탭 */
+   경제 캘린더=더보기 맨 위 캘린더 모음, 거래 세션=시장 탭 */
 function tabGo(t){var b=document.querySelector('#tabs button[data-t="'+t+'"]');if(b)b.click()}
 document.querySelectorAll("[data-hu]").forEach(function(b){
 b.addEventListener("click",function(){
 var k=b.getAttribute("data-hu");
 if(k==="calc"){var o=el("kc-open");if(o)o.click()}
 else if(k==="session"){tabGo("p-usstock")}
-else if(k==="cal"){tabGo("pi");setTimeout(function(){
-var hs=document.querySelectorAll("#pi h2,#pi h3,#pi summary");
+else if(k==="cal"){tabGo("p-tax");setTimeout(function(){
+var hs=document.querySelectorAll("#p-tax h2,#p-tax h3,#p-tax summary");
 for(var i=0;i<hs.length;i++){if(hs[i].textContent.indexOf("캘린더")>=0){hs[i].scrollIntoView();break}}
 },80)}
 });
@@ -26694,6 +26694,12 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
 .am-cal-list{margin-top:10px;border-top:1px solid var(--bd,#eef0f2);padding-top:8px;font-size:13px}
 .am-cal-item{padding:3px 0}
 @media(max-width:720px){.am-cal-cell{min-height:44px;padding:3px 4px}.am-cal-ev{font-size:9px}}
+/* 캘린더 더보기 모음 (2026-12-20): 홈 빼고 모든 페이지 캘린더를 더보기 한곳에, 같은 폭·칸 크기 */
+#p-tax .am-cal,#p-tax .calcard{width:100%;box-sizing:border-box}
+#p-tax .calcard{background:var(--sf,#fff);border:1px solid var(--bd,#e5e8eb);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:var(--tx,#191f28)}
+#p-tax .calgrid{gap:4px}
+#p-tax .calday{min-height:52px;border:1px solid var(--bd,#eef0f2);border-radius:10px;padding:4px 6px;text-align:left}
+@media(max-width:720px){#p-tax .calday{min-height:44px;padding:3px 4px}}
 </style>
 <script>
 (function(){
@@ -27112,33 +27118,24 @@ function calCard(m,sec){
     desc:'FOMC(연준 2027년 회의 일정, 10월은 통화정책 전략 회의로 금리 결정 없음) · 한국은행 금통위 통화정책방향 결정회의 8회와 금융안정회의 4회(2026-10-29 발표) · ECB 통화정책회의 결정일 8회를 한 달력에 모았어요.',
     items:items});
 })();
-var MAT_PLACE={'p-macro':['central-bank-2027'],'p-usidx':['us-cpi-jobs-2027'],'p-kridx':['kr-all-2027'],
- 'p-kr':['market-holidays-2027'],'p-usstock':['market-holidays-2027']};
-Object.keys(MAT_PLACE).forEach(function(sec){pick(DATA.materials,MAT_PLACE[sec]).forEach(function(m){mount(sec,calCard(m,sec));});});
-/* 캘린더는 각 페이지 홈에서만: 상세 화면(iframe 해시·bxdv)이 열리면 숨긴다 (2026-12-17 사용자 지시) */
+/* 캘린더 더보기 모음 (2026-12-20 사용자 지시): 홈 이번 주 일정만 홈에 두고,
+   다른 페이지 캘린더(실적·지표/중앙은행/해외지표/국내지표/국내·미국 증시)는 전부 더보기(p-tax) 맨 위에
+   같은 폭(am-wrap)으로 모아 크기를 맞춘다. */
 (function(){
-  function detailOpen(sec){
-    try{
-      if(document.body.classList.contains('bxdv-open'))return true;
-      var s=document.getElementById(sec);if(!s)return false;
-      var fr=s.querySelector('iframe');
-      if(fr&&fr.contentWindow){
-        var h=fr.contentWindow.location.hash||'';
-        if(h.length>1)return true;
-      }
-    }catch(e){}
-    return false;
-  }
-  function sync(){
-    Object.keys(MAT_PLACE).forEach(function(sec){
-      var s=document.getElementById(sec);if(!s)return;
-      var hide=detailOpen(sec);
-      s.querySelectorAll(':scope > .am-wrap').forEach(function(w){
-        if(w.querySelector('.am-cal'))w.style.display=hide?'none':'';
-      });
+  var tax=document.getElementById('p-tax');if(!tax)return;
+  var wrap=document.createElement('div');wrap.className='am-wrap';
+  var piCal=document.querySelector('#pi .calcard');
+  if(piCal){var par=piCal.parentElement;wrap.appendChild(piCal);
+    if(par&&par.classList.contains('ytsec')&&!par.children.length)par.remove();}
+  [['central-bank-2027','p-macro',''],['us-cpi-jobs-2027','p-usidx',''],['kr-all-2027','p-kridx',''],
+   ['market-holidays-2027','p-kr',' (국내 배당·실적)'],['market-holidays-2027','p-usstock',' (미국 배당·실적)']]
+  .forEach(function(x){
+    pick(DATA.materials,[x[0]]).forEach(function(m){
+      var mm=x[2]?Object.assign({},m,{title:m.title+x[2]}):m;
+      wrap.appendChild(calCard(mm,x[1]));
     });
-  }
-  sync();setInterval(sync,400);
+  });
+  tax.insertBefore(wrap,tax.firstChild);
 })();
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
 function taxBracket(base){var t=[[14000000,.06,0],[50000000,.15,1260000],[88000000,.24,5760000],[150000000,.35,15440000],[300000000,.38,19940000],[500000000,.40,25940000],[1000000000,.42,35940000],[Infinity,.45,65940000]];for(var i=0;i<t.length;i++)if(base<=t[i][0])return Math.max(0,base*t[i][1]-t[i][2]);return 0}
