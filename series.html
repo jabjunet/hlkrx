@@ -518,12 +518,12 @@ function cmpHtml(){
  }).join('');
  return '<section class="card" style="cursor:default;margin:0 0 16px" aria-label="지표 겹쳐 보기">'
   +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:17px;margin:0">지표 겹쳐 보기</h2>'
-  +'<span style="color:var(--muted);font-size:12.5px">공식 지표 두 개를 한 차트에 겹쳐 봐요. 단위가 달라 각자 자체 축으로 그려요. 차트는 확대·축소와 드래그 이동이 돼요.</span></div>'
+  +'<span style="color:var(--muted);font-size:12.5px">공식 지표 두 개를 한 차트에 겹쳐 봐요. 단위가 달라 각자 자체 축으로 그려요. ＋/－ 버튼, Ctrl+휠, 핀치로 확대·축소하고 드래그로 이동해요.</span></div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">'
   +kpPickHtml('cmpA','첫 번째 지표',state.cmpA,null,false,false)
   +'<button class="btn" id="cmpSwap" type="button" aria-label="두 지표 바꾸기" title="두 지표 바꾸기">⇄</button>'
   +kpPickHtml('cmpB','두 번째 지표',state.cmpB,null,false,false)
-  +'<span style="display:inline-flex;gap:6px;flex-wrap:wrap">'+chips+'<button class="chip" data-cmp-zoom="in" aria-label="차트 확대" title="확대">＋</button><button class="chip" data-cmp-zoom="out" aria-label="차트 축소" title="축소">－</button></span></div>'
+  +'<span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center">'+chips+'<button class="btn" data-cmp-zoom="in" aria-label="차트 확대" title="확대" style="min-width:38px;font-weight:800">＋</button><button class="btn" data-cmp-zoom="out" aria-label="차트 축소" title="축소" style="min-width:38px;font-weight:800">－</button><button class="btn" data-cmp-zoom="reset" aria-label="차트 원래대로" title="원래대로">초기화</button><span id="cmpRange" style="color:var(--muted);font-size:12.5px"></span></span></div>'
   +'<div class="chartwrap"><canvas id="cmpChart" role="img" aria-label="두 지표 겹쳐 보기 차트" style="width:100%;height:240px;display:block;touch-action:none;cursor:grab"></canvas><div class="charttip" id="cmpTip"></div></div>'
   +'<div id="cmpLegend" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px"></div>'
   +'</section>';
@@ -560,6 +560,8 @@ function drawCmp(hover){
  cv._cmpFull={n:allRows.length,key:cmpKey,
   a:(state.cmpView&&state.cmpView.key===cmpKey)?state.cmpView.a:0,
   b:(state.cmpView&&state.cmpView.key===cmpKey)?state.cmpView.b:allRows.length-1};
+ var rangeEl=document.getElementById('cmpRange');
+ if(rangeEl&&rows.length)rangeEl.textContent=rows[0][0]+' ~ '+rows[rows.length-1][0]+(rows.length<allRows.length?' (확대 중)':'');
  var legend=document.getElementById('cmpLegend');
  if(legend){
   var la=last(a),lb=last(b);
@@ -655,8 +657,16 @@ function bindCmp(){
    drawCmp(null)};
  });
  document.querySelectorAll('[data-cmp-zoom]').forEach(function(btn){
-  btn.onclick=function(){cmpZoom(btn.getAttribute('data-cmp-zoom')==='in'?0.6:1.7,0.5)};
+  btn.onclick=function(){
+   var z=btn.getAttribute('data-cmp-zoom');
+   if(z==='reset'){state.cmpView=null;drawCmp(null);return}
+   cmpZoom(z==='in'?0.5:2,0.5);
+  };
  });
+ if(!window.__cmpResize){
+  window.__cmpResize=1;
+  window.addEventListener('resize',function(){if(document.getElementById('cmpChart'))drawCmp(null)});
+ }
  var cv=document.getElementById('cmpChart'),tip=document.getElementById('cmpTip');
  if(cv){
   var show=function(ev){
@@ -684,6 +694,7 @@ function bindCmp(){
   cv.addEventListener('dblclick',function(){state.cmpView=null;drawCmp(null);if(tip)tip.style.opacity='0'});
   cv.addEventListener('pointerdown',function(ev){
    pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+   try{cv.setPointerCapture(ev.pointerId)}catch(e){}
    var ids=Object.keys(pointers);
    if(ids.length===2){
     var p1=pointers[ids[0]],p2=pointers[ids[1]];
