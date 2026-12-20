@@ -876,7 +876,7 @@ function kpAuthorCount(u){
  return n||1;
 }
 
-/* 무료·유료 구분·멤버십·활동 점수 (2026-12-20): 결제는 아직 붙이지 않고 화면과 집계만 먼저 둔다.
+/* 무료·유료 구분·멤버십 (2026-12-20): 결제는 아직 붙이지 않고 화면만 먼저 둔다. 지표는 사고팔기만 한다.
    공개 방식은 기존 출처 칸 뒤 표시로 저장한다(새 저장 칸을 만들지 않아 올리기가 막히지 않게). */
 function kpAccessOf(u){
  var m=/\[RTEDE-ACCESS:(free|latest|all|member):(\d+):(\d+)\]/.exec(String((u&&u.src)||''));
@@ -903,20 +903,9 @@ function kpFreeData(u){
  }
  return{data:[],locked:data.length,mode:a.mode,price:a.price};
 }
-function kpActivityOf(u){
- var v=(typeof viewsOf==='function')?viewsOf(u.key):0;
- var l=(typeof likesOf==='function')?likesOf(u.key):0;
- var c=(typeof commentsOf==='function')?commentsOf(u.key).length:0;
- return{views:v,likes:l,comments:c,score:v+l*3+c*2,known:(typeof viewsOf==='function')};
-}
 function kpAuthorItems(u){
  if(!userItems)return[u];
  return userItems.filter(function(x){return (u.uid&&x.uid===u.uid)||(!u.uid&&x.nick===u.nick)});
-}
-function kpAuthorActivity(u){
- var items=kpAuthorItems(u),t={views:0,likes:0,comments:0,score:0,known:false};
- items.forEach(function(x){var a=kpActivityOf(x);t.views+=a.views;t.likes+=a.likes;t.comments+=a.comments;t.score+=a.score;t.known=t.known||a.known});
- return t;
 }
 function kpBadgeHtml(u){
  var a=kpAccessOf(u);
@@ -939,14 +928,12 @@ function kpAccessHtml(u){
  return h;
 }
 function kpMemberHtml(u){
- var items=kpAuthorItems(u),act=kpAuthorActivity(u);
+ var items=kpAuthorItems(u);
  var others=items.filter(function(x){return x.key!==u.key}).slice(0,5);
  var h='<div class="panel" style="margin:12px 0;padding:14px 16px">';
  h+='<h3 style="margin:0 0 8px;font-size:15px">'+esc(u.nick||'익명')+'님 멤버십 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">도입 예정</span></h3>';
  h+='<p class="info" style="margin:0">올린 지표 '+items.length+'개';
- if(act.known)h+=' · 활동 점수 '+act.score+'점 (조회 '+act.views+' · 추천 '+act.likes+' · 댓글 '+act.comments+')';
  h+='<br>멤버십이 열리면 이 사람이 멤버십 전용으로 올린 지표를 한 번에 볼 수 있어요. 아직 결제는 붙지 않았어요.';
- if(act.known)h+='<br>활동 점수는 지금부터 조회·추천·댓글로 집계하고 있어요. 포인트가 열리면 지금까지 쌓인 점수를 합해서 반영할 예정이에요. 아직 포인트는 아니에요.';
  h+='</p>';
  if(others.length)h+='<p class="info" style="margin:8px 0 0">이 사람이 올린 다른 지표: '+others.map(function(x){return esc(x.name)}).join(' · ')+'</p>';
  h+='<div class="btns" style="margin-top:10px"><button class="btn" type="button" disabled>멤버십 가입 (도입 예정)</button></div>';
@@ -965,7 +952,7 @@ function kpAccessFormHtml(){
   +'<select class="uin" id="uLockN"><option value="1">최신 1개</option><option value="3" selected>최신 3개</option><option value="6">최신 6개</option><option value="12">최신 12개</option></select></div>'
   +'<div class="ufield"><label for="uPrice">유료 가격 <span class="hint">(포인트, 도입 예정)</span></label>'
   +'<input class="uin" id="uPrice" inputmode="numeric" placeholder="예: 100"></div></div>';
- h+='<p class="info" style="margin:0 0 10px">아직 결제가 붙지 않아서, 유료로 정한 부분은 결제가 열릴 때까지 본인만 볼 수 있어요. 멤버십도 도입 예정이에요. 올린 게시물은 직접 지우지 않는 한 계속 남아요. 조회·추천·댓글은 활동 점수로 집계해 두고, 포인트가 열리면 합해서 반영할 예정이에요.</p>';
+ h+='<p class="info" style="margin:0 0 10px">아직 결제가 붙지 않아서, 유료로 정한 부분은 결제가 열릴 때까지 본인만 볼 수 있어요. 멤버십도 도입 예정이에요. 올린 게시물은 직접 지우지 않는 한 계속 남아요.</p>';
  return h;
 }
 function kpAccessMarker(){
@@ -997,10 +984,9 @@ function kpTrustHtml(u){
  return h;
 }
 function kpPointRulesHtml(){
- return '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">무료·유료·멤버십·활동 점수 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">결제 도입 예정</span></h3>'
+ return '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">무료·유료·멤버십 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">결제 도입 예정</span></h3>'
  +'<p class="info" style="margin:0">지표를 올릴 때 무료로 보여줄 부분과 유료 부분을 올린 사람이 직접 정해요. 사람마다 멤버십도 준비하고 있어요. 아직 결제는 붙지 않았어요.<br>'
  +'· 올린 게시물은 직접 지우지 않는 한 계속 남아요.<br>'
- +'· 조회 1점, 추천 3점, 댓글 2점으로 활동 점수를 지금부터 집계하고 있어요. 포인트가 열리면 지금까지 쌓인 점수를 합해서 반영할 예정이에요. 아직 포인트는 아니에요.<br>'
  +'· 포인트는 사이트 안에서 지표를 여는 데만 써요. 현금성 자산으로 바로 잇지 않아요.</p></div>';
 }
 
