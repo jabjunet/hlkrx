@@ -27118,24 +27118,66 @@ function calCard(m,sec){
     desc:'FOMC(연준 2027년 회의 일정, 10월은 통화정책 전략 회의로 금리 결정 없음) · 한국은행 금통위 통화정책방향 결정회의 8회와 금융안정회의 4회(2026-10-29 발표) · ECB 통화정책회의 결정일 8회를 한 달력에 모았어요.',
     items:items});
 })();
-/* 캘린더 더보기 모음 (2026-12-20 사용자 지시): 홈 이번 주 일정만 홈에 두고,
-   다른 페이지 캘린더(실적·지표/중앙은행/해외지표/국내지표/국내·미국 증시)는 전부 더보기(p-tax) 맨 위에
-   같은 폭(am-wrap)으로 모아 크기를 맞춘다. */
+/* 캘린더 더보기 하나로 합침 (2026-12-20 사용자 지시): 더보기 캘린더 6개를 한 칸으로 합치고
+   종류 칩으로 나눠 본다. 홈 이번 주 일정 칸 전체를 누르면 이 캘린더로 넘어간다. */
 (function(){
   var tax=document.getElementById('p-tax');if(!tax)return;
+  var st=document.createElement('style');
+  st.textContent='#hmatt-calbox,#hmatt-calbox *{cursor:pointer!important}'
+    +'.cal-merge{background:var(--sf,#fff);border:1px solid var(--bd,#e5e8eb);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:var(--tx,#191f28)}'
+    +'.cal-merge h2{margin:0;font-size:18px}'
+    +'.cal-merge-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}'
+    +'.cal-merge-chip{border:1px solid var(--bd,#e5e8eb);background:var(--sf2,var(--sf,#fff));color:inherit;border-radius:999px;padding:6px 13px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}'
+    +'.cal-merge-chip.on{background:#0e7c86;border-color:#0e7c86;color:#fff}'
+    +'.cal-merge .am-cal,.cal-merge .calcard{border:0!important;margin:0!important;padding:0!important;background:none!important;border-radius:0!important}'
+    +'.cal-merge .am-cal-head h3,.cal-merge .caltitle{display:none}';
+  document.head.appendChild(st);
   var wrap=document.createElement('div');wrap.className='am-wrap';
+  var card=document.createElement('div');card.className='cal-merge';card.id='cal-merged';
+  card.innerHTML='<h2>일정 캘린더</h2><div class="cal-merge-chips" role="tablist" aria-label="캘린더 종류 고르기"></div><div class="cal-merge-body"></div>';
+  var chipsEl=card.querySelector('.cal-merge-chips'),body=card.querySelector('.cal-merge-body');
+  var panes=[];
+  function addPane(label,el){if(!el)return;el.style.display='none';body.appendChild(el);panes.push({label:label,el:el});}
   var piCal=document.querySelector('#pi .calcard');
-  if(piCal){var par=piCal.parentElement;wrap.appendChild(piCal);
+  if(piCal){var par=piCal.parentElement;addPane('실적·지표',piCal);
     if(par&&par.classList.contains('ytsec')&&!par.children.length)par.remove();}
-  [['central-bank-2027','p-macro',''],['us-cpi-jobs-2027','p-usidx',''],['kr-all-2027','p-kridx',''],
-   ['market-holidays-2027','p-kr',' (국내 배당·실적)'],['market-holidays-2027','p-usstock',' (미국 배당·실적)']]
+  [['central-bank-2027','p-macro','','중앙은행'],['us-cpi-jobs-2027','p-usidx','','미국 지표'],['kr-all-2027','p-kridx','','국내 지표'],
+   ['market-holidays-2027','p-kr',' (국내 배당·실적)','국내 증시'],['market-holidays-2027','p-usstock',' (미국 배당·실적)','미국 증시']]
   .forEach(function(x){
     pick(DATA.materials,[x[0]]).forEach(function(m){
       var mm=x[2]?Object.assign({},m,{title:m.title+x[2]}):m;
-      wrap.appendChild(calCard(mm,x[1]));
+      addPane(x[3],calCard(mm,x[1]));
     });
   });
+  function show(i){
+    panes.forEach(function(p,j){p.el.style.display=(j===i?'':'none');});
+    chipsEl.querySelectorAll('.cal-merge-chip').forEach(function(c,j){
+      c.classList.toggle('on',j===i);c.setAttribute('aria-selected',j===i?'true':'false');});
+    try{localStorage.setItem('rtede_cal_kind',String(i))}catch(e){}
+  }
+  panes.forEach(function(p,i){
+    var b=document.createElement('button');b.type='button';b.className='cal-merge-chip';
+    b.textContent=p.label;b.setAttribute('role','tab');
+    b.onclick=function(){show(i)};chipsEl.appendChild(b);
+  });
+  var start=0;try{start=Math.min(panes.length-1,Math.max(0,parseInt(localStorage.getItem('rtede_cal_kind')||'0',10)||0))}catch(e){}
+  if(panes.length)show(start);
+  wrap.appendChild(card);
   tax.insertBefore(wrap,tax.firstChild);
+  /* 홈 이번 주 일정 칸 전체 클릭 → 더보기 합친 캘린더 */
+  var home=document.getElementById('hmatt-calbox');
+  if(home){
+    home.setAttribute('role','button');home.setAttribute('tabindex','0');
+    home.setAttribute('aria-label','이번 주 일정, 누르면 일정 캘린더로 이동');
+    home.title='누르면 일정 캘린더로 이동';
+    function goCal(){
+      var b=document.querySelector('#tabs button[data-t="p-tax"]');
+      if(b)b.click();
+      setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'})},90);
+    }
+    home.addEventListener('click',goCal);
+    home.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goCal();}});
+  }
 })();
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
 function taxBracket(base){var t=[[14000000,.06,0],[50000000,.15,1260000],[88000000,.24,5760000],[150000000,.35,15440000],[300000000,.38,19940000],[500000000,.40,25940000],[1000000000,.42,35940000],[Infinity,.45,65940000]];for(var i=0;i<t.length;i++)if(base<=t[i][0])return Math.max(0,base*t[i][1]-t[i][2]);return 0}
