@@ -16261,7 +16261,7 @@ try{run();}catch(e){}
 #p-estate .flip-split{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:stretch}
 #p-estate .flip-side{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;position:static;display:flex;flex-direction:column;box-sizing:border-box;align-self:stretch;min-height:100%}#p-estate .flip-main{display:flex;flex-direction:column;min-width:0;align-self:stretch}#p-estate .flip-main .flip-tbl,#p-estate .flip-main .flip-empty{flex:1}#p-estate .flip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;margin-bottom:10px}#p-estate .flip-head .flip-count{margin:0;min-width:0}#p-estate .flip-all{flex:none;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}#p-estate .flip-all:hover{border-color:#0d9488;color:#0d9488}#p-estate .flip-all[disabled]{opacity:.55;cursor:default}#p-estate .flip-all[disabled]:hover{border-color:var(--bd);color:var(--tx)}
 #p-estate .flip-search{margin-bottom:10px}
-#p-estate .flip-search input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:14px;font-family:inherit;outline:none}
+#p-estate .flip-search input{width:100%;height:41px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:14px;font-family:inherit;outline:none}
 #p-estate .flip-search input:focus{border-color:#0d9488}
 #p-estate .flip-side-list{display:flex;flex-direction:column;flex:1}
 #p-estate .flip-side button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14px;font-family:inherit}
@@ -23530,7 +23530,7 @@ function pmClick(mode){var pm=el2("pmode");if(!pm)return;var b=pm.querySelector(
    주소로 바로 들어오거나 뒤로·앞으로 이동해도 해당 페이지가 열린다.
    페이지마다 문서 제목도 따로 붙는다 */
 var NAV2PAGE={home:"",crypto:"crypto",krstock:"kr",usstock:"us",kridx:"korea",usidx:"usa",bond:"bond",estate:"estate",estateflip:"estate-flip",chart:"chart",macro:"macro",tax:"tax"};
-var PAGE2NAV={crypto:"crypto",kr:"krstock",us:"usstock",korea:"kridx",usa:"usidx",bond:"bond",estate:"estate","estate-flip":"estateflip",chart:"chart",macro:"macro","tax":"tax"};
+var PAGE2NAV={crypto:"crypto",kr:"krstock",us:"usstock",korea:"kridx",usa:"usidx",bond:"bond",estate:"estate","estate-flip":"estateflip","estate-flip-all":"estateflip",chart:"chart",macro:"macro","tax":"tax"};
 var NAVTITLE={home:"RTEDE",crypto:"암호화폐 | RTEDE",krstock:"국내주식 | RTEDE",usstock:"미국주식 | RTEDE",kridx:"국내지표 | RTEDE",usidx:"해외지표 | RTEDE",bond:"채권 | RTEDE",estate:"부동산 | RTEDE",estateflip:"경매·공매 단타 매각 차익 | RTEDE",chart:"차트 | RTEDE",macro:"거시경제지표 | RTEDE",tax:"세금 계산기 | RTEDE"};
 function pageHash(key){var p=NAV2PAGE[key];return p?"#/"+p:"#/"}
 function curSlug(){var h=(location.hash||"").replace(/^#\/?/,"").split(/[?&#]/)[0];if(h)return h;try{var q=new URLSearchParams(location.search).get("page");if(q)return q}catch(e){}return ""}
@@ -23544,7 +23544,7 @@ if(cur===want||(key==="home"&&(cur===""||cur==="#")))return;
    지우면 직접 접속·새로고침·뒤로가기로 그 화면에 머물 수 없다.
    메뉴를 눌러 명시적으로 이동할 때(push)만 평소대로 주소를 맞춘다 */
 if(!push&&/[?&](?:cx|ind)=/.test(cur))return;
-if(!push&&/[?&]bx=/.test(cur))return;
+if(!push&&/[?&]bx=/.test(cur))return; if(!push&&key==="estateflip"&&cur.indexOf("#/estate-flip-all")===0)return;
 try{if(push)history.pushState(null,"",want);else history.replaceState(null,"",want)}catch(e){}
 }
 function goNav(k){
@@ -23553,7 +23553,7 @@ else if(k==="crypto"){window.__paRight=null;goSec("pa");if(window.__cxReset)wind
 else if(k==="kridx"){goSec("p-kridx")}
 else if(k==="usidx"){goSec("p-usidx")}
 else if(k==="bond"){goSec("p-bond")} else if(k==="estate"){if(window.__flipClose)window.__flipClose();goSec("p-estate")}
-else if(k==="estateflip"){goSec("p-estate");if(window.__flipOpen)window.__flipOpen();else window.__flipWantOpen=1}
+else if(k==="estateflip"){goSec("p-estate");var _fa=curSlug()==="estate-flip-all";if(window.__flipOpen)window.__flipOpen(_fa);else window.__flipWantOpen=_fa?2:1}
 else if(k==="chart"){goSec("p-chart")}
 else if(k==="macro"){goSec("p-macro")}
 else if(k==="tax"){goSec("p-tax")}
@@ -23578,7 +23578,7 @@ var key=null;
 function vis(id){var s=el2(id);return !!(s&&!s.hidden)}
 if(vis("p-kridx"))key="kridx";
 else if(vis("p-usidx"))key="usidx";
-else if(vis("p-estate"))key=(window.__flipIsOpen&&window.__flipIsOpen())?"estateflip":"estate";
+else if(vis("p-estate"))key=((window.__flipIsOpen&&window.__flipIsOpen())||curSlug().indexOf("estate-flip")===0)?"estateflip":"estate";
 else if(vis("p-market"))key="market";
 else if(vis("p-kospi"))key="kospi";
 else if(vis("p-kosdaq"))key="kosdaq";
@@ -28823,7 +28823,7 @@ function flipReg(r){if(r.reg)return r.reg;var a=(r.addr||'').split(' ')[0];var k
 function flipGu(r){if(r.gu)return r.gu;var p=(r.addr||'').split(' ');if(p.length>1&&flipReg(r)==p[0])p=p.slice(1);return p.length>1&&/(시|군)$/.test(p[0])&&/구$/.test(p[1])?p[0]+' '+p[1]:(p[0]||'기타')}
 /* 경매·공매 단타: 부동산 국내 탭에는 작은 진입 칸만 두고, 누르면 새 페이지(#/estate-flip)로 들어간다.
    새 페이지는 시안 3(지역 목록): 왼쪽 지역 목록(건수 포함), 오른쪽 랭킹. 폰에서는 지역이 위 가로 목록. */
-var FLIPPAGE={kind:'public',limit:10};
+var FLIPPAGE={kind:'public',limit:10,allPage:0};
 var flipOpen=false;
 function flipProfit(r){return r.sell-r.bid}
 function flipMoney(v){return (v>=0?'+':'−')+fmtPrice('한국',Math.abs(v))}
@@ -29023,7 +29023,7 @@ function flipPageHTML(){
   .filter(function(r){return flipMatch(q,[r.name,flipReg(r),flipGu(r),r.addr])})
   .slice().sort(function(a,b){return flipProfit(b)-flipProfit(a)});
  var list=q?filt:filt.slice(0,FLIPPAGE.limit);
- var h='<button type="button" class="flip-back" data-fp-back="1">‹ 부동산 국내</button>'
+ var h=(FLIPPAGE.allPage?'<button type="button" class="flip-back" data-fp-back="1">‹ 목록으로 돌아가기</button>':'<button type="button" class="flip-back" data-fp-back="1">‹ 부동산 국내</button>')
   +'<h1>경매·공매 단타 · 일반 매매 · 저평가 비교</h1>'
   +'<p class="flip-desc">낙찰 차익과 일반 아파트 실거래, 비슷한 단지보다 싸게 거래되는 단지를 지역·시군구별로 보여줘요.</p>'
   +'<div class="flip-tabs"><button type="button" class="'+(kind=='auction'?'on':'')+'" data-fp-kind="auction">법원 경매</button>'
@@ -29061,22 +29061,24 @@ function flipChrome(hide){
 function renderFlipPage(){
  detail.innerHTML='<div class="flip-page">'+flipPageHTML()+'</div>';
  var back=detail.querySelector('[data-fp-back]');
- if(back)back.onclick=function(){location.hash='#/estate'};
+ if(back)back.onclick=function(){location.hash=FLIPPAGE.allPage?'#/estate-flip':'#/estate'};
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-kind]'),function(b){
-  b.onclick=function(){FLIPPAGE.kind=b.getAttribute('data-fp-kind');FLIPPAGE.limit=10;renderFlipPage()}});
+  b.onclick=function(){FLIPPAGE.kind=b.getAttribute('data-fp-kind');FLIPPAGE.limit=FLIPPAGE.allPage?999999:10;renderFlipPage()}});
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-reg]'),function(b){
-  b.onclick=function(){FLIPSEL[FLIPPAGE.kind].reg=b.getAttribute('data-fp-reg');FLIPSEL[FLIPPAGE.kind].gu='전체';FLIPPAGE.limit=10;renderFlipPage()}});
+  b.onclick=function(){FLIPSEL[FLIPPAGE.kind].reg=b.getAttribute('data-fp-reg');FLIPSEL[FLIPPAGE.kind].gu='전체';FLIPPAGE.limit=FLIPPAGE.allPage?999999:10;renderFlipPage()}});
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-gu]'),function(b){
-  b.onclick=function(){FLIPSEL[FLIPPAGE.kind].gu=b.getAttribute('data-fp-gu');FLIPPAGE.limit=10;renderFlipPage()}});
+  b.onclick=function(){FLIPSEL[FLIPPAGE.kind].gu=b.getAttribute('data-fp-gu');FLIPPAGE.limit=FLIPPAGE.allPage?999999:10;renderFlipPage()}});
  var allBtn=detail.querySelector('[data-fp-all]');
- if(allBtn)allBtn.onclick=function(){FLIPPAGE.limit=999999;renderFlipPage()}
+ if(allBtn)allBtn.onclick=function(){var sel=FLIPSEL[FLIPPAGE.kind]||{};var p=['kind='+encodeURIComponent(FLIPPAGE.kind)];if(sel.reg&&sel.reg!='전체')p.push('reg='+encodeURIComponent(sel.reg));if(sel.gu&&sel.gu!='전체')p.push('gu='+encodeURIComponent(sel.gu));if(sel.q)p.push('q='+encodeURIComponent(sel.q));location.hash='#/estate-flip-all?'+p.join('&')}
  var si=detail.querySelector('[data-fp-search]');
  if(si){var composing=false;
   si.addEventListener('compositionstart',function(){composing=true});
   si.addEventListener('compositionend',function(){composing=false;si.oninput()});
-  si.oninput=function(){if(composing)return;var sel=FLIPSEL[FLIPPAGE.kind]||(FLIPSEL[FLIPPAGE.kind]={reg:'전체',gu:'전체'});sel.q=si.value;FLIPPAGE.limit=10;FLIPPAGE.searchFocus=1;var y=window.scrollY;renderFlipPage();window.scrollTo(0,y)};
+  si.oninput=function(){if(composing)return;var sel=FLIPSEL[FLIPPAGE.kind]||(FLIPSEL[FLIPPAGE.kind]={reg:'전체',gu:'전체'});sel.q=si.value;FLIPPAGE.limit=FLIPPAGE.allPage?999999:10;FLIPPAGE.searchFocus=1;var y=window.scrollY;renderFlipPage();window.scrollTo(0,y)};
   if(FLIPPAGE.searchFocus){FLIPPAGE.searchFocus=0;si.focus();var v=si.value;try{si.setSelectionRange(v.length,v.length)}catch(e){}}}}
-function openFlipPage(){
+function openFlipPage(all){
+ FLIPPAGE.allPage=all?1:0;FLIPPAGE.limit=all?999999:10;
+ if(all){try{var pr=new URLSearchParams((location.hash||'').split('?')[1]||'');var kd=pr.get('kind');if(kd&&['auction','public','general','undervalued','market'].indexOf(kd)>=0)FLIPPAGE.kind=kd;var sel=FLIPSEL[FLIPPAGE.kind]||(FLIPSEL[FLIPPAGE.kind]={reg:'전체',gu:'전체'});if(pr.get('reg'))sel.reg=pr.get('reg');if(pr.get('gu'))sel.gu=pr.get('gu');if(pr.get('q')!=null)sel.q=pr.get('q')}catch(e){}}
  flipOpen=true;flipChrome(true);
  body.style.display='none';wrap.style.display='none';detail.hidden=false;
  renderFlipPage();window.scrollTo(0,0);
@@ -29130,7 +29132,7 @@ Array.prototype.forEach.call(sec.querySelectorAll('.est-tab'),function(t){
 renderBoxes();
 window.__flipOpen=openFlipPage;window.__flipClose=closeFlipPage;
 window.__flipIsOpen=function(){return flipOpen};
-if(window.__flipWantOpen||(location.hash||'').replace(/^#\/?/,'').split(/[?&#]/)[0]=='estate-flip'){window.__flipWantOpen=0;openFlipPage()}
+var _fs=(location.hash||'').replace(/^#\/?/,'').split(/[?&#]/)[0];if(window.__flipWantOpen||_fs=='estate-flip'||_fs=='estate-flip-all'){var _fa=window.__flipWantOpen==2||_fs=='estate-flip-all';window.__flipWantOpen=0;openFlipPage(_fa)}
 })();</script>
 
 <style>
