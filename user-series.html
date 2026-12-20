@@ -253,12 +253,58 @@ function filtered(){if(!userItems)return [];
  if(sortMode==='hot')list.sort(function(a,b){return (likesOf(b.key)*3+commentsOf(b.key).length*2+viewsOf(b.key))-(likesOf(a.key)*3+commentsOf(a.key).length*2+viewsOf(a.key))||b.ts-a.ts});
  else list.sort(function(a,b){return b.ts-a.ts});
  return list}
+
+/* 보완 시안 반영 (2026-12-20): 인용·공유·겹쳐 보기, 커뮤니티 지표 신뢰 표시, 조회 포인트 규칙(도입 예정) */
+function kpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function kpCopyText(t,btn){
+ function done(){if(btn){var o=btn.textContent;btn.textContent='복사했어요';setTimeout(function(){btn.textContent=o},1600)}}
+ function fallback(){try{var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(e){}}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fallback);else fallback();
+}
+function kpFreqOf(data){
+ if(!data||data.length<3)return '직접 기록';
+ var gaps=[];
+ for(var i=1;i<data.length;i++){var g=(new Date(data[i][0])-new Date(data[i-1][0]))/864e5;if(g>0)gaps.push(g)}
+ if(!gaps.length)return '직접 기록';
+ gaps.sort(function(a,b){return a-b});
+ var m=gaps[Math.floor(gaps.length/2)];
+ if(m<=2)return '일별';if(m<=10)return '주별';if(m<=45)return '월별';if(m<=120)return '분기별';return '연별';
+}
+function kpAuthorCount(u){
+ if(!userItems)return 1;
+ var n=0;
+ userItems.forEach(function(x){if((u.uid&&x.uid===u.uid)||(!u.uid&&x.nick===u.nick))n++});
+ return n||1;
+}
+function kpTrustHtml(u){
+ var formula=!!u.formula||/\[RTEDE-FORMULA:/.test(String(u.src||''));
+ var srcTxt=String(u.src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').trim();
+ var basis=formula?'공식 지표 수식 공개':'설명에 산출 기준 공개';
+ var freq=formula?'공식 지표 갱신 때':kpFreqOf(u.data);
+ var h='<div class="stats" style="margin:12px 0">';
+ h+='<div class="stat"><div class="k">올린 사람</div><div class="v" style="font-size:15px">'+esc(u.nick||'익명')+' · 올린 지표 '+kpAuthorCount(u)+'개</div></div>';
+ h+='<div class="stat"><div class="k">산출 기준</div><div class="v" style="font-size:15px">'+basis+'</div></div>';
+ h+='<div class="stat"><div class="k">갱신 주기</div><div class="v" style="font-size:15px">'+freq+'</div></div>';
+ h+='<div class="stat"><div class="k">출처</div><div class="v" style="font-size:15px">'+(srcTxt?esc(srcTxt):'직접 만든 지표')+'</div></div>';
+ h+='</div>';
+ h+='<p class="info" style="margin:6px 0">제목·설명·과거 차트는 무료로 봐요. 최신 구간을 포인트로 여는 미리보기 방식은 포인트 도입 때 열 예정이에요. 수익을 약속하는 지표는 올릴 수 없어요.</p>';
+ return h;
+}
+function kpPointRulesHtml(){
+ return '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">조회 포인트 규칙 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">도입 예정</span></h3>'
+ +'<p class="info" style="margin:0">내 지표를 다른 사람이 보면 포인트가 쌓이는 방식을 준비하고 있어요. 아직 적립은 시작되지 않았어요.<br>'
+ +'· 같은 사람 반복 조회와 내 지표 조회는 세지 않아요.<br>'
+ +'· 하루 상한을 숫자로 공개해요.<br>'
+ +'· 포인트는 사이트 안에서 지표를 여는 데만 써요. 현금성 자산으로 바로 잇지 않아요.</p></div>';
+}
+
 function detailHtml(u){
  var v=userLatest(u);
  var h='<div style="color:var(--teal);font-weight:700;font-size:12px">커뮤니티 지표</div>';
  h+='<h2 style="font-size:19px;margin:4px 0 6px;line-height:1.35">'+esc(u.name)+'</h2>';
  h+='<p class="sub" style="margin:0"><span class="tag">'+esc(catOf(u))+'</span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+' · 조회 '+viewsOf(u.key)+' · 추천 '+likesOf(u.key)+' · 댓글 '+commentsOf(u.key).length+'</p>';
  if(v!=null)h+='<div class="big" style="font-size:32px">'+fmt(v)+' <small style="font-size:14px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>';
+ h+=kpTrustHtml(u);
  h+=chartHtml(u);
  h+='<p class="udesc" style="margin:12px 0 6px">'+esc(u.desc)+'</p>';
  var srcHtml='';
@@ -406,7 +452,7 @@ function render(){
    +'<div class="pmeta"><span>'+esc(u.nick||'익명')+'</span><span>'+fmtWhen(u.ts)+'</span>'
    +'<span>조회 '+viewsOf(u.key)+'</span><span>추천 '+likesOf(u.key)+'</span><span>댓글 '+commentsOf(u.key).length+'</span></div></div>';
  }).join('');
- board.innerHTML=boardHead(title)+posts;
+ board.innerHTML=boardHead(title)+posts+kpPointRulesHtml();
  bindSorts(board);
  board.querySelectorAll('[data-ukey]').forEach(function(c){
   c.onclick=function(){openDetail(c.getAttribute('data-ukey'))};

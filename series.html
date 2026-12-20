@@ -573,6 +573,34 @@ function drawChart(s){
   var ep=pts[pts.length-1];
   ctx.beginPath();ctx.arc(ep[0],ep[1],2.4,0,Math.PI*2);
   ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=cardC;ctx.lineWidth=1.1;ctx.stroke();
+  /* 공식 지표 겹쳐 보기 (2026-12-20): 겹친 지표는 자체 축으로 정규화해 점선으로 그려요 */
+  if(cv._kpOverlay&&cv._kpOverlay.data&&cv._kpOverlay.data.length>1){
+   try{
+    var od=cv._kpOverlay.data,oi=0,ovals=[];
+    for(var di=0;di<data.length;di++){
+     while(oi<od.length-1&&od[oi+1][0]<=data[di][0])oi++;
+     ovals.push(od[oi][0]<=data[di][0]?od[oi][1]:null);
+    }
+    var onums=ovals.filter(function(x){return x!=null});
+    if(onums.length>1){
+     var omn=Math.min.apply(null,onums),omx=Math.max.apply(null,onums);
+     if(omx===omn){omx+=1;omn-=1}
+     ctx.beginPath();ctx.setLineDash([5,4]);ctx.strokeStyle='#e8b34b';ctx.lineWidth=1.3;ctx.lineJoin='round';
+     var started=false;
+     ovals.forEach(function(val,i){
+      if(val==null)return;
+      var ox=X(i),oy=T+PH*(1-(val-omn)/(omx-omn));
+      if(!started){ctx.moveTo(ox,oy);started=true}else ctx.lineTo(ox,oy);
+     });
+     ctx.stroke();ctx.setLineDash([]);
+     ctx.font='700 10.5px -apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif';
+     ctx.textAlign='right';ctx.textBaseline='alphabetic';
+     var olab=cv._kpOverlay.name+' (자체 축)';
+     ctx.lineWidth=3.5;ctx.strokeStyle=cardC;ctx.strokeText(olab,W-R,T+2);
+     ctx.fillStyle='#e8b34b';ctx.fillText(olab,W-R,T+2);
+    }
+   }catch(e){}
+  }
   cv._kpGeom={L:L,R:R,T:T,B:B,W:W,H:H};
  }
  refresh();paint(null);syncChips();
@@ -680,6 +708,51 @@ function chartCtlHtml(data){
   +' ~ <input type="date" data-kp-to value="'+lastD+'" min="'+first+'" max="'+lastD+'">'
   +'<button class="btn" data-kp-apply="1">적용</button></div>';
 }
+
+/* 보완 시안 반영 (2026-12-20): 인용·공유·겹쳐 보기, 커뮤니티 지표 신뢰 표시, 조회 포인트 규칙(도입 예정) */
+function kpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function kpCopyText(t,btn){
+ function done(){if(btn){var o=btn.textContent;btn.textContent='복사했어요';setTimeout(function(){btn.textContent=o},1600)}}
+ function fallback(){try{var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(e){}}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fallback);else fallback();
+}
+function kpFreqOf(data){
+ if(!data||data.length<3)return '직접 기록';
+ var gaps=[];
+ for(var i=1;i<data.length;i++){var g=(new Date(data[i][0])-new Date(data[i-1][0]))/864e5;if(g>0)gaps.push(g)}
+ if(!gaps.length)return '직접 기록';
+ gaps.sort(function(a,b){return a-b});
+ var m=gaps[Math.floor(gaps.length/2)];
+ if(m<=2)return '일별';if(m<=10)return '주별';if(m<=45)return '월별';if(m<=120)return '분기별';return '연별';
+}
+function kpAuthorCount(u){
+ if(!userItems)return 1;
+ var n=0;
+ userItems.forEach(function(x){if((u.uid&&x.uid===u.uid)||(!u.uid&&x.nick===u.nick))n++});
+ return n||1;
+}
+function kpTrustHtml(u){
+ var formula=!!u.formula||/\[RTEDE-FORMULA:/.test(String(u.src||''));
+ var srcTxt=String(u.src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').trim();
+ var basis=formula?'공식 지표 수식 공개':'설명에 산출 기준 공개';
+ var freq=formula?'공식 지표 갱신 때':kpFreqOf(u.data);
+ var h='<div class="stats" style="margin:12px 0">';
+ h+='<div class="stat"><div class="k">올린 사람</div><div class="v" style="font-size:15px">'+esc(u.nick||'익명')+' · 올린 지표 '+kpAuthorCount(u)+'개</div></div>';
+ h+='<div class="stat"><div class="k">산출 기준</div><div class="v" style="font-size:15px">'+basis+'</div></div>';
+ h+='<div class="stat"><div class="k">갱신 주기</div><div class="v" style="font-size:15px">'+freq+'</div></div>';
+ h+='<div class="stat"><div class="k">출처</div><div class="v" style="font-size:15px">'+(srcTxt?esc(srcTxt):'직접 만든 지표')+'</div></div>';
+ h+='</div>';
+ h+='<p class="info" style="margin:6px 0">제목·설명·과거 차트는 무료로 봐요. 최신 구간을 포인트로 여는 미리보기 방식은 포인트 도입 때 열 예정이에요. 수익을 약속하는 지표는 올릴 수 없어요.</p>';
+ return h;
+}
+function kpPointRulesHtml(){
+ return '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">조회 포인트 규칙 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">도입 예정</span></h3>'
+ +'<p class="info" style="margin:0">내 지표를 다른 사람이 보면 포인트가 쌓이는 방식을 준비하고 있어요. 아직 적립은 시작되지 않았어요.<br>'
+ +'· 같은 사람 반복 조회와 내 지표 조회는 세지 않아요.<br>'
+ +'· 하루 상한을 숫자로 공개해요.<br>'
+ +'· 포인트는 사이트 안에서 지표를 여는 데만 써요. 현금성 자산으로 바로 잇지 않아요.</p></div>';
+}
+
 function renderDetail(s){
  document.title=s.name+' — RTEDE 지표';
  var l=last(s),p=s.data[s.data.length-2],py=prevYear(s);
@@ -694,10 +767,22 @@ function renderDetail(s){
  h+='<div class="stat"><div class="k">1년 전 대비</div><div class="v">'+(py==null?'—':((s.unit==='%'||s.unit==='%p')?((l[1]-py[1]>0?'+':'')+fmt(l[1]-py[1])+'%p'):(yoy==null?'—':(yoy>0?'+':'')+yoy.toFixed(1)+'%')))+'</div></div>';
  h+='<div class="stat"><div class="k">데이터 시작</div><div class="v">'+s.data[0][0]+'</div></div></div>';
  h+='<div class="btns">'+chartCtlHtml(s.data);
- h+='<div class="btns" style="margin-top:-4px"><button class="btn primary" id="csv">CSV 내려받기</button></div>';
+ h+='<div class="btns" style="margin-top:-4px"><button class="btn primary" id="csv">CSV 내려받기</button>'
+  +'<button class="btn" id="citeBtn" type="button">인용문 복사</button>'
+  +'<button class="btn" id="shareBtn" type="button">공유 주소 복사</button>'
+  +'<label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">공식 지표 겹쳐 보기 '
+  +'<select id="overlaySel" style="font:inherit;background:transparent;color:inherit;border:0;max-width:180px"><option value="">끄기</option>'
+  +SERIES.filter(function(x){return x.id!==s.id}).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('')
+  +'</select></label></div>';
  h+='<div class="chartwrap"><canvas id="chart" role="img" aria-label="지표 차트"></canvas><div class="charttip" id="chartTip"></div></div>';
  h+=sgHtml(s.data,s.unit,s.name);
  h+='<p class="info">출처: '+esc(s.src)+' (FRED 경유) · 단위: '+esc(s.unit)+' · 발표 주기: '+esc(s.freq)+' · 최근 데이터 날짜: '+l[0]+'<br>차트는 월별 마지막 값으로 그렸어요. CSV도 같은 데이터예요.</p>';
+ h+='<div class="stats" style="margin:12px 0">'
+  +'<div class="stat"><div class="k">출처</div><div class="v" style="font-size:15px">'+esc(s.src)+' · FRED</div></div>'
+  +'<div class="stat"><div class="k">산출 기준</div><div class="v" style="font-size:15px">'+esc(s.desc)+'</div></div>'
+  +'<div class="stat"><div class="k">최종수정</div><div class="v" style="font-size:15px">'+l[0]+'</div></div>'
+  +'<div class="stat"><div class="k">이용 조건</div><div class="v" style="font-size:15px">출처 밝히고 인용</div></div></div>';
+ h+='<p class="info" id="citeText" style="border:1px dashed var(--bd,#2a3342);border-radius:8px;padding:8px 10px">인용: RTEDE, '+esc(s.name)+'('+esc(s.id)+'), '+l[0]+' '+fmt(l[1])+' '+esc(s.unit)+', 출처 '+esc(s.src)+' (FRED 경유), 조회 '+kpToday()+', rtede.com/series#'+esc(s.id)+'</p>';
  var rows=s.data.slice(-12).reverse();
  h+='<h3>최근 데이터</h3><table><tr><th>날짜</th><th>값 ('+esc(s.unit)+')</th></tr>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>';
  h+='</div>';
@@ -705,6 +790,17 @@ function renderDetail(s){
  document.getElementById('back').onclick=function(){location.hash=''};
  function downloadCsv(s){try{var rows=[['date','value']];(s.data||[]).forEach(function(p){rows.push([p[0],p[1]])});var csv=rows.map(function(r){return r.join(',')}).join('\n');var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(s.id||'series')+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);}catch(e){}}
 document.getElementById('csv').onclick=function(){downloadCsv(s)};
+ var citeBtn=document.getElementById('citeBtn');
+ if(citeBtn)citeBtn.onclick=function(){var el=document.getElementById('citeText');kpCopyText(el?el.textContent.replace(/^인용: /,''):'',citeBtn)};
+ var shareBtn=document.getElementById('shareBtn');
+ if(shareBtn)shareBtn.onclick=function(){kpCopyText('https://rtede.com/series#'+s.id,shareBtn)};
+ var overlaySel=document.getElementById('overlaySel');
+ if(overlaySel)overlaySel.onchange=function(){
+  var cv=document.getElementById('chart');if(!cv)return;
+  var o=SERIES.filter(function(x){return x.id===overlaySel.value})[0];
+  cv._kpOverlay=o?{name:o.name,data:o.data}:null;
+  if(cv._kpPaint)cv._kpPaint(null);
+ };
  drawChart(s);
 }
 function route(){
@@ -735,6 +831,7 @@ function renderUserSec(){
   +'<button class="btn primary" id="uToggle" type="button">내 지표 올리기</button></div>';
  h+='<div class="panel" id="uPanel" hidden></div>';
  h+='<div id="uList" style="margin-top:16px"><div class="empty">불러오는 중…</div></div>';
+ h+=kpPointRulesHtml();
  sec.innerHTML=h;
  document.getElementById('uToggle').onclick=function(){
   var p=document.getElementById('uPanel');p.hidden=!p.hidden;
@@ -1403,6 +1500,7 @@ function renderUserDetail(key){
  h+='<p class="sub">'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</p>';
  if(v!=null)h+='<div class="big">'+fmt(v)+' <small style="font-size:16px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>';
  h+='<p class="udesc">'+esc(u.desc)+'</p>';
+ h+=kpTrustHtml(u);
  if(u.data&&u.data.length>1){
   h+='<div class="btns">'+chartCtlHtml(u.data);
   h+='<div class="btns" style="margin-top:-4px"><button class="btn primary" id="uCsv" type="button">CSV 내려받기</button></div>';
