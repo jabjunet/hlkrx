@@ -661,7 +661,8 @@ tr.grp td{background:var(--sf2);color:var(--mut);font-weight:700;font-size:12px;
 .hmatt-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px;color:var(--mut)}
 .hmatt-cal div{padding:5px 0;border-radius:6px;position:relative}
 .hmatt-cal .today{background:#0e7c86;color:#fff;font-weight:700}
-.hmatt-cal .dot:after{content:"";position:absolute;left:50%;bottom:1px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#2dd4bf}
+.hmatt-cal .hasdot:after{content:"";position:absolute;left:50%;bottom:1px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#22c55e}
+.hmatt-cal .today.hasdot:after{background:#4ade80}
 .hmatt-next{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;font-size:12.5px;line-height:1.5;color:var(--mut)}
 .hmatt-next b{color:var(--tx);font-weight:600}
 .hmatt-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
@@ -1304,6 +1305,11 @@ main{padding:2px 16px 40px}
 .calday.sel{background:var(--ac);color:var(--acx);font-weight:700}
 .caldot{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--ok)}
 .calday.sel .caldot{background:var(--acx)}
+.calnum{display:block;line-height:1.2}
+.caltag{display:block;font-size:9.5px;line-height:1.3;font-weight:700;color:#0e7c86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.calday.out .caltag{color:var(--mut)}
+.calday.sel .caltag{color:inherit}
+@media(max-width:720px){.caltag{font-size:9px}}
 .caldayl{margin-top:8px;border-top:1px solid var(--bd);padding-top:8px}
 .caldhd{font-size:12.5px;font-weight:800;margin-bottom:2px}
 .calit{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--bd)}
@@ -23060,6 +23066,36 @@ else if(day-now.day>330){y-=1;day=Math.floor(Date.UTC(y,m-1,d)/86400000)}
 return{y:y,m:m,d:d,day:day,diff:day-now.day}}
 function keyOf(y,m,d){return y+"-"+m+"-"+d}
 var byDay={};
+/* 날짜 칸 안 작은 글자 (2026-12-21 사용자 지시): 그날 중요한 일정을 CPI처럼 짧게만.
+   다른 일정 캘린더 칸(am-cal)에서도 같은 줄임말을 쓴다. */
+window.__calShort=function(t){
+t=String(t||"").trim();
+var core=t.indexOf("근원")>=0;
+var ab=/\(([A-Z][A-Z0-9]{1,5})\)/.exec(t);
+if(ab&&/^(CPI|PPI|PCE|GDP|JOLTS|ISM|PMI|ECB|FOMC)$/.test(ab[1]))return (core&&(ab[1]==="CPI"||ab[1]==="PCE")?"근원":"")+ab[1];
+var us=/미국|연준|미 /.test(t);
+var M=[[/FOMC/,"FOMC"],[/금통위|통화정책방향/,"금통위"],[/ECB/,"ECB"],[/금융안정회의/,"금융안정"],
+[/소비자물가/,(core?"근원":"")+(us?"CPI":"소비자물가")],[/생산자물가/,us?"PPI":"생산자물가"],
+[/개인소비지출|PCE/,(core?"근원":"")+"PCE"],[/비농업|고용보고서|고용동향/,"고용"],[/주간 실업수당|실업수당/,"실업수당"],
+[/실업률/,"실업률"],[/JOLTS|구인/,"JOLTS"],[/GDP|국내총생산|국민소득/,"GDP"],[/소매판매/,"소매판매"],
+[/내구재/,"내구재"],[/산업생산|산업활동/,"산업생산"],[/주택착공/,"주택착공"],[/기존주택/,"기존주택"],
+[/신규주택/,"신규주택"],[/케이스|주택가격/,"주택가격"],[/미시간/,"미시간심리"],[/소비자심리|소비자신뢰|CCSI/,"소비자심리"],
+[/ISM.*(제조)/,"ISM제조"],[/ISM.*(서비스|비제조)/,"ISM서비스"],[/ISM/,"ISM"],[/PMI/,"PMI"],
+[/무역수지|무역지수/,"무역"],[/수출입 동향/,"수출입"],[/관세청/,"관세청"],[/국제수지/,"국제수지"],
+[/가계신용/,"가계신용"],[/기업경기|경제심리|ESI/,"기업경기"],[/외환보유/,"외환보유"],[/조기폐장/,"조기폐장"],[/휴장/,"휴장"]];
+for(var i=0;i<M.length;i++)if(M[i][0].test(t))return M[i][1];
+var m=/^배당락\s+(.+)$/.exec(t);if(m)return "배당·"+m[1].slice(0,6);
+m=/^실적\s+(.+)$/.exec(t);if(m)return m[1].slice(0,7);
+m=/^(.+)\s+실적$/.exec(t);if(m)return m[1].slice(0,7);
+var g=t.replace(/\([^)]*\)/g,"").replace(/\s+/g," ").trim().split(/[·\-]/)[0].trim();
+return g.length>7?g.slice(0,7):g;
+};
+window.__calRank=function(tag){
+if(/^(FOMC|금통위|ECB|CPI|근원CPI|PCE|근원PCE|고용|GDP)$/.test(tag))return 0;
+if(/^(PPI|소매판매|ISM|ISM제조|ISM서비스|실업수당|소비자물가|생산자물가)$/.test(tag))return 1;
+if(/^배당·/.test(tag))return 3;
+return 2;
+};
 function push(info,it){it.y=info.y;it.m=info.m;it.d=info.d;it.day=info.day;var k=keyOf(info.y,info.m,info.d);if(!byDay[k])byDay[k]=[];byDay[k].push(it)}
 function collect(){
 byDay={};
@@ -23147,7 +23183,12 @@ var cy=viewY,cm=viewM,cd=i-first+1,out=false;
 if(cd<1){cd=prevDim+cd;cm=viewM-1;if(cm<1){cm=12;cy--}out=true}
 else if(cd>dim){cd=cd-dim;cm=viewM+1;if(cm>12){cm=1;cy++}out=true}
 var k=keyOf(cy,cm,cd);
-html+='<button type="button" class="calday'+(out?" out":"")+(k===todayK?" today":"")+(k===selKey?" sel":"")+'" data-k="'+k+'">'+cd+(byDay[k]?'<i class="caldot"></i>':"")+"</button>"}
+var tags=[],seen={};
+(byDay[k]||[]).forEach(function(it){var tg=window.__calShort(it.title);if(tg&&!seen[tg]){seen[tg]=1;tags.push(tg)}});
+tags.sort(function(a,b){return window.__calRank(a)-window.__calRank(b)});
+var tagHtml=tags.slice(0,2).map(function(tg){return '<span class="caltag">'+esc(tg)+"</span>"}).join("")
++(tags.length>2?'<span class="caltag">+'+(tags.length-2)+"</span>":"");
+html+='<button type="button" class="calday'+(out?" out":"")+(k===todayK?" today":"")+(k===selKey?" sel":"")+'" data-k="'+k+'"><span class="calnum">'+cd+"</span>"+tagHtml+"</button>"}
 grid.innerHTML=html;
 renderDay()}
 function refresh(){
@@ -26745,7 +26786,8 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
 .am-cal-add input[type=text]{flex:1;min-width:140px}
 .am-cal-add button,.am-cal-del{border:1px solid var(--bd,#e5e8eb);background:var(--sf,#fff);color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:12px}
 .am-cal-del{padding:1px 8px;margin-left:8px}
-.am-cal-ev .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.am-cal-ev .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px;animation:none}
+.am-cal-chip .dot{animation:none}
 .am-cal-note{font-size:11px;color:var(--mut,#8b95a1);margin-top:6px}
 .am-cal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .am-cal-nav{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -26756,7 +26798,7 @@ var KP_STABLE_YIELD=[{"project": "sky-lending", "symbol": "STUSDS", "chain": "Et
 .am-cal-empty{border:0;cursor:default}
 .am-cal-num{font-size:12px;font-weight:700;display:block}
 .am-cal-has{background:rgba(86,180,220,.12);border-color:rgba(86,180,220,.45)}
-.am-cal-ev{font-size:10px;line-height:1.35;display:block;margin-top:2px;word-break:keep-all}
+.am-cal-ev{font-size:10px;line-height:1.35;display:block;margin-top:2px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .am-cal-sel{outline:2px solid #56B4DC;outline-offset:-2px}
 .am-cal-list{margin-top:10px;border-top:1px solid var(--bd,#eef0f2);padding-top:8px;font-size:13px}
 .am-cal-item{padding:3px 0}
@@ -27074,11 +27116,15 @@ function calCard(m,sec){
     for(var day=1;day<=days;day++){
       var evs=byDay[day]||[];
       var ds=y+'-'+pad(mo+1)+'-'+pad(day);
-      var shown=evs.slice(0,3);
+      var tagSeen={},tags2=[];
+      evs.forEach(function(e){var tg=window.__calShort?window.__calShort(e.label):e.label;
+        if(tg&&!tagSeen[tg]){tagSeen[tg]=1;tags2.push({tg:tg,cat:e.cat})}});
+      tags2.sort(function(a,b){return (window.__calRank?window.__calRank(a.tg):2)-(window.__calRank?window.__calRank(b.tg):2)});
+      var shown=tags2.slice(0,2);
       cells+='<button type="button" class="am-cal-cell'+(evs.length?' am-cal-has':'')+(sel===ds?' am-cal-sel':'')+'" data-d="'+ds+'">'
         +'<span class="am-cal-num">'+day+'</span>'
-        +shown.map(function(e){return '<span class="am-cal-ev"><span class="dot" style="background:'+(CAL_COLORS[e.cat]||'#8b95a1')+'"></span>'+esc(e.label)+'</span>'}).join('')
-        +(evs.length>shown.length?'<span class="am-cal-ev">외 '+(evs.length-shown.length)+'건</span>':'')
+        +shown.map(function(e){return '<span class="am-cal-ev"><span class="dot" style="background:'+(CAL_COLORS[e.cat]||'#8b95a1')+'"></span>'+esc(e.tg)+'</span>'}).join('')
+        +(tags2.length>shown.length?'<span class="am-cal-ev">외 '+(tags2.length-shown.length)+'건</span>':'')
         +'</button>';
     }
     var selHtml='';
@@ -29051,7 +29097,7 @@ function renderCal(){
  ev.forEach(function(e){dots[e.d]=1;(calByDay[e.d]=calByDay[e.d]||[]).push(e.label);if(e.d>=today)up.push(e)});
  var wd=["월","화","수","목","금","토","일"],h="";
  for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);var k=key(d);
-  h+='<div class="'+(k===today?"today":"")+(dots[k]?" dot":"")+'" data-day="'+k+'"><small>'+wd[i]+'</small>'+d.getDate()+"</div>"}
+  h+='<div class="'+(k===today?"today":"")+(dots[k]?" hasdot":"")+'" data-day="'+k+'"><small>'+wd[i]+'</small>'+d.getDate()+"</div>"}
  el("hmatt-cal-t").textContent="이번 주 일정";
  var note=el("hmatt-cal-note");
  if(note)note.textContent=(mon.getMonth()+1)+"월 "+mon.getDate()+"일~"+(sun.getMonth()!==mon.getMonth()?(sun.getMonth()+1)+"월 ":"")+sun.getDate()+"일 · 점 찍힌 날은 발표가 있는 날 · 확정 일정, 한국 시간 기준";
