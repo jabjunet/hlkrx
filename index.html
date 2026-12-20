@@ -3552,7 +3552,7 @@ body{background:#f4f6f8}
 #p-estate .estk-card li{font-size:14px;line-height:1.55;padding:9px 0;border-top:1px dashed var(--bd);display:flex;gap:10px;color:var(--tx)}
 #p-estate .estk-card li:first-child{border-top:0}
 #p-estate .estk-card .kn{font-weight:800;color:var(--ac);flex-shrink:0}
-#p-estate .est-top2{display:grid;grid-template-columns:340px 205px minmax(0,1fr);gap:10px;align-items:stretch}#p-estate #estgdp-slot{min-width:0}#p-estate .estgdp-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}#p-estate .estgdp-lab{font-size:12px;color:var(--mut);font-weight:700}#p-estate .estgdp-val{font-size:34px;font-weight:900;color:var(--tx);line-height:1.15;margin-top:4px;white-space:nowrap}#p-estate .estgdp-sub{font-size:13px;font-weight:700;color:var(--tx);margin-top:4px}#p-estate .estgdp-src{font-size:11px;color:var(--mut);line-height:1.5;margin:8px 0 0}@media(max-width:760px){#p-estate .estgdp-card{padding:12px 16px}#p-estate .estgdp-val{font-size:28px}}
+#p-estate .est-top2{display:grid;grid-template-columns:340px minmax(0,1fr);gap:10px;align-items:stretch}#p-estate .estgdp-line{margin-top:10px;padding-top:9px;border-top:1px dashed var(--bd);font-size:12.5px;color:var(--mut);line-height:1.55}#p-estate .estgdp-line b{color:var(--tx);font-weight:800}
 #p-estate .est-top2 .estg-card,#p-estate .est-top2 .estk-card{border-radius:14px;padding:16px 18px;margin-top:0}
 #p-estate .est-top2 .estg-lab{font-size:12px;color:var(--mut)}
 #p-estate .est-top2 .estg-temp{font-size:56px;margin-top:2px}
@@ -17117,7 +17117,7 @@ if(filters.indexOf(filter)<0)filter="전체";
 var fhtml='<div class="est-filters">'+filters.map(function(f){return '<button type="button" data-ef="'+esc(f)+'"'+(f===filter?' class="on"':"")+">"+esc(f)+"</button>";}).join("")+"</div>";
 var total=d.themes.reduce(function(n,t){return n+t.rows.length;},0);
 var cards=d.themes.filter(function(t){return filter==="전체"||t.title===filter;}).map(function(t){var lead=t.rows[0];return '<article class="est-tcard"><div class="est-thead" data-theme="'+esc(t.title)+'"><span class="tt">'+esc(t.title)+'</span><span class="tc">지표 '+t.rows.length+'개</span><span class="tlead">'+(lead[2]?esc(lead[2])+" ":"")+'<span class="'+cls(lead[3])+'">'+esc(lead[3])+"</span></span></div>"+'<div class="est-trows">'+t.rows.map(rowHTML).join("")+"</div></article>";}).join("");
-body.innerHTML='<div class="est-top2"><div class="estg-card"><div class="estg-lab">'+esc(d.label)+" 시장 온도</div>"+'<div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(m.phase)+"</div>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<p class="estg-note">대표 지수 '+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p></div>"+'<div id="estgdp-slot"></div><div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul>"+'<div class="estk-desc">'+esc(d.moodDesc)+"</div></div></div>"+'<div id="erank-slot"></div><div class="est-chartrow"><div id="estc-slot"></div>'+(cur==="kr"?seoulHTML():coreHTML(cur))+'</div>'+homeExtraHTML()+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
+body.innerHTML='<div class="est-top2"><div class="estg-card"><div class="estg-lab">'+esc(d.label)+" 시장 온도</div>"+'<div class="estg-temp">'+m.temp+"<small> / 100</small></div>"+'<div class="estg-phase">'+esc(m.phase)+"</div>"+'<div class="estg-bar"><div class="estg-track"><i></i><i></i><i></i><i></i></div>'+'<div class="estg-marker" data-t="온도 '+m.temp+'" style="left:'+m.temp+'%"></div></div>'+'<div class="estg-labels"><span>침체</span><span>차가움</span><span>보통</span><span>따뜻함</span><span>과열</span></div>'+'<p class="estg-note">대표 지수 '+esc(h.name)+" "+esc(h.v)+' (<span class="'+cls(h.c)+'">'+esc(h.c)+"</span> "+esc(h.cl)+") · "+esc(h.base)+"</p></div>"+'<div class="estk-card"><h3>핵심 3줄</h3><ul>'+key3+"</ul>"+'<div class="estk-desc">'+esc(d.moodDesc)+'</div><div id="estgdp-slot"></div></div></div>'+'<div id="erank-slot"></div><div class="est-chartrow"><div id="estc-slot"></div>'+(cur==="kr"?seoulHTML():coreHTML(cur))+'</div>'+homeExtraHTML()+'<div class="est-lower"><div class="est-lhead"><h3>테마별 지표 모아보기</h3><span>테마 '+d.themes.length+"개 · 지표 "+total+"개</span></div>"+fhtml+'<div class="est-grid'+(filter==="전체"?"":" single")+'">'+cards+'</div><div id="est-detail" class="est-detail" style="display:none"></div></div>';
 body.querySelectorAll("[data-ef]").forEach(function(b){b.addEventListener("click",function(){filter=b.getAttribute("data-ef");render();});});bindRows(body);
 var tg=body.querySelector(".estg-card");if(tg){tg.style.cursor="pointer";tg.title="눌러서 시장 온도 자세히 보기";tg.addEventListener("click",function(){openTemp();});}
 var tk=body.querySelector(".estk-card");if(tk){tk.style.cursor="pointer";tk.title="눌러서 핵심 3줄 자세히 보기";tk.addEventListener("click",function(){openKey();});}
@@ -17126,7 +17126,7 @@ var tabs=sec.querySelectorAll(".est-tab");
 tabs.forEach(function(t){t.addEventListener("click",function(){tabs.forEach(function(x){x.classList.toggle("on",x===t);});cur=t.getAttribute("data-pn");filter="전체";render();});});
 render();})();</script>
 <script>
-/* ===== 부동산 나라별 GDP 숫자 칸 (2026-12-19 자료, 2026-12-21 작게 숫자만·시장 온도 옆) =====
+/* ===== 부동산 나라별 GDP 한 줄 (2026-12-19 자료, 2026-12-21 핵심 3줄 칸 아래 한 줄) =====
    월드뱅크 NY.GDP.MKTP.CD 명목 GDP(현재 달러) 연별 원자료 1960~2025.
    유럽은 유로존(유로 사용국 합산) 기준. 없는 구간은 만들지 않는다. */
 (function(){
@@ -17140,10 +17140,7 @@ function draw(){
  var k=cur(),all=GDP[k];if(!all||all.length<2)return;
  var last=all[all.length-1],prev=all[all.length-2];
  var yoy=(last[1]/prev[1]-1)*100;
- slot.innerHTML='<article class="estgdp-card"><div class="estgdp-lab">'+NAMES[k]+' GDP</div>'
- +'<div class="estgdp-val">'+fmtB(last[1])+'</div>'
- +'<div class="estgdp-sub">'+last[0]+'년 · 전년 대비 <span class="'+(yoy>=0?"up":"down")+'">'+(yoy>=0?"+":"")+yoy.toFixed(2)+'%</span></div>'
- +'<p class="estgdp-src">명목 GDP · 현재 달러<br>출처 월드뱅크'+(k==="eu"?" · 유로존 기준":"")+'</p></article>';
+ slot.innerHTML='<div class="estgdp-line">'+NAMES[k]+' GDP <b>'+fmtB(last[1])+'</b> · '+last[0]+'년 전년 대비 <span class="'+(yoy>=0?"up":"down")+'">'+(yoy>=0?"+":"")+yoy.toFixed(2)+'%</span> · 명목·현재 달러 · 출처 월드뱅크'+(k==="eu"?" · 유로존 기준":"")+'</div>';
 }
 var obs=new MutationObserver(function(){if(document.getElementById("estgdp-slot")&&!document.getElementById("estgdp-slot").firstChild)draw();});
 obs.observe(sec,{childList:true,subtree:true});
