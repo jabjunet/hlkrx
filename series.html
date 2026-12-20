@@ -875,9 +875,116 @@ function kpAuthorCount(u){
  userItems.forEach(function(x){if((u.uid&&x.uid===u.uid)||(!u.uid&&x.nick===u.nick))n++});
  return n||1;
 }
+
+/* 무료·유료 구분·멤버십·활동 점수 (2026-12-20): 결제는 아직 붙이지 않고 화면과 집계만 먼저 둔다.
+   공개 방식은 기존 출처 칸 뒤 표시로 저장한다(새 저장 칸을 만들지 않아 올리기가 막히지 않게). */
+function kpAccessOf(u){
+ var m=/\[RTEDE-ACCESS:(free|latest|all|member):(\d+):(\d+)\]/.exec(String((u&&u.src)||''));
+ if(!m)return{mode:'free',lockN:0,price:0};
+ return{mode:m[1],lockN:Math.max(0,Math.min(500,+m[2]||0)),price:Math.max(0,Math.min(100000,+m[3]||0))};
+}
+function kpCleanSrc(src){
+ return String(src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').replace(/\s*\[RTEDE-ACCESS:[^\]]+\]/,'').replace(/[\s·]+$/,'').replace(/^[\s·]+/,'').trim();
+}
+function kpAccessLabel(u){
+ var a=kpAccessOf(u);
+ if(a.mode==='latest')return '최신 구간 유료';
+ if(a.mode==='all')return '유료 지표';
+ if(a.mode==='member')return '멤버십 전용';
+ return '무료 지표';
+}
+function kpIsOwner(u){return !!(typeof fbUser!=='undefined'&&fbUser&&u&&u.uid&&fbUser.uid===u.uid)}
+function kpFreeData(u){
+ var a=kpAccessOf(u),data=(u&&u.data)||[];
+ if(a.mode==='free'||kpIsOwner(u))return{data:data,locked:0,mode:a.mode,price:a.price};
+ if(a.mode==='latest'){
+  var n=Math.min(a.lockN||1,Math.max(0,data.length-1));
+  return{data:data.slice(0,data.length-n),locked:n,mode:a.mode,price:a.price};
+ }
+ return{data:[],locked:data.length,mode:a.mode,price:a.price};
+}
+function kpActivityOf(u){
+ var v=(typeof viewsOf==='function')?viewsOf(u.key):0;
+ var l=(typeof likesOf==='function')?likesOf(u.key):0;
+ var c=(typeof commentsOf==='function')?commentsOf(u.key).length:0;
+ return{views:v,likes:l,comments:c,score:v+l*3+c*2,known:(typeof viewsOf==='function')};
+}
+function kpAuthorItems(u){
+ if(!userItems)return[u];
+ return userItems.filter(function(x){return (u.uid&&x.uid===u.uid)||(!u.uid&&x.nick===u.nick)});
+}
+function kpAuthorActivity(u){
+ var items=kpAuthorItems(u),t={views:0,likes:0,comments:0,score:0,known:false};
+ items.forEach(function(x){var a=kpActivityOf(x);t.views+=a.views;t.likes+=a.likes;t.comments+=a.comments;t.score+=a.score;t.known=t.known||a.known});
+ return t;
+}
+function kpBadgeHtml(u){
+ var a=kpAccessOf(u);
+ if(a.mode==='free')return '';
+ return ' <span class="tag" style="border:1px solid var(--bd,#2a3342);border-radius:4px;padding:0 5px;font-size:11px">'+kpAccessLabel(u)+(a.price?' · '+a.price+'포인트':'')+'</span>';
+}
+function kpAccessHtml(u){
+ var a=kpAccessOf(u),fd=kpFreeData(u),owner=kpIsOwner(u);
+ var freeTxt,paidTxt;
+ if(a.mode==='free'){freeTxt='제목·설명·차트·최근 데이터 전부';paidTxt='없어요. 올린 사람이 전체 무료로 정했어요.'}
+ else if(a.mode==='latest'){freeTxt='제목·설명과 과거 차트';paidTxt='최신 '+fd.locked+'개 구간'+(a.price?' · '+a.price+'포인트':'')}
+ else if(a.mode==='member'){freeTxt='제목·설명';paidTxt='차트와 최근 데이터 전부 · 이 사람 멤버십으로 열어요'}
+ else{freeTxt='제목·설명';paidTxt='차트와 최근 데이터 전부'+(a.price?' · '+a.price+'포인트':'')}
+ var h='<div class="panel" style="margin:12px 0;padding:14px 16px">';
+ h+='<h3 style="margin:0 0 8px;font-size:15px">무료·유료 구분 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">'+kpAccessLabel(u)+' · 결제 도입 예정</span></h3>';
+ h+='<p class="info" style="margin:0">무료로 보는 부분: '+freeTxt+'<br>유료 부분: '+paidTxt+'<br>';
+ if(a.mode!=='free'&&!owner)h+='아직 결제가 붙지 않아서 유료 부분은 열 수 없어요. 결제가 열리면 포인트나 멤버십으로 볼 수 있게 할 예정이에요.<br>';
+ if(a.mode!=='free'&&owner)h+='내 지표라 유료 부분까지 전부 보여요. 다른 사람에게는 유료 부분이 가려져요.<br>';
+ h+='이 게시물은 올린 사람이 지우지 않는 한 계속 남아요.</p></div>';
+ return h;
+}
+function kpMemberHtml(u){
+ var items=kpAuthorItems(u),act=kpAuthorActivity(u);
+ var others=items.filter(function(x){return x.key!==u.key}).slice(0,5);
+ var h='<div class="panel" style="margin:12px 0;padding:14px 16px">';
+ h+='<h3 style="margin:0 0 8px;font-size:15px">'+esc(u.nick||'익명')+'님 멤버십 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">도입 예정</span></h3>';
+ h+='<p class="info" style="margin:0">올린 지표 '+items.length+'개';
+ if(act.known)h+=' · 활동 점수 '+act.score+'점 (조회 '+act.views+' · 추천 '+act.likes+' · 댓글 '+act.comments+')';
+ h+='<br>멤버십이 열리면 이 사람이 멤버십 전용으로 올린 지표를 한 번에 볼 수 있어요. 아직 결제는 붙지 않았어요.';
+ if(act.known)h+='<br>활동 점수는 지금부터 조회·추천·댓글로 집계하고 있어요. 포인트가 열리면 지금까지 쌓인 점수를 합해서 반영할 예정이에요. 아직 포인트는 아니에요.';
+ h+='</p>';
+ if(others.length)h+='<p class="info" style="margin:8px 0 0">이 사람이 올린 다른 지표: '+others.map(function(x){return esc(x.name)}).join(' · ')+'</p>';
+ h+='<div class="btns" style="margin-top:10px"><button class="btn" type="button" disabled>멤버십 가입 (도입 예정)</button></div>';
+ h+='</div>';
+ return h;
+}
+function kpAccessFormHtml(){
+ var h='<div class="ufield"><label for="uAccess">무료·유료 구분 <span class="hint">— 무료로 보여줄 부분과 유료 부분을 직접 정해 주세요</span></label>'
+  +'<select class="uin" id="uAccess">'
+  +'<option value="free">전체 무료 — 전부 무료로 보여줘요</option>'
+  +'<option value="latest">최신 구간만 유료 — 제목·설명·과거 차트는 무료</option>'
+  +'<option value="all">전체 유료 — 제목·설명만 무료</option>'
+  +'<option value="member">멤버십 전용 — 제목·설명만 무료, 내 멤버십으로 열어요</option>'
+  +'</select></div>';
+ h+='<div class="urow"><div class="ufield"><label for="uLockN">유료로 둘 최신 구간 <span class="hint">(최신 구간만 유료일 때)</span></label>'
+  +'<select class="uin" id="uLockN"><option value="1">최신 1개</option><option value="3" selected>최신 3개</option><option value="6">최신 6개</option><option value="12">최신 12개</option></select></div>'
+  +'<div class="ufield"><label for="uPrice">유료 가격 <span class="hint">(포인트, 도입 예정)</span></label>'
+  +'<input class="uin" id="uPrice" inputmode="numeric" placeholder="예: 100"></div></div>';
+ h+='<p class="info" style="margin:0 0 10px">아직 결제가 붙지 않아서, 유료로 정한 부분은 결제가 열릴 때까지 본인만 볼 수 있어요. 멤버십도 도입 예정이에요. 올린 게시물은 직접 지우지 않는 한 계속 남아요. 조회·추천·댓글은 활동 점수로 집계해 두고, 포인트가 열리면 합해서 반영할 예정이에요.</p>';
+ return h;
+}
+function kpAccessMarker(){
+ var modeEl=document.getElementById('uAccess');
+ var mode=modeEl?modeEl.value:'free';
+ if(['latest','all','member'].indexOf(mode)<0)return{marker:''};
+ var lockEl=document.getElementById('uLockN'),priceEl=document.getElementById('uPrice');
+ var lockN=mode==='latest'?Math.max(1,Math.min(12,+(lockEl&&lockEl.value)||3)):0;
+ var priceText=priceEl?priceEl.value.trim():'';
+ var price=0;
+ if(priceText){
+  price=Number(priceText.replace(/,/g,''));
+  if(!isFinite(price)||price<0||price>100000||Math.floor(price)!==price)return{err:'유료 가격은 0부터 100,000까지 정수 포인트로 적어 주세요.'};
+ }
+ return{marker:'[RTEDE-ACCESS:'+mode+':'+lockN+':'+price+']'};
+}
 function kpTrustHtml(u){
  var formula=!!u.formula||/\[RTEDE-FORMULA:/.test(String(u.src||''));
- var srcTxt=String(u.src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').trim();
+ var srcTxt=kpCleanSrc(u.src);
  var basis=formula?'공식 지표 수식 공개':'설명에 산출 기준 공개';
  var freq=formula?'공식 지표 갱신 때':kpFreqOf(u.data);
  var h='<div class="stats" style="margin:12px 0">';
@@ -886,14 +993,14 @@ function kpTrustHtml(u){
  h+='<div class="stat"><div class="k">갱신 주기</div><div class="v" style="font-size:15px">'+freq+'</div></div>';
  h+='<div class="stat"><div class="k">출처</div><div class="v" style="font-size:15px">'+(srcTxt?esc(srcTxt):'직접 만든 지표')+'</div></div>';
  h+='</div>';
- h+='<p class="info" style="margin:6px 0">제목·설명·과거 차트는 무료로 봐요. 최신 구간을 포인트로 여는 미리보기 방식은 포인트 도입 때 열 예정이에요. 수익을 약속하는 지표는 올릴 수 없어요.</p>';
+ h+='<p class="info" style="margin:6px 0">무료·유료 구분은 올린 사람이 정해요. 수익을 약속하는 지표는 올릴 수 없어요.</p>';
  return h;
 }
 function kpPointRulesHtml(){
- return '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">조회 포인트 규칙 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">도입 예정</span></h3>'
- +'<p class="info" style="margin:0">내 지표를 다른 사람이 보면 포인트가 쌓이는 방식을 준비하고 있어요. 아직 적립은 시작되지 않았어요.<br>'
- +'· 같은 사람 반복 조회와 내 지표 조회는 세지 않아요.<br>'
- +'· 하루 상한을 숫자로 공개해요.<br>'
+ return '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">무료·유료·멤버십·활동 점수 <span style="font-size:11px;border:1px solid var(--bd,#2a3342);border-radius:4px;padding:1px 6px;color:var(--muted)">결제 도입 예정</span></h3>'
+ +'<p class="info" style="margin:0">지표를 올릴 때 무료로 보여줄 부분과 유료 부분을 올린 사람이 직접 정해요. 사람마다 멤버십도 준비하고 있어요. 아직 결제는 붙지 않았어요.<br>'
+ +'· 올린 게시물은 직접 지우지 않는 한 계속 남아요.<br>'
+ +'· 조회 1점, 추천 3점, 댓글 2점으로 활동 점수를 지금부터 집계하고 있어요. 포인트가 열리면 지금까지 쌓인 점수를 합해서 반영할 예정이에요. 아직 포인트는 아니에요.<br>'
  +'· 포인트는 사이트 안에서 지표를 여는 데만 써요. 현금성 자산으로 바로 잇지 않아요.</p></div>';
 }
 
@@ -1001,6 +1108,7 @@ function renderUserPanel(){
    +'<div class="ufield"><label for="uValue">현재 값 <span class="hint">(선택, 숫자)</span></label><input class="uin" id="uValue" inputmode="decimal" placeholder="예: 3.5"></div></div>';
  h+=easyChartHtml();
  h+='<div class="ufield"><label for="uSrc">출처 <span class="hint">(선택)</span></label><input class="uin" id="uSrc" maxlength="200" placeholder="예: 직접 조사, 통계청 자료 가공"></div>';
+ h+=kpAccessFormHtml();
  h+='<div class="uerr" id="uErr" hidden></div>';
  h+='<div class="btns"><button class="btn primary" id="uSubmit" type="button">지표 올리기</button></div>';
  p.innerHTML=h;
@@ -1574,6 +1682,8 @@ function submitUserSeries(){
  if(valText){value=Number(valText.replace(/,/g,''));if(!isFinite(value))return fail('현재 값은 숫자로 적어 주세요.')}
  var parsed=chartDataFromForm();
  if(parsed.err)return fail(parsed.err);
+ var accMark=kpAccessMarker();
+ if(accMark.err)return fail(accMark.err);
  try{
   var lastSubmit=+localStorage.getItem('rtede_user_series_last')||0;
   if(Date.now()-lastSubmit<30000)return fail('너무 자주 올리고 있어요. 30초 뒤에 다시 시도해 주세요.');
@@ -1582,8 +1692,13 @@ function submitUserSeries(){
  var btn=document.getElementById('uSubmit');btn.disabled=true;btn.textContent='올리는 중…';
  var rec={name:name,desc:desc,cat:'기타',uid:fbUser.uid,nick:myNick(),ts:firebase.database.ServerValue.TIMESTAMP};
  if(unit)rec.unit=unit;
- if(parsed.formula){var fsrc=ecFormulaSrc(parsed.formula);rec.src=(src&&fsrc.length+src.length+3<=200)?fsrc+' · '+src:fsrc;}
- else if(src)rec.src=src;
+ var srcParts=[];
+ if(parsed.formula)srcParts.push(ecFormulaSrc(parsed.formula));
+ if(accMark.marker)srcParts.push(accMark.marker);
+ if(src)srcParts.push(src);
+ var srcJoined=srcParts.join(' · ');
+ if(srcJoined.length>200&&src)srcJoined=srcParts.slice(0,srcParts.length-1).join(' · ');
+ if(srcJoined)rec.src=srcJoined.slice(0,200);
  if(value==null&&parsed.data&&parsed.data.length)value=parsed.data[parsed.data.length-1][1];
  if(value!=null)rec.value=value;
  if(parsed.data&&parsed.data.length)rec.data=parsed.data;
@@ -1614,7 +1729,7 @@ function renderUserList(){
   var sd=sparkSlice(u.data,0);
   var rng=sd.length>1?sd[0][0].slice(0,7)+' ~ '+sd[sd.length-1][0].slice(0,7):'';
   return '<div class="card" data-ukey="'+esc(u.key)+'"><div class="cat">커뮤니티 지표</div>'
-   +'<h3>'+esc(u.name)+'</h3>'
+   +'<h3>'+esc(u.name)+kpBadgeHtml(u)+'</h3>'
    +(v==null?'':'<div class="val">'+fmt(v)+' <small style="font-size:13px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>')
    +'<div class="desc">'+esc(u.desc)+'</div>'
    +'<div class="meta"><span>'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</span>'+(rng?'<span class="rng">'+esc(rng)+'</span>':'')+'</div></div>';
@@ -1638,28 +1753,32 @@ function renderUserDetail(key){
   return;
  }
  document.title=u.name+' — RTEDE 지표';
- var v=userLatest(u);
+ var v=userLatest(u),fd=kpFreeData(u);
  h+='<div class="panel"><div style="color:var(--teal);font-weight:700;font-size:13px">커뮤니티 지표</div>';
- h+='<h1>'+esc(u.name)+'</h1>';
+ h+='<h1>'+esc(u.name)+kpBadgeHtml(u)+'</h1>';
  h+='<p class="sub">'+esc(u.nick||'익명')+' · '+fmtDate(u.ts)+'</p>';
- if(v!=null)h+='<div class="big">'+fmt(v)+' <small style="font-size:16px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>';
+ if(v!=null&&!fd.locked)h+='<div class="big">'+fmt(v)+' <small style="font-size:16px;color:var(--muted)">'+esc(u.unit||'')+'</small></div>';
+ else if(fd.locked)h+='<div class="big" style="font-size:22px">최신 값은 유료 부분이에요</div>';
  h+='<p class="udesc">'+esc(u.desc)+'</p>';
  h+=kpTrustHtml(u);
- if(u.data&&u.data.length>1){
-  h+='<div class="btns">'+chartCtlHtml(u.data);
-  h+='<div class="btns" style="margin-top:-4px"><button class="btn primary" id="uCsv" type="button">CSV 내려받기</button></div>';
+ h+=kpAccessHtml(u);
+ h+=kpMemberHtml(u);
+ if(fd.data&&fd.data.length>1){
+  h+='<div class="btns">'+chartCtlHtml(fd.data);
+  if(!fd.locked)h+='<div class="btns" style="margin-top:-4px"><button class="btn primary" id="uCsv" type="button">CSV 내려받기</button></div>';
   h+='<div class="chartwrap"><canvas id="chart" role="img" aria-label="지표 차트"></canvas><div class="charttip" id="chartTip"></div></div>';
-  h+=sgHtml(u.data,u.unit||'','');
+  h+=sgHtml(fd.data,u.unit||'','');
  }
- if(u.src){
-  var srcHtml=esc(u.src);
-  if(/^https?:\/\/[^\s]+$/.test(u.src))srcHtml='<a href="'+esc(u.src)+'" target="_blank" rel="noopener noreferrer" style="color:var(--teal)">'+esc(u.src)+'</a>';
+ var cleanSrc=kpCleanSrc(u.src);
+ if(cleanSrc){
+  var srcHtml=esc(cleanSrc);
+  if(/^https?:\/\/[^\s]+$/.test(cleanSrc))srcHtml='<a href="'+esc(cleanSrc)+'" target="_blank" rel="noopener noreferrer" style="color:var(--teal)">'+esc(cleanSrc)+'</a>';
   h+='<p class="info">출처: '+srcHtml+(u.unit?' · 단위: '+esc(u.unit):'')+'</p>';
  }else if(u.unit){
   h+='<p class="info">단위: '+esc(u.unit)+'</p>';
  }
- if(u.data&&u.data.length){
-  var rows=u.data.slice(-30).reverse();
+ if(fd.data&&fd.data.length){
+  var rows=fd.data.slice(-30).reverse();
   h+='<h3>최근 데이터</h3><table><tr><th>날짜</th><th>값'+(u.unit?' ('+esc(u.unit)+')':'')+'</th></tr>'
    +rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>';
  }
@@ -1680,7 +1799,7 @@ function renderUserDetail(key){
    delBtn.disabled=false;alert('삭제에 실패했어요. 잠시 후 다시 시도해 주세요.');
   });
  };
- if(u.data&&u.data.length>1)drawUserChart(u);
+ if(fd.data&&fd.data.length>1)drawUserChart(Object.assign({},u,{data:fd.data}));
 }
 function initUserSeries(){
  renderUserSec();
