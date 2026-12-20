@@ -571,8 +571,6 @@ function chart(data,color,unit,h){
   return '<div class="mchart" id="'+id+'">'
     +'<div class="mc-ctl">'+chips
     +'<button type="button" data-mc-custom="1">직접</button>'
-    +'<button type="button" data-mc-zoom="in" aria-label="확대">＋</button>'
-    +'<button type="button" data-mc-zoom="out" aria-label="축소">－</button>'
     +'<span class="mc-range">'+data[0][0]+' ~ '+data[data.length-1][0]+'</span></div>'
     +'<div class="mc-custom"><input type="date" class="mc-from" value="'+data[0][0]+'" min="'+data[0][0]+'" max="'+data[data.length-1][0]+'">'
     +' ~ <input type="date" class="mc-to" value="'+data[data.length-1][0]+'" min="'+data[0][0]+'" max="'+data[data.length-1][0]+'">'
@@ -712,21 +710,25 @@ document.addEventListener('click',function(e){
   }
 },true);
 document.addEventListener('wheel',function(e){
-  if(!(e.ctrlKey||e.metaKey))return;
+  if(!e.target.closest||!e.target.closest('svg'))return;
   var el=zTarget(e);
   if(!el)return;
   e.preventDefault();e.stopPropagation();
   var svg=el.querySelector('svg');if(!svg)return;
   var r=svg.getBoundingClientRect();if(!r.width)return;
-  zZoom(el,e.deltaY<0?0.8:1.25,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));
+  var dy=e.deltaMode===1?e.deltaY*33:(e.deltaMode===2?e.deltaY*r.height:e.deltaY);
+  zZoom(el,Math.max(0.5,Math.min(2,Math.exp(dy*0.0016))),Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));
 },{capture:true,passive:false});
 document.addEventListener('dblclick',function(e){
   var el=zTarget(e);
   if(!el||e.target.closest('.mc-ctl,.mc-custom'))return;
   e.preventDefault();e.stopPropagation();
-  var svg=el.querySelector('svg');if(!svg)return;
-  var r=svg.getBoundingClientRect();if(!r.width)return;
-  zZoom(el,e.shiftKey?1.7:0.6,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));
+  var k=zKind(el);
+  if(k==='mc')mcPeriod(el,'all');
+  else if(k==='cmp')cmpPeriod(el,'all');
+  else if(k==='bond')bondAll(el);
+  else if(k==='fx'&&el._fxSet&&el._fxFull)el._fxSet(el._fxFull[0],el._fxFull[1]);
+  else if(k==='ai'){var ac=AICH[el.id];if(ac){ac.from=ac.full[0];ac.to=ac.full[1];ac.per='all';aiDraw(el);}}
 },true);
 (function(){
   var drag=null,pointers={},pinch=null;
@@ -839,17 +841,18 @@ function fxTicks(t0,t1,X,L,R,H){
   for(var yr=y0;yr<=y1;yr+=step){var x2=X(Date.UTC(yr,0,1));if(x2<L-2||x2>R+2)continue;var anch=x2<L+24?'start':(x2>R-24?'end':'middle');s+='<text x="'+x2.toFixed(1)+'" y="'+(H-8)+'" font-size="11.5" fill="var(--mut)" text-anchor="'+anch+'">'+yr+'</text>';}
   return s;
 }
-function zKind(el){if(!el)return null;if(el.classList.contains('mchart'))return'mc';if(el.classList.contains('cmpchart'))return'cmp';if(el.classList.contains('bondchart'))return'bond';if(el.classList.contains('fxchart'))return'fx';return null;}
-function zTarget(e){var el=e.target&&e.target.closest?e.target.closest('.mchart,.cmpchart,.bondchart[data-bch],.fxchart'):null;if(el&&zKind(el)==='fx'&&!el._fxZoom)return null;return el;}
-function zZoom(el,factor,frac){var k=zKind(el);if(k==='mc')mcZoom(el,factor,frac);else if(k==='cmp')cmpZoom(el,factor,frac);else if(k==='bond')bondZoom(el,factor,frac);else if(k==='fx'&&el._fxZoom)el._fxZoom(factor,frac);}
-function zSnap(el){var k=zKind(el);if(k==='mc'){var c=CH[el.id];return c?{a:c.a,b:c.b}:null;}if(k==='cmp'){var d=CMPCH[el.id];return d?{t0:d.t0,t1:d.t1}:null;}if(k==='bond'){var b=BCH[el.id];return b?{l0:b.l0,l1:b.l1,a:b.a,b:b.b}:null;}if(k==='fx'&&el._fxState)return el._fxState();return null;}
+function zKind(el){if(!el)return null;if(el.classList.contains('mchart'))return'mc';if(el.classList.contains('cmpchart'))return'cmp';if(el.classList.contains('bondchart'))return'bond';if(el.classList.contains('fxchart'))return'fx';if(el.classList.contains('aichart'))return'ai';return null;}
+function zTarget(e){var el=e.target&&e.target.closest?e.target.closest('.mchart,.cmpchart,.bondchart[data-bch],.fxchart,.aichart'):null;if(el&&zKind(el)==='fx'&&!el._fxZoom)return null;return el;}
+function zZoom(el,factor,frac){var k=zKind(el);if(k==='mc')mcZoom(el,factor,frac);else if(k==='cmp')cmpZoom(el,factor,frac);else if(k==='bond')bondZoom(el,factor,frac);else if(k==='fx'&&el._fxZoom)el._fxZoom(factor,frac);else if(k==='ai')aiZoomWin(el,factor,frac);}
+function zSnap(el){var k=zKind(el);if(k==='mc'){var c=CH[el.id];return c?{a:c.a,b:c.b}:null;}if(k==='cmp'){var d=CMPCH[el.id];return d?{t0:d.t0,t1:d.t1}:null;}if(k==='bond'){var b=BCH[el.id];return b?{l0:b.l0,l1:b.l1,a:b.a,b:b.b}:null;}if(k==='fx'&&el._fxState)return el._fxState();if(k==='ai'){var ac=AICH[el.id];return ac?{t0:Date.parse(ac.from),t1:Date.parse(ac.to)}:null;}return null;}
 function zPan(el,snap,df){var k=zKind(el);if(!snap)return;
   if(k==='mc'){var c=CH[el.id];if(!c)return;var sh=Math.round(df*(snap.b-snap.a));mcSetView(el,snap.a+sh,snap.b+sh,'zoom');}
   else if(k==='cmp'){var d=CMPCH[el.id];if(!d)return;var w=zClampWin(snap.t0+df*(snap.t1-snap.t0),snap.t1+df*(snap.t1-snap.t0),d.f0,d.f1,86400000*90);cmpSetWin(el,w[0],w[1],'zoom');}
   else if(k==='bond')bondPan(el,snap,df);
   else if(k==='fx'&&el._fxSet&&el._fxFull){var w2=zClampWin(snap.t0+df*(snap.t1-snap.t0),snap.t1+df*(snap.t1-snap.t0),el._fxFull[0],el._fxFull[1],86400000*180);el._fxSet(w2[0],w2[1]);}
+  else if(k==='ai'){var ac2=AICH[el.id];if(!ac2)return;var w3=zClampWin(snap.t0+df*(snap.t1-snap.t0),snap.t1+df*(snap.t1-snap.t0),Date.parse(ac2.full[0]),Date.parse(ac2.full[1]),86400000*365);aiSetWin(el,w3[0],w3[1]);}
 }
-function fxCtlInit(){document.querySelectorAll('.fxchart').forEach(function(box){if(!box._fxZoom||box.dataset.fxctl)return;box.dataset.fxctl='1';var card=box.closest('.fxcard'),seg=card?card.querySelector('.fxseg'):null;if(seg)seg.insertAdjacentHTML('beforeend','<button type="button" data-fxzoom="in" aria-label="확대">＋</button><button type="button" data-fxzoom="out" aria-label="축소">－</button>');});}
+function fxCtlInit(){document.querySelectorAll('.fxchart').forEach(function(box){if(!box._fxZoom||box.dataset.fxctl)return;box.dataset.fxctl='1';var card=box.closest('.fxcard'),seg=card?card.querySelector('.fxseg'):null;void seg;/* 환율 차트도 버튼 없이 휠·핀치·드래그로 직접 확대한다 (2026-12-20) */});}
 if(!window._bondTip){
   window._bondTip=true;
   document.addEventListener('pointermove',function(e){
@@ -885,8 +888,6 @@ function cmpLine(title,us,kr,mini){
   }).join('');
   return '<div class="cmpchart" id="'+id+'">'
     +'<div class="mc-ctl">'+chips
-    +'<button type="button" data-cmp-zoom="in" aria-label="확대">＋</button>'
-    +'<button type="button" data-cmp-zoom="out" aria-label="축소">－</button>'
     +'<span class="mc-range">'+cmpFmtD(f0)+' ~ '+cmpFmtD(f1)+'</span></div>'
     +'<div class="cmp-legend"><span class="cmp-dot" style="background:#56B4DC"></span>미국<span class="cmp-dot" style="background:#2dd4bf"></span>한국 · 세로축 점수 0~100</div>'
     +'<div class="cmp-body">'+cmpSvgInner(CMPCH[id])+'</div>'
@@ -1888,8 +1889,6 @@ function bondChartsHtml(b){
     if(!curve&&!ten.svg)return '';
     var cap='금리 높은 순이에요.'+(ten.missing.length?' '+'조회 안 됨('+esc(ten.missing.join('·'))+')은 막대에서 뺐어요.':'');
     var ctl=function(range){return '<div class="mc-ctl"><button type="button" data-bch-all="1">전체</button>'
-      +'<button type="button" data-bch-zoom="in" aria-label="확대">＋</button>'
-      +'<button type="button" data-bch-zoom="out" aria-label="축소">－</button>'
       +'<span class="mc-range">'+range+'</span></div>';};
     var h='<div class="bondcharts">';
     if(curve){
@@ -2138,10 +2137,11 @@ function aiChart(title,series,unit,h,periods,opts){
   AICH[id]={id:id,title:title,series:series,unit:unit||'',h:h||210,from:all[0],to:all[all.length-1],full:[all[0],all[all.length-1]],vlines:opts.vlines||[],ymin:opts.ymin,fill:opts.fill,labels:opts.labels,per:'all'};
   var chips=periods.map(function(p,i){return '<button type="button" data-ai-per="'+p[1]+'"'+(i===0?' class="on"':'')+'>'+p[0]+'</button>'}).join('');
   return '<div class="aichart" id="'+id+'"><div class="mc-ctl">'+chips
-    +'<button type="button" data-ai-zoom="in" aria-label="확대">＋</button><button type="button" data-ai-zoom="out" aria-label="축소">－</button>'
     +'<span class="mc-range">'+all[0]+' ~ '+all[all.length-1]+'</span></div><div class="ai-body">'+aiSvg(AICH[id])+'</div>'
     +'<div class="ai-legend">'+series.map(function(sr){return '<span><b style="color:'+sr.color+'">—</b> '+esc(sr.name)+'</span>'}).join('')+'</div></div>';
 }
+function aiSetWin(el,t0,t1){var c=AICH[el.id];if(!c)return;c.from=new Date(t0).toISOString().slice(0,10);c.to=new Date(t1).toISOString().slice(0,10);c.per='zoom';aiDraw(el);}
+function aiZoomWin(el,factor,frac){var c=AICH[el.id];if(!c)return;var f0=Date.parse(c.full[0]),f1=Date.parse(c.full[1]),t0=Date.parse(c.from),t1=Date.parse(c.to);var w=fxWinZoom(t0,t1,f0,f1,factor,frac);aiSetWin(el,w[0],w[1]);}
 function aiDraw(el){var c=AICH[el.id];if(!c)return;el.querySelector('.ai-body').innerHTML=aiSvg(c);
   el.querySelector('.mc-range').textContent=c.from+' ~ '+c.to;
   el.querySelectorAll('[data-ai-per]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ai-per')===c.per)});}

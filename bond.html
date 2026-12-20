@@ -612,8 +612,6 @@ function chart(data,color,unit,h){
   return '<div class="mchart" id="'+id+'">'
     +'<div class="mc-ctl">'+chips
     +'<button type="button" data-mc-custom="1">직접</button>'
-    +'<button type="button" data-mc-zoom="in" aria-label="확대">＋</button>'
-    +'<button type="button" data-mc-zoom="out" aria-label="축소">－</button>'
     +'<span class="mc-range">'+data[0][0]+' ~ '+data[data.length-1][0]+'</span></div>'
     +'<div class="mc-custom"><input type="date" class="mc-from" value="'+data[0][0]+'" min="'+data[0][0]+'" max="'+data[data.length-1][0]+'">'
     +' ~ <input type="date" class="mc-to" value="'+data[data.length-1][0]+'" min="'+data[0][0]+'" max="'+data[data.length-1][0]+'">'
@@ -753,21 +751,24 @@ document.addEventListener('click',function(e){
   }
 },true);
 document.addEventListener('wheel',function(e){
-  if(!(e.ctrlKey||e.metaKey))return;
+  if(!e.target.closest||!e.target.closest('svg'))return;
   var el=zTarget(e);
   if(!el)return;
   e.preventDefault();e.stopPropagation();
   var svg=el.querySelector('svg');if(!svg)return;
   var r=svg.getBoundingClientRect();if(!r.width)return;
-  zZoom(el,e.deltaY<0?0.8:1.25,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));
+  var dy=e.deltaMode===1?e.deltaY*33:(e.deltaMode===2?e.deltaY*r.height:e.deltaY);
+  zZoom(el,Math.max(0.5,Math.min(2,Math.exp(dy*0.0016))),Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));
 },{capture:true,passive:false});
 document.addEventListener('dblclick',function(e){
   var el=zTarget(e);
   if(!el||e.target.closest('.mc-ctl,.mc-custom'))return;
   e.preventDefault();e.stopPropagation();
-  var svg=el.querySelector('svg');if(!svg)return;
-  var r=svg.getBoundingClientRect();if(!r.width)return;
-  zZoom(el,e.shiftKey?1.7:0.6,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));
+  var k=zKind(el);
+  if(k==='mc')mcPeriod(el,'all');
+  else if(k==='cmp')cmpPeriod(el,'all');
+  else if(k==='bond')bondAll(el);
+  else if(k==='fx'&&el._fxSet&&el._fxFull)el._fxSet(el._fxFull[0],el._fxFull[1]);
 },true);
 (function(){
   var drag=null,pointers={},pinch=null;
@@ -890,7 +891,7 @@ function zPan(el,snap,df){var k=zKind(el);if(!snap)return;
   else if(k==='bond')bondPan(el,snap,df);
   else if(k==='fx'&&el._fxSet&&el._fxFull){var w2=zClampWin(snap.t0+df*(snap.t1-snap.t0),snap.t1+df*(snap.t1-snap.t0),el._fxFull[0],el._fxFull[1],86400000*180);el._fxSet(w2[0],w2[1]);}
 }
-function fxCtlInit(){document.querySelectorAll('.fxchart').forEach(function(box){if(!box._fxZoom||box.dataset.fxctl)return;box.dataset.fxctl='1';var card=box.closest('.fxcard'),seg=card?card.querySelector('.fxseg'):null;if(seg)seg.insertAdjacentHTML('beforeend','<button type="button" data-fxzoom="in" aria-label="확대">＋</button><button type="button" data-fxzoom="out" aria-label="축소">－</button>');});}
+function fxCtlInit(){document.querySelectorAll('.fxchart').forEach(function(box){if(!box._fxZoom||box.dataset.fxctl)return;box.dataset.fxctl='1';var card=box.closest('.fxcard'),seg=card?card.querySelector('.fxseg'):null;void seg;/* 환율 차트도 버튼 없이 휠·핀치·드래그로 직접 확대한다 (2026-12-20) */});}
 if(!window._bondTip){
   window._bondTip=true;
   document.addEventListener('pointermove',function(e){
@@ -926,8 +927,6 @@ function cmpLine(title,us,kr,mini){
   }).join('');
   return '<div class="cmpchart" id="'+id+'">'
     +'<div class="mc-ctl">'+chips
-    +'<button type="button" data-cmp-zoom="in" aria-label="확대">＋</button>'
-    +'<button type="button" data-cmp-zoom="out" aria-label="축소">－</button>'
     +'<span class="mc-range">'+cmpFmtD(f0)+' ~ '+cmpFmtD(f1)+'</span></div>'
     +'<div class="cmp-legend"><span class="cmp-dot" style="background:#56B4DC"></span>미국<span class="cmp-dot" style="background:#2dd4bf"></span>한국 · 세로축 점수 0~100</div>'
     +'<div class="cmp-body">'+cmpSvgInner(CMPCH[id])+'</div>'
@@ -2164,8 +2163,6 @@ function bondChartsHtml(b){
     if(!curve&&!ten.svg)return '';
     var cap='금리 높은 순이에요.'+(ten.missing.length?' '+'조회 안 됨('+esc(ten.missing.join('·'))+')은 막대에서 뺐어요.':'');
     var ctl=function(range){return '<div class="mc-ctl"><button type="button" data-bch-all="1">전체</button>'
-      +'<button type="button" data-bch-zoom="in" aria-label="확대">＋</button>'
-      +'<button type="button" data-bch-zoom="out" aria-label="축소">－</button>'
       +'<span class="mc-range">'+range+'</span></div>';};
     var h='<div class="bondcharts">';
     if(curve){

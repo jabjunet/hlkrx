@@ -1073,7 +1073,7 @@ function vpmRenderChartOnly(stock,days,price){
  var slot=document.querySelector("[data-vpm-right]");if(!slot)return;
  var svg=vpmChartSVG(days,vpmPeriodNDays(),price);
  var body='<div class="vpm-strip"><div class="vpm-strip-head"><b>실제 차트</b><span class="vpm-strip-note">최근 '+vpmPeriodLabel()+' 일봉 캔들</span></div>';
- if(svg)body+='<div class="vpm-chart" data-kpz>'+svg+'<div class="kpz-btns"><button type="button" data-kpz-zoom="in" aria-label="확대">＋</button><button type="button" data-kpz-zoom="out" aria-label="축소">－</button></div></div><p class="vpm-note">야후 일봉 기준 캔들 차트예요. 점선은 현재가예요.</p>';
+ if(svg)body+='<div class="vpm-chart" data-kpz>'+svg+'</div><p class="vpm-note">야후 일봉 기준 캔들 차트예요. 점선은 현재가예요.</p>';
  else body+='<div class="vpm-empty">차트를 그릴 일봉이 부족해요.</div>';
  body+='</div>';
  slot.innerHTML=body;
@@ -2657,7 +2657,7 @@ function mountKc(ch,days,nDays,market){
   if(ax)ax.hidden=true;
   ch.setAttribute("data-kpz","");
   ch.innerHTML=(chartSvg(days,nDays,market)||'<div class="kpd-empty">차트를 그릴 일봉이 부족해요.</div>')
-   +'<div class="kpz-btns"><button type="button" data-kpz-zoom="in" aria-label="확대">＋</button><button type="button" data-kpz-zoom="out" aria-label="축소">－</button></div>';
+   +'';
  }
  if(!ch._kpdChart&&msg)msg.hidden=false;
  loadKc(function(ok){
@@ -3663,7 +3663,7 @@ function paint(el,opts,days,period){
  var chartBodyHtml='<div class="kpd-tvbody"><div class="kpd-tvtools" role="toolbar" aria-label="그리기 도구"><button type="button" class="kpd-tvtool on" data-kpd-tool="cursor" aria-label="커서" title="커서 (선택·이동)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5 19 12l-6.8 1.6L9 20.5z" fill="currentColor"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="segment" aria-label="추세선" title="추세선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="ray" aria-label="광선" title="광선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 18.5 5.5"/><path d="M13.5 4.5h5.5v5.5"/><circle cx="5" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="hline" aria-label="수평선" title="수평선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="vline" aria-label="수직선" title="수직선"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="fib" aria-label="피보나치 되돌림" title="피보나치 되돌림"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16M4 8.5h13M4 12h16M4 15.5h13M4 20h16"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="channel" aria-label="평행 채널" title="평행 채널"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 14.5 16.5 4"/><path d="M7.5 20 20 9.5"/><circle cx="4" cy="14.5" r="2" fill="currentColor" stroke="none"/><circle cx="20" cy="9.5" r="2" fill="currentColor" stroke="none"/></svg></button><div class="kpd-tvtsep" aria-hidden="true"></div><button type="button" class="kpd-tvtool" data-kpd-tool="magnet" aria-label="자석" title="자석 (시고저종에 붙기)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4M6 8.5h4M14 8.5h4"/></svg></button><button type="button" class="kpd-tvtool" data-kpd-tool="trash" aria-label="그리기 모두 삭제" title="그리기 모두 삭제"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6.5 7l1 13h9l1-13"/></svg></button></div>'+
   '<div class="kpd-tvmain">'+
   '<div class="kpd-ctbar"><span class="kpd-ctpair" role="group" aria-label="기간" data-kpd-seg>'+segHtml()+'</span>'+
-   '<span class="kpd-ctpair" role="group" aria-label="확대 축소"><button type="button" data-kpd-zoom="in" aria-label="확대" title="확대">＋</button><button type="button" data-kpd-zoom="out" aria-label="축소" title="축소">－</button></span>'+
+   
   '<span class="kpd-ctsep" aria-hidden="true"></span>'+
   '<button type="button" class="kpd-barbtn" data-kpd-ctype-btn aria-expanded="false">캔들</button>'+
   '<button type="button" class="kpd-barbtn" data-kpd-ind-btn aria-expanded="false">지표 (Indicators)</button>'+
@@ -4186,7 +4186,7 @@ load();loadGainers();loadSbNews();
 </script>
 
 <style>
-/* 차트 확대·축소 통일 (2026-12-16): 정적 SVG 차트 공용 — ＋/－·Ctrl+휠·핀치·드래그·호버 툴팁 */
+/* 차트 확대·축소 통일 (2026-12-16): 정적 SVG 차트 공용 — 휠·핀치·드래그·호버 툴팁 */
 [data-kpz]{position:relative}
 [data-kpz] svg{touch-action:pan-y;cursor:grab}
 [data-kpz] svg:active{cursor:grabbing}
@@ -4202,7 +4202,7 @@ load();loadGainers();loadSbNews();
 <script>
 /* 차트 확대·축소 통일 (2026-12-16)
    - [data-kpz] 안의 정적 SVG 캔들/선 차트: viewBox 가로 구간만 줄여 확대한다.
-     기간 칩은 각 화면 기존 칩을 그대로 쓰고, 여기서는 ＋/－·Ctrl+휠·핀치·드래그·호버 툴팁만 맡는다.
+     기간 칩은 각 화면 기존 칩을 그대로 쓰고, 여기서는 버튼 없이 휠·핀치·드래그·호버 툴팁만 맡는다 (두 번 눌러 원래대로).
    - 상세 매물대: ＋/－·Ctrl+휠로 가격대 행 높이를 키우고 줄인다(드래그는 기존 구간 선택 유지).
    - klinecharts 상세 캔들은 자체 확대(휠·드래그·핀치·십자선)가 있어 건드리지 않는다. */
 (function(){
@@ -4272,9 +4272,10 @@ load();loadGainers();loadSbNews();
   }
  },true);
  document.addEventListener("wheel",function(e){
-  if(!(e.ctrlKey||e.metaKey)||!e.target||!e.target.closest)return;
+  if(!e.target||!e.target.closest)return;
   var pr=e.target.closest("[data-kpd-profile]");
   if(pr){
+   if(!(e.ctrlKey||e.metaKey))return;
    e.preventDefault();e.stopPropagation();
    profileZoom(pr,e.deltaY<0?1:-1);
    return;
@@ -4283,8 +4284,15 @@ load();loadGainers();loadSbNews();
   if(!wrap||!svgOf(wrap))return;
   e.preventDefault();e.stopPropagation();
   var r=wrap.getBoundingClientRect();
-  zoom(wrap,e.deltaY<0?0.8:1.25,r.width?(e.clientX-r.left)/r.width:0.5);
+  var dy=e.deltaMode===1?e.deltaY*33:(e.deltaMode===2?e.deltaY*r.height:e.deltaY);
+  zoom(wrap,Math.max(0.5,Math.min(2,Math.exp(dy*0.0016))),r.width?(e.clientX-r.left)/r.width:0.5);
  },{capture:true,passive:false});
+ document.addEventListener("dblclick",function(e){
+  if(!e.target||!e.target.closest)return;
+  var wrap=e.target.closest("[data-kpz]");
+  if(!wrap||!svgOf(wrap))return;
+  var st=state(svgOf(wrap));st.x=0;st.w=st.W;apply(svgOf(wrap));
+ },true);
  var pointers={},drag=null,pinchD=0,dragged=false;
  document.addEventListener("pointerdown",function(e){
   if(!e.target||!e.target.closest||e.target.closest("button"))return;

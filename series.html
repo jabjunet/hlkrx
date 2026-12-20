@@ -757,7 +757,7 @@ function drawChart(s){
  var tip=document.getElementById('chartTip');
  var full=s.data;
  if(!full||full.length<2)return;
- /* 확대·축소 뷰 (2026-12-16 통일): 기간 칩·＋/－·Ctrl+휠·핀치·드래그·직접 기간.
+ /* 확대·축소 뷰 (2026-12-16 통일): 기간 칩·휠·핀치·드래그·직접 기간 (버튼 없이 직접 확대).
     거시경제 차트와 같은 조작. 값·색·모양은 그대로 두고 보이는 구간만 바꾼다. */
  var view={a:0,b:full.length-1};
  function idxFrom(dateStr){var a=0;while(a<full.length-2&&full[a][0]<dateStr)a++;return a}
@@ -987,11 +987,11 @@ function drawChart(s){
   };
   var hide=function(){if(cv._kpPaint)cv._kpPaint(null);if(tip)tip.style.opacity='0'};
   cv.addEventListener('wheel',function(ev){
-   if(!(ev.ctrlKey||ev.metaKey))return;
    ev.preventDefault();
    var g=cv._kpGeom,rect=cv.getBoundingClientRect();
    var frac=g?(ev.clientX-rect.left-g.L)/(g.W-g.L-g.R):0.5;
-   if(cv._kpZoom)cv._kpZoom(ev.deltaY<0?0.8:1.25,frac);
+   var dy=ev.deltaMode===1?ev.deltaY*33:(ev.deltaMode===2?ev.deltaY*rect.height:ev.deltaY);
+   if(cv._kpZoom)cv._kpZoom(Math.max(0.5,Math.min(2,Math.exp(dy*0.0016))),frac);
   },{passive:false});
   cv.addEventListener('pointerdown',function(ev){
    pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
@@ -1044,8 +1044,6 @@ function chartCtlHtml(data){
  }).join('');
  return chips
   +'<button class="btn'+(state.period==='custom'?' on':'')+'" data-kp-custom="1">직접</button>'
-  +'<button class="btn" data-kp-zoom="in" aria-label="확대">＋</button>'
-  +'<button class="btn" data-kp-zoom="out" aria-label="축소">－</button>'
   +'<span class="chartrange" id="chartRange"></span></div>'
   +'<div class="chartcustom"><input type="date" data-kp-from value="'+first+'" min="'+first+'" max="'+lastD+'">'
   +' ~ <input type="date" data-kp-to value="'+lastD+'" min="'+first+'" max="'+lastD+'">'
