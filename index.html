@@ -16258,8 +16258,8 @@ try{run();}catch(e){}
 #p-estate .flip-count{color:var(--mut);font-size:13px;margin:10px 2px}
 #p-estate .flip-empty{background:var(--sf);border:1px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;color:var(--mut);line-height:1.6}
 #p-estate .flip-foot{color:var(--mut);font-size:12px;line-height:1.6;margin-top:18px;border-top:1px solid var(--bd);padding-top:12px}
-#p-estate .flip-split{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:stretch}
-#p-estate .flip-side{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;position:static;display:flex;flex-direction:column;box-sizing:border-box;height:100%}
+#p-estate .flip-split{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:stretch}
+#p-estate .flip-side{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;position:static;display:flex;flex-direction:column;box-sizing:border-box;align-self:stretch;min-height:100%}#p-estate .flip-main{display:flex;flex-direction:column;min-width:0;align-self:stretch}#p-estate .flip-main .flip-tbl,#p-estate .flip-main .flip-empty{flex:1}#p-estate .flip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;margin-bottom:10px}#p-estate .flip-head .flip-count{margin:0;min-width:0}#p-estate .flip-all{flex:none;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}#p-estate .flip-all:hover{border-color:#0d9488;color:#0d9488}#p-estate .flip-all[disabled]{opacity:.55;cursor:default}#p-estate .flip-all[disabled]:hover{border-color:var(--bd);color:var(--tx)}
 #p-estate .flip-search{margin-bottom:10px}
 #p-estate .flip-search input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:14px;font-family:inherit;outline:none}
 #p-estate .flip-search input:focus{border-color:#0d9488}
@@ -16285,7 +16285,7 @@ try{run();}catch(e){}
 #p-estate .uv-legend .uv-a{color:#56B4DC;font-weight:700}
 #p-estate .uv-legend .uv-hist{display:block}
 #p-estate .uv-sec{font-size:16px;font-weight:800;color:var(--tx);margin:18px 2px 8px}
-@media(max-width:700px){#p-estate .flip-tabs{gap:5px}#p-estate .flip-tabs button{font-size:12.5px;padding:10px 2px;border-radius:10px}#p-estate .flip-split{grid-template-columns:1fr}#p-estate .flip-side{position:static;display:flex;flex-direction:column}#p-estate .flip-side-list{flex-direction:row;overflow-x:auto}#p-estate .flip-side button{flex:0 0 auto;width:auto;gap:8px}#p-estate .flip-tr{grid-template-columns:34px 1fr}#p-estate .flip-profit{grid-column:2;text-align:left}}
+@media(max-width:700px){#p-estate .flip-tabs{gap:5px}#p-estate .flip-tabs button{font-size:12.5px;padding:10px 2px;border-radius:10px}#p-estate .flip-split{grid-template-columns:1fr}#p-estate .flip-side{position:static;display:flex;flex-direction:column;min-height:0}#p-estate .flip-head{flex-wrap:wrap;min-height:0}#p-estate .flip-side-list{flex-direction:row;overflow-x:auto}#p-estate .flip-side button{flex:0 0 auto;width:auto;gap:8px}#p-estate .flip-tr{grid-template-columns:34px 1fr}#p-estate .flip-profit{grid-column:2;text-align:left}}
 @media(max-width:560px){#p-estate .erank .pr{font-size:15px}#p-estate .erank .nm{font-size:14px}}
 </style>
 <div id="erank-wrap"></div>
@@ -28832,11 +28832,12 @@ function flipCounts(data,fn){var c={};data.forEach(function(r){var v=fn(r);c[v]=
 function flipQ(sel){return (sel&&sel.q||'').trim()}
 function flipMatch(q,parts){if(!q)return true;var n=function(s){return String(s==null?'':s).replace(/\s+/g,'').toLowerCase()};var hay=n(parts.join(' '));return q.split(/\s+/).every(function(w){return hay.indexOf(n(w))>=0})}
 function flipSearchHTML(sel){return '<div class="flip-search"><input type="search" data-fp-search="1" placeholder="단지명·지역 검색" value="'+esc(sel.q||'')+'" aria-label="단지명·지역 검색"></div>'}
-function flipMoreHTML(total,shown,unit){
- if(!total)return '';
- if(shown>=total)return '<div class="flip-count" style="text-align:center;margin-top:14px">전부 표시 중 · '+total.toLocaleString()+unit+'</div>';
- return '<div class="flip-more-row"><button type="button" class="flip-more" data-fp-more="1">더 보기 ('+(total-shown).toLocaleString()+unit+' 남음)</button>'
-  +'<button type="button" class="flip-more" data-fp-all="1">전부 보기 ('+total.toLocaleString()+unit+')</button></div>'}
+function flipAllHTML(total,shown,unit){
+ if(!total||total<=10)return '';
+ if(shown>=total)return '<button type="button" class="flip-all" disabled>전체 표시 중 ('+total.toLocaleString()+unit+')</button>';
+ return '<button type="button" class="flip-all" data-fp-all="1">전체보기 ('+total.toLocaleString()+unit+')</button>'}
+function flipHeadHTML(count,total,shown,unit){
+ return '<div class="flip-head">'+count+flipAllHTML(total,shown,unit)+'</div>'}
 function flipEntryHTML(){
  var best=PUBLIC_FLIP.slice().sort(function(a,b){return flipProfit(b)-flipProfit(a)})[0];
  var mini='<div><b>'+PUBLIC_FLIP.length+'건</b><span>공매 추정 매칭</span></div>'
@@ -28876,24 +28877,27 @@ function generalPageHTML(h,sel){
    if(sel.gu!='전체'&&gk!=sel.gu)return;
    ro.gus[gk].top.forEach(function(t){filt.push(t.concat([rk,gk]))})})});
  filt.sort(function(a,b){return b[5]-a[5]});
- var q=flipQ(sel);if(q)filt=filt.filter(function(r){return flipMatch(q,[r[0],r[1],r[6],r[7]])});
+ var q=flipQ(sel);
+ if(q){filt=[];Object.keys(GENERAL_TRADE.regs).forEach(function(rk){var ro=GENERAL_TRADE.regs[rk];
+   Object.keys(ro.gus).forEach(function(gk){ro.gus[gk].top.forEach(function(t){filt.push(t.concat([rk,gk]))})})});
+  filt.sort(function(a,b){return b[5]-a[5]});
+  filt=filt.filter(function(r){return flipMatch(q,[r[0],r[1],r[6],r[7]])})}
  if(regObj){totalN=regObj.n;med=regObj.med;
   if(sel.gu!='전체'){totalN=regObj.gus[sel.gu].n;med=regObj.gus[sel.gu].med}}
- var list=filt.slice(0,FLIPPAGE.limit);
+ var list=q?filt:filt.slice(0,FLIPPAGE.limit);
  h+='<div class="flip-chips"><button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전체 '+GENERAL_TRADE.n.toLocaleString()+'</button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+' '+r[1].toLocaleString()+'</button>'}).join('')+'</div>';
  if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1].toLocaleString()+'</button>'}).join('')+'</div>'}
- var count='<div class="flip-count">'+(q?'검색 '+esc(q)+' · ':'')+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · '+GENERAL_TRADE.period+' 아파트 실거래 '+totalN.toLocaleString()+'건 · 중간값 '+fmtPrice('한국',med)+' · '+(q?'검색 결과 ':'모아 둔 자료 ')+filt.length.toLocaleString()+'건 중 '+list.length.toLocaleString()+'건 표시 (가격순)</div>';
+ var count='<div class="flip-count">'+(q?'전국 검색 '+esc(q)+' · 검색 결과 '+filt.length.toLocaleString()+'건 전부 표시 (가격순)':esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · '+GENERAL_TRADE.period+' 아파트 실거래 '+totalN.toLocaleString()+'건 · 중간값 '+fmtPrice('한국',med)+' · 모아 둔 자료 '+filt.length.toLocaleString()+'건 중 '+list.length.toLocaleString()+'건 표시 (가격순)')+'</div>';
  var main=list.length?generalRowsHTML(list):'<div class="flip-empty">'+(q?'검색 결과가 없어요. 단지명이나 지역을 바꿔 보세요.':'이 지역에는 표시할 실거래가 없어요.')+'</div>';
  h+='<div class="flip-split"><div class="flip-side">'+flipSearchHTML(sel)+'<div class="flip-side-list">'
   +'<button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전국<span>'+GENERAL_TRADE.n.toLocaleString()+'</span></button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+'<span>'+r[1].toLocaleString()+'</span></button>'}).join('')
-  +'</div></div><div>'+count+main+'</div></div>';
- h+=flipMoreHTML(filt.length,list.length,'건');
+  +'</div></div><div class="flip-main">'+flipHeadHTML(count,filt.length,list.length,'건')+main+'</div></div>';
  h+='<div class="flip-foot">국토교통부 아파트 매매 실거래가 공개 자료(공공데이터포털 공식 API 15126469) · '+GENERAL_TRADE.period+' 계약분 · '+GENERAL_TRADE.asof+' 기준 · 해제 신고 건 제외<br>'
-  +'전국 시군구마다 건수와 중간값(거래금액을 줄 세웠을 때 가운데 값)을 계산하고, 가격 상위 10건씩 모아 가격순으로 보여줘요. 왼쪽 검색칸은 이렇게 모아 둔 자료 안에서 단지명·지역으로 찾아줘요. 실거래는 계약 후 30일 이내 신고라 최근 계약은 아직 안 올라온 것이 있어요. 층까지만 공개되고 동은 소유권 이전등기가 끝난 건만 나와요. 신고 자료라 해제·정정될 수 있어요.</div>';
+  +'전국 시군구마다 건수와 중간값(거래금액을 줄 세웠을 때 가운데 값)을 계산하고, 가격 상위 10건씩 모아 가격순으로 보여줘요. 왼쪽 검색칸은 고른 지역과 상관없이 전국 모아 둔 자료 안에서 단지명·지역으로 찾아, 화면에 안 보이던 매물까지 검색 결과 전부를 보여줘요. 실거래는 계약 후 30일 이내 신고라 최근 계약은 아직 안 올라온 것이 있어요. 층까지만 공개되고 동은 소유권 이전등기가 끝난 건만 나와요. 신고 자료라 해제·정정될 수 있어요.</div>';
  return h}
 function uvSparkHTML(it,idx){
  var keys={};it.series.forEach(function(p){keys[p[0]]=1});it.peer_series.forEach(function(p){keys[p[0]]=1});
@@ -28963,22 +28967,22 @@ function undervaluedPageHTML(h,sel){
  var inReg=data.filter(function(r){return sel.reg=='전체'||r.sido==sel.reg});
  var gus=flipCounts(inReg,function(r){return r.gu});
  if(sel.gu!='전체'&&!gus.some(function(r){return r[0]==sel.gu}))sel.gu='전체';
- var filt=inReg.filter(function(r){return sel.gu=='전체'||r.gu==sel.gu})
-  .filter(function(r){return flipMatch(flipQ(sel),[r.apt,r.peer,r.sido,r.gu,r.umd,r.peer_umd])})
+ var q=flipQ(sel);
+ var filt=(q?data:inReg.filter(function(r){return sel.gu=='전체'||r.gu==sel.gu}))
+  .filter(function(r){return flipMatch(q,[r.apt,r.peer,r.sido,r.gu,r.umd,r.peer_umd])})
   .slice().sort(function(a,b){return b.gap-a.gap});
- var list=filt.slice(0,FLIPPAGE.limit);
+ var list=q?filt:filt.slice(0,FLIPPAGE.limit);
  h+='<div class="flip-chips"><button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전체 '+data.length+'</button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>';
  if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>'}
- var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 저평가 비교 '+filt.length+'곳 중 '+list.length+'곳 표시 · 비교 단지보다 ㎡당 가격이 낮은 순</div>';
+ var count='<div class="flip-count">'+(q?'전국 검색 '+esc(q)+' · 검색 결과 '+filt.length+'곳 전부 표시':esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 저평가 비교 '+filt.length+'곳 중 '+list.length+'곳 표시')+' · 비교 단지보다 ㎡당 가격이 낮은 순</div>';
  var main=list.length?uvRowsHTML(list):'<div class="flip-empty">'+(flipQ(sel)?'검색 결과가 없어요. 단지명이나 지역을 바꿔 보세요.':'이 지역에는 표시할 저평가 비교 단지가 없어요.')+'</div>';
  h+='<div class="flip-split"><div class="flip-side">'+flipSearchHTML(sel)+'<div class="flip-side-list">'
   +'<button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전국<span>'+data.length+'</span></button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+'<span>'+r[1]+'</span></button>'}).join('')
-  +'</div></div><div>'+count+main+'</div></div>';
- h+=flipMoreHTML(filt.length,list.length,'곳');
+  +'</div></div><div class="flip-main">'+flipHeadHTML(count,filt.length,list.length,'곳')+main+'</div></div>';
  h+='<div class="flip-foot">국토교통부 아파트 매매 실거래가 공개 자료(공공데이터포털 공식 API 15126469) · '+UNDERVALUED.period+' · '+UNDERVALUED.asof+' 기준 · 해제 신고 건 제외<br>'
   +'같은 시군구에서 전용면적 구간이 비슷한 단지끼리 ㎡당 가격 중간값을 비교했어요. 최근 3개월 거래가 8건 이상인 단지만 넣고, 비교 단지는 그 구간 중간값에 가장 가까운 단지로 골랐어요. 격차가 18~45%인 곳만 보여줘요. 흐름 그래프는 '+UNDERVALUED.hist+'이에요.<br>'
   +'연식·입지·층·향·수리 상태 차이는 반영되지 않아서 오래된 단지가 많이 나올 수 있어요. 싸게 거래된다는 뜻이지 앞으로 오른다는 뜻은 아니에요. 실거래는 계약 후 30일 이내 신고라 최근 계약은 아직 안 올라온 것이 있어요.</div>';
@@ -29014,10 +29018,11 @@ function flipPageHTML(){
  var inReg=data.filter(function(r){return sel.reg=='전체'||flipReg(r)==sel.reg});
  var gus=flipCounts(inReg,flipGu);
  if(kind!='general'&&kind!='undervalued'&&kind!='market'&&sel.gu!='전체'&&!gus.some(function(r){return r[0]==sel.gu}))sel.gu='전체';
- var filt=inReg.filter(function(r){return sel.gu=='전체'||flipGu(r)==sel.gu})
-  .filter(function(r){return flipMatch(flipQ(sel),[r.name,flipReg(r),flipGu(r),r.addr])})
+ var q=flipQ(sel);
+ var filt=(q?data:inReg.filter(function(r){return sel.gu=='전체'||flipGu(r)==sel.gu}))
+  .filter(function(r){return flipMatch(q,[r.name,flipReg(r),flipGu(r),r.addr])})
   .slice().sort(function(a,b){return flipProfit(b)-flipProfit(a)});
- var list=filt.slice(0,FLIPPAGE.limit);
+ var list=q?filt:filt.slice(0,FLIPPAGE.limit);
  var h='<button type="button" class="flip-back" data-fp-back="1">‹ 부동산 국내</button>'
   +'<h1>경매·공매 단타 · 일반 매매 · 저평가 비교</h1>'
   +'<p class="flip-desc">낙찰 차익과 일반 아파트 실거래, 비슷한 단지보다 싸게 거래되는 단지를 지역·시군구별로 보여줘요.</p>'
@@ -29036,13 +29041,12 @@ function flipPageHTML(){
  if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>'}
- var count='<div class="flip-count">'+esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 추정 매칭 '+filt.length+'건 중 '+list.length+'건 표시</div>';
+ var count='<div class="flip-count">'+(q?'전국 검색 '+esc(q)+' · 검색 결과 '+filt.length+'건 전부 표시':esc(sel.reg=='전체'?'전국':sel.reg+(sel.gu!='전체'?' '+sel.gu:''))+' · 추정 매칭 '+filt.length+'건 중 '+list.length+'건 표시')+'</div>';
  var main=list.length?flipRowsHTML(list):'<div class="flip-empty">'+(flipQ(sel)?'검색 결과가 없어요. 단지명이나 지역을 바꿔 보세요.':'이 지역에는 아직 표시할 쌍이 없어요.')+'</div>';
  h+='<div class="flip-split"><div class="flip-side">'+flipSearchHTML(sel)+'<div class="flip-side-list">'
   +'<button type="button" class="'+(sel.reg=='전체'?'on':'')+'" data-fp-reg="전체">전국<span>'+data.length+'</span></button>'
   +regs.map(function(r){return '<button type="button" class="'+(sel.reg==r[0]?'on':'')+'" data-fp-reg="'+esc(r[0])+'">'+esc(r[0])+'<span>'+r[1]+'</span></button>'}).join('')
-  +'</div></div><div>'+count+main+'</div></div>';
- h+=flipMoreHTML(filt.length,list.length,'건');
+  +'</div></div><div class="flip-main">'+flipHeadHTML(count,filt.length,list.length,'건')+main+'</div></div>';
  if(kind=='public'){
   h+='<div class="flip-foot">온비드 공매 낙찰(2025.01~2026.12) 2,018건 중 주소·면적·호가 확인되는 1,107건을 국토부 실거래와 대조한 추정 매칭 '+data.length+'건 · 2026-12-21 기준<br>'
    +'단지 지번·면적·층 일치, 낙찰 후 12개월 이내 매각, 해제·후보 여럿·낙찰 자체 신고 건 제외. 실거래는 층까지만 공개돼 같은 층 다른 호실과 헷갈릴 수 있어요. 차익은 매각가-낙찰가 단순 차이로 취득세·양도세·명도·수리 비용은 빼지 않았어요. 실거래는 계약 후 30일 이내 신고라 공개까지 늦어져, 매각 직후 바로바로 뜨지 않고 몇 주 뒤에 확인돼요.</div>'}
@@ -29064,8 +29068,6 @@ function renderFlipPage(){
   b.onclick=function(){FLIPSEL[FLIPPAGE.kind].reg=b.getAttribute('data-fp-reg');FLIPSEL[FLIPPAGE.kind].gu='전체';FLIPPAGE.limit=10;renderFlipPage()}});
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-gu]'),function(b){
   b.onclick=function(){FLIPSEL[FLIPPAGE.kind].gu=b.getAttribute('data-fp-gu');FLIPPAGE.limit=10;renderFlipPage()}});
- var more=detail.querySelector('[data-fp-more]');
- if(more)more.onclick=function(){FLIPPAGE.limit+=50;renderFlipPage()}
  var allBtn=detail.querySelector('[data-fp-all]');
  if(allBtn)allBtn.onclick=function(){FLIPPAGE.limit=999999;renderFlipPage()}
  var si=detail.querySelector('[data-fp-search]');
