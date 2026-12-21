@@ -14478,13 +14478,11 @@ function fmtAxis(v,step){
 }
 function tipDate(t){return (freq==="월별"||freq==="분기")?fmtYM(t):fmtYMD(t)}
 function presetRange(key){
-  var st=S.stats[key];
-  if(st&&st.from)return {t0:parseD(st.from),t1:S.lastT,preset:true};
-  if(key==="m6"){
-    var d=new Date(S.lastT);d.setUTCMonth(d.getUTCMonth()-6);
-    return {t0:Math.max(S.firstT,d.getTime()),t1:S.lastT,preset:true};
-  }
-  return {t0:S.firstT,t1:S.lastT,preset:true};
+  if(key==="all")return {t0:S.firstT,t1:S.lastT,preset:true};
+  var d=new Date(S.lastT);
+  if(key==="m6")d.setUTCMonth(d.getUTCMonth()-6);
+  else d.setUTCFullYear(d.getUTCFullYear()-parseInt(key.slice(1),10));
+  return {t0:Math.max(S.firstT,d.getTime()),t1:S.lastT,preset:true};
 }
 function setBase(b){base={t0:b.t0,t1:b.t1,preset:!!b.preset};view={t0:b.t0,t1:b.t1};crossIdx=-1;crossT=null}
 function isZoomed(){return view&&base&&(Math.abs(view.t0-base.t0)>DAY/2||Math.abs(view.t1-base.t1)>DAY/2)}
@@ -14857,8 +14855,15 @@ function show(d,u,f){
   unit=u;freq=f||"";
   S={pts:d.series.map(function(p){return [parseD(p[0]),p[1]]}),stats:d.stats||{}};
   S.firstT=S.pts[0][0];S.lastT=S.pts[S.pts.length-1][0];
-  rg="y5";
-  setBase(presetRange("y5"));
+  /* 자료가 기간보다 짧으면 그 칩은 전체와 같은 구간이라 눌러도 안 바뀌어 보인다.
+     그런 칩은 숨기고 전체만 남긴다 (예: 2023년부터 있는 소매판매의 5년 칩). */
+  var spanY=(S.lastT-S.firstT)/(365.25*DAY);
+  Array.prototype.forEach.call(chips.querySelectorAll("button[data-rg]"),function(b){
+    var k=b.getAttribute("data-rg"),need=k==="m6"?0.5:(k==="all"?0:parseInt(k.slice(1),10));
+    b.style.display=(need>0&&spanY<need-0.04)?"none":"";
+  });
+  rg=spanY>=5?"y5":"all";
+  setBase(presetRange(rg));
   buildCustomOptions();syncChips();draw();renderTable();renderSurge();
 }
 var rzT=null;
@@ -28837,11 +28842,11 @@ document.addEventListener("click",function(e){
 </script>
 
 <style id="g4-style">
-/* 기간 칸 시안 4 (2026-12-16): 제목 줄 오른쪽 알약형 세그먼트, 차트 위 비움, 날짜 범위는 차트 아래 오른쪽 */
+/* 기간 칸 (2026-12-21 사용자 지시): 제목 아래 왼쪽 알약형 세그먼트, 날짜 범위는 차트 아래 오른쪽 */
 :root{--g4acc:#2f8fb8;--g4soft:rgba(47,143,184,.13)}
 html[data-theme="dark"],html:not([data-theme="light"]){--g4acc:#56B4DC;--g4soft:rgba(86,180,220,.16)}
-.g4ctl{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
-.g4seg{display:inline-flex;background:var(--sf2);border-radius:999px;padding:3px;gap:1px;flex-wrap:wrap;justify-content:flex-end}
+.g4ctl{margin:8px 0 2px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.g4seg{display:inline-flex;background:var(--sf2);border-radius:999px;padding:3px;gap:1px;flex-wrap:wrap;justify-content:flex-start}
 .g4seg button{background:transparent;color:var(--mut);border:0;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;line-height:1.5;min-height:0}
 .g4seg button:hover{color:var(--tx)}
 .g4seg button.on,.g4seg button[aria-pressed="true"]{background:var(--g4soft);color:var(--g4acc);border-color:transparent}
@@ -28859,8 +28864,8 @@ button.kpc-cbtn{margin-left:0;border-style:none}
 .kpc-tctl button[aria-pressed="true"]{background:var(--g4soft);color:var(--g4acc);border-color:transparent}
 .kpc-tctl .kpc-tcbtn{margin-left:0;border-style:none}
 .kpc-tctl .kpc-tcbtn[aria-pressed="true"]{background:var(--g4soft);color:var(--g4acc);border-style:none}
-.est-chartctl{flex-direction:column;align-items:flex-end;gap:6px;justify-content:flex-start;margin-top:2px}
-.est-seg{display:inline-flex;background:var(--sf2);border-radius:999px;padding:3px;gap:1px;flex-wrap:wrap;justify-content:flex-end}
+.est-chartctl{flex-direction:column;align-items:flex-start;gap:6px;justify-content:flex-start;margin-top:8px}
+.est-seg{display:inline-flex;background:var(--sf2);border-radius:999px;padding:3px;gap:1px;flex-wrap:wrap;justify-content:flex-start}
 .est-seg button{border:0;background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;min-height:0}
 .est-seg button:hover{color:var(--tx)}
 .est-seg button.on{background:var(--g4soft);color:var(--g4acc)}
@@ -28901,8 +28906,8 @@ button.kpc-cbtn{margin-left:0;border-style:none}
 </style>
 
 <script>
-/* 기간 칸 시안 4 배치 (index): 상세 차트 기간 칸을 제목 줄 오른쪽으로,
-   확대는 그 아래 오른쪽, 날짜 범위 줄은 차트 아래로. 부동산 장기 차트도 같은 배치. */
+/* 기간 칸 배치 (index, 2026-12-21): 상세 차트 기간 칸을 제목 아래 왼쪽으로,
+   날짜 범위 줄은 차트 아래로. 부동산 장기 차트도 같은 배치. */
 (function(){
 function spdTransform(chips){
  if(chips.dataset.g4)return;chips.dataset.g4='1';
@@ -28913,9 +28918,8 @@ function spdTransform(chips){
  chips.appendChild(seg);chips.appendChild(zoom);
  var card=chips.closest('.k5card,.u5card,.bxdv-card');
  var head=card?card.querySelector('.k5hd,.u5hd,.bxdv-hd'):null;
- if(head&&head.parentNode!==chips){
-   head.style.alignItems='flex-start';
-   head.appendChild(chips);
+ if(head&&head.parentNode&&head.parentNode!==chips){
+   head.parentNode.insertBefore(chips,head.nextSibling);
    var wrap=card.querySelector('[id$="chartwrap"]');
    if(wrap){
      var sync=function(){chips.style.display=wrap.hidden?'none':'';};
@@ -28952,7 +28956,7 @@ function estcTransform(controls){
  if(zoom)controls.appendChild(zoom);
  var now=controls.querySelector('.estc-now');
  if(now&&hd)hd.appendChild(now);
- if(hd){hd.style.alignItems='flex-start';hd.appendChild(controls);}
+ if(hd&&hd.parentNode)hd.parentNode.insertBefore(controls,hd.nextSibling);
  controls.addEventListener('click',function(e){e.stopPropagation();},true);
  var range=card.querySelector('.estc-range'),wrap=card.querySelector('.estc-wrap');
  if(range&&wrap)wrap.parentNode.insertBefore(range,wrap.nextSibling);
