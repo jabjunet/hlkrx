@@ -4168,7 +4168,7 @@ var D={
 "주요 지수 등락":"Major Indices","옵션 만기일":"Options Expiry","미국 옵션":"US Options","한국 파생상품":"KR Derivatives","오늘 만기":"Expires Today","네 마녀의 날":"Quadruple Witching","선물·옵션 동시만기":"Futures & Options Expiry",
 "날짜 규칙으로 계산 · 미국 매월 셋째 금요일, 한국 매월 둘째 목요일":"Calculated by date rule · US: 3rd Friday of each month, KR: 2nd Thursday",
 "실적·지표 캘린더":"Earnings & Indicators Calendar","실적·지표 캘린더 접기·펼치기":"Collapse or expand the earnings & indicators calendar","일정이 없어요":"No events scheduled","이전 달":"Previous month","다음 달":"Next month","장 마감 후":"After Market Close","장 시작 전":"Before Market Open","일":"Sun","월":"Mon","화":"Tue","수":"Wed","목":"Thu","금":"Fri","토":"Sat",
-"전인구 유튜브":"Jeon In-gu YouTube","영상을 불러오지 못했어요":"Could not load videos","워뇨띠 주식 포지션":"Wonyotti Stock Positions","디시 원글 보기":"View Original Post",
+"영상을 불러오지 못했어요":"Could not load videos","워뇨띠 주식 포지션":"Wonyotti Stock Positions","디시 원글 보기":"View Original Post",
 "주식 평가금액 · 2026년 11월 25일 본인 공개":"Stock valuation · Self-disclosed Nov 25, 2026","보유 종목 접기":"Hide Holdings","공개 당시":"At disclosure",
 "실시간 보유 현황이 아니라 2026년 11월 25일 공개 시점 기준입니다. 디시인사이드 코스피 마이너 갤러리에 본인이 공개한 전체 보유 종목이고, 종목별 평가금액은 공개 화면의 값 그대로입니다.":"This reflects the positions as disclosed on Nov 25, 2026, not live holdings. It lists every holding he disclosed on DC Inside's KOSPI Minor Gallery, and per-stock valuations are the exact figures from the disclosure screen.",
 "디시인사이드 코스피 마이너 갤러리 본인 공개 · 현재가 TradingView · 1분마다 확인":"Self-disclosed on DC Inside KOSPI Minor Gallery · Prices via TradingView · Checked every 1 min",
@@ -17529,10 +17529,6 @@ draw();
 </div>
 </div>
 <div class="ytsec">
-<div class="wnhd"><h2>전인구 유튜브</h2><a class="wnsrc" href="https://www.youtube.com/channel/UCznImSIaxZR7fdLCICLdgaQ" target="_blank" rel="noopener">채널 보기</a></div>
-<div class="c wncard"><div id="yt1-list"><div class="ytempty">최신 영상을 불러오는 중…</div></div><p class="indmeta wnmeta"><span>전인구경제연구소 최신 영상 · 누르면 유튜브 원본으로 이동</span></p></div>
-</div>
-<div class="ytsec">
 <div class="c calcard">
 <div class="calhd" id="cal-hd" role="button" tabindex="0" aria-expanded="true" aria-label="실적·지표 캘린더 접기·펼치기"><h2 class="caltitle" style="margin:0">실적·지표 캘린더</h2><span class="calnav"><button type="button" class="calnb" id="cal-prev" aria-label="이전 달">‹</button><span class="calmon" id="cal-mon"></span><button type="button" class="calnb" id="cal-next" aria-label="다음 달">›</button><span class="calchev" id="cal-chev">▾</span></span></div>
 <div id="cal-body">
@@ -23230,76 +23226,6 @@ if(window.MutationObserver){
 var mo=new MutationObserver(function(){refresh()});
 if(src1)mo.observe(src1,{childList:true,subtree:true});
 if(src2)mo.observe(src2,{childList:true,subtree:true})}}
-})();
-</script>
-<script>
-/* 지표 탭: 전인구 유튜브 최신 영상 1개 — 전인구경제연구소 공식 채널
-   (UCznImSIaxZR7fdLCICLdgaQ)의 유튜브 RSS를 브라우저에서 직접 불러와 가장 최신 영상 딱 1개만
-   작은 가로형 카드로 보여준다(왼쪽 작은 썸네일, 오른쪽 제목·업로드 시간). 클릭하면 유튜브 원본이 새 탭으로 열린다.
-   CORS로 직접 fetch가 막히면 공개 프록시를 순서대로 경유한다: ① rss2json ② allorigins(raw XML).
-   전부 실패하면 이 섹션에 짧은 안내만 표시하고 지표 탭의 다른 카드에는 영향을 주지 않는다.
-   페이지가 열릴 때 불러오고 10분 간격으로 자동 갱신한다. */
-(function(){
-function $(id){return document.getElementById(id)}
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var FEED="https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ";
-var cache=null;try{var _yc=JSON.parse(localStorage.getItem("rtede_yt1_last_v1")||"null");if(_yc&&_yc.length)cache=_yc}catch(e){}
-function fetchT(url,ms){
-var ctl=("AbortController" in window)?new AbortController():null;
-var tm=ctl?setTimeout(function(){ctl.abort()},ms||12000):null;
-return fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw new Error("http "+r.status);return r.text()}).catch(function(e){if(tm)clearTimeout(tm);throw e})}
-function vidOf(link){var m=/[?&]v=([\w-]{6,})/.exec(link||"");return m?m[1]:""}
-function parseDate(s){
-if(!s)return 0;
-s=String(s).trim();
-if(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(s))return Date.parse(s.replace(" ","T")+"Z")||0;
-var t=Date.parse(s);return isNaN(t)?0:t}
-function parseXml(txt){
-var doc=new DOMParser().parseFromString(txt,"text/xml"),out=[];
-if(doc.querySelector("parsererror"))throw new Error("xml");
-var items=doc.querySelectorAll("entry");
-for(var i=0;i<items.length;i++){
-var e=items[i],tt=e.querySelector("title"),lk=e.querySelector("link"),pd=e.querySelector("published");
-var title=tt?tt.textContent.trim():"",link=lk?lk.getAttribute("href")||"":"";
-var vidEl=e.getElementsByTagName("yt:videoId")[0];
-var vid=vidEl?vidEl.textContent.trim():vidOf(link);
-var thEl=e.getElementsByTagName("media:thumbnail")[0];
-var th=thEl?thEl.getAttribute("url")||"":(vid?"https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg":"");
-if(title&&/^https?:\/\//.test(link))out.push({t:title,u:link,d:parseDate(pd?pd.textContent:""),th:th})}
-if(!out.length)throw new Error("empty");
-return out}
-function parseR2J(txt){
-var j=JSON.parse(txt),out=[];
-if(!j||j.status!=="ok"||!j.items)throw new Error("r2j");
-for(var i=0;i<j.items.length;i++){
-var it=j.items[i],title=String(it.title||"").trim(),link=String(it.link||"").trim();
-var vid=vidOf(link),th=String(it.thumbnail||"")||(vid?"https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg":"");
-if(title&&/^https?:\/\//.test(link))out.push({t:title,u:link,d:parseDate(it.pubDate),th:th})}
-if(!out.length)throw new Error("empty");
-return out}
-function ago(t){
-if(!t)return "";
-var m=Math.floor((Date.now()-t)/60000);
-if(m<1)return "방금 전";
-if(m<60)return m+"분 전";
-if(m<1440)return Math.floor(m/60)+"시간 전";
-return Math.floor(m/1440)+"일 전"}
-function render(){
-var box=$("yt1-list");if(!box)return;
-if(!cache){box.innerHTML='<div class="ytempty">영상을 불러오지 못했어요</div>';return}
-var list=cache.slice().sort(function(a,b){return (b.d||0)-(a.d||0)}).slice(0,1);
-if(!list.length){box.innerHTML='<div class="ytempty">영상을 불러오지 못했어요</div>';return}
-var v=list[0],a=ago(v.d);
-box.innerHTML='<div class="ytrow"><a class="ytcard" href="'+esc(v.u)+'" target="_blank" rel="noopener">'+(v.th?'<img src="'+esc(v.th)+'" alt="" loading="lazy">':"")+'<span class="ytxt"><span class="yt1">'+esc(v.t)+'</span>'+(a?'<span class="yt2">'+a+'</span>':"")+'</span></a></div>'}
-function load(){
-fetchT(FEED).then(parseXml)
-.catch(function(){return fetchT("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(FEED)).then(parseR2J)})
-.catch(function(){return fetchT("https://api.allorigins.win/raw?url="+encodeURIComponent(FEED)).then(parseXml)})
-.then(function(rows){cache=rows;try{localStorage.setItem("rtede_yt1_last_v1",JSON.stringify(rows.slice(0,3)))}catch(e){}render()})
-.catch(function(){if(!cache)render()})}
-if(cache)render();
-load();
-setInterval(function(){if(!document.hidden)load()},10*60000);
 })();
 </script>
 <script>
