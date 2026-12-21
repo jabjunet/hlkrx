@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://community-api.coinmetrics.io" crossorigin>
+<link rel="preconnect" href="https://data-api.binance.vision" crossorigin>
+<script>/* 로딩 방어층 (2026-12-16): 데이터 호출이 한 번 실패했다고 칸이 '불러오지 못했어요'로 끝나지 않게 한다.
+   같은 주소 중복 호출은 하나로 합치고, 429·5xx·네트워크 오류는 잠깐 쉬었다 자동 재시도하고,
+   그래도 실패하면 지난번에 성공한 값을 기기 저장소에서 꺼내 보여준다(지어낸 값 아님).
+   최근 값이 있으면 먼저 그걸로 바로 그리고 뒤에서 새 값을 받아 저장소를 갱신한다.
+   로그인·채팅·커뮤니티(Firebase)·광고 호출은 건드리지 않는다. */
+(function(){
+try{
+if(window.__kwFetchGuard||!window.fetch)return;window.__kwFetchGuard=1;
+var OF=window.fetch.bind(window);
+var HOSTS=["api.coingecko.com","api.hyperliquid.xyz","scanner.tradingview.com","api.upbit.com","api.bithumb.com","fapi.binance.com","fapi1.binance.com","fapi2.binance.com","api.binance.com","www.binance.com","data-api.binance.vision","api.bybit.com","www.okx.com","stablecoins.llama.fi","yields.llama.fi","api.llama.fi","open.er-api.com","query1.finance.yahoo.com","query2.finance.yahoo.com","stooq.com","api.allorigins.win","api.codetabs.com","api.cors.lol","proxy.cors.dev","cors.tools","api.rss2json.com","www.deribit.com","api.alternative.me","api.coinpaprika.com","api.exchangerate.host","api.frankfurter.app","api.bls.gov","api.stlouisfed.org","fred.stlouisfed.org","ecos.bok.or.kr","apis.data.go.kr","www.alphavantage.co","api.nasdaq.com","cdn.jsdelivr.net","raw.githubusercontent.com"];
+/* 실시간 가격·호가 계열은 지난 값을 먼저 그리지 않는다(재시도·실패 시 지난 값만) */
+var NO_SWR=["fapi.binance.com","fapi1.binance.com","fapi2.binance.com","api.binance.com","www.binance.com","api.bybit.com","www.okx.com","api.hyperliquid.xyz","api.upbit.com","api.bithumb.com","scanner.tradingview.com"];
+function hostOf(u){try{return new URL(u,location.href).hostname}catch(e){return""}}
+function inList(h,list){for(var i=0;i<list.length;i++){if(h===list[i]||h.slice(-list[i].length-1)==="."+list[i])return true}return false}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)}
+function cGet(k){try{var v=localStorage.getItem("kwfc:"+k);if(!v)return null;var o=JSON.parse(v);if(!o||Date.now()-o.t>2*864e5)return null;return o}catch(e){return null}}
+function cPrune(keep){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("kwfc:")===0)ks.push(k)}
+ if(ks.length<=keep)return;var arr=ks.map(function(k){var t=0;try{t=JSON.parse(localStorage.getItem(k)).t||0}catch(e){}return[k,t]});
+ arr.sort(function(a,b){return a[1]-b[1]});for(var j=0;j<arr.length-keep;j++)localStorage.removeItem(arr[j][0])}catch(e){}}
+function cSet(k,body,ct){try{if(!body||body.length>260000)return;
+ localStorage.setItem("kwfc:"+k,JSON.stringify({t:Date.now(),b:body,c:ct||"application/json"}));
+ if(Math.random()<0.08)cPrune(48);}catch(e){cPrune(24);try{localStorage.setItem("kwfc:"+k,JSON.stringify({t:Date.now(),b:body,c:ct||"application/json"}))}catch(e2){}}}
+function respFrom(o){return new Response(o.b,{status:200,headers:{"Content-Type":o.c||"application/json","X-KW-Stale":"1"}})}
+function attempt(url,opts,ms){
+ if(opts&&opts.signal)return OF(url,opts);
+ if(typeof AbortController==="undefined")return OF(url,opts);
+ var c=new AbortController(),o={},k;for(k in opts)o[k]=opts[k];o.signal=c.signal;
+ var tm=setTimeout(function(){try{c.abort()}catch(e){}},ms);
+ return OF(url,o).then(function(r){clearTimeout(tm);return r},function(e){clearTimeout(tm);throw e});
+}
+var inflight={};
+function network(url,opts,key){
+ if(inflight[key])return inflight[key];
+ var p=(async function(){
+  var lastErr=null;
+  var tries=(opts&&opts.signal)?1:3; /* 호출자가 타임아웃·재시도를 직접 관리하면 겹쳐 재시도하지 않는다 */
+  for(var i=0;i<tries;i++){
+   try{
+    var r=await attempt(url,opts,i===0?8000:10000);
+    if(r.ok){var cl=r.clone();cl.text().then(function(t){cSet(key,t,r.headers.get("content-type"))}).catch(function(){});return r}
+    if(r.status===429||r.status>=500){lastErr=new Error("http "+r.status);var ra=parseFloat(r.headers.get("retry-after"));if(i<tries-1)await sleep(isFinite(ra)&&ra>0?Math.min(ra*1000,5000):800*(i+1)+Math.random()*500);continue}
+    return r;
+   }catch(e){lastErr=e;if(i<tries-1)await sleep(700*(i+1)+Math.random()*400)}
+  }
+  var cached=cGet(key);
+  if(cached)return respFrom(cached);
+  throw lastErr||new Error("fetch failed");
+ })();
+ inflight[key]=p;
+ var clean=function(){if(inflight[key]===p)delete inflight[key]};
+ p.then(clean,clean);
+ return p;
+}
+window.fetch=function(input,opts){
+ opts=opts||{};
+ var url=typeof input==="string"?input:(input&&input.url);
+ var method=String(opts.method||(input&&input.method)||"GET").toUpperCase();
+ if(!url)return OF(input,opts);
+ var h=hostOf(url);
+ if(!inList(h,HOSTS))return OF(input,opts);
+ if(method!=="GET"){
+   if(opts.body!=null&&typeof opts.body!=="string")return OF(input,opts);
+   var pk="P:"+url+"#"+hash(String(opts.body||""));
+   return network(url,opts,pk).then(function(r){return r.clone()});
+ }
+ var key="G:"+url.replace(/([?&])(t|ts|_|timestamp|cache)=[^&]*/g,"$1").replace(/[?&]$/,"");
+ var cached=cGet(key);
+ var net=network(url,opts,key);
+ if(cached&&!inList(h,NO_SWR)){
+   var age=Date.now()-cached.t;
+   if(age<20000){net.catch(function(){});return Promise.resolve(respFrom(cached))}
+   return Promise.race([net.then(function(r){return r.clone()}),
+     sleep(2500).then(function(){net.catch(function(){});return respFrom(cached)})]);
+ }
+ return net.then(function(r){return r.clone()});
+};
+/* 미리 불러오기: 한가할 때 주식·거시경제·채권·지표 페이지를 받아 둬 탭을 누르면 바로 뜬다 */
+function prefetchPages(){
+ try{
+  if(window!==window.top)return;
+  var conn=navigator.connection;
+  if(conn&&(conn.saveData||/2g/.test(conn.effectiveType||"")))return;
+  var t=document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";
+  ["kr.html","us.html","macro.html","bond.html","series.html"].forEach(function(f){
+   var l=document.createElement("link");l.rel="prefetch";l.as="document";
+   l.href="https://rtede.com/"+f+"?theme="+t;document.head.appendChild(l);
+  });
+ }catch(e){}
+}
+if(document.readyState==="complete")setTimeout(prefetchPages,2500);
+else window.addEventListener("load",function(){setTimeout(prefetchPages,2500)});
+}catch(e){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메이어 배수란? 비트코인 200일선 대비 실시간 확인 | RTEDE</title>
+<meta name="description" content="메이어 배수가 무엇인지, 0.8 아래와 2.4 위 구간의 뜻, 가격을 200일 이동평균으로 나누는 계산법과 출처, 전기간 차트를 함께 보여줍니다.">
+<link rel="canonical" href="https://rtede.com/mayer-multiple">
+<meta property="og:type" content="article">
+<meta property="og:title" content="메이어 배수란? 비트코인 200일선 대비 실시간 확인 | RTEDE">
+<meta property="og:description" content="메이어 배수가 무엇인지, 0.8 아래와 2.4 위 구간의 뜻, 가격을 200일 이동평균으로 나누는 계산법과 출처, 전기간 차트를 함께 보여줍니다.">
+<meta property="og:url" content="https://rtede.com/mayer-multiple">
+<meta property="og:site_name" content="RTEDE">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#f7f8fa;--card:#ffffff;--text:#191c20;--muted:#6b7280;--line:#e4e7ec;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{padding:8px 0 20px}
+.logo{font-size:22px;font-weight:600;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 20px}
+h1{font-size:23px;margin:0 0 16px;line-height:1.4}
+h2{font-size:17px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.formula{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 14px;font-size:15px;text-align:center}
+ul{margin:0 0 14px;padding-left:20px}
+li{margin-bottom:6px}
+footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+footer a{color:var(--accent);text-decoration:none}
+.copy{color:var(--muted);font-size:13px}
+@media (prefers-color-scheme: dark){
+:root{--bg:#14161a;--card:#1e2126;--text:#e9ebee;--muted:#9aa1ab;--line:#2d3138;--accent:#7aa2ff}
+}
+
+.kp-live{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px;background:var(--bg)}
+.kp-live h2{margin:0 0 4px;font-size:17px}
+.kp-live .kp-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.kp-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.kp-row:first-of-type{border-top:none}
+.kp-name{font-weight:700;font-size:16px;min-width:86px}
+.kp-val{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.kp-pos{color:#d92d20}.kp-neg{color:#2563eb}
+.kp-detail{color:var(--muted);font-size:13px;width:100%}
+.kp-meta{color:var(--muted);font-size:13px;margin:10px 0 0}
+.kp-meta a{color:var(--accent);text-decoration:none}
+.kp-bar{height:8px;border-radius:4px;background:linear-gradient(to right,#2563eb,#7aa2ff 45%,#c9ced6 55%,#ff7a6b 75%,#d92d20);position:relative;margin:6px 0 2px;width:100%}
+.kp-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--text);transform:translate(-50%,-50%)}
+@media (prefers-color-scheme: dark){.kp-pos{color:#ff7a6b}.kp-neg{color:#7aa2ff}}
+</style>
+<style>
+.g-chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 2px}
+.g-chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12.5px;cursor:pointer;color:var(--text);background:transparent;font-weight:600}
+.g-chip.on{background:var(--bg);font-weight:800}
+.g-chart{position:relative;margin-top:4px}
+.g-tip{display:none;position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--text);z-index:3;white-space:nowrap}
+.g-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.g-links a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--accent);text-decoration:none}
+h3{font-size:15px;margin:20px 0 6px}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "headline": "메이어 배수란 — 비트코인 200일선 대비 위치",
+   "description": "메이어 배수가 무엇인지, 0.8 아래와 2.4 위 구간의 뜻, 가격을 200일 이동평균으로 나누는 계산법과 출처, 전기간 차트를 함께 보여줍니다.",
+   "inLanguage": "ko",
+   "datePublished": "2026-12-21",
+   "dateModified": "2026-12-21",
+   "author": {
+    "@type": "Organization",
+    "name": "RTEDE"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "RTEDE"
+   },
+   "mainEntityOfPage": "https://rtede.com/mayer-multiple"
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "메이어 배수가 1 아래면 무슨 뜻인가요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "가격이 200일 이동평균 아래에 있다는 뜻입니다. 0.8 아래면 가격이 200일선보다 20% 넘게 아래인 상태로, 과거 사이클에서는 바닥권에서 주로 나타났습니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "메이어 배수는 어떻게 계산하나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "가격 ÷ 200일 이동평균입니다. RTEDE는 Coin Metrics 일별 가격 자료로 계산하고, 불러오지 못하면 바이낸스 일봉으로 계산합니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "메이어 배수 몇부터 과열인가요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "과거 고점 부근에서 나타났던 2.4 위를 과열 구간으로 읽는 경우가 많습니다. 다만 과거 사이클 참고값이라 앞으로도 맞는다는 보장은 없습니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "주식 200일선과 같은 기준으로 봐도 되나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "안 됩니다. 비트코인은 변동 폭이 커서 200일선에서 멀어지는 정도가 주식보다 훨씬 큽니다. 구간 기준도 비트코인 과거 사이클에 맞춰 읽어야 합니다."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="https://rtede.com"><span style="border-bottom:2.5px solid #0d9488;font-weight:800">RTE<span style="color:#0d9488">DE</span></span></a></header>
+<main>
+<article>
+<h1>메이어 배수란 — 비트코인 200일선 대비 위치</h1>
+<section class="kp-live" aria-label="지금 메이어 배수">
+<h2>지금 메이어 배수</h2>
+<p class="kp-sub">1이면 200일선과 같은 자리, 0.8 아래면 과거 저평가 구간, 2.4 위면 과열 구간으로 읽습니다. 페이지를 열면 최신 일별 자료로 다시 계산합니다.</p>
+<div class="kp-row">
+<span class="kp-name">메이어 배수</span>
+<span class="kp-val" id="gVal">0.66</span>
+<span id="gZone" style="font-weight:700">과거 저평가 구간</span>
+<span class="kp-detail" id="gDetail">과거 분포 하위 6% 안팎 · 2026-12-21 기준.</span>
+</div>
+<div class="g-chips" role="group" aria-label="차트 기간">
+<button type="button" class="g-chip" data-gy="1">1년</button>
+<button type="button" class="g-chip" data-gy="3">3년</button>
+<button type="button" class="g-chip" data-gy="5">5년</button>
+<button type="button" class="g-chip on" data-gy="0">전체</button>
+</div>
+<div class="g-chart" id="gChart"></div>
+<div class="g-tip" id="gTip"></div>
+<p class="kp-meta">조회 시각 <span id="gTime">2026-12-21 18:49 KST</span> · <span id="gStatus">실시간 값 불러오는 중 — 표시 숫자는 조회 시각 기준</span><br>
+출처: Coin Metrics 일별 가격 자료(2010년~). 불러오지 못하면 바이낸스 일봉으로 계산합니다. 구간 기준은 과거 사이클에서 나온 참고값이라 앞으로도 맞는다는 보장은 없습니다. 차트는 휠·핀치로 확대, 드래그로 이동, 두 번 누르면 원래대로입니다.</p>
+</section>
+
+<h2>메이어 배수란</h2>
+<p>메이어 배수는 비트코인 가격을 200일 이동평균으로 나눈 값입니다. 200일 이동평균은 최근 200일 가격의 평균으로, 장기 추세의 중심선처럼 쓰입니다. 지금 가격이 그 중심선보다 얼마나 위나 아래에 있는지를 배수로 나타낸 것이 메이어 배수입니다.</p>
+<div class="formula">메이어 배수 = 가격 ÷ 200일 이동평균</div>
+<p>값이 1이면 가격이 200일선과 같은 자리, 1.5면 200일선보다 50% 위, 0.7이면 200일선보다 30% 아래라는 뜻입니다. 가격 자체는 시대마다 자릿수가 달라지지만, 배수로 바꾸면 몇 년 전과 지금을 같은 기준으로 견줄 수 있습니다.</p>
+<h2>구간은 어떻게 읽나요</h2>
+<ul>
+<li><b>0.8 아래 — 과거 저평가 구간.</b> 가격이 200일선보다 20% 넘게 아래에 있는 상태로, 과거 사이클에서는 바닥권에서 주로 나타났습니다.</li>
+<li><b>0.8~1 — 200일선 아래.</b> 장기 추세 중심선 아래에 있어 흐름이 약한 구간입니다.</li>
+<li><b>1~2.4 — 200일선 위.</b> 추세 중심선 위에 있는 보통의 상승 구간입니다.</li>
+<li><b>2.4 위 — 과열 구간.</b> 가격이 200일선의 2.4배를 넘는 상태로, 과거 고점 부근에서 나타났던 값입니다.</li>
+</ul>
+<p>위 실시간 칸에서 지금 값이 과거 전체 분포에서 하위 몇 %인지도 확인할 수 있습니다. 배수 자체와 함께 보면, 지금 위치가 역사적으로 얼마나 드문 자리인지 가늠할 수 있습니다.</p>
+<h2>주식의 200일선과 무엇이 다른가요</h2>
+<p>주식에서도 200일선은 장기 추세를 보는 기준으로 널리 쓰입니다. 다만 비트코인은 하루도 쉬지 않고 거래되고 변동 폭이 커서, 200일선에서 멀어지는 정도가 주식보다 훨씬 큽니다. 그래서 주식에서는 보기 힘든 2배 넘는 배수가 비트코인 고점 부근에서는 실제로 나타났고, 반대로 0.6 아래까지 내려가는 일도 있었습니다. 구간 기준을 주식과 같은 눈으로 보면 안 되는 이유입니다.</p>
+<h2>같이 보면 좋은 지표</h2>
+<p>Ahr999는 200일 평균에 성장 곡선까지 겹쳐 보고, MVRV는 보유자 평균 매수가에 가까운 값과 견주며, 파이 사이클은 111일선과 350일선의 교차를 봅니다. 아래 링크에서 각각 지금 값을 확인할 수 있습니다. RTEDE 코인·주식 상세 화면의 장기 지표 칸에서도 200일선 대비 값을 눌러 바꿔 볼 수 있습니다.</p>
+<h2>조심할 점</h2>
+<ul>
+<li>200일선 아래라고 해서 바로 오르는 것은 아닙니다. 하락장에서는 가격이 200일선 아래에 오래 머물 수 있습니다.</li>
+<li>구간 기준 0.8과 2.4는 과거 사이클 참고값입니다. 앞으로도 같은 자리에서 고점과 바닥이 나온다는 보장은 없습니다.</li>
+<li>이 글은 지표 읽는 법을 설명하는 것이며, 매수·매도를 권하는 내용이 아닙니다.</li>
+</ul>
+
+<h2>다른 장기 지표도 확인하기</h2>
+<div class="g-links">
+<a href="/ahr999">비트코인 저점인가 · Ahr999</a>
+<a href="/mvrv">MVRV란</a>
+<a href="/mayer-multiple">메이어 배수란</a>
+<a href="/pi-cycle">파이 사이클이란</a>
+<a href="/fear-greed">공포·탐욕 지수</a>
+</div>
+<h2>자주 묻는 질문</h2>
+<h3>메이어 배수가 1 아래면 무슨 뜻인가요?</h3>
+<p>가격이 200일 이동평균 아래에 있다는 뜻입니다. 0.8 아래면 가격이 200일선보다 20% 넘게 아래인 상태로, 과거 사이클에서는 바닥권에서 주로 나타났습니다.</p>
+<h3>메이어 배수는 어떻게 계산하나요?</h3>
+<p>가격 ÷ 200일 이동평균입니다. RTEDE는 Coin Metrics 일별 가격 자료로 계산하고, 불러오지 못하면 바이낸스 일봉으로 계산합니다.</p>
+<h3>메이어 배수 몇부터 과열인가요?</h3>
+<p>과거 고점 부근에서 나타났던 2.4 위를 과열 구간으로 읽는 경우가 많습니다. 다만 과거 사이클 참고값이라 앞으로도 맞는다는 보장은 없습니다.</p>
+<h3>주식 200일선과 같은 기준으로 봐도 되나요?</h3>
+<p>안 됩니다. 비트코인은 변동 폭이 커서 200일선에서 멀어지는 정도가 주식보다 훨씬 큽니다. 구간 기준도 비트코인 과거 사이클에 맞춰 읽어야 합니다.</p>
+</article>
+</main>
+<footer>
+<nav>
+<a href="/guide">가이드</a>
+<a href="/ahr999">비트코인 저점인가 · Ahr999</a>
+<a href="/mvrv">MVRV란</a>
+<a href="/mayer-multiple">메이어 배수란</a>
+<a href="/pi-cycle">파이 사이클이란</a>
+<a href="/kimchi-premium">김치프리미엄이란</a>
+<a href="/funding-rate">펀딩비란</a>
+<a href="/fear-greed">공포·탐욕 지수</a>
+<a href="/price-band">매물대·자금집중가격대란</a>
+<a href="/dividend">배당금 보는 법</a>
+<a href="/rmp">연준 RMP와 채권시장</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/privacy">개인정보처리방침</a>
+<a href="/terms">이용약관</a>
+<a href="/about">소개</a>
+</nav>
+<div class="copy">© 2026 RTEDE · 사업자 문의 메일: <a href="mailto:contact@rtede.com">contact@rtede.com</a></div>
+</footer>
+</div>
+<script>window.GUIDE={"key": "mayer", "name": "메이어 배수", "bands": [[0.8, "0.8"], [1, "1.0"], [2.4, "과열 2.4"]], "dec": 2};</script>
+
+<script>
+(function(){
+var cfg=window.GUIDE||{};
+var valEl=document.getElementById("gVal"),zoneEl=document.getElementById("gZone"),
+    detailEl=document.getElementById("gDetail"),timeEl=document.getElementById("gTime"),
+    statusEl=document.getElementById("gStatus"),chartEl=document.getElementById("gChart"),
+    tipEl=document.getElementById("gTip");
+var pts=[],years=0,win=null,viewDs=null,geo=null;
+function fmt(v){return v==null||!isFinite(v)?"—":v.toFixed(cfg.dec==null?2:cfg.dec)}
+function ymd(t){var d=new Date(t);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function zone(v){
+ if(cfg.key==="ahr999")return v<0.45?"저점 구간":(v<=1.2?"고정 투자 구간":"고정 투자 구간 위");
+ if(cfg.key==="mvrv")return v<1?"실현가 아래":(v>=3.7?"과열 구간":"실현가 위");
+ if(cfg.key==="mayer")return v>=2.4?"과열 구간":(v<0.8?"과거 저평가 구간":(v<1?"200일선 아래":"200일선 위"));
+ if(cfg.key==="pi")return v>=1?"교차 구간":"교차 전";
+ return "";
+}
+function pctile(v){if(!pts.length)return null;var n=0;pts.forEach(function(p){if(p.v<=v)n++});return Math.max(1,Math.min(99,Math.round(n/pts.length*100)))}
+function build(days,mvrvPts){
+ days=days.filter(function(d){return d.c>0}).sort(function(a,b){return a.t-b.t});
+ var n=days.length,closes=days.map(function(d){return d.c}),pref=[0],lpref=[0],i;
+ for(i=0;i<n;i++){pref.push(pref[i]+closes[i]);lpref.push(lpref[i]+Math.log(closes[i]))}
+ function sma(i,w){return i+1<w?null:(pref[i+1]-pref[i+1-w])/w}
+ function gma(i,w){return i+1<w?null:Math.exp((lpref[i+1]-lpref[i+1-w])/w)}
+ var out=[];
+ for(i=0;i<n;i++){
+  var v=null;
+  if(cfg.key==="ahr999"){var g=gma(i,200);if(g){var age=Math.max(1,Math.floor((days[i].t-Date.UTC(2009,0,3))/86400000));var fit=Math.pow(10,5.84*Math.log10(age)-17.01);v=(closes[i]/g)*(closes[i]/fit)}}
+  else if(cfg.key==="mayer"){var m=sma(i,200);if(m)v=closes[i]/m}
+  else if(cfg.key==="pi"){var a=sma(i,111),b=sma(i,350);if(a&&b)v=a/(2*b)}
+  if(v!=null&&isFinite(v))out.push({t:days[i].t,v:v});
+ }
+ if(cfg.key==="mvrv")out=mvrvPts||[];
+ return out;
+}
+function view(){
+ if(win)return pts.filter(function(p){return p.t>=win[0]&&p.t<=win[1]});
+ if(!years)return pts;
+ var cut=pts[pts.length-1].t-years*365.25*86400000;
+ var ds=pts.filter(function(p){return p.t>=cut});
+ return ds.length>=5?ds:pts;
+}
+function draw(){
+ if(pts.length<2)return;
+ var ds=view();viewDs=ds;
+ var W=720,H=240,L=8,R=56,T=18,B=26;
+ var vs=ds.map(function(p){return p.v});
+ var lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs);
+ cfg.bands.forEach(function(b){if(b[0]>lo-(hi-lo)&&b[0]<hi+(hi-lo)){lo=Math.min(lo,b[0]);hi=Math.max(hi,b[0])}});
+ var logS=lo>0&&hi/lo>15,yLo,yHi;
+ if(logS){yLo=Math.log10(lo*0.85);yHi=Math.log10(hi*1.18)}
+ else{var pad=(hi-lo)*0.09||0.1;yLo=Math.max(0,lo-pad);yHi=hi+pad}
+ function X(t){return L+(t-ds[0].t)/Math.max(1,ds[ds.length-1].t-ds[0].t)*(W-L-R)}
+ function Y(v){var yv=logS?Math.log10(Math.max(v,1e-9)):v;return T+(yHi-yv)/(yHi-yLo)*(H-T-B)}
+ var step=Math.max(1,Math.floor(ds.length/280)),sp=[],i;
+ for(i=0;i<ds.length;i+=step)sp.push(ds[i]);
+ if(sp[sp.length-1]!==ds[ds.length-1])sp.push(ds[ds.length-1]);
+ var xy=sp.map(function(p){return [X(p.t),Y(p.v)]});
+ var line="M"+xy[0][0].toFixed(1)+" "+xy[0][1].toFixed(1);
+ for(var k=1;k<xy.length;k++){
+  var p0=xy[Math.max(0,k-2)],p1=xy[k-1],p2=xy[k],p3=xy[Math.min(xy.length-1,k+1)];
+  line+=" C"+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+" "+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+","+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+" "+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+","+p2[0].toFixed(1)+" "+p2[1].toFixed(1);
+ }
+ var hiP=ds.reduce(function(a,p){return p.v>a.v?p:a}),loP=ds.reduce(function(a,p){return p.v<a.v?p:a}),last=ds[ds.length-1];
+ var grid="";
+ for(var g=0;g<=3;g++){
+  var gv=logS?Math.pow(10,yLo+(yHi-yLo)*g/3):yLo+(yHi-yLo)*g/3,gy=Y(gv);
+  grid+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="var(--line)" stroke-width="1" opacity=".6"/>'+
+   '<text x="'+(W-R+6)+'" y="'+(gy+4).toFixed(1)+'" font-size="11" fill="var(--muted)">'+fmt(gv)+"</text>";
+ }
+ var bandSvg="";
+ cfg.bands.forEach(function(b){
+  var by=Y(b[0]);if(by<T-2||by>H-B+2)return;
+  bandSvg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+by.toFixed(1)+'" y2="'+by.toFixed(1)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 4" opacity=".8"/>'+
+   '<text x="'+(L+4)+'" y="'+(by-4).toFixed(1)+'" font-size="11" fill="var(--muted)">'+b[1]+"</text>";
+ });
+ chartEl.innerHTML='<svg viewBox="0 0 '+W+" "+H+'" style="width:100%;height:auto;display:block;touch-action:pan-y" role="img" aria-label="'+cfg.name+' 차트">'+
+  '<defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".26"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'+
+  grid+bandSvg+
+  '<path d="'+line+" L"+X(last.t).toFixed(1)+" "+(H-B)+" L"+X(ds[0].t).toFixed(1)+" "+(H-B)+' Z" fill="url(#gg)"/>'+
+  '<path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>'+
+  '<circle cx="'+X(last.t).toFixed(1)+'" cy="'+Y(last.v).toFixed(1)+'" r="2.6" fill="#56B4DC"/>'+
+  '<text x="'+Math.min(W-R-92,Math.max(L,X(hiP.t)-10)).toFixed(1)+'" y="'+Math.max(12,Y(hiP.v)-7).toFixed(1)+'" font-size="11" font-weight="700" fill="var(--text)">최고 '+fmt(hiP.v)+"</text>"+
+  '<text x="'+Math.min(W-R-92,Math.max(L,X(loP.t)-10)).toFixed(1)+'" y="'+Math.min(H-B-4,Y(loP.v)+16).toFixed(1)+'" font-size="11" font-weight="700" fill="var(--text)">최저 '+fmt(loP.v)+"</text>"+
+  '<text x="'+L+'" y="'+(H-6)+'" font-size="11" fill="var(--muted)">'+ymd(ds[0].t)+"</text>"+
+  '<text x="'+(W-R-72)+'" y="'+(H-6)+'" font-size="11" fill="var(--muted)">'+ymd(last.t)+"</text></svg>";
+ geo={W:W,L:L,R:R};
+ document.querySelectorAll("[data-gy]").forEach(function(b){
+  b.classList.toggle("on",Number(b.getAttribute("data-gy"))===years&&!win);
+ });
+}
+function apply(newPts,sourceLabel){
+ if(!newPts||newPts.length<30)throw new Error("short");
+ pts=newPts;win=null;
+ var last=pts[pts.length-1];
+ valEl.textContent=fmt(last.v);
+ zoneEl.textContent=zone(last.v);
+ var extra="";
+ if(cfg.key==="ahr999"){
+  var c1=0,c2=0,c3=0;
+  pts.forEach(function(p){if(p.v<0.45)c1++;else if(p.v<=1.2)c2++;else c3++});
+  extra=" 저점 구간 "+c1.toLocaleString("ko-KR")+"일 · 고정 투자 구간 "+c2.toLocaleString("ko-KR")+"일 · 그 위 "+c3.toLocaleString("ko-KR")+"일.";
+ }
+ detailEl.textContent="과거 분포 하위 "+pctile(last.v)+"% · "+ymd(last.t)+" 기준."+extra;
+ var now=new Date();
+ timeEl.textContent=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2)+" "+("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2)+" (기기 시간)";
+ statusEl.textContent=sourceLabel;
+ draw();
+}
+function fetchJson(url,ms){
+ return new Promise(function(res,rej){
+  var done=false,timer=setTimeout(function(){if(!done){done=true;rej(new Error("timeout"))}},ms||20000);
+  fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+   .then(function(j){if(!done){done=true;clearTimeout(timer);res(j)}})
+   .catch(function(e){if(!done){done=true;clearTimeout(timer);rej(e)}});
+ });
+}
+function fromCoinMetrics(){
+ var url="https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD,CapMrktCurUSD,CapRealUSD&frequency=1d&start_time=2010-01-01&page_size=10000";
+ return fetchJson(url,25000).then(function(j){
+  var days=[],mv=[];
+  (j.data||[]).forEach(function(r){
+   var t=Date.parse(r.time),p=Number(r.PriceUSD);
+   if(t>0&&p>0)days.push({t:t,c:p});
+   var mc=Number(r.CapMrktCurUSD),rc=Number(r.CapRealUSD);
+   if(t>0&&mc>0&&rc>0)mv.push({t:t,v:mc/rc});
+  });
+  apply(build(days,mv),"Coin Metrics 일별 자료로 계산한 값입니다.");
+ });
+}
+function fromBinance(){
+ if(cfg.key==="mvrv")return Promise.reject(new Error("mvrv needs coinmetrics"));
+ var all=[],pages=0;
+ function next(endTime){
+  var url="https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"+(endTime?"&endTime="+endTime:"");
+  return fetchJson(url,15000).then(function(k){
+   if(!k||!k.length)return all;
+   all=k.concat(all);pages++;
+   if(k.length<1000||pages>=7)return all;
+   return next(Number(k[0][0])-1);
+  });
+ }
+ return next(null).then(function(k){
+  var seen={},days=[];
+  k.forEach(function(c){var t=Number(c[0]),cl=Number(c[4]);if(t>0&&cl>0&&!seen[t]){seen[t]=1;days.push({t:t,c:cl})}});
+  apply(build(days,[]),"바이낸스 일봉으로 계산한 값입니다.");
+ });
+}
+document.querySelectorAll("[data-gy]").forEach(function(b){
+ b.addEventListener("click",function(){years=Number(b.getAttribute("data-gy"))||0;win=null;draw()});
+});
+function timeAt(clientX){
+ if(!viewDs||!geo)return null;
+ var r=chartEl.getBoundingClientRect();if(!r.width)return null;
+ var fx=((clientX-r.left)/r.width*geo.W-geo.L)/(geo.W-geo.L-geo.R);
+ return viewDs[0].t+fx*(viewDs[viewDs.length-1].t-viewDs[0].t);
+}
+function hover(clientX){
+ if(!viewDs)return;
+ var t=timeAt(clientX);if(t==null)return;
+ var best=viewDs[0];
+ viewDs.forEach(function(p){if(Math.abs(p.t-t)<Math.abs(best.t-t))best=p});
+ tipEl.textContent=ymd(best.t)+" · "+cfg.name+" "+fmt(best.v)+" · "+zone(best.v);
+ var r=chartEl.getBoundingClientRect();
+ tipEl.style.display="block";
+ tipEl.style.left=Math.max(0,Math.min(r.width-190,clientX-r.left+10))+"px";
+}
+function zoomAt(clientX,factor){
+ var ds=view();if(ds.length<2)return;
+ var t=timeAt(clientX);if(t==null)t=(ds[0].t+ds[ds.length-1].t)/2;
+ var span=ds[ds.length-1].t-ds[0].t,full=pts[pts.length-1].t-pts[0].t;
+ var ns=Math.max(20*86400000,Math.min(full,span*factor));
+ var ratio=span?(t-ds[0].t)/span:0.5;
+ var t0=t-ns*ratio,t1=t0+ns;
+ if(t0<pts[0].t){t1+=pts[0].t-t0;t0=pts[0].t}
+ if(t1>pts[pts.length-1].t){t0-=t1-pts[pts.length-1].t;t1=pts[pts.length-1].t}
+ win=[Math.max(pts[0].t,t0),Math.min(pts[pts.length-1].t,t1)];
+ draw();
+}
+function panBy(dx,startDs){
+ if(!startDs||startDs.length<2||!geo)return;
+ var r=chartEl.getBoundingClientRect();
+ var span=startDs[startDs.length-1].t-startDs[0].t;
+ var dt=-dx/r.width*(geo.W/(geo.W-geo.L-geo.R))*span;
+ var t0=startDs[0].t+dt,t1=startDs[startDs.length-1].t+dt;
+ if(t0<pts[0].t){t1+=pts[0].t-t0;t0=pts[0].t}
+ if(t1>pts[pts.length-1].t){t0-=t1-pts[pts.length-1].t;t1=pts[pts.length-1].t}
+ win=[t0,t1];draw();
+}
+chartEl.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.clientX,e.deltaY>0?1.18:0.85)},{passive:false});
+chartEl.addEventListener("mousemove",function(e){hover(e.clientX)});
+chartEl.addEventListener("mouseleave",function(){tipEl.style.display="none"});
+chartEl.addEventListener("dblclick",function(){win=null;draw()});
+var drag=null,pinch=null,lastTap=0;
+chartEl.addEventListener("pointerdown",function(e){drag={x:e.clientX,ds:viewDs?viewDs.slice():null}});
+chartEl.addEventListener("pointermove",function(e){
+ if(e.pointerType==="touch"||!drag)return;
+ var dx=e.clientX-drag.x;
+ if(Math.abs(dx)>=4)panBy(dx,drag.ds);else hover(e.clientX);
+});
+chartEl.addEventListener("pointerup",function(){drag=null});
+chartEl.addEventListener("touchstart",function(e){
+ if(e.touches.length===2){pinch={d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),x:(e.touches[0].clientX+e.touches[1].clientX)/2}}
+ else if(e.touches.length===1){
+  var now=Date.now();
+  if(now-lastTap<320){win=null;draw();lastTap=0}else lastTap=now;
+  drag={x:e.touches[0].clientX,ds:viewDs?viewDs.slice():null};
+  hover(e.touches[0].clientX);
+ }
+},{passive:true});
+chartEl.addEventListener("touchmove",function(e){
+ if(e.touches.length===2&&pinch){
+  var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(d>0&&Math.abs(d-pinch.d)>6){zoomAt(pinch.x,pinch.d/d);pinch.d=d}
+ }else if(e.touches.length===1){
+  hover(e.touches[0].clientX);
+  if(drag&&win&&Math.abs(e.touches[0].clientX-drag.x)>=6)panBy(e.touches[0].clientX-drag.x,drag.ds);
+ }
+},{passive:true});
+chartEl.addEventListener("touchend",function(){pinch=null;drag=null;tipEl.style.display="none"},{passive:true});
+fromCoinMetrics().catch(function(){
+ return fromBinance().catch(function(){
+  statusEl.textContent="실시간 값을 불러오지 못해 조회 시각 기준 숫자를 표시합니다.";
+ });
+});
+})();
+</script>
+
+<script>
+/* RTEDE 영어 전환 보완 (자동 번역 층): 사전에 없는 한국어 문장(게시글·댓글·뉴스 제목 원문,
+   긴 지표 설명·약관·에어드랍 상세 등)까지 영어 모드에서 전부 영어로 바꾼다.
+   무료 번역 API(Google GTX)로 번역하고 기기에 캐시해 같은 문장은 다시 요청하지 않는다.
+   한국어로 되돌리면 원문을 그대로 복원한다. 입력 칸에 사용자가 쓰는 글은 건드리지 않는다. */
+(function(){"use strict";
+var LANG="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")LANG="en"}catch(e){}
+var HANGUL=/[가-힣]/;
+var cache={};try{cache=JSON.parse(localStorage.getItem("hlkrx_mt_en_v1")||"{}")}catch(e){cache={}}
+var cacheDirty=false;
+function hash(s){var h1=5381,h2=52711;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)+h2^c)>>>0}return s.length+"_"+h1.toString(36)+h2.toString(36)}
+function saveCache(){if(!cacheDirty)return;cacheDirty=false;try{var j=JSON.stringify(cache);if(j.length>600000){cache={};j="{}"}localStorage.setItem("hlkrx_mt_en_v1",j)}catch(e){}}
+setInterval(saveCache,4000);
+var tracked=[]; /* {n:node,ko,en} */
+var trackedAttrs=[]; /* {el,a,ko,en} */
+var nodeRec=new WeakMap(),attrRec=new WeakMap();
+var pending=new Map(); /* core text -> [fn(en)] */
+var queue=[],inflight=0,timer=null,retried=new Map();
+function skipEl(e){if(!e||!e.closest)return true;return !!e.closest("script,style,noscript,template,textarea,input,[contenteditable='true'],#lang-btn,#th-btn,.lang-toggle")}
+function request(core,cb){
+  var k=hash(core);
+  if(cache[k]){cb(cache[k]);return}
+  if(pending.has(core)){pending.get(core).push(cb);return}
+  pending.set(core,[cb]);queue.push(core);schedule();
+}
+function schedule(){if(timer)return;timer=setTimeout(pump,60)}
+function pump(){
+  timer=null;
+  while(inflight<3&&queue.length){
+    var batch=[],chars=0;
+    while(queue.length&&batch.length<40&&chars<1400){
+      var t=queue[0];
+      if(batch.length&&chars+t.length>1400)break;
+      batch.push(queue.shift());chars+=t.length+6;
+      if(t.length>1400)break;
+    }
+    send(batch);
+  }
+  if(queue.length)schedule();
+}
+function done(core,en){
+  var cbs=pending.get(core)||[];pending.delete(core);
+  if(en&&en!==core){cache[hash(core)]=en;cacheDirty=true}
+  cbs.forEach(function(cb){try{cb(en||core)}catch(e){}});
+}
+function send(batch){
+  inflight++;
+  var q=batch.join("\n@@@\n");
+  var url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q="+encodeURIComponent(q);
+  fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+    var out="";(d[0]||[]).forEach(function(seg){if(seg&&seg[0])out+=seg[0]});
+    var parts=out.split("@@@").map(function(x){return x.replace(/^\s+|\s+$/g,"")});
+    if(parts.length===batch.length){batch.forEach(function(t,i){done(t,parts[i])})}
+    else if(batch.length>1){batch.forEach(function(t){queue.unshift(t)});schedule()}
+    else done(batch[0],out.replace(/^\s+|\s+$/g,""));
+  }).catch(function(){
+    /* 실패하면 잠시 뒤 한 번만 다시 시도하고, 그래도 안 되면 원문을 둔다 */
+    batch.forEach(function(t){
+      var rn=(retried.get(t)||0)+1;retried.set(t,rn);if(rn>4){done(t,null)}
+      else{var cbs=pending.get(t);pending.delete(t);setTimeout(function(){pending.set(t,cbs);queue.push(t);schedule()},2000*rn)}
+    });
+  }).then(function(){inflight--;pump()});
+}
+
+function localConvert(t){
+  return t
+   .replace(/(\d{1,2})시\s*(\d{1,2})분\s*(\d{1,2})초/g,"$1:$2:$3")
+   .replace(/(\d{1,2})시\s*(\d{1,2})분/g,"$1:$2")
+   .replace(/(\d[\d,.]*)\s*조원/g,"$1T KRW")
+   .replace(/(\d[\d,.]*)\s*억원/g,"$1x100M KRW")
+   .replace(/(\d[\d,.]*)\s*만원/g,"$1x10K KRW")
+   .replace(/(\d[\d,.]*)\s*달러/g,"$$$1")
+   .replace(/(\d[\d,.]*)\s*원(?![가-힣])/g,"$1 KRW")
+   .replace(/(\d[\d,.]*)\s*조(?![가-힣])/g,"$1T")
+   .replace(/(\d[\d,.]*)\s*억(?![가-힣])/g,"$1x100M")
+   .replace(/(\d[\d,.]*)\s*만(?![가-힣])/g,"$1x10K")
+   .replace(/(\d[\d,.]*)\s*개(?![가-힣])/g,"$1")
+   .replace(/(\d[\d,.]*)\s*명(?![가-힣])/g,"$1 people")
+   .replace(/(\d[\d,.]*)\s*건(?![가-힣])/g,"$1 cases")
+   .replace(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/g,"$1-$2-$3")
+   .replace(/(\d{1,2})월\s*(\d{1,2})일/g,"$1/$2");
+}
+function procNode(n){
+  if(LANG!=="en")return;
+  var v=n.nodeValue;if(v==null||!HANGUL.test(v))return;
+  var rec=nodeRec.get(n);
+  if(rec&&v===rec.en)return;
+  if(skipEl(n.parentElement))return;
+  var m=v.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!m[2])return;
+  var core=localConvert(m[2]);
+  if(core.length>4000)core=core.slice(0,4000);
+  if(!HANGUL.test(core)){
+    var full0=m[1]+core+m[3];
+    var r0=nodeRec.get(n);
+    if(!r0){r0={n:n,ko:v,en:full0};nodeRec.set(n,r0);tracked.push(r0)}else{r0.ko=v;r0.en=full0}
+    n.nodeValue=full0;return;
+  }
+  request(core,function(en){
+    if(LANG!=="en")return;
+    if(n.nodeValue!==v)return; /* 그 사이 내용이 바뀌었으면 새 내용을 다시 처리 */
+    var full=m[1]+en+m[3];
+    var r=nodeRec.get(n);
+    if(!r){r={n:n,ko:v,en:full};nodeRec.set(n,r);tracked.push(r)}
+    else{r.ko=v;r.en=full}
+    n.nodeValue=full;
+  });
+}
+var ATTRS=["placeholder","title","aria-label","alt"];
+function procAttrs(el){
+  if(LANG!=="en"||!el.getAttribute||skipEl(el))return;
+  ATTRS.forEach(function(a){
+    var v=el.getAttribute(a);if(!v||!HANGUL.test(v))return;
+    var rec=attrRec.get(el);
+    if(rec&&rec[a]&&v===rec[a].en)return;
+    request(v,function(en){
+      if(LANG!=="en"||el.getAttribute(a)!==v)return;
+      var r=attrRec.get(el);if(!r){r={};attrRec.set(el,r)}
+      if(!r[a]){r[a]={el:el,a:a,ko:v,en:en};trackedAttrs.push(r[a])}
+      else{r[a].ko=v;r[a].en=en}
+      el.setAttribute(a,en);
+    });
+  });
+}
+function scan(root){
+  if(LANG!=="en"||!root)return;
+  if(root.nodeType===3){procNode(root);return}
+  if(root.nodeType!==1&&root.nodeType!==9)return;
+  if(root.nodeType===1)procAttrs(root);
+  var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  var nodes=[],t;while(t=tw.nextNode())nodes.push(t);
+  if(nodes.length>60){
+    var vis=[],hid=[];
+    nodes.forEach(function(n){var e=n.parentElement;var v=false;try{v=!!(e&&(e.offsetParent!==null||e.getClientRects().length))}catch(x){} (v?vis:hid).push(n)});
+    vis.forEach(procNode);
+    var idx=0;(function chunk(){var end=Math.min(idx+400,hid.length);for(;idx<end;idx++)procNode(hid[idx]);if(idx<hid.length)setTimeout(chunk,400)})();
+  }else nodes.forEach(procNode);
+  if(root.querySelectorAll){
+    var els=root.querySelectorAll("[placeholder],[title],[aria-label],[alt]");
+    for(var i=0;i<els.length;i++)procAttrs(els[i]);
+  }
+  if(HANGUL.test(document.title)){
+    var tk=document.title;
+    request(tk,function(en){if(LANG==="en"&&document.title===tk)document.title=en});
+  }
+}
+function restore(){
+  tracked.forEach(function(r){if(r.n.isConnected&&r.n.nodeValue===r.en)r.n.nodeValue=r.ko});
+  trackedAttrs.forEach(function(r){if(r.el.isConnected&&r.el.getAttribute(r.a)===r.en)r.el.setAttribute(r.a,r.ko)});
+}
+var scanTimer=null;
+function scanSoon(){if(scanTimer)return;scanTimer=setTimeout(function(){scanTimer=null;scan(document.body)},250)}
+var mo=new MutationObserver(function(ms){
+  if(LANG!=="en")return;
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData")procNode(m.target);
+    else if(m.type==="attributes")procAttrs(m.target);
+    else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);
+  }
+});
+function check(){
+  var nl="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")nl="en"}catch(e){}
+  if(nl===LANG)return;
+  LANG=nl;
+  if(LANG==="en")scanSoon();else restore();
+}
+function start(){
+  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+  if(LANG==="en")scanSoon();
+  window.addEventListener("storage",function(e){if(e.key==="hlkrx_lang")check()});
+  setInterval(check,500);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body>
+</html>
