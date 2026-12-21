@@ -7356,7 +7356,7 @@ else __lqdInit();
 #cxv-airdrop .adf-due{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #cxv-airdrop .adf-due>div{background:var(--sf2);border:1px solid var(--bd);border-radius:999px;padding:5px 11px;font-size:12.5px;line-height:1.4;white-space:nowrap}
 #cxv-airdrop .adf-due b.dd{color:#d64545;font-size:13px}
-#cxv-airdrop .adf-ended{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+#cxv-airdrop .adf-ended{color:var(--mut);font-size:12px;line-height:1.7;margin-bottom:14px}
 #cxv-airdrop .adf-ended .lab{font-size:11.5px;color:var(--mut);font-weight:700}
 #cxv-airdrop .adf-ended>span.chip{background:var(--sf2);border:1px solid var(--bd);border-radius:999px;padding:5px 11px;font-size:12.5px;line-height:1.4;color:var(--mut);white-space:nowrap}
 #cxv-airdrop .adf-total{margin-top:6px}
@@ -7367,6 +7367,7 @@ else __lqdInit();
 #cxv-airdrop .adf-box tbody tr.adf-alt{background:var(--sf2)}
 #cxv-airdrop .adf-box tbody tr[data-adf-row]{cursor:pointer}
 #cxv-airdrop .adf-chev{color:var(--mut);font-size:11px;margin-left:4px}
+#cxv-airdrop .adf-meta{color:var(--mut);font-size:12px;line-height:1.5}
 #cxv-airdrop .adf-det td{background:var(--sf2);font-size:12.5px;color:var(--mut);padding:10px 14px 12px 44px;line-height:1.6}
 #cxv-airdrop .adf-det a{color:#2383ad;font-weight:700;word-break:break-all}
 #cxv-airdrop .adf-box th{color:var(--mut);font-size:11.5px;font-weight:700}
@@ -7461,7 +7462,7 @@ var open=new Set();
 function tag(r){return '<span class="adf-tag '+r[2]+'">'+r[2]+'</span>'+(r[7]===1?' <span class="adf-tag kyc">KYC</span>':'')}
 var ENDED=[["Apyx 시즌2","12/20 종료"],["Jumper","12/18 종료"],["Margex 테더골드","12/18 종료 · 클레임 12/19~12/23"],["Zest 시즌1","12/10 종료"],["Saturn 시즌2","12/8 종료"],["Midnight","12/10 종료"],["Meteora 시즌2","10/21 종료"],["Trade Genius 시즌2","10/3 종료"],["Canopy","9/7 출시"]];
 var dueHtml='<div class="adf-due">'+DUE.map(function(d,i){return [d,i]}).sort(function(a,b){return new Date(a[0][1])-new Date(b[0][1])}).map(function(p){var d=p[0],i=p[1];return '<div><b class="dd" data-adf-dday="'+i+'"></b> '+(d[2]?'<a href="'+d[2]+'" target="_blank" rel="noopener">'+d[0]+' ↗</a>':d[0])+'</div>'}).join('')+'</div>'
-+'<div class="adf-ended"><span class="lab">끝난 에어드랍</span>'+ENDED.map(function(d){return '<span class="chip">'+d[0]+' · '+d[1]+'</span>'}).join('')+'</div>';
++'<div class="adf-ended">끝난 에어드랍 · '+ENDED.map(function(d){return d[0]+' · '+d[1]}).join(' · ')+'</div>';
 function totalChart(){var Y=[2020,2021,2022,2023,2024,2025,2026],V=[6.7,10.2,15.2,21.9,70.2,76.0,76.8],W=720,H=240,L=46,R=14,T=26,B=30,mx=80;
 var X=function(i){return L+i*(W-L-R)/(Y.length-1)},Yp=function(v){return T+(H-T-B)*(1-v/mx)};
 var pts=V.map(function(v,i){return [X(i),Yp(v)]}),d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
@@ -7474,10 +7475,10 @@ return '<div class="adf-total"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-la
 +'<p class="adf-note">막대는 그 해 에어드랍 금액(2020년 막대는 2020년까지 누적), 선은 누적 총량입니다. 가장 많았던 해는 2024년으로 $48.3B예요. AirdropAlert가 추적하는 역대 상위 30개 에어드랍을 각 토큰 최고가(ATH) 기준으로 합산했어요. 상위 41개 합계는 $77.4B, 출시일 가격 기준으로는 $19.3B입니다. 최고가 기준이라 실제 받은 금액보다 크게 보입니다. 출처 AirdropAlert 에어드랍 통계, 2026-12-15 기준.</p></div>'}
 function chips(id,items,cur,lab){return '<div class="adf-chips" data-adf-chips="'+id+'">'+(lab?'<span class="lab">'+lab+'</span>':'')+items.map(function(c){return '<button type="button" data-v="'+c+'" class="'+(c===cur?'on':'')+'">'+c+'</button>'}).join('')+'</div>'}
 function catChips(cur){return chips('c1',["전체"].concat(CATS.map(function(c){return c+" "+D.filter(function(x){return x[0]===c}).length})),cur==="전체"?"전체":cur+" "+D.filter(function(x){return x[0]===cur}).length,'분류')}
-function byCat(rows,cur){return CATS.filter(function(c){return cur==="전체"||c===cur}).map(function(c){return [c,rows.filter(function(x){return x[0]===c})]}).filter(function(p){return p[1].length})}
-function tbl(rows){return '<table><thead><tr><th>✓</th><th>프로젝트</th><th>상태</th><th>정보</th><th class="adf-hide">참여</th><th class="adf-hide">위험</th></tr></thead><tbody>'+
- rows.map(function(r,i){var o=open.has(r[1]);return '<tr data-adf-row="'+r[1]+'"'+(i%2?' class="adf-alt"':'')+'><td><input type="checkbox" data-adf-chk="'+r[1]+'" '+(done.has(r[1])?'checked':'')+'></td><td><b>'+r[1]+'</b><span class="adf-chev">'+(o?'▴':'▾')+'</span> <small>'+r[6]+' · '+COST[r[8]]+'</small><span class="adf-mline">'+r[4]+'<br>위험: '+r[5]+'</span></td><td>'+tag(r)+'</td><td>'+r[3]+'</td><td class="adf-hide"><small>'+r[4]+'</small></td><td class="adf-hide"><small>'+r[5]+'</small></td></tr>'
- +(o?'<tr class="adf-det"><td colspan="6">'+r[11]+'<br>공식링크 <a href="'+r[10]+'" target="_blank" rel="noopener">'+r[10].replace('https://','')+' ↗</a></td></tr>':'')}).join('')+'</tbody></table>'}
+function statChips(cur){var items=["전체","확정","클레임","포인트"].map(function(v){return v+" "+(v==="전체"?D.length:D.filter(function(x){return x[2]===v}).length)}).concat(["무료·쉬움"]);return chips('s1',items,cur==="무료·쉬움"?cur:cur+" "+(cur==="전체"?D.length:D.filter(function(x){return x[2]===cur}).length),'상태')}
+function tbl(rows){return '<table><thead><tr><th>✓</th><th>프로젝트</th><th>상태</th><th class="adf-hide">정보</th><th class="adf-hide">참여</th><th>비용</th></tr></thead><tbody>'+
+ rows.map(function(r){var o=open.has(r[1]);return '<tr data-adf-row="'+r[1]+'"><td><input type="checkbox" data-adf-chk="'+r[1]+'" '+(done.has(r[1])?'checked':'')+'></td><td><b>'+r[1]+'</b><span class="adf-chev">'+(o?'▴':'▾')+'</span><div class="adf-meta">'+r[0]+' · '+r[6]+'</div></td><td>'+tag(r)+'</td><td class="adf-hide">'+r[3]+'</td><td class="adf-hide"><small>'+r[4]+'</small></td><td>'+COST[r[8]]+'</td></tr>'
+ +(o?'<tr class="adf-det"><td colspan="6">'+r[11]+'<br>위험: '+r[5]+'<br>공식링크 <a href="'+r[10]+'" target="_blank" rel="noopener">'+r[10].replace('https://','')+' ↗</a></td></tr>':'')}).join('')+'</tbody></table>'}
 function tick(){var now=Date.now();DUE.forEach(function(d,i){var ms=new Date(d[1])-now;app.querySelectorAll('[data-adf-dday="'+i+'"]').forEach(function(dd){dd.textContent=ms<0?"마감":"D-"+Math.floor(ms/864e5)});});}
 function render(){
  var r=D.filter(function(x){return (st.c1==="전체"||x[0]===st.c1)&&(st.s1==="전체"||x[2]===st.s1||(st.s1==="무료·쉬움"&&x[8]===0))&&(!st.q||(x[1]+x[0]+x[6]).toLowerCase().indexOf(st.q.toLowerCase())>=0)&&(!st.mine||done.has(x[1]))});
@@ -7485,16 +7486,15 @@ function render(){
  var h='<div class="adf-box"><div class="adf-step">① 마감부터 챙기세요</div>'+dueHtml+
  '<div class="adf-step">② 골라 보세요</div>'+
  '<div class="adf-chips"><input type="search" id="adf-q" placeholder="프로젝트·체인 검색" value="'+st.q.replace(/"/g,'&quot;')+'"><button type="button" id="adf-mine" class="'+(st.mine?'on':'')+'">내 목록만 ('+done.size+'개)</button></div>'+
- chips('s1',["전체","확정","클레임","포인트","무료·쉬움"],st.s1,'상태')+
+ statChips(st.s1)+
  catChips(st.c1)+chips('sort',Object.keys(srt),st.sort,'정렬')+
- '<div class="adf-prog"><i style="width:'+(done.size/D.length*100)+'%"></i></div><small>'+D.length+'개 중 '+done.size+'개 체크 · '+r.length+'개 보여요 · 칸을 누르면 공식링크와 설명이 펼쳐져요 · 2026-12-16 기준</small>'+
- '<div class="adf-step">③ 분류별</div>'+
- byCat(r.slice().sort(srt[st.sort]),st.c1).map(function(p){return '<div class="adf-cat">'+p[0]+' <small>'+p[1].length+'개</small></div>'+tbl(p[1])}).join('')+
+ tbl(r.slice().sort(srt[st.sort]))+
  (r.length?'':'<p><small>해당하는 게 없어요.</small></p>')+
+ '<div class="adf-prog"><i style="width:'+(done.size/D.length*100)+'%"></i></div><small>'+D.length+'개 중 '+done.size+'개 체크 · '+r.length+'개 보여요 · 칸을 누르면 공식링크와 설명이 펼쳐져요 · 2026-12-16 기준</small>'+
  '<p class="adf-note">확정은 팀이 토큰·배분을 발표한 것, 포인트는 전환이 보장되지 않은 것입니다. 공식 링크가 아닌 곳에서 지갑을 연결하지 마세요. 레버리지 거래로 포인트를 캐면 손실이 보상을 넘을 수 있습니다. Margex는 마진 거래량 캠페인(1인 최대 $1,000, 클레임 12/19~12/23), Variational은 Omni 앱에서 등록하고 약관에 서명해야 배분 대상이 돼요.</p>'+
- '<div class="adf-step">④ 에어드랍 총량 · 연도별</div>'+totalChart()+'</div>';
+ '<div class="adf-step">③ 에어드랍 총량 · 연도별</div>'+totalChart()+'</div>';
  app.innerHTML=h;tick();
- app.querySelectorAll('[data-adf-chips]').forEach(function(el){el.querySelectorAll('button').forEach(function(b){b.onclick=function(){var id=el.getAttribute('data-adf-chips');st[id]=id==='c1'?b.getAttribute('data-v').replace(/ \d+$/,''):b.getAttribute('data-v');render();}})});
+ app.querySelectorAll('[data-adf-chips]').forEach(function(el){el.querySelectorAll('button').forEach(function(b){b.onclick=function(){var id=el.getAttribute('data-adf-chips');st[id]=(id==='c1'||id==='s1')?b.getAttribute('data-v').replace(/ \d+$/,''):b.getAttribute('data-v');render();}})});
  var q=document.getElementById('adf-q');q.oninput=function(){st.q=q.value;var p=q.selectionStart;render();var n=document.getElementById('adf-q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
  document.getElementById('adf-mine').onclick=function(){st.mine=!st.mine;render();};
  app.querySelectorAll('[data-adf-row]').forEach(function(tr){tr.onclick=function(e){if(e.target.closest('input,a'))return;var n=tr.getAttribute('data-adf-row');if(open.has(n))open.delete(n);else open.add(n);render();}});
