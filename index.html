@@ -4641,10 +4641,6 @@ rt=setTimeout(layout,180);
 (function(){
 function el(id){return document.getElementById(id)}
 if(!el("mc-us10y"))return;
-var MCKEY="rtede_mc_last_v1";
-function mcSave(){try{var o={};document.querySelectorAll('[id^="mc-"]').forEach(function(e){var t=(e.textContent||"").trim();if(t&&t!=="—"&&t.indexOf("불러오는 중")<0)o[e.id]={h:e.innerHTML,c:e.className||""}});if(Object.keys(o).length)localStorage.setItem(MCKEY,JSON.stringify(o))}catch(e){}}
-function mcRestore(){try{var o=JSON.parse(localStorage.getItem(MCKEY)||"null");if(!o)return;Object.keys(o).forEach(function(id){var e=el(id);if(e&&o[id]&&o[id].h){e.innerHTML=o[id].h;if(o[id].c)e.className=o[id].c}})}catch(e){}}
-mcRestore();
 function setV(id,v){var e=el(id);if(e)e.textContent=v}
 function pill(id,c){
 var e=el(id);if(!e)return;
@@ -4706,8 +4702,8 @@ if(s&&totw>0){var ch=(tot/totw-1)*100;s.innerHTML="주간 <span class=\""+(ch>0?
 }
 function settleMcSubs(){try{document.querySelectorAll('[id^="mc-"][id$="-s"]').forEach(function(e){if(e.textContent.indexOf("불러오는 중")>-1)e.textContent="—"})}catch(e){}}
 load();
-setTimeout(settleMcSubs,8000);setTimeout(mcSave,9000);
-setInterval(function(){if(!document.hidden){load();setTimeout(settleMcSubs,8000);setTimeout(mcSave,9000)}},60000);
+setTimeout(settleMcSubs,8000);
+setInterval(function(){if(!document.hidden){load();setTimeout(settleMcSubs,8000)}},60000);
 })();
 </script>
 <script>
@@ -7377,6 +7373,17 @@ else __lqdInit();
 #cxv-airdrop .adf-prog{height:8px;background:var(--sf2);border:1px solid var(--bd);border-radius:5px;overflow:hidden;margin:8px 0}
 #cxv-airdrop .adf-prog i{display:block;height:100%;background:#56B4DC}
 #cxv-airdrop .adf-note{font-size:12px;color:var(--mut);line-height:1.6;margin:10px 0 0}
+#cxv-airdrop .adf-focus{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 4px}
+#cxv-airdrop .adf-fcard{background:var(--sf2);border:1px solid var(--bd);border-radius:14px;padding:13px 14px;line-height:1.55}
+#cxv-airdrop .adf-fcard .rk{font-size:11px;font-weight:800;color:#2383ad;letter-spacing:.4px}
+#cxv-airdrop .adf-fcard .nm{font-size:15px;font-weight:800;margin:2px 0 4px}
+#cxv-airdrop .adf-fcard .why{font-size:12.5px;color:var(--mut)}
+#cxv-airdrop .adf-fcard .risk{font-size:12px;color:var(--mut);margin-top:5px}
+#cxv-airdrop .adf-fcard .ft{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+#cxv-airdrop .adf-fcard a{color:#2383ad;font-weight:700;font-size:12.5px}
+#cxv-airdrop .adf-star{border:none!important;background:none!important;padding:2px 4px!important;min-height:0!important;font-size:15px!important;color:var(--mut);cursor:pointer;line-height:1}
+#cxv-airdrop .adf-star.on{color:#e8a13a}
+@media(max-width:760px){#cxv-airdrop .adf-focus{grid-template-columns:1fr}}
 @media(max-width:760px){
  #cxv-airdrop .adf-box{padding:14px 12px;border-radius:14px}
  #cxv-airdrop .adf-hide{display:none}
@@ -7462,6 +7469,27 @@ function tag(r){return '<span class="adf-tag '+r[2]+'">'+r[2]+'</span>'+(r[7]===
 var ENDED=[["Apyx 시즌2","12/20 종료"],["Jumper","12/18 종료"],["Margex 테더골드","12/18 종료 · 클레임 12/19~12/23"],["Zest 시즌1","12/10 종료"],["Saturn 시즌2","12/8 종료"],["Midnight","12/10 종료"],["Meteora 시즌2","10/21 종료"],["Trade Genius 시즌2","10/3 종료"],["Canopy","9/7 출시"]];
 var dueHtml='<div class="adf-due">'+DUE.map(function(d,i){return [d,i]}).sort(function(a,b){return new Date(a[0][1])-new Date(b[0][1])}).map(function(p){var d=p[0],i=p[1];return '<div><b class="dd" data-adf-dday="'+i+'"></b> '+(d[2]?'<a href="'+d[2]+'" target="_blank" rel="noopener">'+d[0]+' ↗</a>':d[0])+'</div>'}).join('')+'</div>'
 +'<div class="adf-ended"><span class="lab">끝난 에어드랍</span>'+ENDED.map(function(d){return '<span class="chip">'+d[0]+' · '+d[1]+'</span>'}).join('')+'</div>';
+var focus;try{focus=JSON.parse(localStorage.getItem('airdrop-focus')||'[]')}catch(e){focus=[]}
+if(!Array.isArray(focus))focus=[];
+focus=focus.filter(function(n){return D.some(function(x){return x[1]===n})}).slice(0,3);
+function fscore(r){var m=/([0-9]+(?:[.][0-9]+)?)%/.exec(r[3]);return ({"확정":30,"클레임":20,"포인트":10}[r[2]]||0)+(m?Math.min(15,parseFloat(m[1])/2):0)+(2-r[8])*5+(2-r[9])*3-(r[7]===1?4:0)}
+function focusHtml(){
+ var mine=focus.length>0;
+ var rows=mine?focus.map(function(n){return D.filter(function(x){return x[1]===n})[0]}).filter(Boolean)
+   :D.filter(function(x){return x[2]!=='클레임'}).sort(function(a,b){return fscore(b)-fscore(a)}).slice(0,3);
+ var cards=rows.map(function(r,i){
+  return '<div class="adf-fcard"><div class="rk">'+(mine?'내 집중 ':'추천 ')+(i+1)+' · '+r[0]+'</div>'
+  +'<div class="nm">'+r[1]+' '+tag(r)+'</div>'
+  +'<div class="why">'+r[3]+'<br>참여: '+r[4]+' · '+COST[r[8]]+'</div>'
+  +'<div class="risk">위험: '+r[5]+'</div>'
+  +'<div class="ft"><a href="'+r[10]+'" target="_blank" rel="noopener">공식링크 ↗</a>'
+  +'<button type="button" data-adf-focus="'+r[1]+'">'+(mine?'빼기':'내 집중에 담기')+'</button></div></div>'}).join('');
+ return '<div class="adf-focus">'+cards+'</div>'
+ +'<p class="adf-note">'+(mine
+   ?'내 집중 '+rows.length+'개예요. 아래 목록에서 별표(☆)를 눌러 최대 3개까지 바꿀 수 있고, 이 기기에 저장돼요.'
+   :'전부 따라가기보다 3개만 집중하는 게 나아요. 확정 여부·배분 규모·비용·난이도·KYC를 기준으로 골랐고, 아래 목록에서 별표(☆)를 눌러 내 집중 3개를 직접 정할 수 있어요(최대 3개, 이 기기에 저장).')
+ +' 추천은 투자 권유가 아니에요.</p>';
+}
 function totalChart(){var Y=[2020,2021,2022,2023,2024,2025,2026],V=[6.7,10.2,15.2,21.9,70.2,76.0,76.8],W=720,H=240,L=46,R=14,T=26,B=30,mx=80;
 var X=function(i){return L+i*(W-L-R)/(Y.length-1)},Yp=function(v){return T+(H-T-B)*(1-v/mx)};
 var pts=V.map(function(v,i){return [X(i),Yp(v)]}),d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
@@ -7476,28 +7504,30 @@ function chips(id,items,cur,lab){return '<div class="adf-chips" data-adf-chips="
 function catChips(cur){return chips('c1',["전체"].concat(CATS.map(function(c){return c+" "+D.filter(function(x){return x[0]===c}).length})),cur==="전체"?"전체":cur+" "+D.filter(function(x){return x[0]===cur}).length,'분류')}
 function byCat(rows,cur){return CATS.filter(function(c){return cur==="전체"||c===cur}).map(function(c){return [c,rows.filter(function(x){return x[0]===c})]}).filter(function(p){return p[1].length})}
 function tbl(rows){return '<table><thead><tr><th>✓</th><th>프로젝트</th><th>상태</th><th>정보</th><th class="adf-hide">참여</th><th class="adf-hide">위험</th></tr></thead><tbody>'+
- rows.map(function(r,i){var o=open.has(r[1]);return '<tr data-adf-row="'+r[1]+'"'+(i%2?' class="adf-alt"':'')+'><td><input type="checkbox" data-adf-chk="'+r[1]+'" '+(done.has(r[1])?'checked':'')+'></td><td><b>'+r[1]+'</b><span class="adf-chev">'+(o?'▴':'▾')+'</span> <small>'+r[6]+' · '+COST[r[8]]+'</small><span class="adf-mline">'+r[4]+'<br>위험: '+r[5]+'</span></td><td>'+tag(r)+'</td><td>'+r[3]+'</td><td class="adf-hide"><small>'+r[4]+'</small></td><td class="adf-hide"><small>'+r[5]+'</small></td></tr>'
+ rows.map(function(r,i){var o=open.has(r[1]);return '<tr data-adf-row="'+r[1]+'"'+(i%2?' class="adf-alt"':'')+'><td><input type="checkbox" data-adf-chk="'+r[1]+'" '+(done.has(r[1])?'checked':'')+'></td><td><button type="button" class="adf-star'+(focus.indexOf(r[1])>=0?' on':'')+'" data-adf-focus="'+r[1]+'" title="집중 3개에 담기" aria-label="집중 3개에 담기">'+(focus.indexOf(r[1])>=0?'★':'☆')+'</button><b>'+r[1]+'</b><span class="adf-chev">'+(o?'▴':'▾')+'</span> <small>'+r[6]+' · '+COST[r[8]]+'</small><span class="adf-mline">'+r[4]+'<br>위험: '+r[5]+'</span></td><td>'+tag(r)+'</td><td>'+r[3]+'</td><td class="adf-hide"><small>'+r[4]+'</small></td><td class="adf-hide"><small>'+r[5]+'</small></td></tr>'
  +(o?'<tr class="adf-det"><td colspan="6">'+r[11]+'<br>공식링크 <a href="'+r[10]+'" target="_blank" rel="noopener">'+r[10].replace('https://','')+' ↗</a></td></tr>':'')}).join('')+'</tbody></table>'}
 function tick(){var now=Date.now();DUE.forEach(function(d,i){var ms=new Date(d[1])-now;app.querySelectorAll('[data-adf-dday="'+i+'"]').forEach(function(dd){dd.textContent=ms<0?"마감":"D-"+Math.floor(ms/864e5)});});}
 function render(){
  var r=D.filter(function(x){return (st.c1==="전체"||x[0]===st.c1)&&(st.s1==="전체"||x[2]===st.s1||(st.s1==="무료·쉬움"&&x[8]===0))&&(!st.q||(x[1]+x[0]+x[6]).toLowerCase().indexOf(st.q.toLowerCase())>=0)&&(!st.mine||done.has(x[1]))});
  var srt={"분류순":function(a,b){return CATS.indexOf(a[0])-CATS.indexOf(b[0])},"이름순":function(a,b){return a[1].localeCompare(b[1],'ko')},"확정 먼저":function(a,b){return {"확정":0,"클레임":1,"포인트":2}[a[2]]-{"확정":0,"클레임":1,"포인트":2}[b[2]]},"비용 낮은 순":function(a,b){return a[8]-b[8]}};
  var h='<div class="adf-box"><div class="adf-step">① 마감부터 챙기세요</div>'+dueHtml+
- '<div class="adf-step">② 골라 보세요</div>'+
+ '<div class="adf-step">② 집중 3개만</div>'+focusHtml()+
+ '<div class="adf-step">③ 골라 보세요</div>'+
  '<div class="adf-chips"><input type="search" id="adf-q" placeholder="프로젝트·체인 검색" value="'+st.q.replace(/"/g,'&quot;')+'"><button type="button" id="adf-mine" class="'+(st.mine?'on':'')+'">내 목록만 ('+done.size+'개)</button></div>'+
  chips('s1',["전체","확정","클레임","포인트","무료·쉬움"],st.s1,'상태')+
  catChips(st.c1)+chips('sort',Object.keys(srt),st.sort,'정렬')+
  '<div class="adf-prog"><i style="width:'+(done.size/D.length*100)+'%"></i></div><small>'+D.length+'개 중 '+done.size+'개 체크 · '+r.length+'개 보여요 · 칸을 누르면 공식링크와 설명이 펼쳐져요 · 2026-12-16 기준</small>'+
- '<div class="adf-step">③ 분류별</div>'+
+ '<div class="adf-step">④ 분류별</div>'+
  byCat(r.slice().sort(srt[st.sort]),st.c1).map(function(p){return '<div class="adf-cat">'+p[0]+' <small>'+p[1].length+'개</small></div>'+tbl(p[1])}).join('')+
  (r.length?'':'<p><small>해당하는 게 없어요.</small></p>')+
  '<p class="adf-note">확정은 팀이 토큰·배분을 발표한 것, 포인트는 전환이 보장되지 않은 것입니다. 공식 링크가 아닌 곳에서 지갑을 연결하지 마세요. 레버리지 거래로 포인트를 캐면 손실이 보상을 넘을 수 있습니다. Margex는 마진 거래량 캠페인(1인 최대 $1,000, 클레임 12/19~12/23), Variational은 Omni 앱에서 등록하고 약관에 서명해야 배분 대상이 돼요.</p>'+
- '<div class="adf-step">④ 에어드랍 총량 · 연도별</div>'+totalChart()+'</div>';
+ '<div class="adf-step">⑤ 에어드랍 총량 · 연도별</div>'+totalChart()+'</div>';
  app.innerHTML=h;tick();
  app.querySelectorAll('[data-adf-chips]').forEach(function(el){el.querySelectorAll('button').forEach(function(b){b.onclick=function(){var id=el.getAttribute('data-adf-chips');st[id]=id==='c1'?b.getAttribute('data-v').replace(/ \d+$/,''):b.getAttribute('data-v');render();}})});
  var q=document.getElementById('adf-q');q.oninput=function(){st.q=q.value;var p=q.selectionStart;render();var n=document.getElementById('adf-q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
  document.getElementById('adf-mine').onclick=function(){st.mine=!st.mine;render();};
- app.querySelectorAll('[data-adf-row]').forEach(function(tr){tr.onclick=function(e){if(e.target.closest('input,a'))return;var n=tr.getAttribute('data-adf-row');if(open.has(n))open.delete(n);else open.add(n);render();}});
+ app.querySelectorAll('[data-adf-row]').forEach(function(tr){tr.onclick=function(e){if(e.target.closest('input,a,button'))return;var n=tr.getAttribute('data-adf-row');if(open.has(n))open.delete(n);else open.add(n);render();}});
+ app.querySelectorAll('[data-adf-focus]').forEach(function(b){b.onclick=function(){var n=b.getAttribute('data-adf-focus');var i=focus.indexOf(n);if(i>=0)focus.splice(i,1);else{if(focus.length>=3){alert('집중은 3개까지예요. 하나를 빼고 담아 주세요.');return}focus.push(n)}try{localStorage.setItem('airdrop-focus',JSON.stringify(focus))}catch(e){}render();};});
  app.querySelectorAll('[data-adf-chk]').forEach(function(c){c.onchange=function(){if(c.checked)done.add(c.getAttribute('data-adf-chk'));else done.delete(c.getAttribute('data-adf-chk'));try{localStorage.setItem('airdrop-done',JSON.stringify(Array.from(done)))}catch(e){}render();}});
 }
 render();setInterval(tick,60000);
@@ -17495,10 +17525,6 @@ draw();
 </div>
 </div>
 <div class="ytsec">
-<div class="wnhd"><h2>전인구 유튜브</h2><a class="wnsrc" href="https://www.youtube.com/channel/UCznImSIaxZR7fdLCICLdgaQ" target="_blank" rel="noopener">채널 보기</a></div>
-<div class="c wncard"><div id="yt1-list"><div class="ytempty">최신 영상을 불러오는 중…</div></div><p class="indmeta wnmeta"><span>전인구경제연구소 최신 영상 · 누르면 유튜브 원본으로 이동</span></p></div>
-</div>
-<div class="ytsec">
 <div class="c calcard">
 <div class="calhd" id="cal-hd" role="button" tabindex="0" aria-expanded="true" aria-label="실적·지표 캘린더 접기·펼치기"><h2 class="caltitle" style="margin:0">실적·지표 캘린더</h2><span class="calnav"><button type="button" class="calnb" id="cal-prev" aria-label="이전 달">‹</button><span class="calmon" id="cal-mon"></span><button type="button" class="calnb" id="cal-next" aria-label="다음 달">›</button><span class="calchev" id="cal-chev">▾</span></span></div>
 <div id="cal-body">
@@ -23209,7 +23235,7 @@ if(src2)mo.observe(src2,{childList:true,subtree:true})}}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var FEED="https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ";
-var cache=null;try{var _yc=JSON.parse(localStorage.getItem("rtede_yt1_last_v1")||"null");if(_yc&&_yc.length)cache=_yc}catch(e){}
+var cache=null;
 function fetchT(url,ms){
 var ctl=("AbortController" in window)?new AbortController():null;
 var tm=ctl?setTimeout(function(){ctl.abort()},ms||12000):null;
@@ -23261,9 +23287,8 @@ function load(){
 fetchT(FEED).then(parseXml)
 .catch(function(){return fetchT("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(FEED)).then(parseR2J)})
 .catch(function(){return fetchT("https://api.allorigins.win/raw?url="+encodeURIComponent(FEED)).then(parseXml)})
-.then(function(rows){cache=rows;try{localStorage.setItem("rtede_yt1_last_v1",JSON.stringify(rows.slice(0,3)))}catch(e){}render()})
+.then(function(rows){cache=rows;render()})
 .catch(function(){if(!cache)render()})}
-if(cache)render();
 load();
 setInterval(function(){if(!document.hidden)load()},10*60000);
 })();
@@ -29728,7 +29753,7 @@ function flipPageHTML(){
  if(kind=='undervalued')return undervaluedPageHTML(h,sel);
  if(kind=='market')return marketPageHTML(h);
  if(kind=='auction'&&!data.length){
-  return h+'<div class="flip-empty">법원 경매 낙찰 결과는 매각기일 다음날부터 7일간만 공개돼서<br>2026-12-21부터 천천히 모아 쌓고 있어요.<br>아직 확인된 낙찰·매각 쌍이 없어요.</div>'+'<div class="uv-sec">법원경매 낙찰가율</div>'+marketRowsHTML(ESTATE_MARKET.auction)+'<div class="flip-foot">낙찰가율은 감정가 대비 낙찰가 비율이에요. 확인된 낙찰·매각 쌍이 쌓이기 전에는 이 값으로 경매 열기를 먼저 볼 수 있어요.</div>'+'<div class="flip-chips"><button type="button" data-fp-kind="public">온비드 공매 추정 매칭 '+PUBLIC_FLIP.length+'건 먼저 보기</button></div>'}
+  return h+'<div class="flip-empty">법원 경매 낙찰 결과는 매각기일 다음날부터 7일간만 공개돼서<br>2026-12-21부터 천천히 모아 쌓고 있어요.<br>아직 확인된 낙찰·매각 쌍이 없어요.</div>'}
   if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>'}
