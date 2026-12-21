@@ -227,6 +227,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 .kpick-opt.on::after{content:'\2713';color:var(--teal);font-weight:800}
 .kpick-empty{color:var(--muted);font-size:13px;padding:14px 8px;text-align:center}
 @media(max-width:640px){.kpick{min-width:150px}.kpick-panel{width:min(320px,92vw)}}
+.card{position:relative}.card h3{padding-right:30px}.starbtn{position:absolute;top:7px;right:7px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer}.starbtn:hover{background:rgba(127,127,127,.15)}.starbtn.on{color:#f5b301}
 </style>
 </head>
 <body><noscript><div style="padding:14px 20px;line-height:1.7">검색과 차트 조작은 자바스크립트가 필요해요. 아래 지표 목록과 최근 기준값은 그대로 읽을 수 있어요.</div></noscript>
@@ -240,19 +241,35 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 <div style="max-width:1180px;margin:auto;padding:18px 16px 0">
 <section aria-label="내 관심 지표" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px">
 <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><b>내 관심 지표</b>
-<span id="watchNote" style="color:var(--muted);font-size:13px">자주 볼 지표를 눌러 두면 이 기기에 저장돼 다음 방문에도 표시돼요.</span>
+<span id="watchNote" style="color:var(--muted);font-size:13px">아래 지표 칸 오른쪽 위 별(☆)을 누르면 여기에 등록돼요. 등록한 지표만 이 칸에 떠요.</span>
 <span style="margin-left:auto;font-size:13px"><a href="/today" style="color:var(--teal);font-weight:700">오늘 시장 한눈에</a> · <a href="/user-series.html" style="color:var(--teal);font-weight:700">커뮤니티 지표</a></span></div>
-<div class="cats" style="margin:10px 0 4px"><button type="button" class="chip" data-watch="DFEDTARU" aria-pressed="false">☆ 미국 기준금리 상단</button><button type="button" class="chip" data-watch="DGS10" aria-pressed="false">☆ 미국 국채 10년물 금리</button><button type="button" class="chip" data-watch="T10Y2Y" aria-pressed="false">☆ 미국 장단기 금리차 (10년−2년)</button><button type="button" class="chip" data-watch="CPIAUCSL" aria-pressed="false">☆ 미국 소비자물가지수 (CPI)</button><button type="button" class="chip" data-watch="UNRATE" aria-pressed="false">☆ 미국 실업률</button><button type="button" class="chip" data-watch="DEXKOUS" aria-pressed="false">☆ 달러/원 환율</button><button type="button" class="chip" data-watch="VIXCLS" aria-pressed="false">☆ VIX 변동성지수</button><button type="button" class="chip" data-watch="CBBTCUSD" aria-pressed="false">☆ 비트코인 가격 (달러)</button></div>
+<div class="cats" id="watchList" style="margin:10px 0 4px"></div>
 <p style="margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.55">관심 표시는 이 기기 브라우저에만 저장돼요. 구글 로그인하면 커뮤니티 지표를 올리고, 내가 올린 지표와 좋아요·댓글을 쓸 수 있어요. 읽기는 로그인 없이 누구나 가능해요.</p>
 </section></div>
 <script>
-(function(){var KEY='rtede_series_watch';function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function paint(){var w=load();document.querySelectorAll('[data-watch]').forEach(function(b){var on=w.indexOf(b.getAttribute('data-watch'))>=0;
-b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);
-b.textContent=(on?'★ ':'☆ ')+b.textContent.slice(2)});
-var n=document.getElementById('watchNote');if(n&&w.length)n.textContent='관심 지표 '+w.length+'개를 이 기기에 저장해 뒀어요. 다음 방문에도 그대로 표시돼요.'}
-document.querySelectorAll('[data-watch]').forEach(function(b){b.addEventListener('click',function(){var w=load(),id=b.getAttribute('data-watch'),j=w.indexOf(id);
-if(j>=0)w.splice(j,1);else w.push(id);try{localStorage.setItem(KEY,JSON.stringify(w))}catch(e){}paint()})});paint()})();
+(function(){var KEY='rtede_series_watch';
+var FALLBACK={DFEDTARU:'미국 기준금리 상단',DGS10:'미국 국채 10년물 금리',T10Y2Y:'미국 장단기 금리차 (10년−2년)',CPIAUCSL:'미국 소비자물가지수 (CPI)',UNRATE:'미국 실업률',DEXKOUS:'달러/원 환율',VIXCLS:'VIX 변동성지수',CBBTCUSD:'비트코인 가격 (달러)'};
+function escW(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function load(){var raw;try{raw=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){raw=[]}
+ if(!Array.isArray(raw))raw=[];
+ return raw.map(function(x){if(typeof x==='string')return{id:x,name:FALLBACK[x]||x};
+  return{id:String(x&&x.id||''),name:String((x&&x.name)||FALLBACK[x&&x.id]||(x&&x.id)||'')}}).filter(function(x){return x.id})}
+function save(w){try{localStorage.setItem(KEY,JSON.stringify(w))}catch(e){}}
+function has(id){return load().some(function(x){return x.id===id})}
+function paint(){var w=load(),box=document.getElementById('watchList');
+ if(box){if(!w.length){box.innerHTML='<span style="color:var(--muted);font-size:13px">아직 등록한 지표가 없어요. 아래 지표 칸 오른쪽 위 별(☆)을 눌러 등록해 보세요.</span>'}
+ else{box.innerHTML=w.map(function(x){return '<span class="chip on" style="display:inline-flex;align-items:center;gap:2px"><a href="#'+escW(x.id)+'" style="color:inherit;text-decoration:none">★ '+escW(x.name)+'</a><button type="button" data-watch-remove="'+escW(x.id)+'" aria-label="'+escW(x.name)+' 관심 해제" title="관심 해제" style="border:0;background:transparent;color:inherit;cursor:pointer;font-size:13px;padding:0 0 0 4px;line-height:1">×</button></span>'}).join('');
+  box.querySelectorAll('[data-watch-remove]').forEach(function(b){b.addEventListener('click',function(){toggle(b.getAttribute('data-watch-remove'))})})}}
+ var n=document.getElementById('watchNote');
+ if(n)n.textContent=w.length?('관심 지표 '+w.length+'개를 이 기기에 저장해 뒀어요. 다음 방문에도 그대로 표시돼요.'):'아래 지표 칸 오른쪽 위 별(☆)을 누르면 여기에 등록돼요. 등록한 지표만 이 칸에 떠요.';
+ document.querySelectorAll('[data-star]').forEach(function(b){var on=has(b.getAttribute('data-star'));
+  b.classList.toggle('on',on);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on?'true':'false');
+  b.title=on?'관심 해제':'관심 지표로 등록'})}
+function toggle(id,name){var w=load(),j=-1;w.forEach(function(x,i){if(x.id===id)j=i});
+ if(j>=0)w.splice(j,1);else w.push({id:id,name:name||FALLBACK[id]||id});
+ save(w);paint()}
+window.rtedeWatchHas=has;window.rtedeWatchToggle=toggle;window.rtedeWatchPaint=paint;
+paint()})();
 </script>
 <main id="app">
 <section aria-label="경제 지표 허브 요약">
@@ -775,7 +792,7 @@ function renderList(){
  var q=state.q.trim().toLowerCase();
  var list=SERIES.filter(function(s){return (state.cat==='전체'||s.cat===state.cat)&&(!q||(s.name+' '+s.id+' '+s.cat).toLowerCase().indexOf(q)>=0)});
  if(!list.length)h+='<div class="empty">검색 결과가 없어요.</div>';
- function cardHtml(s){var l=last(s);var sd=sparkSlice(s.data,5);var rng=sd.length?(sd[0][0]!==s.data[0][0]?'최근 5년':sd[0][0].slice(0,4)+'년~'):'';return '<div class="card" data-id="'+s.id+'"><div class="cat">'+esc(s.cat)+'</div><h3>'+esc(s.name)+'</h3><div class="val">'+fmt(l[1])+' <small style="font-size:13px;color:var(--muted)">'+esc(s.unit)+'</small></div>'+sparkHtml(sd,s.name+' '+(rng||'추이'))+'<div class="meta"><span>'+l[0]+' · 직전 대비 '+changeHtml(s)+((s.id==='CPIAUCSL'||s.id==='CPILFESL'||s.id==='PCEPI'||s.id==='PCEPILFE')&&yoyPct(s)!=null?' · 전년 동월 '+(yoyPct(s)>0?'+':'')+yoyPct(s).toFixed(1)+'%':'')+'</span>'+(rng?'<span class="rng">'+rng+'</span>':'')+'</div></div>'}
+ function cardHtml(s){var l=last(s);var sd=sparkSlice(s.data,5);var rng=sd.length?(sd[0][0]!==s.data[0][0]?'최근 5년':sd[0][0].slice(0,4)+'년~'):'';return '<div class="card" data-id="'+s.id+'">'+'<button type="button" class="starbtn'+(window.rtedeWatchHas&&window.rtedeWatchHas(s.id)?' on':'')+'" data-star="'+s.id+'" data-star-name="'+esc(s.name)+'" aria-pressed="'+(window.rtedeWatchHas&&window.rtedeWatchHas(s.id)?'true':'false')+'" aria-label="'+esc(s.name)+' 관심 지표 등록" title="관심 지표로 등록">'+(window.rtedeWatchHas&&window.rtedeWatchHas(s.id)?'★':'☆')+'</button>'+'<div class="cat">'+esc(s.cat)+'</div><h3>'+esc(s.name)+'</h3><div class="val">'+fmt(l[1])+' <small style="font-size:13px;color:var(--muted)">'+esc(s.unit)+'</small></div>'+sparkHtml(sd,s.name+' '+(rng||'추이'))+'<div class="meta"><span>'+l[0]+' · 직전 대비 '+changeHtml(s)+((s.id==='CPIAUCSL'||s.id==='CPILFESL'||s.id==='PCEPI'||s.id==='PCEPILFE')&&yoyPct(s)!=null?' · 전년 동월 '+(yoyPct(s)>0?'+':'')+yoyPct(s).toFixed(1)+'%':'')+'</span>'+(rng?'<span class="rng">'+rng+'</span>':'')+'</div></div>'}
  CAT_ORDER.forEach(function(k){var g=list.filter(function(s){return s.cat===k});if(!g.length)return;h+='<section class="catsec"><div class="cathead"><h2>'+esc(k)+'</h2><span>'+g.length+'개</span></div><div class="grid">'+g.map(cardHtml).join('')+'</div></section>'});
  h+='<p class="info" style="margin-top:20px">데이터 출처: FRED(미국 세인트루이스 연방준비은행) 공개 데이터. 각 지표의 원 출처는 지표 화면에 표시해요.</p>';
  app.innerHTML=h;
@@ -784,6 +801,8 @@ function renderList(){
  input.addEventListener('input',function(){state.q=input.value;var pos=input.selectionStart;renderList();var n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)});
  app.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){state.cat=b.getAttribute('data-cat');renderList()}});
  app.querySelectorAll('[data-id]').forEach(function(c){c.onclick=function(){location.hash=c.getAttribute('data-id')}});
+ app.querySelectorAll('[data-star]').forEach(function(b){b.onclick=function(e){e.stopPropagation();if(window.rtedeWatchToggle)window.rtedeWatchToggle(b.getAttribute('data-star'),b.getAttribute('data-star-name'))}});
+ if(window.rtedeWatchPaint)window.rtedeWatchPaint();
 }
 function drawChart(s){
  var cv=document.getElementById('chart');if(!cv)return;
