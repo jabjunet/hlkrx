@@ -4641,6 +4641,10 @@ rt=setTimeout(layout,180);
 (function(){
 function el(id){return document.getElementById(id)}
 if(!el("mc-us10y"))return;
+var MCKEY="rtede_mc_last_v1";
+function mcSave(){try{var o={};document.querySelectorAll('[id^="mc-"]').forEach(function(e){var t=(e.textContent||"").trim();if(t&&t!=="—"&&t.indexOf("불러오는 중")<0)o[e.id]={h:e.innerHTML,c:e.className||""}});if(Object.keys(o).length)localStorage.setItem(MCKEY,JSON.stringify(o))}catch(e){}}
+function mcRestore(){try{var o=JSON.parse(localStorage.getItem(MCKEY)||"null");if(!o)return;Object.keys(o).forEach(function(id){var e=el(id);if(e&&o[id]&&o[id].h){e.innerHTML=o[id].h;if(o[id].c)e.className=o[id].c}})}catch(e){}}
+mcRestore();
 function setV(id,v){var e=el(id);if(e)e.textContent=v}
 function pill(id,c){
 var e=el(id);if(!e)return;
@@ -4702,8 +4706,8 @@ if(s&&totw>0){var ch=(tot/totw-1)*100;s.innerHTML="주간 <span class=\""+(ch>0?
 }
 function settleMcSubs(){try{document.querySelectorAll('[id^="mc-"][id$="-s"]').forEach(function(e){if(e.textContent.indexOf("불러오는 중")>-1)e.textContent="—"})}catch(e){}}
 load();
-setTimeout(settleMcSubs,8000);
-setInterval(function(){if(!document.hidden){load();setTimeout(settleMcSubs,8000)}},60000);
+setTimeout(settleMcSubs,8000);setTimeout(mcSave,9000);
+setInterval(function(){if(!document.hidden){load();setTimeout(settleMcSubs,8000);setTimeout(mcSave,9000)}},60000);
 })();
 </script>
 <script>
@@ -17525,6 +17529,10 @@ draw();
 </div>
 </div>
 <div class="ytsec">
+<div class="wnhd"><h2>전인구 유튜브</h2><a class="wnsrc" href="https://www.youtube.com/channel/UCznImSIaxZR7fdLCICLdgaQ" target="_blank" rel="noopener">채널 보기</a></div>
+<div class="c wncard"><div id="yt1-list"><div class="ytempty">최신 영상을 불러오는 중…</div></div><p class="indmeta wnmeta"><span>전인구경제연구소 최신 영상 · 누르면 유튜브 원본으로 이동</span></p></div>
+</div>
+<div class="ytsec">
 <div class="c calcard">
 <div class="calhd" id="cal-hd" role="button" tabindex="0" aria-expanded="true" aria-label="실적·지표 캘린더 접기·펼치기"><h2 class="caltitle" style="margin:0">실적·지표 캘린더</h2><span class="calnav"><button type="button" class="calnb" id="cal-prev" aria-label="이전 달">‹</button><span class="calmon" id="cal-mon"></span><button type="button" class="calnb" id="cal-next" aria-label="다음 달">›</button><span class="calchev" id="cal-chev">▾</span></span></div>
 <div id="cal-body">
@@ -23235,7 +23243,7 @@ if(src2)mo.observe(src2,{childList:true,subtree:true})}}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var FEED="https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ";
-var cache=null;
+var cache=null;try{var _yc=JSON.parse(localStorage.getItem("rtede_yt1_last_v1")||"null");if(_yc&&_yc.length)cache=_yc}catch(e){}
 function fetchT(url,ms){
 var ctl=("AbortController" in window)?new AbortController():null;
 var tm=ctl?setTimeout(function(){ctl.abort()},ms||12000):null;
@@ -23287,8 +23295,9 @@ function load(){
 fetchT(FEED).then(parseXml)
 .catch(function(){return fetchT("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(FEED)).then(parseR2J)})
 .catch(function(){return fetchT("https://api.allorigins.win/raw?url="+encodeURIComponent(FEED)).then(parseXml)})
-.then(function(rows){cache=rows;render()})
+.then(function(rows){cache=rows;try{localStorage.setItem("rtede_yt1_last_v1",JSON.stringify(rows.slice(0,3)))}catch(e){}render()})
 .catch(function(){if(!cache)render()})}
+if(cache)render();
 load();
 setInterval(function(){if(!document.hidden)load()},10*60000);
 })();
@@ -29753,7 +29762,7 @@ function flipPageHTML(){
  if(kind=='undervalued')return undervaluedPageHTML(h,sel);
  if(kind=='market')return marketPageHTML(h);
  if(kind=='auction'&&!data.length){
-  return h+'<div class="flip-empty">법원 경매 낙찰 결과는 매각기일 다음날부터 7일간만 공개돼서<br>2026-12-21부터 천천히 모아 쌓고 있어요.<br>아직 확인된 낙찰·매각 쌍이 없어요.</div>'}
+  return h+'<div class="flip-empty">법원 경매 낙찰 결과는 매각기일 다음날부터 7일간만 공개돼서<br>2026-12-21부터 천천히 모아 쌓고 있어요.<br>아직 확인된 낙찰·매각 쌍이 없어요.</div>'+'<div class="uv-sec">법원경매 낙찰가율</div>'+marketRowsHTML(ESTATE_MARKET.auction)+'<div class="flip-foot">낙찰가율은 감정가 대비 낙찰가 비율이에요. 확인된 낙찰·매각 쌍이 쌓이기 전에는 이 값으로 경매 열기를 먼저 볼 수 있어요.</div>'+'<div class="flip-chips"><button type="button" data-fp-kind="public">온비드 공매 추정 매칭 '+PUBLIC_FLIP.length+'건 먼저 보기</button></div>'}
   if(sel.reg!='전체'){
   h+='<div class="flip-chips gu"><button type="button" class="'+(sel.gu=='전체'?'on':'')+'" data-fp-gu="전체">'+esc(sel.reg)+' 전체</button>'
    +gus.map(function(r){return '<button type="button" class="'+(sel.gu==r[0]?'on':'')+'" data-fp-gu="'+esc(r[0])+'">'+esc(r[0])+' '+r[1]+'</button>'}).join('')+'</div>'}
