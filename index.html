@@ -16238,7 +16238,8 @@ try{run();}catch(e){}
 #p-estate .erank-split{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
 #p-estate .erank-side{border:1px solid var(--bd);border-radius:14px;padding:10px;background:var(--sf);height:fit-content}
 #p-estate .erank-side-list{display:flex;flex-direction:column}
-#p-estate .erank-reg{display:block;width:100%;text-align:left;border:0;background:none;color:var(--tx);padding:10px 12px;border-radius:9px;font-size:14px;cursor:pointer;font-family:inherit}
+#p-estate .erank-reg{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--tx);padding:10px 12px;border-radius:9px;font-size:14px;cursor:pointer;font-family:inherit}
+#p-estate .erank-reg-arrow{font-size:11px;opacity:.8}
 #p-estate .erank-reg.on{background:var(--ac);color:var(--acx);font-weight:700}
 #p-estate .erank-gus{display:flex;flex-direction:column;margin:2px 0 6px 10px;padding-left:8px;border-left:2px solid var(--bd)}
 #p-estate .erank-gu{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--mut);padding:7px 10px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit}
@@ -28968,7 +28969,7 @@ var D={"kr":{"서울":{"아파트":{"n":1863,"rows":[["나인원한남","용산�
 var TABMAP={kr:['한국'],us:['미국(뉴욕)'],cn:[],jp:['일본'],eu:['영국','프랑스(파리)']};
 var DEF={'한국':{region:'부산',type:'아파트'},'미국(뉴욕)':{region:'맨해튼',type:'전체 매매'},'영국':{region:'Greater London',type:'전체 매매'},'프랑스(파리)':{region:'파리 16구',type:'전체 매매'},'일본':{region:'도쿄',type:'중고맨션'}};
 var state={};
-function st(c){if(!state[c]){var d=DEF[c]||{};state[c]={country:c,region:d.region||'',type:d.type||'',area:'0',sort:'price',gu:'전체'}}return state[c]}
+function st(c){if(!state[c]){var d=DEF[c]||{};state[c]={country:c,region:d.region||'',type:d.type||'',area:'0',sort:'price',gu:'전체',guOpen:true}}return state[c]}
 var sec=document.getElementById('p-estate');if(!sec)return;
 var wrap=document.getElementById('erank-wrap'),detail=document.getElementById('erank-detail'),body=document.getElementById('est-body');
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -29312,8 +29313,8 @@ function sideHTML(c,baseRows){var q=st(c),gus=guNames(c),counts={};
  baseRows.forEach(function(r){gus.forEach(function(g){if(guMatch(r[1],g))counts[g]++})});
  var h='<div class="erank-side"><div class="erank-side-list">';
  regions(c).forEach(function(x){
-  h+='<button type="button" class="erank-reg'+(q.region==x?' on':'')+'" data-erank-reg="'+esc(x)+'">'+esc(x)+'</button>';
-  if(q.region==x&&gus.length){
+  h+='<button type="button" class="erank-reg'+(q.region==x?' on':'')+'" data-erank-reg="'+esc(x)+'"'+(q.region==x&&gus.length?' aria-expanded="'+(q.guOpen!==false)+'"':'')+'><span>'+esc(x)+'</span>'+(q.region==x&&gus.length?'<span class="erank-reg-arrow" aria-hidden="true">'+(q.guOpen===false?'▸':'▾')+'</span>':'')+'</button>';
+  if(q.region==x&&q.guOpen!==false&&gus.length){
    h+='<div class="erank-gus"><button type="button" class="erank-gu'+(q.gu=='전체'?' on':'')+'" data-erank-gu="전체">'+esc(x)+' 전체<span>'+baseRows.length+'</span></button>'
     +gus.map(function(g){return '<button type="button" class="erank-gu'+(q.gu==g?' on':'')+'" data-erank-gu="'+esc(g)+'">'+esc(g)+'<span>'+counts[g]+'</span></button>'}).join('')+'</div>'}});
  return h+'</div></div>'}
@@ -29339,7 +29340,7 @@ function openDetail(c,fromFlip){fixState(c);var q=st(c);flipOpen=!!fromFlip;flip
   pointHTML(c,rows.slice(0,10))+
   '<p class="est-src" style="margin-top:10px">'+srcText(c)+'</p></div></div></div>';
   Array.prototype.forEach.call(detail.querySelectorAll('[data-erank-reg]'),function(b){
-   b.onclick=function(){q.region=b.getAttribute('data-erank-reg');q.gu='전체';openDetail(c,fromFlip)}});
+   b.onclick=function(){var r=b.getAttribute('data-erank-reg');if(q.region==r){q.guOpen=q.guOpen===false}else{q.region=r;q.gu='전체';q.guOpen=true}openDetail(c,fromFlip)}});
   Array.prototype.forEach.call(detail.querySelectorAll('[data-erank-gu]'),function(b){
    b.onclick=function(){q.gu=b.getAttribute('data-erank-gu');openDetail(c,fromFlip)}});
   var ts=document.getElementById('erank-type');ts.onchange=function(){q.type=this.value;openDetail(c,fromFlip)};
