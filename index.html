@@ -4630,14 +4630,22 @@ merged=false;
 }
 function layout(){
 if(mq.matches){unmerge();return}
-if(merged)return;
+var baseOverride=null;
+if(merged){
+var mc=document.querySelectorAll("#hmatt > .hmatt-col");
+if(mc.length<2)return;
+if(Math.abs(mc[0].offsetHeight-mc[1].offsetHeight)<=60)return;
+baseOverride=[mc[0].offsetHeight,mc[1].offsetHeight];
+for(var q=0;q<cards.length;q++)baseOverride[lockedAssign[q]]-=cards[q].offsetHeight+12;
+lockedAssign=null;merged=false;
+}
 var cols=document.querySelectorAll("#hmatt > .hmatt-col");
 if(cols.length<2)return;
 if(lockedAssign===null){
 var hs=[],total=0;
 for(var i=0;i<cards.length;i++){var h=cards[i].offsetHeight+12;hs.push(h);total+=h}
 if(total<=12*cards.length)return;
-var lh=cols[0].offsetHeight,rh=cols[1].offsetHeight;
+var lh=baseOverride?baseOverride[0]:cols[0].offsetHeight,rh=baseOverride?baseOverride[1]:cols[1].offsetHeight;
 if(!lh||!rh)return;
 lockedAssign=[];
 var bestScore=Infinity;
@@ -4656,7 +4664,7 @@ for(var k=0;k<cards.length;k++)cols[lockedAssign[k]].appendChild(cards[k]);
 wrap.classList.add("is-masonry");
 merged=true;
 }
-layout();
+layout();setTimeout(layout,1800);setTimeout(layout,4500);setTimeout(layout,9000);
 if(window.IntersectionObserver){
 try{var io=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++){if(es[i].isIntersecting)layout()}},{rootMargin:"300px"});io.observe(wrap)}catch(e){}
 }
@@ -29756,7 +29764,7 @@ function flipChrome(hide){
 function renderFlipPage(){
  detail.innerHTML='<div class="flip-page">'+flipPageHTML()+'</div>';
  var back=detail.querySelector('[data-fp-back]');
- if(back)back.onclick=function(){location.hash=FLIPPAGE.allPage?'#/estate-flip':'#/estate'};
+ if(back)back.onclick=function(){if(FLIPPAGE.allPage){try{history.pushState(null,'','/estate-flip')}catch(e){}openFlipPage(false)}else{try{history.pushState(null,'','/estate')}catch(e){}closeFlipPage();if(window.__navSync)window.__navSync()}};
  var top3=detail.querySelector('[data-fp-top3]');
  if(top3){top3.onclick=function(){openDetail('한국',1)};
   top3.onkeydown=function(e){if(e.key=='Enter'||e.key==' '){e.preventDefault();openDetail('한국',1)}}}
@@ -29767,7 +29775,7 @@ function renderFlipPage(){
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-gu]'),function(b){
   b.onclick=function(){FLIPSEL[FLIPPAGE.kind].gu=b.getAttribute('data-fp-gu');FLIPPAGE.limit=FLIPPAGE.allPage?999999:10;renderFlipPage()}});
  var allBtn=detail.querySelector('[data-fp-all]');
- if(allBtn)allBtn.onclick=function(){var sel=FLIPSEL[FLIPPAGE.kind]||{};var p=['kind='+encodeURIComponent(FLIPPAGE.kind)];if(sel.reg&&sel.reg!='전체')p.push('reg='+encodeURIComponent(sel.reg));if(sel.gu&&sel.gu!='전체')p.push('gu='+encodeURIComponent(sel.gu));if(sel.q)p.push('q='+encodeURIComponent(sel.q));location.hash='#/estate-flip-all?'+p.join('&')}
+ if(allBtn)allBtn.onclick=function(){var sel=FLIPSEL[FLIPPAGE.kind]||{};var p=['kind='+encodeURIComponent(FLIPPAGE.kind)];if(sel.reg&&sel.reg!='전체')p.push('reg='+encodeURIComponent(sel.reg));if(sel.gu&&sel.gu!='전체')p.push('gu='+encodeURIComponent(sel.gu));if(sel.q)p.push('q='+encodeURIComponent(sel.q));try{history.pushState(null,'','/estate-flip-all?'+p.join('&'))}catch(e){}openFlipPage(true)}
  var si=detail.querySelector('[data-fp-search]');
  if(si){var composing=false;
   si.addEventListener('compositionstart',function(){composing=true});
@@ -29776,7 +29784,7 @@ function renderFlipPage(){
   if(FLIPPAGE.searchFocus){FLIPPAGE.searchFocus=0;si.focus();var v=si.value;try{si.setSelectionRange(v.length,v.length)}catch(e){}}}}
 function openFlipPage(all){
  FLIPPAGE.allPage=all?1:0;FLIPPAGE.limit=all?999999:10;
- if(all){try{var pr=new URLSearchParams((location.hash||'').split('?')[1]||'');var kd=pr.get('kind');if(kd&&['auction','public','general','undervalued','market'].indexOf(kd)>=0)FLIPPAGE.kind=kd;var sel=FLIPSEL[FLIPPAGE.kind]||(FLIPSEL[FLIPPAGE.kind]={reg:'전체',gu:'전체'});if(pr.get('reg'))sel.reg=pr.get('reg');if(pr.get('gu'))sel.gu=pr.get('gu');if(pr.get('q')!=null)sel.q=pr.get('q')}catch(e){}}
+ if(all){try{var pr=new URLSearchParams(location.search||(location.hash||'').split('?')[1]||'');var kd=pr.get('kind');if(kd&&['auction','public','general','undervalued','market'].indexOf(kd)>=0)FLIPPAGE.kind=kd;var sel=FLIPSEL[FLIPPAGE.kind]||(FLIPSEL[FLIPPAGE.kind]={reg:'전체',gu:'전체'});if(pr.get('reg'))sel.reg=pr.get('reg');if(pr.get('gu'))sel.gu=pr.get('gu');if(pr.get('q')!=null)sel.q=pr.get('q')}catch(e){}}
  flipOpen=true;flipChrome(true);
  body.style.display='none';wrap.style.display='none';detail.hidden=false;
  renderFlipPage();window.scrollTo(0,0);
@@ -29791,8 +29799,8 @@ function renderBoxes(){var _sl=document.getElementById('erank-slot');if(_sl&&wra
  Array.prototype.forEach.call(wrap.querySelectorAll('[data-erank]'),function(el){
   el.onclick=function(){openDetail(el.getAttribute('data-erank'))}});
  var fe=wrap.querySelector('[data-flip-entry]');
- if(fe){fe.onclick=function(){location.hash='#/estate-flip'};
-  fe.onkeydown=function(e){if(e.key=='Enter'||e.key==' '){e.preventDefault();location.hash='#/estate-flip'}}}}
+ if(fe){fe.onclick=function(){try{history.pushState(null,'','/estate-flip')}catch(e){}openFlipPage(false)};
+  fe.onkeydown=function(e){if(e.key=='Enter'||e.key==' '){e.preventDefault();try{history.pushState(null,'','/estate-flip')}catch(x){}openFlipPage(false)}}}}
 function chipsHTML(c,arr,key){var q=st(c);
  return '<div class="chips">'+arr.map(function(x){return '<button type="button" class="chip'+(q[key]==x?' on':'')+'" data-k="'+key+'" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>'}
 function guNames(c){if(c!='한국')return[];
@@ -31885,6 +31893,82 @@ document.querySelectorAll(".hm-sec-note").forEach(function(el){
  if(/최근 발표 기준/.test(el.textContent||"")&&el.textContent.indexOf("월간")<0)el.textContent=el.textContent.replace("최근 발표 기준","월간 지표 · 최신 발표월 기준");
 });
 }catch(e){}
+})();
+</script>
+
+<style id="kp-empty-all2">
+/* 행 아래 빈칸: 2열 그리드를 CSS 열 배치로 바꿔 짧은 카드 아래에 다음 카드가 붙는다 */
+@media(min-width:721px){
+ .kp-mas{display:flex!important;gap:12px;align-items:flex-start}
+ .kp-mas>.kp-col{display:flex;flex-direction:column;gap:12px;flex:1 1 0;min-width:0}
+ .kp-mas>.kp-col>*{margin-bottom:0!important;width:100%}
+}
+/* 더보기 계산기 패널이 목록을 따라온다 (패널 아래 614px 빈칸) */
+@media(min-width:721px){#p-tax .am-pane{position:sticky;top:12px}}
+/* 집값 장기 차트 등 상세 제목 줄 기간 칩: 한 줄 알약으로 고정.
+   기간 칩이 제목 줄로 옮겨지면서 seg가 줄바꿈돼 6개월만 위로 튀던 문제 */
+.g4seg{flex-wrap:nowrap}
+.bxdv-hd{flex-wrap:nowrap}
+.bxdv-hd h2{flex:none}
+.bxdv-hd .bxdv-src{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bxdv-hd .g4ctl{flex:none;margin-left:auto}
+@media(max-width:820px){
+ .bxdv-hd{flex-wrap:wrap}
+ .bxdv-hd .g4ctl{margin-left:0;max-width:100%;overflow-x:auto}
+ .g4seg button{padding:3px 7px}
+}
+</style>
+<script id="kp-empty-all2-js">
+/* 국내지표: 왼쪽 레일이 본문보다 331px 길어 본문 아래가 비던 것을,
+   레일 마지막 카드(지표 읽는 법)를 본문 아래로 옮겨 높이를 맞춘다 */
+(function(){
+ try{
+  var rail=document.querySelector('#p-kridx .k5rail');
+  var main=document.querySelector('#p-kridx .k5main');
+  if(!rail||!main||window.innerWidth<=900)return;
+  var cards=rail.querySelectorAll(':scope > .k5card');
+  for(var i=0;i<cards.length;i++){
+   var h=cards[i].querySelector('h3');
+   if(h&&h.textContent.indexOf('읽는 법')>=0){main.appendChild(cards[i]);break}
+  }
+ }catch(e){}
+ /* 카드 그리드 메이슨리: 모든 배분을 비교해 좌·우 높이 차이가 가장 작은 배분으로
+    나눠 행 아래 빈칸을 없앤다 (해외 연준·금리, 국내 섹션, 부동산 카드) */
+ function masonry(el){
+  if(!el||window.innerWidth<=720||el.__kpBusy)return;
+  var kids=[].slice.call(el.children).filter(function(c){return !c.classList.contains('kp-col')});
+  if(kids.length<3)return;
+  if(kids.some(function(c){return c.classList.contains('wide')}))return;
+  var hs=kids.map(function(c){return c.offsetHeight+12});
+  if(hs.some(function(h){return h<=12}))return;
+  var best=null,bestScore=Infinity;
+  for(var mask=0;mask<(1<<kids.length);mask++){
+   if(mask&1)continue;
+   var L=0,R=0,inv=0,a=[];
+   for(var m=0;m<kids.length;m++){
+    if(mask>>m&1){a.push(1);R+=hs[m]}else{a.push(0);L+=hs[m]}
+    for(var n=m+1;n<kids.length;n++){if((mask>>m&1)&&!(mask>>n&1))inv++}
+   }
+   var score=Math.abs(L-R)+inv;
+   if(score<bestScore){bestScore=score;best=a}
+  }
+  el.__kpBusy=true;
+  var cols=[document.createElement('div'),document.createElement('div')];
+  cols.forEach(function(c){c.className='kp-col';el.appendChild(c)});
+  kids.forEach(function(c,i){cols[best[i]].appendChild(c)});
+  el.classList.add('kp-mas');
+  el.__kpBusy=false;
+ }
+ function scan(){
+  document.querySelectorAll('#p-usidx .u5grid,#p-kridx .k5grid,#p-estate .est-grid:not(.single)').forEach(masonry);
+ }
+ scan();setTimeout(scan,600);setTimeout(scan,2000);
+ if(window.MutationObserver){
+  var t=null;
+  new MutationObserver(function(muts){if(muts.some(function(m){return m.type==='attributes'})){scan();return}if(t)return;t=setTimeout(function(){t=null;scan()},300)})
+   .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  setInterval(scan,2500);
+ }
 })();
 </script>
 </body>
