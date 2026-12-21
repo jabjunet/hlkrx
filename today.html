@@ -222,7 +222,7 @@ h3{font-size:15px;margin:20px 0 6px}
 <main>
 <article>
 <h1>오늘 시장 한눈에</h1>
-<p>매일 아침 이 페이지 하나만 열면 시장의 큰 방향을 잡을 수 있게 만들었습니다. 북마크하거나 홈 화면에 추가해 두고, 어제 숫자와 견줘 보세요. 조회 시각 <span id="tTime">2026-12-21 19:06 KST</span> · 표시 숫자는 조회 시각 기준이며, 페이지를 열면 최신 값으로 다시 불러옵니다.</p>
+<p>매일 아침 이 페이지 하나만 열면 시장의 큰 방향을 잡을 수 있게 만들었습니다. 북마크하거나 홈 화면에 추가해 두고, 어제 숫자와 견줘 보세요. 조회 시각 <span id="tTime">2026-12-21 19:06 KST</span> · 아래 숫자는 그 시각에 조회한 지난 값이며, 페이지를 열면 최신 값으로 다시 불러와 바꿉니다. 바뀌기 전 숫자는 지난 조회값으로 봐 주세요.</p>
 <div class="tiles">
 <a class="tile" href="/kimchi-premium"><div class="n">김치프리미엄</div><div class="v" id="tKimchi">+0.6%</div><div class="d" id="tKimchiD">업비트·바이낸스·환율로 계산</div></a>
 <a class="tile" href="/fear-greed"><div class="n">공포·탐욕 지수</div><div class="v" id="tFg">14</div><div class="d" id="tFgD">극단적 공포 구간</div></a>
@@ -234,8 +234,8 @@ h3{font-size:15px;margin:20px 0 6px}
 <p class="kp-meta">산출 기준: 김치프리미엄 = 업비트 비트코인 원화 가격 ÷ (바이낸스 비트코인 달러 가격 × 원달러 환율) − 1. 출처: 업비트·바이낸스 실시간 가격, 유럽중앙은행 기준환율(Frankfurter 제공), Alternative.me 공포·탐욕 지수, DefiLlama 스테이블코인 공급량. 은행·거래소 환율과 다를 수 있습니다.</p>
 <section class="daily" aria-label="내일 또 확인하기">
 <h2>내일 또 확인하기</h2>
-<p>내일 아침에는 네 가지만 견줘 보세요. 김프가 벌어졌는지, 공포·탐욕 지수가 극단 구간에서 벗어났는지, 환율이 1,300원대에서 어떻게 움직였는지, 스테이블코인 공급량 30일 변화 방향이 바뀌었는지입니다. 오늘 일정과 방금 나온 지표는 RTEDE 홈에서 함께 확인할 수 있습니다.</p>
-<div class="row"><button type="button" id="citeBtn">오늘 숫자 인용 복사</button><a class="btn" href="/">홈 일정·브리핑 보기</a><a class="btn" href="/guide">가이드 전체 보기</a></div>
+<p>내일 아침에는 네 가지만 견줘 보세요. 김프가 벌어졌는지, 공포·탐욕 지수가 극단 구간에서 벗어났는지, 환율이 1,300원대에서 어떻게 움직였는지, 스테이블코인 공급량 30일 변화 방향이 바뀌었는지입니다. 오늘 일정과 방금 나온 지표는 RTEDE 홈에서 함께 확인할 수 있습니다. 자주 볼 공식 지표는 <a href="/series">경제 지표 허브</a>에서 이 기기에 관심 표시해 두고, 사람들이 만든 지표는 <a href="/user-series.html">커뮤니티 지표</a>에서 읽어 보세요.</p>
+<div class="row"><button type="button" id="snapBtn">오늘 숫자 이 기기에 저장해 내일 견주기</button><button type="button" id="citeBtn">오늘 숫자 인용 복사</button><a class="btn" href="/">홈 일정·브리핑 보기</a><a class="btn" href="/guide">가이드 전체 보기</a></div><p id="snapSaved" style="margin:10px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6"></p>
 </section>
 <h2>숫자 하나씩 깊게 보기</h2>
 <div class="g-links">
@@ -301,6 +301,14 @@ fetch("https://stablecoins.llama.fi/stablecoincharts/all").then(function(r){retu
  Object.keys(ao).forEach(function(k){at+=Number(ao[k]||0)});
  var ch=(tot-at)/1e9;
  set("tStable",(tot/1e9).toFixed(1)+"B달러","최근 30일 "+(ch>=0?"+":"")+ch.toFixed(1)+"B달러")}).catch(function(){});
+var sb=document.getElementById("snapBtn"),sp=document.getElementById("snapSaved");
+function snapShow(){try{var v=JSON.parse(localStorage.getItem("rtede_today_snapshot")||"null");
+if(v&&sp)sp.textContent="이 기기에 저장한 지난 확인 ("+v.time+") · 김프 "+v.kimchi+" · 공포탐욕 "+v.fg+" · 원달러 "+v.fx+" · 스테이블코인 "+v.stable+" — 오늘 숫자와 견줘 보세요."}catch(e){}}
+if(sb)sb.addEventListener("click",function(){try{localStorage.setItem("rtede_today_snapshot",JSON.stringify({
+time:document.getElementById("tTime").textContent,kimchi:document.getElementById("tKimchi").textContent,
+fg:document.getElementById("tFg").textContent,fx:document.getElementById("tFx").textContent,
+stable:document.getElementById("tStable").textContent}))}catch(e){}snapShow()});
+snapShow();
 var b=document.getElementById("citeBtn");
 if(b)b.addEventListener("click",function(){
  var txt="오늘 시장 한눈에 · 김프 "+document.getElementById("tKimchi").textContent+
