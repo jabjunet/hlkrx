@@ -23108,6 +23108,7 @@ if(sess)parts.push(esc(sess));
 push(info2,{mins:mins,timeLbl:timeLbl,title:nm+" 실적",subHtml:parts.join("<span> · </span>")});
 }catch(e){}}}
 for(var k in byDay)byDay[k].sort(function(a,b){return a.mins-b.mins})}
+window.__piCalByDay=function(){return byDay};
 var viewY=0,viewM=0,selKey="",touched=false;
 function defaultSel(){
 var now=kstToday(),best=null;
@@ -27190,52 +27191,290 @@ function calCard(m,sec){
     desc:'FOMC(연준 2027년 회의 일정, 10월은 통화정책 전략 회의로 금리 결정 없음) · 한국은행 금통위 통화정책방향 결정회의 8회와 금융안정회의 4회(2026-10-29 발표) · ECB 통화정책회의 결정일 8회를 한 달력에 모았어요.',
     items:items});
 })();
-/* 캘린더 더보기 하나로 합침 (2026-12-20 사용자 지시): 더보기 캘린더 6개를 한 칸으로 합치고
-   종류 칩으로 나눠 본다. 홈 이번 주 일정 칸 전체를 누르면 이 캘린더로 넘어간다. */
+/* 캘린더 하나로 합침 (2026-12-21 사용자 지시): 실적·지표·중앙은행·미국 지표·국내 지표·
+   국내 증시·미국 증시 일정을 한 달력에 전부 넣고, 위쪽 종류 칸을 누르면 그 종류 일정이
+   사라졌다가 다시 누르면 나타난다. 같은 일정이 여러 종류에 겹치면 하나로 합친다. */
 (function(){
   var tax=document.getElementById('p-tax');if(!tax)return;
   var st=document.createElement('style');
   st.textContent='#hmatt-calbox,#hmatt-calbox *{cursor:pointer!important}'
     +'.cal-merge{background:var(--sf,#fff);border:1px solid var(--bd,#e5e8eb);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:var(--tx,#191f28)}'
     +'.cal-merge h2{margin:0;font-size:18px}'
-    +'.cal-merge-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}'
+    +'.cal-merge-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}'
     +'.cal-merge-chip{border:1px solid var(--bd,#e5e8eb);background:var(--sf2,var(--sf,#fff));color:inherit;border-radius:999px;padding:6px 13px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}'
     +'.cal-merge-chip.on{background:#0e7c86;border-color:#0e7c86;color:#fff}'
-    +'.cal-merge .am-cal,.cal-merge .calcard{border:0!important;margin:0!important;padding:0!important;background:none!important;border-radius:0!important}'
-    +'.cal-merge .am-cal-head h3,.cal-merge .caltitle{display:none}';
+    +'.cal-merge-chip.off{opacity:.45}'
+    +'.cal-merge-nav{display:flex;align-items:center;gap:6px;margin:2px 0 6px}'
+    +'.cal-merge-mon{font-size:14px;font-weight:800;min-width:88px;text-align:center}'
+    +'.cal-merge .cal-kind{font-size:11px;color:var(--mut,#8b95a1);font-weight:700}'
+    +'.cal-merge .cal-del{border:1px solid var(--bd,#e5e8eb);background:var(--sf,#fff);color:inherit;border-radius:999px;padding:2px 9px;cursor:pointer;font:inherit;font-size:11px;margin-left:6px}';
   document.head.appendChild(st);
+  var KINDS=[
+    {id:'pi',label:'실적·지표',color:'#0e7c86'},
+    {id:'cb',label:'중앙은행',color:'#2563eb'},
+    {id:'us',label:'미국 지표',color:'#db2777'},
+    {id:'kr',label:'국내 지표',color:'#16a34a'},
+    {id:'krx',label:'국내 증시',color:'#b45309'},
+    {id:'nyse',label:'미국 증시',color:'#475569'},
+    {id:'mine',label:'내 일정',color:'#111827'}
+  ];
+  var kindById={};KINDS.forEach(function(k){kindById[k.id]=k});
+  var off={};
+  try{(JSON.parse(localStorage.getItem('rtede_cal_kinds_off')||'[]')||[]).forEach(function(c){off[c]=1})}catch(e){}
+  function saveOff(){try{localStorage.setItem('rtede_cal_kinds_off',JSON.stringify(Object.keys(off).filter(function(c){return off[c]})))}catch(e){}}
+  /* 내 일정: 옛 종류별 캘린더에 넣어 둔 것까지 모아 읽고, 지운 것이 되살아나지 않게 같이 저장 */
+  var MINE_KEYS=['rtede_cal_mine_all','rtede_cal_central-bank-2027_p-macro_mine',
+    'rtede_cal_us-cpi-jobs-2027_p-usidx_mine','rtede_cal_kr-all-2027_p-kridx_mine',
+    'rtede_cal_market-holidays-2027_p-kr_mine','rtede_cal_market-holidays-2027_p-usstock_mine'];
+  var mine=[],mineSeen={};
+  MINE_KEYS.forEach(function(key){
+    try{var a=JSON.parse(localStorage.getItem(key)||'[]');
+      if(Array.isArray(a))a.forEach(function(x){
+        if(x&&x.date&&x.label){var k=x.date+'|'+x.label;
+          if(!mineSeen[k]){mineSeen[k]=1;mine.push({id:x.id||('m'+mine.length+'_'+x.date),date:x.date,label:x.label})}}});
+    }catch(e){}
+  });
+  function saveMine(){MINE_KEYS.forEach(function(key){try{localStorage.setItem(key,JSON.stringify(mine))}catch(e){}})}
+  saveMine();
   var wrap=document.createElement('div');wrap.className='am-wrap';
   var card=document.createElement('div');card.className='cal-merge';card.id='cal-merged';
-  card.innerHTML='<h2>일정 캘린더</h2><div class="cal-merge-chips" role="tablist" aria-label="캘린더 종류 고르기"></div><div class="cal-merge-body"></div>';
-  var chipsEl=card.querySelector('.cal-merge-chips'),body=card.querySelector('.cal-merge-body');
-  var panes=[];
-  function addPane(label,el){if(!el)return;el.style.display='none';body.appendChild(el);panes.push({label:label,el:el});}
-  var piCal=document.querySelector('#pi .calcard');
-  if(piCal){var par=piCal.parentElement;addPane('실적·지표',piCal);
-    if(par&&par.classList.contains('ytsec')&&!par.children.length)par.remove();}
-  [['central-bank-2027','p-macro','','중앙은행'],['us-cpi-jobs-2027','p-usidx','','미국 지표'],['kr-all-2027','p-kridx','','국내 지표'],
-   ['market-holidays-2027','p-kr',' (국내 배당·실적)','국내 증시'],['market-holidays-2027','p-usstock',' (미국 배당·실적)','미국 증시']]
-  .forEach(function(x){
-    pick(DATA.materials,[x[0]]).forEach(function(m){
-      var mm=x[2]?Object.assign({},m,{title:m.title+x[2]}):m;
-      addPane(x[3],calCard(mm,x[1]));
-    });
-  });
-  function show(i){
-    panes.forEach(function(p,j){p.el.style.display=(j===i?'':'none');});
-    chipsEl.querySelectorAll('.cal-merge-chip').forEach(function(c,j){
-      c.classList.toggle('on',j===i);c.setAttribute('aria-selected',j===i?'true':'false');});
-    try{localStorage.setItem('rtede_cal_kind',String(i))}catch(e){}
+  card.innerHTML='<h2>일정 캘린더</h2>'
+    +'<div class="cal-merge-chips" aria-label="일정 종류 켜고 끄기"></div>'
+    +'<div class="am-cal-note" style="margin:0 0 10px">위 칸을 누르면 그 종류 일정이 사라지고, 다시 누르면 나타나요. 모든 종류를 한 달력에 합쳐서 보여줘요.</div>'
+    +'<div class="cal-merge-nav"><button type="button" class="calnb" data-cal-nav="-1" aria-label="이전 달">‹</button>'
+    +'<b class="cal-merge-mon"></b>'
+    +'<button type="button" class="calnb" data-cal-nav="1" aria-label="다음 달">›</button></div>'
+    +'<div class="calgrid cal-merge-grid"></div>'
+    +'<div class="caldayl cal-merge-detail"></div>'
+    +'<div class="am-cal-note cal-merge-note"></div>'
+    +'<div class="am-cal-add"><input type="date" class="cal-mine-date">'
+    +'<input type="text" class="cal-mine-text" maxlength="60" placeholder="내 일정 적기 (예: 배당금 들어오는 날)">'
+    +'<button type="button" class="cal-mine-add">캘린더에 넣기</button></div>';
+  var chipsEl=card.querySelector('.cal-merge-chips'),
+      monEl=card.querySelector('.cal-merge-mon'),
+      gridEl=card.querySelector('.cal-merge-grid'),
+      detailEl=card.querySelector('.cal-merge-detail'),
+      noteEl=card.querySelector('.cal-merge-note');
+  function pad(n){return (n<10?'0':'')+n}
+  function keyOf(y,m,d){return y+'-'+pad(m)+'-'+pad(d)}
+  function todayKey(){
+    try{var p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),y=0,m=0,d=0;
+      p.forEach(function(x){if(x.type==='year')y=+x.value;else if(x.type==='month')m=+x.value;else if(x.type==='day')d=+x.value});
+      return keyOf(y,m,d);}catch(e){var n=new Date();return keyOf(n.getFullYear(),n.getMonth()+1,n.getDate())}
   }
-  panes.forEach(function(p,i){
-    var b=document.createElement('button');b.type='button';b.className='cal-merge-chip';
-    b.textContent=p.label;b.setAttribute('role','tab');
-    b.onclick=function(){show(i)};chipsEl.appendChild(b);
+  var today=todayKey();
+  var viewY=+today.slice(0,4),viewM=+today.slice(5,7),selKey=today,touched=false,initialized=false;
+  var tvEvents=[],tvPending=2,tvOk=0;
+  var tvNote='배당락·실적 일정을 불러오는 중이에요.';
+  function norm(label){
+    var t=String(label||'').toLowerCase().replace(/\([^)]*\)/g,' ');
+    t=t.replace(/^\s*(실적|배당락)\s+/,' ').replace(/\s+실적\s*$/,' ');
+    return t.replace(/[^0-9a-z가-힣]/g,'');
+  }
+  function collectEvents(){
+    var map={},order=[];
+    function add(kind,from,to,label,opts){
+      if(!from||!label)return;to=to||from;opts=opts||{};
+      var k=to+'|'+norm(label),ev=map[k];
+      if(!ev){ev={from:from,to:to,label:label,kinds:[],timeLbl:'',subHtml:'',mins:9999,mine:null};
+        map[k]=ev;order.push(ev);}
+      if(ev.kinds.indexOf(kind)<0)ev.kinds.push(kind);
+      if(from<ev.from)ev.from=from;
+      if(opts.timeLbl&&!ev.timeLbl)ev.timeLbl=opts.timeLbl;
+      if(opts.subHtml&&!ev.subHtml)ev.subHtml=opts.subHtml;
+      if(opts.mins!=null&&opts.mins<ev.mins)ev.mins=opts.mins;
+      if(opts.mine)ev.mine=opts.mine;
+      if(label.length>ev.label.length&&kind!=='pi')ev.label=label;
+    }
+    /* 실적·지표: 홈 다가오는 일정 원본에서 읽은 값 (시각·예상치 포함) */
+    try{
+      var byDay=window.__piCalByDay?window.__piCalByDay():{};
+      Object.keys(byDay||{}).forEach(function(k){
+        (byDay[k]||[]).forEach(function(it){
+          var ds=keyOf(it.y,it.m,it.d);
+          add('pi',ds,ds,it.title,{timeLbl:it.timeLbl,subHtml:it.subHtml,mins:it.mins});
+        });
+      });
+    }catch(e){}
+    [['central-bank-2027','cb'],['us-cpi-jobs-2027','us'],['kr-all-2027','kr']].forEach(function(x){
+      pick(DATA.materials,[x[0]]).forEach(function(m){
+        (m.items||[]).forEach(function(it){
+          var r=parseRange(it.date);if(r)add(x[1],r.from,r.to,it.label);
+        });
+      });
+    });
+    pick(DATA.materials,['market-holidays-2027']).forEach(function(m){
+      (m.items||[]).forEach(function(it){
+        var r=parseRange(it.date);if(!r)return;
+        var isKr=it.label.indexOf('KRX')>=0,isUs=it.label.indexOf('NYSE')>=0;
+        if(isKr||!isUs)add('krx',r.from,r.to,it.label);
+        if(isUs||!isKr)add('nyse',r.from,r.to,it.label);
+      });
+    });
+    tvEvents.forEach(function(ev){add(ev.kind,ev.from,ev.to,ev.label)});
+    mine.forEach(function(x){add('mine',x.date,x.date,x.label,{mine:x.id})});
+    return order;
+  }
+  function isVisible(ev){return ev.kinds.some(function(k){return !off[k]})}
+  function visibleKinds(ev){return ev.kinds.filter(function(k){return !off[k]})}
+  function renderChips(){
+    chipsEl.innerHTML='';
+    KINDS.forEach(function(k){
+      var b=document.createElement('button');b.type='button';
+      b.className='cal-merge-chip '+(off[k.id]?'off':'on');
+      b.textContent=k.label;
+      b.setAttribute('aria-pressed',off[k.id]?'false':'true');
+      b.title=off[k.id]?'눌러서 나타나게 하기':'눌러서 사라지게 하기';
+      b.onclick=function(){off[k.id]=!off[k.id];saveOff();render();};
+      chipsEl.appendChild(b);
+    });
+  }
+  function render(){
+    renderChips();
+    var events=collectEvents(),vis=events.filter(isVisible);
+    if(!initialized){
+      initialized=true;
+      var upcoming=vis.filter(function(ev){return ev.to>=today})
+        .sort(function(a,b){return a.from<b.from?-1:a.from>b.from?1:a.mins-b.mins})[0];
+      if(upcoming){selKey=upcoming.from<today?today:upcoming.from;
+        viewY=+selKey.slice(0,4);viewM=+selKey.slice(5,7);}
+    }
+    monEl.textContent=viewY+'년 '+viewM+'월';
+    var byDay={};
+    vis.forEach(function(ev){
+      var a=new Date(ev.from+'T00:00:00'),b=new Date(ev.to+'T00:00:00'),guard=0;
+      for(var t=new Date(a);t<=b&&guard<62;t.setDate(t.getDate()+1),guard++){
+        var k=keyOf(t.getFullYear(),t.getMonth()+1,t.getDate());
+        (byDay[k]=byDay[k]||[]).push(ev);
+      }
+    });
+    var WD=['일','월','화','수','목','금','토'],html='';
+    for(var w=0;w<7;w++)html+='<span class="calwd'+(w===0?' su':w===6?' sa':'')+'">'+WD[w]+'</span>';
+    var first=new Date(Date.UTC(viewY,viewM-1,1)).getUTCDay();
+    var dim=new Date(Date.UTC(viewY,viewM,0)).getUTCDate();
+    var prevDim=new Date(Date.UTC(viewY,viewM-1,0)).getUTCDate();
+    var cells=Math.ceil((first+dim)/7)*7;
+    for(var i=0;i<cells;i++){
+      var cy=viewY,cm=viewM,cd=i-first+1,out=false;
+      if(cd<1){cd=prevDim+cd;cm=viewM-1;if(cm<1){cm=12;cy--}out=true}
+      else if(cd>dim){cd=cd-dim;cm=viewM+1;if(cm>12){cm=1;cy++}out=true}
+      var k=keyOf(cy,cm,cd),evs=byDay[k]||[];
+      var seen={},tags=[];
+      evs.forEach(function(ev){
+        var tg=window.__calShort?window.__calShort(ev.label):ev.label;
+        if(tg&&!seen[tg]){seen[tg]=1;
+          var vk=visibleKinds(ev)[0]||ev.kinds[0];
+          tags.push({tg:tg,color:(kindById[vk]||{}).color||'#0e7c86'});}
+      });
+      tags.sort(function(a,b){return (window.__calRank?window.__calRank(a.tg):2)-(window.__calRank?window.__calRank(b.tg):2)});
+      var sel=k===selKey;
+      var tagHtml=tags.slice(0,2).map(function(t){
+        return '<span class="caltag"'+(sel?'':' style="color:'+t.color+'"')+'>'+esc(t.tg)+'</span>'}).join('')
+        +(tags.length>2?'<span class="caltag">+'+(tags.length-2)+'</span>':'');
+      html+='<button type="button" class="calday'+(out?' out':'')+(k===today?' today':'')+(sel?' sel':'')
+        +'" data-k="'+k+'"><span class="calnum">'+cd+'</span>'+tagHtml+'</button>';
+    }
+    gridEl.innerHTML=html;
+    var p=selKey.split('-'),sy=+p[0],sm=+p[1],sd=+p[2];
+    var sev=vis.filter(function(ev){return ev.from<=selKey&&selKey<=ev.to})
+      .sort(function(a,b){return a.mins-b.mins||(a.label<b.label?-1:1)});
+    var dhtml='<div class="caldhd">'+sm+'월 '+sd+'일 ('+WD[new Date(Date.UTC(sy,sm-1,sd)).getUTCDay()]+')</div>';
+    if(!sev.length)dhtml+='<div class="calempty">일정이 없어요</div>';
+    sev.forEach(function(ev){
+      var kinds=visibleKinds(ev).map(function(k){return kindById[k].label}).join(' · ');
+      var range=ev.from!==ev.to?ev.from+' ~ '+ev.to:'';
+      var sub=[kinds,range].filter(Boolean).join(' · ');
+      dhtml+='<div class="calit"><span class="caltm">'+esc(ev.timeLbl||'—')+'</span>'
+        +'<span class="calmn"><span class="calnm">'+esc(ev.label)
+        +(ev.mine?'<button type="button" class="cal-del" data-del="'+esc(ev.mine)+'">삭제</button>':'')
+        +'</span><span class="calsub"><span class="cal-kind">'+esc(sub)+'</span>'
+        +(ev.subHtml?' · '+ev.subHtml:'')+'</span></span></div>';
+    });
+    detailEl.innerHTML=dhtml;
+    noteEl.textContent=tvNote;
+    var dateInput=card.querySelector('.cal-mine-date');
+    if(dateInput&&!dateInput.value)dateInput.value=selKey;
+  }
+  card.querySelectorAll('[data-cal-nav]').forEach(function(b){
+    b.onclick=function(){touched=true;viewM+=+b.dataset.calNav;
+      if(viewM<1){viewM=12;viewY--}if(viewM>12){viewM=1;viewY++}render();};
   });
-  var start=0;try{start=Math.min(panes.length-1,Math.max(0,parseInt(localStorage.getItem('rtede_cal_kind')||'0',10)||0))}catch(e){}
-  if(panes.length)show(start);
+  gridEl.addEventListener('click',function(e){
+    var t=e.target;
+    while(t&&t!==gridEl&&!(t.classList&&t.classList.contains('calday')))t=t.parentNode;
+    if(!t||t===gridEl)return;
+    touched=true;selKey=t.getAttribute('data-k');
+    viewY=+selKey.slice(0,4);viewM=+selKey.slice(5,7);render();
+  });
+  detailEl.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-del]'):null;if(!b)return;
+    mine=mine.filter(function(x){return x.id!==b.getAttribute('data-del')});
+    saveMine();render();
+  });
+  card.querySelector('.cal-mine-add').onclick=function(){
+    var dt=card.querySelector('.cal-mine-date').value;
+    var tx=(card.querySelector('.cal-mine-text').value||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)||!tx)return;
+    mine.push({id:'m'+Date.now(),date:dt,label:tx});saveMine();
+    off.mine=false;saveOff();
+    card.querySelector('.cal-mine-text').value='';
+    touched=true;selKey=dt;viewY=+dt.slice(0,4);viewM=+dt.slice(5,7);render();
+  };
+  /* 옛 실적·지표 캘린더 칸은 합친 달력으로 대신하므로 원래 자리에서 치운다
+     (자료 읽기는 그대로 돌아서 위 collectEvents가 읽는다) */
+  var piCal=document.querySelector('#pi .calcard');
+  if(piCal){var par=piCal.parentElement;piCal.remove();
+    if(par&&par.classList.contains('ytsec')&&!par.children.length)par.remove();}
   wrap.appendChild(card);
   tax.insertBefore(wrap,tax.firstChild);
+  render();
+  ['he-list','hec-list'].forEach(function(id){
+    var src=document.getElementById(id);
+    if(src&&window.MutationObserver)new MutationObserver(function(){render()})
+      .observe(src,{childList:true,subtree:true});
+  });
+  /* 국내·미국 배당락·실적: TradingView 스캐너 조회값 (실패해도 달력은 그대로) */
+  function doneTv(){
+    tvPending--;if(tvPending>0)return;
+    tvNote=tvOk===2
+      ?'배당락·실적은 국내 보통주 시총 상위 80개·미국 상장 종목 시총 상위 60개 기준 TradingView 스캐너 조회값이에요. 배당락은 공시된 것만 잡히고 실제 발표일과 다를 수 있어요.'
+      :tvOk===1?'배당락·실적 일정 일부를 불러오지 못했어요. 불러온 것만 표시해요.'
+      :'배당락·실적 일정을 불러오지 못했어요.';
+    render();
+  }
+  function fetchTv(kr){
+    var kind=kr?'krx':'nyse',N=kr?80:60;
+    try{
+      fetch('https://scanner.tradingview.com/'+(kr?'korea':'america')+'/scan',{method:'POST',
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify({columns:['name','description','type','subtype','exchange','earnings_release_next_date','dividend_ex_date_upcoming'],
+          sort:{sortBy:'market_cap_basic',sortOrder:'desc'},range:[0,200]})})
+      .then(function(r){if(!r.ok)throw new Error('tv');return r.json()})
+      .then(function(j){
+        var rows=(j.data||[]).map(function(x){var v=x.d||[];return{code:v[0],desc:v[1],type:v[2],subtype:v[3],exchange:v[4],earn:v[5],ex:v[6]}});
+        rows=rows.filter(function(r){
+          return kr?r.subtype==='common':(r.type==='stock'&&(r.exchange==='NASDAQ'||r.exchange==='NYSE'||r.exchange==='AMEX')&&r.subtype!=='preferred'&&r.subtype!=='warrant'&&r.subtype!=='unit'&&r.subtype!=='right');
+        }).slice(0,N);
+        var horizon=Date.now()/1000-86400*7;
+        function dsOf(ts){
+          return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts*1000));
+        }
+        function nm(r){
+          var n=String(r.desc||r.code||'');
+          n=n.replace(/ (?:Un)?[Ss]ponsored ADR$/,'').replace(/,? Inc\.? Class [A-Z]$/,'').replace(/ Class [A-Z]$/,'')
+             .replace(/,? Incorporated$/,'').replace(/ Corporation$/,'').replace(/ Company$/,'').replace(/,? Inc\.?$/,'')
+             .replace(/,? Co\.,? Ltd\.?$/,'').replace(/ Co Ltd.*$/,'').replace(/ (?:PLC|Plc)$/,'');
+          return n||r.code;
+        }
+        rows.forEach(function(r){
+          if(r.ex&&r.ex>horizon){var ds=dsOf(r.ex);tvEvents.push({kind:kind,from:ds,to:ds,label:'배당락 '+nm(r)})}
+          if(r.earn&&r.earn>horizon){var ds2=dsOf(r.earn);tvEvents.push({kind:kind,from:ds2,to:ds2,label:'실적 '+nm(r)})}
+        });
+        tvOk++;doneTv();
+      }).catch(function(){doneTv()});
+    }catch(e){doneTv()}
+  }
+  fetchTv(true);fetchTv(false);
   /* 홈 이번 주 일정 칸 전체 클릭 → 더보기 합친 캘린더 */
   var home=document.getElementById('hmatt-calbox');
   if(home){
