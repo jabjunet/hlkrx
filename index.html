@@ -16234,6 +16234,18 @@ try{run();}catch(e){}
 #p-estate .erank .more{margin-top:10px;font-weight:800;color:var(--ac);font-size:14px}
 #p-estate .erank-detail{cursor:default}
 #p-estate .erank-back{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;margin-bottom:10px}
+/* 매매내역 성적표 시안 4 · 왼쪽 지역 목록 (2026-12-21) */
+#p-estate .erank-split{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+#p-estate .erank-side{border:1px solid var(--bd);border-radius:14px;padding:10px;background:var(--sf);height:fit-content}
+#p-estate .erank-side-list{display:flex;flex-direction:column}
+#p-estate .erank-reg{display:block;width:100%;text-align:left;border:0;background:none;color:var(--tx);padding:10px 12px;border-radius:9px;font-size:14px;cursor:pointer;font-family:inherit}
+#p-estate .erank-reg.on{background:var(--ac);color:var(--acx);font-weight:700}
+#p-estate .erank-gus{display:flex;flex-direction:column;margin:2px 0 6px 10px;padding-left:8px;border-left:2px solid var(--bd)}
+#p-estate .erank-gu{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--mut);padding:7px 10px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit}
+#p-estate .erank-gu span{opacity:.75;font-size:12px}
+#p-estate .erank-gu.on{background:var(--sf2);color:var(--ac);font-weight:800}
+#p-estate .erank-main{min-width:0}
+@media(max-width:700px){#p-estate .erank-split{grid-template-columns:1fr}#p-estate .erank-side-list{flex-direction:row;flex-wrap:wrap}#p-estate .erank-reg{width:auto;white-space:nowrap}#p-estate .erank-gus{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;margin:4px 0 6px;padding:8px 0 0;border-left:0;border-top:2px solid var(--bd)}#p-estate .erank-gu{width:auto}}
 
 /* 경매·공매 단타 새 페이지 (시안 3 · 지역 목록, 2026-12-21) */
 #p-estate .flip-entry{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:16px;cursor:pointer;margin-top:14px}
@@ -28717,7 +28729,7 @@ var D={"kr":{"서울":{"아파트":{"n":1863,"rows":[["나인원한남","용산�
 var TABMAP={kr:['한국'],us:['미국(뉴욕)'],cn:[],jp:['일본'],eu:['영국','프랑스(파리)']};
 var DEF={'한국':{region:'부산',type:'아파트'},'미국(뉴욕)':{region:'맨해튼',type:'전체 매매'},'영국':{region:'Greater London',type:'전체 매매'},'프랑스(파리)':{region:'파리 16구',type:'전체 매매'},'일본':{region:'도쿄',type:'중고맨션'}};
 var state={};
-function st(c){if(!state[c]){var d=DEF[c]||{};state[c]={country:c,region:d.region||'',type:d.type||'',area:'0',sort:'price'}}return state[c]}
+function st(c){if(!state[c]){var d=DEF[c]||{};state[c]={country:c,region:d.region||'',type:d.type||'',area:'0',sort:'price',gu:'전체'}}return state[c]}
 var sec=document.getElementById('p-estate');if(!sec)return;
 var wrap=document.getElementById('erank-wrap'),detail=document.getElementById('erank-detail'),body=document.getElementById('est-body');
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -29051,6 +29063,21 @@ function renderBoxes(){var _sl=document.getElementById('erank-slot');if(_sl&&wra
   fe.onkeydown=function(e){if(e.key=='Enter'||e.key==' '){e.preventDefault();location.hash='#/estate-flip'}}}}
 function chipsHTML(c,arr,key){var q=st(c);
  return '<div class="chips">'+arr.map(function(x){return '<button type="button" class="chip'+(q[key]==x?' on':'')+'" data-k="'+key+'" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>'}
+function guNames(c){if(c!='한국')return[];
+ var map={'서울':'서울특별시','전남광주':'전남광주통합특별시','부산':'부산광역시','대구':'대구광역시','인천':'인천광역시','대전':'대전광역시','울산':'울산광역시','세종':'세종특별자치시','경기':'경기도','충북':'충청북도','충남':'충청남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도','강원':'강원특별자치도','전북':'전북특별자치도'};
+ var g=(typeof GENERAL_TRADE!=='undefined'&&GENERAL_TRADE.regs)?GENERAL_TRADE.regs[map[st(c).region]]:null;
+ if(!g||!g.gus)return[];var names=Object.keys(g.gus);return names.length>1?names:[]}
+function guMatch(addr,gu){addr=String(addr||'');return addr==gu||addr.indexOf(gu+' ')==0}
+function sideHTML(c,baseRows){var q=st(c),gus=guNames(c),counts={};
+ gus.forEach(function(g){counts[g]=0});
+ baseRows.forEach(function(r){gus.forEach(function(g){if(guMatch(r[1],g))counts[g]++})});
+ var h='<div class="erank-side"><div class="erank-side-list">';
+ regions(c).forEach(function(x){
+  h+='<button type="button" class="erank-reg'+(q.region==x?' on':'')+'" data-erank-reg="'+esc(x)+'">'+esc(x)+'</button>';
+  if(q.region==x&&gus.length){
+   h+='<div class="erank-gus"><button type="button" class="erank-gu'+(q.gu=='전체'?' on':'')+'" data-erank-gu="전체">'+esc(x)+' 전체<span>'+baseRows.length+'</span></button>'
+    +gus.map(function(g){return '<button type="button" class="erank-gu'+(q.gu==g?' on':'')+'" data-erank-gu="'+esc(g)+'">'+esc(g)+'<span>'+counts[g]+'</span></button>'}).join('')+'</div>'}});
+ return h+'</div></div>'}
 function openDetail(c,fromFlip){fixState(c);var q=st(c);flipOpen=!!fromFlip;flipChrome(!!fromFlip);
  body.style.display='none';wrap.style.display='none';detail.hidden=false;
  var head='<button type="button" class="erank-back" id="erank-back">'+(fromFlip?'‹ 목록으로 돌아가기':'‹ 부동산으로 돌아가기')+'</button>'+
@@ -29059,19 +29086,23 @@ function openDetail(c,fromFlip){fixState(c);var q=st(c);flipOpen=!!fromFlip;flip
  if(isNone(c)){detail.innerHTML=head+
   '<div class="row"><div><div class="nm">개별 거래 내역은 공개 API로 받을 수 없어요</div><div class="sub">'+noneText(c)+'</div></div></div></div>';
  }else{
-  var r=rowsOf(c);
-  detail.innerHTML=head+chipsHTML(c,regions(c),'region')+
+  var base=rowsOf(c),gus=guNames(c);
+  if(q.gu!='전체'&&gus.indexOf(q.gu)<0)q.gu='전체';
+  var rows=q.gu=='전체'?base.rows:base.rows.filter(function(x){return guMatch(x[1],q.gu)});
+  detail.innerHTML=head+'<div class="erank-split">'+sideHTML(c,base.rows)+'<div class="erank-main">'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">'+
   '<select id="erank-type">'+types(c).map(function(t){return '<option'+(t==q.type?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>'+
   (c=='한국'?'<select id="erank-area"><option value="0">면적 전체</option><option value="84">전용 80~85㎡ (84㎡)</option><option value="59">전용 55~62㎡</option><option value="114">전용 110~118㎡</option></select>':'')+
   '<select id="erank-sort"><option value="price">가격순</option><option value="date">최신순</option></select></div>'+
   '<div style="font-size:19px;font-weight:900;color:var(--tx);margin:8px 0 2px">'+(q.area=='84'?'84㎡ ':q.area=='59'?'59㎡ ':q.area=='114'?'114㎡ ':'')+esc(q.type)+' 주요거래</div>'+
-  '<div style="font-size:12.5px;color:var(--mut);margin-bottom:6px">'+esc(c)+' · '+esc(q.region)+' · '+(q.area=='0'?'면적 전체':'전용 '+(+q.area-4)+'~'+(+q.area+3)+'㎡')+' · '+(q.sort=='price'?'가격순':'최신순')+' · 전체 '+(r.cell?r.cell.n.toLocaleString():0)+'건 중 '+r.rows.length+'건 표시</div>'+
-  '<div>'+(r.rows.length?r.rows.map(function(x,i){return rowHTML(c,x,i)}).join(''):'<div class="row"><div class="nm">이 조건의 거래가 없어요</div></div>')+'</div>'+
-  pointHTML(c,r.rows.slice(0,10))+
-  '<p class="est-src" style="margin-top:10px">'+srcText(c)+'</p></div>';
-  Array.prototype.forEach.call(detail.querySelectorAll('.chip'),function(b){
-   b.onclick=function(){q[b.getAttribute('data-k')]=b.getAttribute('data-v');openDetail(c,fromFlip)}});
+  '<div style="font-size:12.5px;color:var(--mut);margin-bottom:6px">'+esc(c)+' · '+esc(q.region)+(q.gu!='전체'?' '+esc(q.gu):'')+' · '+(q.area=='0'?'면적 전체':'전용 '+(+q.area-4)+'~'+(+q.area+3)+'㎡')+' · '+(q.sort=='price'?'가격순':'최신순')+' · 전체 '+(base.cell?base.cell.n.toLocaleString():0)+'건 중 '+rows.length+'건 표시</div>'+
+  '<div>'+(rows.length?rows.map(function(x,i){return rowHTML(c,x,i)}).join(''):'<div class="row"><div><div class="nm">표시 중인 상위 거래에는 '+esc(q.gu)+' 거래가 없어요</div><div class="sub">왼쪽에서 '+esc(q.region)+' 전체를 눌러 보세요.</div></div></div>')+'</div>'+
+  pointHTML(c,rows.slice(0,10))+
+  '<p class="est-src" style="margin-top:10px">'+srcText(c)+'</p></div></div></div>';
+  Array.prototype.forEach.call(detail.querySelectorAll('[data-erank-reg]'),function(b){
+   b.onclick=function(){q.region=b.getAttribute('data-erank-reg');q.gu='전체';openDetail(c,fromFlip)}});
+  Array.prototype.forEach.call(detail.querySelectorAll('[data-erank-gu]'),function(b){
+   b.onclick=function(){q.gu=b.getAttribute('data-erank-gu');openDetail(c,fromFlip)}});
   var ts=document.getElementById('erank-type');ts.onchange=function(){q.type=this.value;openDetail(c,fromFlip)};
   var as=document.getElementById('erank-area');if(as){as.value=q.area;as.onchange=function(){q.area=this.value;openDetail(c,fromFlip)}}
   var ss=document.getElementById('erank-sort');ss.value=q.sort;ss.onchange=function(){q.sort=this.value;openDetail(c,fromFlip)};
