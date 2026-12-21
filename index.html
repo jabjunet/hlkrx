@@ -16247,7 +16247,7 @@ try{run();}catch(e){}
 #p-estate .flip-mini div span{font-size:12px;color:var(--mut)}
 #p-estate .flip-back{background:none;border:0;color:#0d9488;font-size:15px;font-weight:700;cursor:pointer;padding:8px 0;font-family:inherit}
 #p-estate .flip-page h1{font-size:24px;margin:4px 0 6px;color:var(--tx)}
-#p-estate .flip-desc{color:var(--mut);font-size:13px;line-height:1.6;margin:0 0 14px}
+#p-estate .flip-desc{color:var(--mut);font-size:13px;line-height:1.6;margin:0 0 14px}#p-estate .flip-top3{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px 14px 6px;cursor:pointer}#p-estate .flip-top3:hover{border-color:#0d9488}#p-estate .flip-top3 .ft-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}#p-estate .flip-top3 .ft-head b{font-size:14px;color:var(--tx)}#p-estate .flip-top3 .ft-head span{font-size:12px;color:var(--mut)}#p-estate .flip-top3 .ft-head .ft-all{margin-left:auto;font-weight:800;color:#0d9488;font-size:13px;white-space:nowrap}#p-estate .flip-top3 .ft-row{display:flex;align-items:center;gap:10px;padding:6px 2px;border-top:1px solid var(--bd)}#p-estate .flip-top3 .ft-no{flex:0 0 22px;height:22px;border-radius:7px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--mut)}#p-estate .flip-top3 .ft-row:first-of-type .ft-no{background:#0d9488;color:#fff}#p-estate .flip-top3 .ft-nm{flex:1;min-width:0;font-size:14px;font-weight:800;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#p-estate .flip-top3 .ft-nm small{display:block;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#p-estate .flip-top3 .ft-pr{font-size:15px;font-weight:900;color:var(--tx);white-space:nowrap}#p-estate .flip-top3 .ft-row:first-of-type .ft-pr{color:#0d9488}
 #p-estate .flip-tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:nowrap}
 #p-estate .flip-tabs button{flex:1 1 0;min-width:0;padding:11px 4px;white-space:nowrap;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--mut);font-size:15px;cursor:pointer;font-family:inherit}
 #p-estate .flip-tabs button.on{background:#0d9488;color:#fff;font-weight:700;border-color:#0d9488}
@@ -28951,6 +28951,17 @@ function marketPageHTML(h){
      +'<div class="flip-profit"><b>'+r[2]+'%</b><span>온비드 공매</span></div></div>'}).join('')+'</div>'
   +'<div class="flip-foot">온비드 공매는 한국자산관리공사 공식 API(15157252)로 모은 아파트 낙찰 '+m.onbid_n.toLocaleString()+'건에서 감정가 대비 낙찰가 비율의 월별 중간값을 계산했어요. 그달 낙찰된 물건 구성에 따라 크게 흔들릴 수 있어요. 법원 경매 낙찰가율은 위 표의 법원경매정보 값을 봐주세요.</div>';
  return h}
+function flipTop3HTML(){fixState('한국');var q=st('한국'),r=rowsOf('한국'),top=r.rows.slice(0,3);
+ if(!top.length)return'';
+ return '<div class="flip-top3" data-fp-top3="1" role="button" tabindex="0" title="눌러서 전체 매매내역 보기">'
+  +'<div class="ft-head"><b>'+esc(q.region)+' '+esc(q.type)+' 주요거래 TOP3</b>'
+  +'<span>가격순 · 전체 '+(r.cell?r.cell.n.toLocaleString():0)+'건 중 상위 '+top.length+'건</span>'
+  +'<span class="ft-all">전체 보기 ›</span></div>'
+  +top.map(function(x,i){var sub=[x[1],x[2]?x[2]+'㎡':'',x[3]?x[3]+'층':'',fmtDate(x[4])+' 계약'].filter(Boolean).join(' · ');
+   return '<div class="ft-row"><span class="ft-no">'+(i+1)+'</span>'
+    +'<span class="ft-nm">'+esc(x[0])+'<small>'+esc(sub)+'</small></span>'
+    +'<b class="ft-pr">'+fmtPrice('한국',x[5])+'</b></div>'}).join('')
+  +'</div>'}
 function flipPageHTML(){
  var kind=FLIPPAGE.kind,data=kind=='auction'?AUCTION_FLIP:PUBLIC_FLIP;
  var sel=FLIPSEL[kind]||(FLIPSEL[kind]={reg:'전체',gu:'전체'});
@@ -28967,6 +28978,7 @@ function flipPageHTML(){
  var h=(FLIPPAGE.allPage?'<button type="button" class="flip-back" data-fp-back="1">‹ 목록으로 돌아가기</button>':'<button type="button" class="flip-back" data-fp-back="1">‹ 부동산 국내</button>')
   +'<h1>경매·공매 단타 · 일반 매매 · 저평가 비교</h1>'
   +'<p class="flip-desc">낙찰 차익과 일반 아파트 실거래, 비슷한 단지보다 싸게 거래되는 단지를 지역·시군구별로 보여줘요.</p>'
+  +flipTop3HTML()
   +'<div class="flip-tabs"><button type="button" class="'+(kind=='auction'?'on':'')+'" data-fp-kind="auction">법원 경매</button>'
   +'<button type="button" class="'+(kind=='public'?'on':'')+'" data-fp-kind="public">온비드 공매</button>'
   +'<button type="button" class="'+(kind=='general'?'on':'')+'" data-fp-kind="general">일반 매매</button>'
@@ -29001,6 +29013,9 @@ function renderFlipPage(){
  detail.innerHTML='<div class="flip-page">'+flipPageHTML()+'</div>';
  var back=detail.querySelector('[data-fp-back]');
  if(back)back.onclick=function(){location.hash=FLIPPAGE.allPage?'#/estate-flip':'#/estate'};
+ var top3=detail.querySelector('[data-fp-top3]');
+ if(top3){top3.onclick=function(){openDetail('한국',1)};
+  top3.onkeydown=function(e){if(e.key=='Enter'||e.key==' '){e.preventDefault();openDetail('한국',1)}}}
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-kind]'),function(b){
   b.onclick=function(){FLIPPAGE.kind=b.getAttribute('data-fp-kind');FLIPPAGE.limit=FLIPPAGE.allPage?999999:10;renderFlipPage()}});
  Array.prototype.forEach.call(detail.querySelectorAll('[data-fp-reg]'),function(b){
@@ -29028,7 +29043,7 @@ function closeFlipPage(){
  detail.hidden=true;detail.innerHTML='';
  body.style.display='';wrap.style.display='';renderBoxes()}
 function renderBoxes(){var _sl=document.getElementById('erank-slot');if(_sl&&wrap.parentNode!==_sl)_sl.appendChild(wrap);var cs=TABMAP[curTab()]||['한국'];
- wrap.innerHTML=cs.map(boxHTML).join('')+(curTab()=='kr'?flipEntryHTML():'');
+ wrap.innerHTML=(curTab()=='kr'?flipEntryHTML():cs.map(boxHTML).join(''));
  Array.prototype.forEach.call(wrap.querySelectorAll('[data-erank]'),function(el){
   el.onclick=function(){openDetail(el.getAttribute('data-erank'))}});
  var fe=wrap.querySelector('[data-flip-entry]');
@@ -29036,9 +29051,9 @@ function renderBoxes(){var _sl=document.getElementById('erank-slot');if(_sl&&wra
   fe.onkeydown=function(e){if(e.key=='Enter'||e.key==' '){e.preventDefault();location.hash='#/estate-flip'}}}}
 function chipsHTML(c,arr,key){var q=st(c);
  return '<div class="chips">'+arr.map(function(x){return '<button type="button" class="chip'+(q[key]==x?' on':'')+'" data-k="'+key+'" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>'}
-function openDetail(c){fixState(c);var q=st(c);flipOpen=false;flipChrome(false);
+function openDetail(c,fromFlip){fixState(c);var q=st(c);flipOpen=!!fromFlip;flipChrome(!!fromFlip);
  body.style.display='none';wrap.style.display='none';detail.hidden=false;
- var head='<button type="button" class="erank-back" id="erank-back">‹ 부동산으로 돌아가기</button>'+
+ var head='<button type="button" class="erank-back" id="erank-back">'+(fromFlip?'‹ 목록으로 돌아가기':'‹ 부동산으로 돌아가기')+'</button>'+
   '<div class="est-card wide erank erank-detail">'+
   '<div class="est-rhead"><span class="est-rname">'+esc(c)+' 매매내역 성적표</span><span class="est-code">실거래</span><span class="est-asof">'+D.asof+' 공개분</span></div>';
  if(isNone(c)){detail.innerHTML=head+
@@ -29056,12 +29071,12 @@ function openDetail(c){fixState(c);var q=st(c);flipOpen=false;flipChrome(false);
   pointHTML(c,r.rows.slice(0,10))+
   '<p class="est-src" style="margin-top:10px">'+srcText(c)+'</p></div>';
   Array.prototype.forEach.call(detail.querySelectorAll('.chip'),function(b){
-   b.onclick=function(){q[b.getAttribute('data-k')]=b.getAttribute('data-v');openDetail(c)}});
-  var ts=document.getElementById('erank-type');ts.onchange=function(){q.type=this.value;openDetail(c)};
-  var as=document.getElementById('erank-area');if(as){as.value=q.area;as.onchange=function(){q.area=this.value;openDetail(c)}}
-  var ss=document.getElementById('erank-sort');ss.value=q.sort;ss.onchange=function(){q.sort=this.value;openDetail(c)};
+   b.onclick=function(){q[b.getAttribute('data-k')]=b.getAttribute('data-v');openDetail(c,fromFlip)}});
+  var ts=document.getElementById('erank-type');ts.onchange=function(){q.type=this.value;openDetail(c,fromFlip)};
+  var as=document.getElementById('erank-area');if(as){as.value=q.area;as.onchange=function(){q.area=this.value;openDetail(c,fromFlip)}}
+  var ss=document.getElementById('erank-sort');ss.value=q.sort;ss.onchange=function(){q.sort=this.value;openDetail(c,fromFlip)};
  }
- document.getElementById('erank-back').onclick=closeDetail;
+ document.getElementById('erank-back').onclick=fromFlip?function(){openFlipPage(FLIPPAGE.allPage)}:closeDetail;
  sec.scrollIntoView({block:'start'})}
 function closeDetail(){flipOpen=false;flipChrome(false);detail.hidden=true;detail.innerHTML='';
  body.style.display='';wrap.style.display='';renderBoxes()}
