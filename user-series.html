@@ -938,7 +938,12 @@ function easyChartHtml(){
   +'<div class="ecrow" style="margin:0 0 10px">'
   +[['최근 평균','평균(a, 3)'],['지난달과 차이','차이(a, 1)'],['변화율','변화율(a, 12)'],['두 지표 비율','비율(a, b)'],['고점 대비','고점대비(a, 12)'],['두 지표 차이','a-b']].map(function(x){return '<button type="button" class="btn" data-ecmaker="'+x[1]+'">'+x[0]+'</button>'}).join('')
   +'</div>'
-  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
+   +'<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:12px;margin:0 0 12px">'
+ +'<div style="font-weight:800;margin-bottom:2px">AI로 만들기</div>'
+ +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 아래 미리보기에 적용해요. 예: 소비자물가의 최근 3개월 평균</p>'
+ +'<textarea class="uta" id="ecMakerAi" rows="2" maxlength="200" placeholder="예: 실업률이 1년 전보다 얼마나 변했는지"></textarea>'
+ +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">AI로 만들기</button><span class="ecvals" id="ecMakerAiMsg"></span></div></div>'
+ +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
   +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
   +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">한 줄 식 <span class="hint">평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b처럼 적어요</span></label>'
   +'<input class="uin" id="ecMakerExpr" value="평균(a, 3)" maxlength="80"></div>'
@@ -1334,6 +1339,23 @@ function ecComputeMaker(ids,recipe){
  if(data.length<2)return{err:'계산할 수 있는 값이 2개보다 적어요. 기간 숫자를 줄이거나 다른 재료를 골라 보세요.'};
  return{data:data,maker:{ids:ids,recipe:r}};
 }
+
+function ecAiParseMaker(text){
+ var t=String(text||'').trim();if(!t)return null;
+ var found=[];
+ if(ecOfficial){var sorted=ecOfficial.slice().sort(function(x,y){return (y.name||'').length-(x.name||'').length});
+  sorted.forEach(function(s){if(s.name&&t.indexOf(s.name)>=0&&found.indexOf(s)<0)found.push(s);
+   else if(s.id&&new RegExp('\\b'+s.id+'\\b','i').test(t)&&found.indexOf(s)<0)found.push(s)});}
+ var n=3;var ym=t.match(/(\d{1,2})\s*년/);var mm=t.match(/(\d{1,3})\s*(개월|달|개)/);
+ if(ym)n=Math.min(120,+ym[1]*12);else if(mm)n=Math.min(120,Math.max(1,+mm[1]));
+ var expr=null,desc='';
+ if(/비율|나누|대비.*비/.test(t)&&found.length>=2){expr='비율(a, b)';desc='두 지표의 비율'}
+ else if(/차이|격차|빼|스프레드/.test(t)&&found.length>=2){expr='a-b';desc='두 지표의 차이'}
+ else if(/고점|최고.*대비|고점대비/.test(t)){expr='고점대비(a, '+Math.max(n,12)+')';desc='최근 고점 대비'}
+ else if(/변화율|증가율|상승률|하락률|얼마나 변|얼마나 올|얼마나 내|전년|1년 전/.test(t)){expr='변화율(a, '+(ym?n:12)+')';desc='변화율 %'}
+ else if(/차이|지난달|전월/.test(t)){expr='차이(a, '+Math.max(1,mm?n:1)+')';desc='기간 전과 차이'}
+ else{expr='평균(a, '+n+')';desc='최근 '+n+'개 평균'}
+ return{found:found,expr:expr,desc:desc};}
 function ecMakerFromForm(){
  if(!ecOfficial){ecFillOfficialList();return{err:'공식 지표 목록을 불러오는 중이에요. 잠시 뒤 다시 봐 주세요.'}}
  function pick(id){var el=document.getElementById(id),t=el?el.value.trim():'';return t?t.split(/[\s—-]/)[0].toUpperCase():''}
@@ -1411,6 +1433,22 @@ function bindEasyChart(){
  document.querySelectorAll('[data-ecmaker]').forEach(function(b){
   b.onclick=function(){var el=document.getElementById('ecMakerExpr');if(el)el.value=b.getAttribute('data-ecmaker');ecFillOfficialList();ecUpdatePreview();kp2SaveDraft()};
  });
+
+ var aiGo=document.getElementById('ecMakerAiGo');
+ if(aiGo)aiGo.onclick=function(){
+  var ta=document.getElementById('ecMakerAi'),msg=document.getElementById('ecMakerAiMsg');
+  function run(){
+   var r=ecAiParseMaker(ta?ta.value:'');
+   if(!r){if(msg)msg.textContent='만들고 싶은 지표를 한 문장으로 적어 주세요.';return}
+   var a=document.getElementById('ecMakerA'),b=document.getElementById('ecMakerB'),e=document.getElementById('ecMakerExpr');
+   if(r.found[0]&&a)a.value=r.found[0].id+' — '+r.found[0].name;
+   if(r.found[1]&&b)b.value=r.found[1].id+' — '+r.found[1].name;
+   if(e)e.value=r.expr;
+   if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+(r.found.length?r.found.map(function(x){return x.name}).join(' · ')+' 재료로 ':'')+r.desc+' 식 '+r.expr+' 로 만들었어요. 아래 미리보기를 확인해 주세요.'+(r.found.length?'':' 재료 지표 이름이 문장에 없어서 재료 a는 직접 골라 주세요.');
+   ecUpdatePreview();kp2SaveDraft();
+  }
+  if(!ecOfficial){if(msg)msg.textContent='공식 지표 목록을 불러오는 중이에요…';ecLoadOfficial(run)}else run();
+ };
  var mkReset=document.getElementById('ecMakerReset');
  if(mkReset)mkReset.onclick=function(){var el=document.getElementById('ecMakerExpr');if(el)el.value='평균(a, 3)';ecUpdatePreview();kp2SaveDraft()};
  var mkApply=document.getElementById('ecMakerApply');
