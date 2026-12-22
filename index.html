@@ -14022,6 +14022,8 @@ else if(/변화율|상승률|하락률|퍼센트|%/.test(t)){type="roc";label=p+
 else if(/거래량 가중|VWAP|vwap/.test(t)){type="vwap";label=p+"봉 거래량 가중 평균가"}
 return{type:type,p:p,m:m,color:color,name:label.slice(0,24),
 desc:"\""+t+"\" → "+label+" 식으로 만들었어요. 기간·배수·색은 위 칸에서 바꿀 수 있어요."}}
+box.querySelector("[data-my-ai]").addEventListener("keydown",function(e){
+if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.stopPropagation();box.querySelector("[data-my-ai-go]").click()}});
 box.querySelectorAll("[data-my-ai-ex]").forEach(function(b){b.addEventListener("click",function(){
 box.querySelector("[data-my-ai]").value=b.getAttribute("data-my-ai-ex");
 box.querySelector("[data-my-ai-go]").click()})});
@@ -14039,8 +14041,14 @@ box.querySelector("[data-my-name]").value=r.name;
 box.querySelector("[data-my-p]").value=r.p;
 box.querySelector("[data-my-m]").value=r.m;
 box.querySelector("[data-my-c]").value=r.color;
-editingId=null;box.querySelector("[data-my-formula]").value=formulaOf(r.type,r.p,r.m);msg.textContent=r.desc+" 식을 채웠어요. 식을 고친 뒤 저장·적용을 눌러도 돼요.";
-myMsg("AI가 식을 만들었어요. 확인·수정한 뒤 저장·적용을 누르세요.")});
+editingId=null;box.querySelector("[data-my-formula]").value=formulaOf(r.type,r.p,r.m);
+/* AI로 만들기는 식만 채우지 않고 바로 만들어 차트에 적용하고 계정에 저장한다.
+   같은 이름·식이 이미 있으면 중복으로 만들지 않고 그 지표를 켠다 */
+var dup=MYINDS.filter(function(x){return x.name===r.name&&x.formula===formulaOf(r.type,r.p,r.m)})[0];
+if(dup){editingId=dup.id}
+box.querySelector("[data-my-add]").click();
+msg.textContent=r.desc+" 차트에 그려졌고 계정에 저장됐어요. 아래 목록에서 켜고 끌 수 있어요.";
+try{msg.scrollIntoView({block:"nearest"})}catch(e){}});
 
 /* ---------- 지표만들기 로그인 게이트 + 계정 저장 ----------
    지표만들기는 로그인해야 쓸 수 있다. 만든 지표는 Firebase
