@@ -977,9 +977,9 @@ function easyChartHtml(){
   +'<input class="uin" id="ecMonthVal" inputmode="decimal" placeholder="예: 42" style="margin-top:6px"></div>';
  h+='<div class="ecpanel" data-ecp="formula" hidden><p class="ecguide">공식 지표 99개에서 최대 3개를 골라 a, b, c로 두고 식을 적으면 새 지표가 만들어져요. 예: a-b, (a+b)/2, a/b*100, 1/a. 공식 지표가 갱신되면 이 지표도 같이 다시 계산돼요.</p>'
   +'<datalist id="ecOfficialList"></datalist>'
-  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecFmlA">a 지표</label><input class="uin" id="ecFmlA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
-  +'<div class="ufield" style="margin:0"><label for="ecFmlB">b 지표 (선택)</label><input class="uin" id="ecFmlB" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
-  +'<div class="ufield" style="margin:0"><label for="ecFmlC">c 지표 (선택)</label><input class="uin" id="ecFmlC" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
+  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecFmlA">a 지표</label><input class="uin" id="ecFmlA" readonly placeholder="눌러서 지표 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecFmlB">b 지표 (선택)</label><input class="uin" id="ecFmlB" readonly placeholder="눌러서 지표 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecFmlC">c 지표 (선택)</label><input class="uin" id="ecFmlC" readonly placeholder="눌러서 지표 고르기"></div></div>'
   +'<div class="ufield" style="margin:8px 0 0"><label for="ecFmlExpr">식</label><input class="uin" id="ecFmlExpr" placeholder="예: a-b" maxlength="80"></div></div>';
  h+='<div class="ecpanel" data-ecp="maker" hidden><p class="ecguide">재료가 될 공식 지표를 고르고, 쉬운 한 줄 식으로 내 지표를 만들어요. 예제를 누르면 식이 채워지고, 숫자만 바꿔도 돼요. 아래 미리보기 차트가 바로 바뀌며, 공개 방법(전체 무료·최신 구간 유료 등)은 아래에서 그대로 고를 수 있어요.</p>'
   +'<div class="ecrow" style="margin:0 0 10px">'
@@ -993,8 +993,8 @@ function easyChartHtml(){
 +'<button type="button" class="btn" id="ecMakerManual">설명서 복사</button>'
 +'<button type="button" class="btn" id="ecMakerErrCopy" hidden>오류를 AI에게 복사</button><span class="ecvals" id="ecMakerAiMsg"></span></div>'
 +'</div>'
- +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
-  +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
+ +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" readonly placeholder="눌러서 지표 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" readonly placeholder="눌러서 지표 고르기"></div></div>'
   +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">식 편집기 <span class="hint">AI가 준 식을 붙여 넣어도 돼요 · 평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b처럼 적어요</span></label>'
   +'<input class="uin" id="ecMakerExpr" value="평균(a, 3)" maxlength="80"></div>'
   +'<div class="ecrow"><button type="button" class="btn" id="ecMakerReset">처음 식으로</button>'
@@ -1232,10 +1232,123 @@ function ecOfficialById(id){
  for(var i=0;i<ecOfficial.length;i++)if(ecOfficial[i].id===id)return ecOfficial[i];
  return null;
 }
-function ecFillOfficialList(){
+/* ===== 공식 지표 고르기 칸 (검색·분류·카드 목록) ===== */
+var ecPickTarget=null,ecPickCat='전체';
+var EC_PICK_IDS=['ecFmlA','ecFmlB','ecFmlC','ecMakerA','ecMakerB'];
+function ecPickStyle(){
+ if(document.getElementById('ecPickCss'))return;
+ var st=document.createElement('style');st.id='ecPickCss';
+ st.textContent='.ecpick-dim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:14px}'
+ +'.ecpick-box{background:var(--card,#fff);color:var(--text,#17202a);border:1px solid var(--line,#e3e8e8);border-radius:14px;width:100%;max-width:760px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.35)}'
+ +'.ecpick-head{padding:16px 16px 10px;border-bottom:1px solid var(--line,#e3e8e8)}'
+ +'.ecpick-title{font-size:17px;font-weight:800;display:flex;justify-content:space-between;align-items:center}'
+ +'.ecpick-x{border:0;background:none;color:var(--muted,#667085);font-size:20px;cursor:pointer;padding:2px 6px}'
+ +'.ecpick-search{width:100%;margin-top:12px;padding:11px 12px;border:1px solid var(--line,#e3e8e8);border-radius:10px;background:var(--bg,#f7f9f9);color:var(--text,#17202a);font-size:15px;box-sizing:border-box}'
+ +'.ecpick-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}'
+ +'.ecpick-chip{border:1px solid var(--line,#e3e8e8);background:none;color:var(--text,#17202a);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}'
+ +'.ecpick-chip.on{background:var(--teal,#0d9488);border-color:var(--teal,#0d9488);color:var(--tealx,#fff);font-weight:700}'
+ +'.ecpick-count{font-size:12px;color:var(--muted,#667085);margin-top:8px}'
+ +'.ecpick-grid{overflow-y:auto;padding:12px 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}'
+ +'.ecpick-card{text-align:left;border:1px solid var(--line,#e3e8e8);background:var(--bg,#f7f9f9);color:var(--text,#17202a);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}'
+ +'.ecpick-card:hover{border-color:var(--teal,#0d9488)}'
+ +'.ecpick-card.on{border-color:var(--teal,#0d9488);background:var(--teal-soft,#e6f4f2)}'
+ +'.ecpick-name{font-weight:700;font-size:14px;line-height:1.35}'
+ +'.ecpick-meta{font-size:12px;color:var(--muted,#667085);margin-top:4px;line-height:1.45}'
+ +'.ecpick-cat{display:inline-block;font-size:11px;font-weight:700;color:var(--teal,#0d9488);border:1px solid var(--teal,#0d9488);border-radius:999px;padding:1px 7px;margin-bottom:6px}'
+ +'.ecpick-empty{grid-column:1/-1;text-align:center;color:var(--muted,#667085);padding:28px 0;font-size:14px}'
+ +'@media(max-width:560px){.ecpick-grid{grid-template-columns:1fr 1fr;padding:10px}.ecpick-head{padding:14px 12px 10px}}';
+ document.head.appendChild(st);
+}
+function ecPickClose(){
+ var d=document.getElementById('ecPickDim');if(d)d.remove();
+ ecPickTarget=null;
+}
+function ecPickRender(){
+ var grid=document.getElementById('ecPickGrid');if(!grid||!ecOfficial)return;
+ var q=(document.getElementById('ecPickSearch').value||'').trim().toLowerCase();
+ var cur=ecPickTarget?ecPickTarget.value.trim().split(/[\s—-]/)[0].toUpperCase():'';
+ var list=ecOfficial.filter(function(s){
+  if(ecPickCat!=='전체'&&s.cat!==ecPickCat)return false;
+  if(!q)return true;
+  return (s.id+' '+s.name+' '+(s.cat||'')+' '+(s.src||'')).toLowerCase().indexOf(q)>=0;
+ });
+ var cnt=document.getElementById('ecPickCount');
+ if(cnt)cnt.textContent='공식 지표 '+list.length+'개'+(q?' · "'+q+'" 검색 결과':'')+' · 누르면 바로 적용돼요';
+ grid.innerHTML=list.length?list.map(function(s){
+  return '<button type="button" class="ecpick-card'+(s.id===cur?' on':'')+'" data-ecpickid="'+esc(s.id)+'">'
+   +'<span class="ecpick-cat">'+esc(s.cat||'')+'</span>'
+   +'<div class="ecpick-name">'+esc(s.name)+'</div>'
+   +'<div class="ecpick-meta">'+esc(s.id)+(s.unit?' · 단위 '+esc(s.unit):'')+(s.freq?' · '+esc(s.freq):'')+(s.src?'<br>'+esc(s.src):'')+'</div>'
+   +'</button>';
+ }).join(''):'<div class="ecpick-empty">찾는 지표가 없어요. 이름·코드·분류로 다시 검색해 보세요.</div>';
+ grid.querySelectorAll('[data-ecpickid]').forEach(function(b){
+  b.onclick=function(){
+   var s=ecOfficialById(b.getAttribute('data-ecpickid'));
+   if(!s||!ecPickTarget)return;
+   var el=ecPickTarget;
+   el.value=s.id+' — '+s.name+' ('+(s.cat||'')+')';
+   ecPickClose();
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.dispatchEvent(new Event('change',{bubbles:true}));
+   if(typeof ecUpdatePreview==='function')ecUpdatePreview();
+  };
+ });
+}
+function ecPickOpen(el){
+ ecPickStyle();
+ ecPickTarget=el;ecPickCat='전체';
+ ecPickClose();ecPickTarget=el;
+ var dim=document.createElement('div');dim.className='ecpick-dim';dim.id='ecPickDim';
+ dim.innerHTML='<div class="ecpick-box" role="dialog" aria-label="공식 지표 고르기">'
+  +'<div class="ecpick-head"><div class="ecpick-title"><span>공식 지표 고르기</span><button type="button" class="ecpick-x" id="ecPickX" aria-label="닫기">×</button></div>'
+  +'<input class="ecpick-search" id="ecPickSearch" placeholder="이름·코드·분류로 검색 (예: 금리, DGS10, 물가)">'
+  +'<div class="ecpick-chips" id="ecPickChips"></div>'
+  +'<div class="ecpick-count" id="ecPickCount">불러오는 중이에요…</div></div>'
+  +'<div class="ecpick-grid" id="ecPickGrid"></div></div>';
+ document.body.appendChild(dim);
+ dim.addEventListener('click',function(e){if(e.target===dim)ecPickClose()});
+ document.getElementById('ecPickX').onclick=ecPickClose;
+ document.getElementById('ecPickSearch').addEventListener('input',ecPickRender);
  ecLoadOfficial(function(){
-  var dl=document.getElementById('ecOfficialList');if(!dl||!ecOfficial)return;
-  dl.innerHTML=ecOfficial.map(function(s){return '<option value="'+esc(s.id)+' — '+esc(s.name)+' ('+esc(s.cat||'')+')"></option>'}).join('');
+  if(!document.getElementById('ecPickDim'))return;
+  var cats=['전체'];
+  (ecOfficial||[]).forEach(function(s){if(s.cat&&cats.indexOf(s.cat)<0)cats.push(s.cat)});
+  var chips=document.getElementById('ecPickChips');
+  chips.innerHTML=cats.map(function(c){return '<button type="button" class="ecpick-chip'+(c===ecPickCat?' on':'')+'" data-ecpickcat="'+esc(c)+'">'+esc(c)+'</button>'}).join('');
+  chips.querySelectorAll('[data-ecpickcat]').forEach(function(b){
+   b.onclick=function(){
+    ecPickCat=b.getAttribute('data-ecpickcat');
+    chips.querySelectorAll('.ecpick-chip').forEach(function(x){x.classList.toggle('on',x===b)});
+    ecPickRender();
+   };
+  });
+  ecPickRender();
+  var se=document.getElementById('ecPickSearch');if(se)se.focus();
+ });
+}
+function ecBindOfficialPicker(){
+ EC_PICK_IDS.forEach(function(id){
+  var el=document.getElementById(id);if(!el)return;
+  el.removeAttribute('list');
+  el.readOnly=true;
+  el.style.cursor='pointer';
+  el.placeholder='눌러서 지표 고르기';
+  el.title='누르면 검색해서 고를 수 있어요';
+ });
+}
+document.addEventListener('click',function(e){
+ var t=e.target;
+ if(t&&EC_PICK_IDS.indexOf(t.id)>=0){e.preventDefault();ecPickOpen(t)}
+});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape')ecPickClose();
+ var t=e.target;
+ if(t&&EC_PICK_IDS.indexOf(t.id)>=0&&(e.key==='Enter'||e.key===' ')){e.preventDefault();ecPickOpen(t)}
+});
+function ecFillOfficialList(){
+ ecBindOfficialPicker();
+ ecLoadOfficial(function(){
+  ecBindOfficialPicker();
   ecUpdatePreview();
  });
 }
