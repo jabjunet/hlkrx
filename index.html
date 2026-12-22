@@ -8484,6 +8484,11 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="tv-irow"><button type="button" class="tv-prow" data-ind="vr" aria-pressed="false"><span>VR 26</span><small class="tv-ind-desc">상승일·하락일 거래량 비율</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="vr" aria-label="VR 설정">설정</button></div>
 <div class="tv-irow"><button type="button" class="tv-prow" data-ind="mtm" aria-pressed="false"><span>MTM 모멘텀 12</span><small class="tv-ind-desc">기간 전 가격과의 차이</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="mtm" aria-label="MTM 설정">설정</button></div>
 <div class="tv-irow"><button type="button" class="tv-prow" data-ind="emv" aria-pressed="false"><span>EMV 14</span><small class="tv-ind-desc">가격 움직임 대비 거래량 효율</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="emv" aria-label="EMV 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="owntrend" aria-pressed="false"><span>자체지표 · 추세 리본</span><small class="tv-ind-desc">이동평균 묶음이 만드는 띠 · 띠가 펼쳐지면 추세가 강해요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="owntrend" aria-label="추세 리본 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownhigh" aria-pressed="false"><span>자체지표 · 고점 경고</span><small class="tv-ind-desc">최근 고점 근처에 오면 점으로 알려줘요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownhigh" aria-label="고점 경고 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownbuy" aria-pressed="false"><span>자체지표 · 매수존</span><small class="tv-ind-desc">최근 저점 부근 지지 구간을 띠로 보여줘요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownbuy" aria-label="매수존 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownvol" aria-pressed="false"><span>자체지표 · 거래량 급증</span><small class="tv-ind-desc">평소보다 거래량이 크게 튄 봉을 표시해요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownvol" aria-label="거래량 급증 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownsr" aria-pressed="false"><span>자체지표 · 지지·저항선</span><small class="tv-ind-desc">최근 고점·저점으로 자동 지지·저항선을 그어요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownsr" aria-label="지지 저항선 설정">설정</button></div>
 </div>
 <div class="tv-panel" id="tv-indset-panel" hidden></div>
 <div class="tv-panel" id="tv-ctype-panel" hidden>
@@ -12102,7 +12107,7 @@ lpPrice=gel("tv-lp-price"),lpChg=gel("tv-lp-chg"),liveTx=gel("tv-live-tx"),dotEl
 clockEl=gel("tv-clock");
 var IVS={"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"1h":3600,"2h":7200,"4h":14400,"1d":86400,"3d":259200,"1w":604800,"1M":2592000};
 var S={sym:"BTCUSDT",iv:"15m",ctype:"candle",scale:0,auto:true,magnet:false,drawKey:null,
-ind:{ma:false,ema:false,bb:false,vol:true,rsi:false,macd:false,stoch:false,sar:false,vwap:false,ichimoku:false,supertrend:false,donchian:false,keltner:false,pivot:false,cci:false,atr:false,adx:false,obv:false,wr:false,mfi:false,roc:false,ao:false,trix:false,psy:false,vr:false,mtm:false,emv:false},grid:true,cross:true,lastline:true,magnetMode:"normal",drawHidden:false,drawLocked:false,
+ind:{ma:false,ema:false,bb:false,vol:true,rsi:false,macd:false,stoch:false,sar:false,vwap:false,ichimoku:false,supertrend:false,donchian:false,keltner:false,pivot:false,cci:false,atr:false,adx:false,obv:false,wr:false,mfi:false,roc:false,ao:false,trix:false,psy:false,vr:false,mtm:false,emv:false,owntrend:false,ownhigh:false,ownbuy:false,ownvol:false,ownsr:false},grid:true,cross:true,lastline:true,magnetMode:"normal",drawHidden:false,drawLocked:false,
 started:false,dead:false,prec:{}};
 var bars=[],disp=[],haState=[];
 var chart=null,paneIds={vol:null,rsi:null,macd:null,stoch:null,cci:null,atr:null,adx:null,obv:null,wr:null,mfi:null,roc:null,ao:null,trix:null,psy:null,vr:null,mtm:null,emv:null};
@@ -12123,9 +12128,16 @@ donchian:{p:20,c:"#42a5f5"},keltner:{p:20,m:2,c:"#8e6cc8"},pivot:{c:"#f0a832"},
 cci:{p:20,c:"#42a5f5"},atr:{p:14,c:"#f0a832"},adx:{p:14,c:"#f0a832"},obv:{c:"#42a5f5"},
 wr:{p:14,c:"#8e6cc8"},mfi:{p:14,c:"#26a69a"},roc:{p:12,c:"#42a5f5"},ao:{c:"#089981",dc:"#f23645"},
 trix:{p:12,g:9,c:"#42a5f5"},psy:{p:12,c:"#42a5f5"},vr:{p:26,c:"#42a5f5"},
-mtm:{p:12,c:"#42a5f5"},emv:{p:14,c:"#42a5f5"}};
+mtm:{p:12,c:"#42a5f5"},emv:{p:14,c:"#42a5f5"},owntrend:{p:21,c:"#0e7c86"},ownhigh:{p:100,c:"#f23645"},ownbuy:{p:50,c:"#089981"},ownvol:{p:20,c:"#f0a832"},ownsr:{p:100,c:"#8e6cc8"}};
 Object.keys(ISET).forEach(function(k){ISET[k].w=1;ISET[k].vis=true;ISET[k].range="all"});
 var ISET_DEF=JSON.parse(JSON.stringify(ISET));
+/* 자체지표 켠 상태·설정은 기기에 저장해 다음에 와도 그대로 */
+var OWNKEYS=["owntrend","ownhigh","ownbuy","ownvol","ownsr"];
+try{var _own=JSON.parse(localStorage.getItem("rtedeOwnInd")||"null");
+if(_own){OWNKEYS.forEach(function(k){if(_own.on)S.ind[k]=!!_own.on[k];
+if(_own.iset&&_own.iset[k])Object.assign(ISET[k],_own.iset[k])})}}catch(e){}
+function saveOwnInd(){try{var on={},is={};OWNKEYS.forEach(function(k){on[k]=!!S.ind[k];is[k]=ISET[k]});
+localStorage.setItem("rtedeOwnInd",JSON.stringify({on:on,iset:is}))}catch(e){}}
 function indOn(key){var st=ISET[key];if(!S.ind[key])return false;if(st&&st.vis===false)return false;
 var rg=st?st.range:"all";if(!rg||rg==="all")return true;
 var cat=/m$/.test(S.iv)?"min":/h$/.test(S.iv)?"hour":"day";return rg===cat}
@@ -12241,8 +12253,9 @@ if(!chart)return;
 applyPrecision()
 chart.loadMore(onLoadMore);
 _building=true;
-["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv"].forEach(function(k){syncInd(k)});
+["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","owntrend","ownhigh","ownbuy","ownvol","ownsr"].forEach(function(k){syncInd(k)});
 _building=false;
+try{applyMyInds()}catch(e){}
 layoutChartH()}
 /* ---------- 지표: 전부 엔진 내장 지표 ---------- */
 /* 선 스타일은 완전한 형태로 넘긴다 — color·size만 주면 엔진 그리기 코드가
@@ -12304,6 +12317,38 @@ ch=Math.max(ch,d[i].high);cl=Math.min(cl,d[i].low);cc=d[i].close;
 if(ph==null){out.push({});continue}
 var pv=(ph+pl+pc)/3;out.push({p:pv,r1:2*pv-pl,s1:2*pv-ph,r2:pv+(ph-pl),s2:pv-(ph-pl)})}
 return out}})}
+
+/* RTEDE 자체지표: 일반적인 계산으로 만든 우리 방식 표시 */
+function kwEmaArr(d,p){var k=2/(p+1),e=null,out=[];for(var i=0;i<d.length;i++){e=e==null?d[i].close:d[i].close*k+e*(1-k);out.push(e)}return out}
+function kwRoll(d,p,fn){var out=[];for(var i=0;i<d.length;i++){var v=fn(i< p?0:i-p+1,i);out.push(v)}return out}
+reg({name:"RTOWNTREND",shortName:"추세 리본",calcParams:[21],
+figures:[{key:"a",title:"리본1: ",type:"line"},{key:"b",title:"리본2: ",type:"line"},{key:"c",title:"리본3: ",type:"line"},{key:"d",title:"리본4: ",type:"line"},{key:"e",title:"리본5: ",type:"line"}],
+calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||21;
+var ps=[Math.max(3,Math.round(p*0.38)),Math.max(5,Math.round(p*0.62)),p,Math.round(p*1.62),Math.round(p*2.62)];
+var es=ps.map(function(x){return kwEmaArr(d,x)});
+return d.map(function(_,i){return{a:es[0][i],b:es[1][i],c:es[2][i],d:es[3][i],e:es[4][i]}})}});
+reg({name:"RTOWNHIGH",shortName:"고점 경고",calcParams:[100],
+figures:[{key:"hi",title:"최근 고점: ",type:"line"},{key:"warn",title:"고점 근처: ",type:"circle"}],
+calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||100,out=[];
+for(var i=0;i<d.length;i++){var hi=-1e18;for(var j=Math.max(0,i-p+1);j<=i;j++)hi=Math.max(hi,d[j].high);
+out.push({hi:hi,warn:(i>10&&d[i].close>=hi*0.98)?hi*1.005:undefined})}return out}});
+reg({name:"RTOWNBUY",shortName:"매수존",calcParams:[50],
+figures:[{key:"top",title:"매수존 상단: ",type:"line"},{key:"bot",title:"매수존 하단: ",type:"line"}],
+calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||50,atr=kwAtr(d,14),out=[];
+for(var i=0;i<d.length;i++){var lo=1e18;for(var j=Math.max(0,i-p+1);j<=i;j++)lo=Math.min(lo,d[j].low);
+out.push({top:lo+atr[i],bot:lo})}return out}});
+reg({name:"RTOWNVOL",shortName:"거래량 급증",calcParams:[20],
+figures:[{key:"spike",title:"거래량 급증: ",type:"circle"}],
+calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||20,out=[],sum=0;
+for(var i=0;i<d.length;i++){sum+=d[i].volume;if(i>=p)sum-=d[i-p].volume;
+var avg=sum/Math.min(i+1,p);
+out.push({spike:(i>=p&&avg>0&&d[i].volume>=avg*2.5)?d[i].high*1.01:undefined})}return out}});
+reg({name:"RTOWNSR",shortName:"지지·저항선",calcParams:[100],
+figures:[{key:"res",title:"저항선: ",type:"line"},{key:"sup",title:"지지선: ",type:"line"}],
+calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||100,out=[];
+for(var i=0;i<d.length;i++){var hi=-1e18,lo=1e18;
+for(var j=Math.max(0,i-p+1);j<=i;j++){hi=Math.max(hi,d[j].high);lo=Math.min(lo,d[j].low)}
+out.push({res:hi,sup:lo})}return out}});
 function indSpec(key){
 var th=theme();
 switch(key){
@@ -12336,9 +12381,14 @@ case "trix":return{name:"TRIX",calcParams:[ISET.trix.p,ISET.trix.g],styles:{line
 case "psy":return{name:"PSY",calcParams:[ISET.psy.p,6],styles:{lines:[lineSty(ISET.psy.c,ISET.psy.w),lineSty("#f0a832",ISET.psy.w)]}};
 case "vr":return{name:"VR",calcParams:[ISET.vr.p,6],styles:{lines:[lineSty(ISET.vr.c,ISET.vr.w),lineSty("#f0a832",ISET.vr.w)]}};
 case "mtm":return{name:"MTM",calcParams:[ISET.mtm.p,6],styles:{lines:[lineSty(ISET.mtm.c,ISET.mtm.w),lineSty("#f0a832",ISET.mtm.w)]}};
-case "emv":return{name:"EMV",calcParams:[ISET.emv.p,9],styles:{lines:[lineSty(ISET.emv.c,ISET.emv.w),lineSty("#f0a832",ISET.emv.w)]}};}
+case "emv":return{name:"EMV",calcParams:[ISET.emv.p,9],styles:{lines:[lineSty(ISET.emv.c,ISET.emv.w),lineSty("#f0a832",ISET.emv.w)]}};
+case "owntrend":return{name:"RTOWNTREND",calcParams:[ISET.owntrend.p],styles:{lines:[lineSty(ISET.owntrend.c,ISET.owntrend.w),lineSty(rgba(ISET.owntrend.c,0.75),ISET.owntrend.w),lineSty(rgba(ISET.owntrend.c,0.55),ISET.owntrend.w),lineSty(rgba(ISET.owntrend.c,0.4),ISET.owntrend.w),lineSty(rgba(ISET.owntrend.c,0.28),ISET.owntrend.w)]}};
+case "ownhigh":return{name:"RTOWNHIGH",calcParams:[ISET.ownhigh.p],styles:{lines:[lineSty(ISET.ownhigh.c,ISET.ownhigh.w)],circles:[{color:ISET.ownhigh.c}]}};
+case "ownbuy":return{name:"RTOWNBUY",calcParams:[ISET.ownbuy.p],styles:{lines:[lineSty(ISET.ownbuy.c,ISET.ownbuy.w),lineSty(rgba(ISET.ownbuy.c,0.55),ISET.ownbuy.w)]}};
+case "ownvol":return{name:"RTOWNVOL",calcParams:[ISET.ownvol.p],styles:{circles:[{color:ISET.ownvol.c}]}};
+case "ownsr":return{name:"RTOWNSR",calcParams:[ISET.ownsr.p],styles:{lines:[lineSty(ISET.ownsr.c,ISET.ownsr.w),lineSty(rgba(ISET.ownsr.c,0.6),ISET.ownsr.w)]}};}
 return null}
-var MAIN_IND={ma:"MA",ema:"EMA",bb:"BOLL",sar:"SAR",vwap:"KWVWAP",ichimoku:"KWICHI",supertrend:"KWST",donchian:"KWDC",keltner:"KWKC",pivot:"KWPIVOT"},SUB_IND={vol:"VOL",rsi:"RSI",macd:"MACD",stoch:"KDJ",cci:"CCI",atr:"KWATR",adx:"DMI",obv:"OBV",wr:"WR",mfi:"KWMFI",roc:"ROC",ao:"AO",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM",emv:"EMV"};
+var MAIN_IND={ma:"MA",ema:"EMA",bb:"BOLL",sar:"SAR",vwap:"KWVWAP",ichimoku:"KWICHI",supertrend:"KWST",donchian:"KWDC",keltner:"KWKC",pivot:"KWPIVOT",owntrend:"RTOWNTREND",ownhigh:"RTOWNHIGH",ownbuy:"RTOWNBUY",ownvol:"RTOWNVOL",ownsr:"RTOWNSR"},SUB_IND={vol:"VOL",rsi:"RSI",macd:"MACD",stoch:"KDJ",cci:"CCI",atr:"KWATR",adx:"DMI",obv:"OBV",wr:"WR",mfi:"KWMFI",roc:"ROC",ao:"AO",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM",emv:"EMV"};
 var SUBKEYS=["vol","rsi","macd","stoch","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv"];
 /* 지표 칸 쌓기: 보조 지표를 켤 때마다 메인(캔들) 칸을 줄이는 대신 차트
    상자 자체를 지표 칸 높이만큼 아래로 늘린다. 메인 칸 높이는 지표가
@@ -13407,11 +13457,89 @@ sec.querySelectorAll("[data-ind]").forEach(function(b){b.addEventListener("click
 var k=b.getAttribute("data-ind");S.ind[k]=!S.ind[k];
 b.setAttribute("aria-pressed",String(S.ind[k]));
 var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"표시":"";
-syncInd(k)})});
+syncInd(k);if(OWNKEYS.indexOf(k)>=0)saveOwnInd()})});
+OWNKEYS.forEach(function(k){var b=sec.querySelector('[data-ind="'+k+'"]');if(b){b.setAttribute("aria-pressed",String(!!S.ind[k]));var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"표시":""}});
+
+/* ---------- 내 지표 만들기 (자체지표 칸) ----------
+   예제·기간·배수·색을 골라 선 지표를 만들고 기기에 저장한다.
+   공개 공유는 커뮤니티 지표에서 올리는 방식으로 안내만 한다. */
+var MYINDS=[];try{MYINDS=JSON.parse(localStorage.getItem("rtedeMyInd")||"[]")}catch(e){MYINDS=[]}
+function saveMyInds(){try{localStorage.setItem("rtedeMyInd",JSON.stringify(MYINDS))}catch(e){}}
+function myCalc(type,p,m){return function(d){
+var out=[],sum=0,ema=null,k=2/(p+1);
+for(var i=0;i<d.length;i++){sum+=d[i].close;if(i>=p)sum-=d[i-p].close;
+var n=Math.min(i+1,p),ma=sum/n;ema=ema==null?d[i].close:d[i].close*k+ema*(1-k);
+var v=ma;
+if(type==="ema")v=ema;
+else if(type==="upper"||type==="lower"){var va=0;for(var j=Math.max(0,i-p+1);j<=i;j++)va+=(d[j].close-ma)*(d[j].close-ma);
+var sd=Math.sqrt(va/n);v=type==="upper"?ma+m*sd:ma-m*sd}
+else if(type==="high"||type==="low"||type==="mid"){var hi=-1e18,lo=1e18;
+for(var j2=Math.max(0,i-p+1);j2<=i;j2++){hi=Math.max(hi,d[j2].high);lo=Math.min(lo,d[j2].low)}
+v=type==="high"?hi:type==="low"?lo:(hi+lo)/2}
+out.push({v:v})}return out}}
+function applyMyInds(){if(!chart||!window.klinecharts)return;
+MYINDS.forEach(function(mi){var nm="RTMY_"+mi.id;
+try{window.klinecharts.registerIndicator({name:nm,shortName:mi.name,
+figures:[{key:"v",title:mi.name+": ",type:"line"}],calc:myCalc(mi.type,mi.p,mi.m)})}catch(e){}
+try{chart.removeIndicator(MAINP,nm)}catch(e){}
+if(mi.on)try{chart.createIndicator({name:nm,styles:{lines:[lineSty(mi.color,mi.w||2)]}},true,{id:MAINP})}catch(e){}})}
+function renderMyIndList(box){var list=box.querySelector("[data-my-list]");if(!list)return;
+list.innerHTML=MYINDS.length?"":'<div style="font-size:12px;color:var(--mut);padding:4px 2px">아직 만든 지표가 없어요. 위에서 예제를 골라 만들어 보세요.</div>';
+MYINDS.forEach(function(mi){var r=document.createElement("div");
+r.style.cssText="display:flex;align-items:center;gap:6px;padding:5px 2px;border-top:1px solid var(--bd)";
+r.innerHTML='<span style="width:10px;height:10px;border-radius:50%;background:'+mi.color+';flex:none"></span>'+
+'<span style="flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>'+
+'<button type="button" class="tv-barbtn" data-my-tog>'+(mi.on?"끄기":"켜기")+'</button>'+
+'<button type="button" class="tv-barbtn" data-my-del>지우기</button>';
+r.querySelector("span:nth-child(2)").textContent=mi.name;
+r.querySelector("[data-my-tog]").addEventListener("click",function(){mi.on=!mi.on;saveMyInds();applyMyInds();renderMyIndList(box)});
+r.querySelector("[data-my-del]").addEventListener("click",function(){
+MYINDS=MYINDS.filter(function(x){return x.id!==mi.id});saveMyInds();
+if(chart)try{chart.removeIndicator(MAINP,"RTMY_"+mi.id)}catch(e){}
+renderMyIndList(box)});
+list.appendChild(r)})}
+(function initMyIndUI(){
+var panel=gel("tv-ind-panel");if(!panel||panel.querySelector("[data-my-box]"))return;
+var anchor=panel.querySelector('[data-ind="ownsr"]');
+var box=document.createElement("div");box.setAttribute("data-my-box","1");
+box.className="tv-irow";box.style.cssText="display:block;padding:10px 8px";
+box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" tabindex="-1"><span>내 지표 만들기</span></button><div style="font-size:14px;font-weight:800;margin-bottom:2px">내 지표 만들기</div>'+
+'<div style="font-size:12px;color:var(--mut);margin-bottom:8px">예제를 고르고 기간·배수·색만 정하면 선이 차트에 그려져요. 만든 지표는 이 기기에 저장돼요. 모두에게 공개하려면 커뮤니티 지표에 올려 주세요.</div>'+
+'<label style="display:block;font-size:12px;font-weight:700;margin:6px 0 3px">예제</label>'+
+'<select data-my-ex style="width:100%;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:0 8px">'+
+'<option value="ma">이동평균선 (최근 평균 가격)</option>'+
+'<option value="ema">지수이동평균선 (최근 움직임에 민감)</option>'+
+'<option value="upper">평균 위 띠 (평균 + 배수×흔들림)</option>'+
+'<option value="lower">평균 아래 띠 (평균 − 배수×흔들림)</option>'+
+'<option value="high">최근 최고가선</option>'+
+'<option value="low">최근 최저가선</option>'+
+'<option value="mid">최근 고저 중간선</option></select>'+
+'<label style="display:block;font-size:12px;font-weight:700;margin:8px 0 3px">이름</label>'+
+'<input data-my-name type="text" maxlength="24" value="내 이동평균선" style="width:100%;box-sizing:border-box;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:0 8px">'+
+'<div style="display:flex;gap:8px;margin-top:8px">'+
+'<label style="flex:1;font-size:12px;font-weight:700">기간<input data-my-p type="number" min="2" max="300" value="20" style="width:100%;box-sizing:border-box;min-height:34px;margin-top:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:0 8px"></label>'+
+'<label style="flex:1;font-size:12px;font-weight:700">배수<input data-my-m type="number" min="0.1" max="10" step="0.1" value="2" style="width:100%;box-sizing:border-box;min-height:34px;margin-top:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:0 8px"></label>'+
+'<label style="flex:none;font-size:12px;font-weight:700">색<input data-my-c type="color" value="#0e7c86" style="display:block;width:52px;height:34px;margin-top:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);padding:2px"></label></div>'+
+'<button type="button" data-my-add style="width:100%;min-height:38px;margin-top:10px;border:0;border-radius:9px;background:var(--ac);color:#fff;font:inherit;font-weight:800;cursor:pointer">차트에 적용하고 저장</button>'+
+'<div data-my-list style="margin-top:6px"></div>';
+if(anchor&&anchor.closest(".tv-irow"))anchor.closest(".tv-irow").after(box);else panel.appendChild(box);
+var EXNAME={ma:"내 이동평균선",ema:"내 지수이동평균선",upper:"내 평균 위 띠",lower:"내 평균 아래 띠",high:"내 최고가선",low:"내 최저가선",mid:"내 고저 중간선"};
+box.querySelector("[data-my-ex]").addEventListener("change",function(){
+box.querySelector("[data-my-name]").value=EXNAME[this.value]||"내 지표"});
+box.querySelector("[data-my-add]").addEventListener("click",function(){
+var type=box.querySelector("[data-my-ex]").value;
+var name=(box.querySelector("[data-my-name]").value||"내 지표").trim().slice(0,24)||"내 지표";
+var p=Math.min(300,Math.max(2,Math.round(+box.querySelector("[data-my-p]").value||20)));
+var m=Math.min(10,Math.max(0.1,+box.querySelector("[data-my-m]").value||2));
+var color=box.querySelector("[data-my-c]").value||"#0e7c86";
+MYINDS.push({id:Date.now().toString(36),name:name,type:type,p:p,m:m,color:color,w:2,on:true});
+saveMyInds();applyMyInds();renderMyIndList(box)});
+renderMyIndList(box);
+})();
 /* ---------- 지표 설정 패널: 트레이딩뷰식 큰 대화상자 ----------
    제목 + 입력값/스타일/보이는 범위 탭 + 하단 초기화·확인.
    바꾸면 바로 다시 계산되고, 지표가 꺼져 있어도 설정은 유지된다 */
-var SETLBL={ma:"이동평균 MA",ema:"지수이동평균 EMA",bb:"볼린저밴드",vol:"거래량",rsi:"상대강도지수 RSI",macd:"MACD",stoch:"스토캐스틱",sar:"파라볼릭 SAR",vwap:"VWAP",ichimoku:"일목균형표",supertrend:"슈퍼트렌드",donchian:"돈치안 채널",keltner:"켈트너 채널",pivot:"피벗 포인트",cci:"CCI",atr:"ATR",adx:"ADX · DMI",obv:"OBV",wr:"윌리엄스 %R",mfi:"MFI",roc:"ROC",ao:"AO 오실레이터",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM 모멘텀",emv:"EMV"};
+var SETLBL={ma:"이동평균 MA",ema:"지수이동평균 EMA",bb:"볼린저밴드",vol:"거래량",rsi:"상대강도지수 RSI",macd:"MACD",stoch:"스토캐스틱",sar:"파라볼릭 SAR",vwap:"VWAP",ichimoku:"일목균형표",supertrend:"슈퍼트렌드",donchian:"돈치안 채널",keltner:"켈트너 채널",pivot:"피벗 포인트",cci:"CCI",atr:"ATR",adx:"ADX · DMI",obv:"OBV",wr:"윌리엄스 %R",mfi:"MFI",roc:"ROC",ao:"AO 오실레이터",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM 모멘텀",emv:"EMV",owntrend:"자체지표 · 추세 리본",ownhigh:"자체지표 · 고점 경고",ownbuy:"자체지표 · 매수존",ownvol:"자체지표 · 거래량 급증",ownsr:"자체지표 · 지지·저항선"};
 var SETFIELDS={ma:[["p","기간"]],ema:[["p","기간"]],bb:[["p","기간"],["m","승수"]],vol:[],
 rsi:[["p","RSI 기간"]],macd:[["f","단기 기간"],["s","장기 기간"],["g","신호선 기간"]],
 stoch:[["p","%K 기간"],["d","%D 기간"]],sar:[],vwap:[],
@@ -13419,7 +13547,7 @@ ichimoku:[["p","전환선 기간"],["q","기준선 기간"],["r","선행스팬 �
 supertrend:[["p","ATR 기간"],["m","승수"]],donchian:[["p","기간"]],keltner:[["p","기간"],["m","승수"]],
 pivot:[],cci:[["p","기간"]],atr:[["p","기간"]],adx:[["p","기간"]],obv:[],wr:[["p","기간"]],
 mfi:[["p","기간"]],roc:[["p","기간"]],ao:[],trix:[["p","기간"],["g","신호선 기간"]],
-psy:[["p","기간"]],vr:[["p","기간"]],mtm:[["p","기간"]],emv:[["p","기간"]]};
+psy:[["p","기간"]],vr:[["p","기간"]],mtm:[["p","기간"]],emv:[["p","기간"]],owntrend:[["p","기준 기간"]],ownhigh:[["p","고점 기간"]],ownbuy:[["p","저점 기간"]],ownvol:[["p","평균 기간"]],ownsr:[["p","기간"]]};
 var SETCOLORS={ma:[["c","선"]],ema:[["c","선"]],bb:[["c","밴드"]],
 vol:[["c","상승 막대"],["dc","하락 막대"]],rsi:[["c","RSI"]],
 macd:[["c","MACD"],["sc","신호선"]],stoch:[["c","%K"],["dc","%D"]],
@@ -13428,7 +13556,7 @@ supertrend:[["c","선"]],donchian:[["c","상단·하단"]],keltner:[["c","상단
 pivot:[["c","피벗선"]],cci:[["c","선"]],atr:[["c","선"]],adx:[["c","ADX"]],
 obv:[["c","선"]],wr:[["c","선"]],mfi:[["c","선"]],roc:[["c","선"]],
 ao:[["c","상승 막대"],["dc","하락 막대"]],trix:[["c","선"]],psy:[["c","선"]],
-vr:[["c","선"]],mtm:[["c","선"]],emv:[["c","선"]]};
+vr:[["c","선"]],mtm:[["c","선"]],emv:[["c","선"]],owntrend:[["c","리본"]],ownhigh:[["c","경고"]],ownbuy:[["c","매수존"]],ownvol:[["c","표시"]],ownsr:[["c","지지·저항"]]};
 var indsetKey=null,indsetTab="inputs";
 function refreshIndLabels(){
 function lab(k,txt){var b=sec.querySelector('[data-ind="'+k+'"] span');if(b)b.textContent=txt}
@@ -13474,7 +13602,7 @@ h+='<p class="tv-setnote">고른 봉 범위에서만 지표가 그려져요. 지
 h+='</div></div>';
 h+='<div class="tv-set-ft"><button type="button" class="tv-set-reset" data-setreset>기본값으로 초기화</button><button type="button" class="tv-set-ok" data-setclose>확인</button></div>';
 p.innerHTML=h;p.hidden=false;
-function apply(){refreshIndLabels();applyIndSpec(k)}
+function apply(){refreshIndLabels();applyIndSpec(k);if(OWNKEYS.indexOf(k)>=0)saveOwnInd()}
 p.querySelectorAll("[data-settab]").forEach(function(b){b.addEventListener("click",function(){
 indsetTab=b.getAttribute("data-settab");
 p.querySelectorAll("[data-settab]").forEach(function(x){x.setAttribute("aria-selected",String(x===b))});
@@ -30745,7 +30873,7 @@ donchian:"Donchian Channels",keltner:"Keltner Channels",pivot:"Pivot Points",cci
 atr:"Average True Range",adx:"Average Directional Index (DMI)",obv:"On-Balance Volume",wr:"Williams %R",
 mfi:"Money Flow Index",roc:"Rate of Change",ao:"Awesome Oscillator",trix:"Triple Exponential Average",
 psy:"Psychological Line",vr:"Volume Ratio",mtm:"Momentum",emv:"Ease of Movement",
-oi:"Open Interest · Long/Short Ratio",cvd:"Cumulative Volume Delta",bubble:"Large Trade Bubbles"};
+oi:"Open Interest · Long/Short Ratio",cvd:"Cumulative Volume Delta",bubble:"Large Trade Bubbles",owntrend:"RTEDE Trend Ribbon",ownhigh:"RTEDE High Warning",ownbuy:"RTEDE Buy Zone",ownvol:"RTEDE Volume Spike",ownsr:"RTEDE Support Resistance"};
 function norm(t){return (t||"").toLowerCase().replace(/[\s·%()\/-]/g,"")}
 function rows(){return panel.querySelectorAll(".tv-irow")}
 function decorate(){
@@ -31441,7 +31569,7 @@ if(indPanel&&!indPanel.classList.contains("tv-ind-modal")){
   while(indPanel.firstChild)content.appendChild(indPanel.firstChild);
   body.appendChild(nav);body.appendChild(content);
   indPanel.appendChild(hd2);indPanel.appendChild(body);
-  var CATS=[["전체",null],
+  var CATS=[["전체",null],["자체지표",["owntrend","ownhigh","ownbuy","ownvol","ownsr","ownmy"]],
     ["추세",["ma","ema","ichimoku","supertrend","donchian","keltner","pivot","sar"]],
     ["모멘텀",["rsi","macd","stoch","cci","adx","wr","roc","ao","trix","psy","mtm"]],
     ["변동성",["bb","atr"]],
