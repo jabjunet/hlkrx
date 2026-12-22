@@ -5281,13 +5281,22 @@ function fetchQ(q,lang,keys){
 function fetchDateQ(q,lang,keys,boost){
  var goog="https://news.google.com/rss/search?q="+encodeURIComponent(q)+(lang==="en"?"&hl=en-US&gl=US&ceid=US:en":"&hl=ko&gl=KR&ceid=KR:ko");
  return fetchFeed(goog,lang,keys,boost||8)}
-/* 중요한 뉴스와 일반 뉴스를 함께 넣는다 (2026-12-22 사용자 지시).
-   같은 날은 중요한 뉴스를 먼저 고르고, 일반 뉴스도 버리지 않는다. */
+/* 중요한 뉴스만 넣는다 (2026-12-22 사용자 지시: 뉴스가 많아도 너무 많으니
+   중요한 뉴스들만). 일반 뉴스(점수 3 미만)는 버리고, ETF 유출입처럼 매일
+   붙는 뉴스가 차트를 덮지 않게 점수 높은 순으로 고르되 서로 7일 이상
+   떨어진 것만 남긴다(아주 중요한 뉴스는 3일). 전체 상한은 60건이다.
+   비트코인 예전 중요 뉴스 목록(점수 99)은 이 선별을 거치지 않고 그대로 남는다. */
 function pick(rows){
  var byDay={};rows.forEach(function(r){var cur=byDay[r.day];if(!cur||r.score>cur.score||(r.score===cur.score&&r.ts>cur.ts))byDay[r.day]=r});
- var ds=Object.keys(byDay).map(function(k){return byDay[k]});
- if(ds.length>600)ds=ds.sort(function(a,b){return b.score-a.score||b.ts-a.ts}).slice(0,600);
- return ds.sort(function(a,b){return b.ts-a.ts})}
+ var ds=Object.keys(byDay).map(function(k){return byDay[k]})
+  .filter(function(r){return (r.score||0)>=3})
+  .sort(function(a,b){return b.score-a.score||b.ts-a.ts});
+ var kept=[];
+ for(var i=0;i<ds.length&&kept.length<60;i++){var r=ds[i];
+  var gap=((r.score||0)>=12?3:7)*86400000,ok=true;
+  for(var j=0;j<kept.length;j++){if(Math.abs(r.ts-kept[j].ts)<gap){ok=false;break}}
+  if(ok)kept.push(r)}
+ return kept.sort(function(a,b){return b.ts-a.ts})}
 /* 비트코인 예전 중요 뉴스: 실제 기사 제목·날짜·원문 링크만 (지어낸 제목 없음). 언어별로 따로 둔다. */
 var BTC_ARCHIVE={
 ko:[
@@ -5514,12 +5523,10 @@ function create(host,cfg){
    var yy=Y(base[idx].c),xx=X(idx);
    if(yy<-6||yy>H+6||xx<padL-6||xx>padL+pw+6)return;
    dotPts.push({x:xx,y:yy,r:r});
-   var important=(r.score||0)>=3;
-   x.beginPath();x.arc(xx,yy,important?5.5:3.5,0,Math.PI*2);
-   x.fillStyle=important?"#f0a832":"rgba(240,168,50,.55)";x.fill();
-   x.lineWidth=important?2:1.5;x.strokeStyle="#fff";x.stroke()});
-  var impCount=dotPts.filter(function(p){return (p.r.score||0)>=3}).length;
-  if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":dotPts.length?("뉴스 "+dotPts.length+"건 (중요 "+impCount+"건은 큰 점) · 점을 누르면 제목 · 차트를 가로로 끌면 기간 이동 · 휠·핀치 확대·축소 · 오른쪽 가격축을 끌면 가격 확대·축소"):newsLoaded?"이 기간에 표시할 뉴스가 없어요":"뉴스를 불러오는 중…"}
+   x.beginPath();x.arc(xx,yy,5.5,0,Math.PI*2);
+   x.fillStyle="#f0a832";x.fill();
+   x.lineWidth=2;x.strokeStyle="#fff";x.stroke()});
+  if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":dotPts.length?("중요 뉴스 "+dotPts.length+"건 · 점을 누르면 제목 · 차트를 가로로 끌면 기간 이동 · 휠·핀치 확대·축소 · 오른쪽 가격축을 끌면 가격 확대·축소"):newsLoaded?"이 기간에 표시할 중요 뉴스가 없어요":"뉴스를 불러오는 중…"}
  function draw(){if(rafId)return;rafId=requestAnimationFrame(drawNow)}
  ntgl.addEventListener("click",function(){newsOn=!newsOn;try{localStorage.setItem("rtede_btc_news_on",newsOn?"1":"0")}catch(e){}syncToggle();delete pop.dataset.picked;draw()});
  syncToggle();
@@ -5615,7 +5622,7 @@ function create(host,cfg){
   var w=wrap.clientWidth;if(started&&days.length&&w&&w!==lastW)draw()}).observe(wrap);
  function loadNews(){
   var lang=langOf();curNewsLang=lang;
-  var cacheKey="rtede_nc_news_v3_"+cfg.kind+"_"+cfg.sym+"_"+lang;
+  var cacheKey="rtede_nc_news_v4_"+cfg.kind+"_"+cfg.sym+"_"+lang;
   try{var c=JSON.parse(localStorage.getItem(cacheKey)||"null");
    if(c&&Date.now()-c.t<1800000&&Array.isArray(c.items)&&c.items.length)return Promise.resolve(mergeNews(c.items.filter(function(r){return titleOk(r.title,lang)}),cfg.archive,lang))}catch(e){}
   var qs=lang==="en"?cfg.queriesEn:cfg.queriesKo;
