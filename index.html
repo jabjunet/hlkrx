@@ -32058,12 +32058,14 @@ else{bubbleTok++;bubbleData=[]}}
 var newsLayer=document.createElement("div");newsLayer.className="tv-news-layer";newsLayer.hidden=true;wrap.appendChild(newsLayer);
 var newsTag=document.createElement("div");newsTag.className="tv-news-tag";newsTag.hidden=true;wrap.appendChild(newsTag);
 var newsPop=document.createElement("div");newsPop.className="tv-news-pop";newsPop.hidden=true;wrap.appendChild(newsPop);
-var newsData=[],newsTok=0;
+var newsData=[],newsTok=0,newsLangLoaded="";
+function newsSiteLang(){try{if(window.__hlkrxPrefsGet)return window.__hlkrxPrefsGet().lang==="en"?"en":"ko"}catch(e){}try{return localStorage.getItem("hlkrx_lang")==="en"?"en":"ko"}catch(e){return "ko"}}
+function newsTitleLangOk(title,lang){var hangul=/[\uac00-\ud7a3]/.test(title);return lang==="en"?!hangul:hangul}
 function newsEsc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function newsDay(ts){return new Date(ts+9*3600*1000).toISOString().slice(0,10)}
 var NEWS_KW=[["ETF",5],["반감기",5],["승인",4],["규제",4],["사상 최고",4],["신고가",4],["해킹",4],["파산",4],["SEC",4],["급등",3],["급락",3],["폭등",3],["폭락",3],["청산",3],["기관",3],["연준",3],["상장",3],["소송",3],["매수",2],["매입",2],["금리",2],["고래",2],["합의",2],["전략",2],["halving",5],["approval",4],["hack",4],["bankrupt",4],["all-time high",4],["record high",4],["liquidation",3],["institutional",3],["Federal Reserve",3],["surge",3],["plunge",3],["buy",1]];
 function newsScore(t){var low=String(t).toLowerCase(),sc=0;NEWS_KW.forEach(function(k){if(low.indexOf(k[0].toLowerCase())>=0)sc+=k[1]});return sc}
-function newsParse(txt,out){
+function newsParse(txt,out,lang){
 var doc=new DOMParser().parseFromString(txt,"text/xml"),items=doc.getElementsByTagName("item");
 for(var j=0;j<items.length;j++){var it=items[j];
 function tx(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""}
@@ -32072,15 +32074,16 @@ if(!src){var sn=it.getElementsByTagNameNS("*","Source")[0];if(sn)src=(sn.textCon
 var d=new Date(tx("pubDate")),ts=d.getTime();
 if(!title||!/^https?:\/\//.test(link)||!isFinite(ts))continue;
 if(!/비트코인|BTC|Bitcoin/i.test(title))continue;
+if(!newsTitleLangOk(title,lang))continue;
 out.push({ts:ts,title:title,link:link,src:src,day:newsDay(ts),score:newsScore(title)})}}
-function newsFetchQ(q){
-var bing="https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=rss";
+function newsFetchQ(q,lang){
+var bing="https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=rss&cc="+(lang==="en"?"US":"KR")+"&setlang="+(lang==="en"?"en-US":"ko-KR");
 var urls=["https://api.allorigins.win/raw?url="+encodeURIComponent(bing),"https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing)];
 function go(i){if(i>=urls.length)return Promise.resolve([]);
 var ctl=("AbortController" in window)?new AbortController():null;
 var tm=ctl?setTimeout(function(){ctl.abort()},8000):null;
 return fetch(urls[i],ctl?{signal:ctl.signal}:undefined).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw 0;return r.text()}).then(function(txt){
-var out=[];newsParse(txt,out);return out.length?out:go(i+1)}).catch(function(){if(tm)clearTimeout(tm);return go(i+1)})}
+var out=[];newsParse(txt,out,lang);return out.length?out:go(i+1)}).catch(function(){if(tm)clearTimeout(tm);return go(i+1)})}
 return go(0)}
 function newsPick(rows){
 var byDay={};
@@ -32131,16 +32134,18 @@ r.price=p>0?p:0});
 newsData=items.filter(function(r){return r.price>0});
 newsRender()}).catch(function(){newsData=[];newsRender()})}
 function loadNews(){
+var lang=newsSiteLang();newsLangLoaded=lang;
 if(!auxOn.news||curSym()!=="BTCUSDT"){newsLayer.hidden=true;newsTag.hidden=true;newsPop.hidden=true;return}
 newsLayer.hidden=false;newsTag.hidden=false;
-var tok=++newsTok;
-try{var cv=JSON.parse(localStorage.getItem("rtede_btc_news_v1")||"null");
-if(cv&&Date.now()-cv.t<1800000&&Array.isArray(cv.items)&&cv.items.length){newsApply(cv.items);return}}catch(e){}
+var tok=++newsTok,cacheKey="rtede_btc_news_v2_"+lang;
+try{var cv=JSON.parse(localStorage.getItem(cacheKey)||"null");
+if(cv&&Date.now()-cv.t<1800000&&Array.isArray(cv.items)&&cv.items.length){newsApply(cv.items.filter(function(r){return newsTitleLangOk(r.title,lang)}));return}}catch(e){}
 newsTag.textContent="중요 뉴스 불러오는 중…";
-Promise.all([newsFetchQ("비트코인 BTC 코인 뉴스"),newsFetchQ("Bitcoin ETF SEC Federal Reserve")]).then(function(rs){
-if(tok!==newsTok||!auxOn.news||curSym()!=="BTCUSDT")return;
+var qs=lang==="en"?["Bitcoin ETF SEC Federal Reserve","Bitcoin price record high liquidation"]:["비트코인 BTC 코인 뉴스","비트코인 ETF 승인 규제 급등 급락"];
+Promise.all([newsFetchQ(qs[0],lang),newsFetchQ(qs[1],lang)]).then(function(rs){
+if(tok!==newsTok||!auxOn.news||curSym()!=="BTCUSDT"||newsSiteLang()!==lang)return;
 var items=newsPick(rs[0].concat(rs[1]));
-try{localStorage.setItem("rtede_btc_news_v1",JSON.stringify({t:Date.now(),items:items}))}catch(e){}
+try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),items:items}))}catch(e){}
 newsApply(items)}).catch(function(){if(tok===newsTok)newsTag.textContent="중요 뉴스를 불러오지 못했어요"})}
 function setNews(on){
 if(on){loadNews()}else{newsTok++;newsLayer.hidden=true;newsTag.hidden=true;newsPop.hidden=true}}
@@ -32149,6 +32154,7 @@ wrap.addEventListener("pointermove",newsRedraw);
 wrap.addEventListener("wheel",newsRedraw,{passive:true});
 wrap.addEventListener("touchmove",newsRedraw,{passive:true});
 setInterval(function(){if(!sec.hidden&&auxOn.news)positionNews()},400);
+if(window.MutationObserver){new MutationObserver(function(){if(auxOn.news&&newsSiteLang()!==newsLangLoaded)loadNews()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-lang","lang"]})}
 loadNews();
 /* 지표 패널에 토글 행 추가 */
 var panel=gel("tv-ind-panel");
@@ -33821,12 +33827,14 @@ box.innerHTML='<div class="hd"><span class="ti">비트코인 가격 · 중요 �
 var back=page.querySelector(".dv-back");
 if(back&&back.nextSibling)page.insertBefore(box,back.nextSibling);else page.insertBefore(box,page.firstChild);
 var wrap=box.querySelector(".btc-news-wrap"),cv=box.querySelector("canvas"),pop=box.querySelector(".btc-news-pop");
-var days=[],news=[],range=180,loaded=false;
+var days=[],news=[],range=180,loaded=false,curNewsLang="";
+function langOf(){try{if(window.__hlkrxPrefsGet)return window.__hlkrxPrefsGet().lang==="en"?"en":"ko"}catch(e){}try{return localStorage.getItem("hlkrx_lang")==="en"?"en":"ko"}catch(e){return "ko"}}
+function titleOk(title,lang){var hangul=/[\uac00-\ud7a3]/.test(title);return lang==="en"?!hangul:hangul}
 function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function dayKey(ts){return new Date(ts+9*3600*1000).toISOString().slice(0,10)}
 var KW=[["ETF",5],["반감기",5],["승인",4],["규제",4],["사상 최고",4],["신고가",4],["해킹",4],["파산",4],["SEC",4],["급등",3],["급락",3],["폭등",3],["폭락",3],["청산",3],["기관",3],["연준",3],["상장",3],["소송",3],["매수",2],["매입",2],["금리",2],["고래",2],["halving",5],["approval",4],["hack",4],["bankrupt",4],["all-time high",4],["record high",4],["liquidation",3],["institutional",3],["Federal Reserve",3],["surge",3],["plunge",3]];
 function score(t){var low=String(t).toLowerCase(),sc=0;KW.forEach(function(k){if(low.indexOf(k[0].toLowerCase())>=0)sc+=k[1]});return sc}
-function parse(txt,out){
+function parse(txt,out,lang){
  var doc=new DOMParser().parseFromString(txt,"text/xml"),items=doc.getElementsByTagName("item");
  for(var j=0;j<items.length;j++){var it=items[j];
   var tx=function(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""};
@@ -33835,15 +33843,16 @@ function parse(txt,out){
   var ts=new Date(tx("pubDate")).getTime();
   if(!title||!/^https?:\/\//.test(link)||!isFinite(ts))continue;
   if(!/비트코인|BTC|Bitcoin/i.test(title))continue;
+  if(!titleOk(title,lang))continue;
   out.push({ts:ts,title:title,link:link,src:src,day:dayKey(ts),score:score(title)})}}
-function fetchQ(q){
- var bing="https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=rss";
+function fetchQ(q,lang){
+ var bing="https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=rss&cc="+(lang==="en"?"US":"KR")+"&setlang="+(lang==="en"?"en-US":"ko-KR");
  var urls=["https://api.allorigins.win/raw?url="+encodeURIComponent(bing),"https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing)];
  function go(i){if(i>=urls.length)return Promise.resolve([]);
   var ctl=("AbortController" in window)?new AbortController():null;
   var tm=ctl?setTimeout(function(){ctl.abort()},8000):null;
   return fetch(urls[i],ctl?{signal:ctl.signal}:undefined).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw 0;return r.text()})
-   .then(function(txt){var out=[];parse(txt,out);return out.length?out:go(i+1)})
+   .then(function(txt){var out=[];parse(txt,out,lang);return out.length?out:go(i+1)})
    .catch(function(){if(tm)clearTimeout(tm);return go(i+1)})}
  return go(0)}
 function pick(rows){
@@ -33853,11 +33862,13 @@ function pick(rows){
  var picked=strong.length>=3?strong:ds.slice().sort(function(a,b){return b.score-a.score||b.ts-a.ts}).slice(0,Math.max(3,strong.length)).sort(function(a,b){return b.ts-a.ts});
  return picked.slice(0,14)}
 function loadNews(){
- try{var c=JSON.parse(localStorage.getItem("rtede_btc_news_v1")||"null");
-  if(c&&Date.now()-c.t<1800000&&Array.isArray(c.items)&&c.items.length)return Promise.resolve(c.items)}catch(e){}
- return Promise.all([fetchQ("비트코인 BTC 코인 뉴스"),fetchQ("Bitcoin ETF SEC Federal Reserve")]).then(function(rs){
+ var lang=langOf();curNewsLang=lang;var cacheKey="rtede_btc_news_v2_"+lang;
+ try{var c=JSON.parse(localStorage.getItem(cacheKey)||"null");
+  if(c&&Date.now()-c.t<1800000&&Array.isArray(c.items)&&c.items.length)return Promise.resolve(c.items.filter(function(r){return titleOk(r.title,lang)}))}catch(e){}
+ var qs=lang==="en"?["Bitcoin ETF SEC Federal Reserve","Bitcoin price record high liquidation"]:["비트코인 BTC 코인 뉴스","비트코인 ETF 승인 규제 급등 급락"];
+ return Promise.all([fetchQ(qs[0],lang),fetchQ(qs[1],lang)]).then(function(rs){
   var items=pick(rs[0].concat(rs[1]));
-  try{localStorage.setItem("rtede_btc_news_v1",JSON.stringify({t:Date.now(),items:items}))}catch(e){}
+  try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),items:items}))}catch(e){}
   return items})}
 function loadPrice(){
  var urls=["https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=180",
@@ -33925,6 +33936,7 @@ function load(){
   draw()}).catch(function(){pop.textContent="중요 뉴스를 불러오지 못했어요"})}
 var lastW=0,timer=setInterval(function(){if(host.hidden)return;load();var w=wrap.clientWidth;if(loaded&&days.length&&w&&w!==lastW){lastW=w;draw()}},1200);
 window.addEventListener("resize",function(){if(!host.hidden&&loaded)draw()});
+if(window.MutationObserver){new MutationObserver(function(){if(langOf()===curNewsLang)return;delete pop.dataset.picked;if(loaded&&days.length){pop.textContent="중요 뉴스를 불러오는 중…";loadNews().then(function(items){news=items||[];draw()}).catch(function(){news=[];draw()})}else{curNewsLang=langOf()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-lang","lang"]})}
 })();
 </script>
 </body>
