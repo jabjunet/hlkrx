@@ -5210,5 +5210,517 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 
+<script>
+
+/* 종목 뉴스 차트 (2026-12-22 사용자 지시): 비트코인 상세 제일 아래에서 시작한
+   가격 차트 + 날짜별 중요 뉴스 점을 나머지 코인·주식 상세에도 같은 방식으로 넣는다.
+   실제 뉴스 제목·출처·원문 링크만 쓰고, 한국어 화면에는 한국어 뉴스만,
+   영어 화면에는 영어 뉴스만 표시한다. 뉴스가 없는 날은 표시하지 않는다.
+   렉 방지: 칸이 화면 가까이 올 때만 불러오기 시작하고, 최근 가격을 먼저 그린 뒤
+   전체 기간 가격과 뉴스는 한가할 때 뒤에서 불러온다. 그리기는 프레임 단위로
+   모아 한 번만 하고, 점은 DOM 버튼이 아니라 캔버스에 찍는다. */
+(function(){
+"use strict";
+if(window.__rtedeNewsChart)return;window.__rtedeNewsChart=1;
+var st=document.createElement("style");
+st.textContent=".btc-news-box{border:1px solid var(--bd);border-radius:12px;background:var(--sf);padding:12px 14px;margin:10px 0 0}"
++".btc-news-box .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}"
++".btc-news-box .ti{font-size:13px;font-weight:700;color:var(--tx)}"
++".btc-news-box .per{font-size:11px;color:var(--mut)}"
++".btc-news-box .ntgl{border:1px solid var(--bd);background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}"
++".btc-news-box .ntgl.on{background:#f0a832;border-color:#f0a832;color:#fff;font-weight:700}"
++".btc-news-box .chips{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}"
++".btc-news-box .chips button{border:1px solid var(--bd);background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}"
++".btc-news-box .chips button.on{background:#56B4DC;border-color:#56B4DC;color:#fff;font-weight:700}"
++".btc-news-wrap{position:relative;margin-top:8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
++".btc-news-wrap:active{cursor:grabbing}"
++".btc-news-wrap canvas{display:block;width:100%}"
++".btc-news-axis{position:absolute;right:0;top:0;width:58px;height:238px;cursor:ns-resize;touch-action:none;z-index:4}"
++".btc-news-pop{margin-top:8px;font-size:13px;color:var(--mut);line-height:1.5}"
++".btc-news-pop a{color:var(--tx);font-weight:700;text-decoration:none}"
++".btc-news-pop a:hover{text-decoration:underline}";
+document.head.appendChild(st);
+function langOf(){try{if(window.__hlkrxPrefsGet)return window.__hlkrxPrefsGet().lang==="en"?"en":"ko"}catch(e){}try{return localStorage.getItem("hlkrx_lang")==="en"?"en":"ko"}catch(e){return "ko"}}
+function titleOk(title,lang){var hangul=/[\uac00-\ud7a3]/.test(title);return lang==="en"?!hangul:hangul}
+function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function dayKey(ts){return new Date(ts+9*3600*1000).toISOString().slice(0,10)}
+function idle(fn,ms){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:ms||2500});else setTimeout(fn,700)}
+var KW=[["ETF",5],["반감기",5],["승인",4],["규제",4],["사상 최고",4],["신고가",4],["해킹",4],["파산",4],["SEC",4],["실적",4],["가이던스",4],["인수",4],["합병",4],["급등",3],["급락",3],["폭등",3],["폭락",3],["청산",3],["기관",3],["연준",3],["상장",3],["소송",3],["배당",3],["자사주",3],["목표주가",3],["매수",2],["매입",2],["금리",2],["고래",2],["halving",5],["approval",4],["hack",4],["bankrupt",4],["all-time high",4],["record high",4],["earnings",4],["guidance",4],["acquisition",4],["merger",4],["liquidation",3],["institutional",3],["Federal Reserve",3],["surge",3],["plunge",3],["dividend",3],["buyback",3],["lawsuit",3],["downgrade",3],["upgrade",3]];
+function score(t){var low=String(t).toLowerCase(),sc=0;KW.forEach(function(k){if(low.indexOf(k[0].toLowerCase())>=0)sc+=k[1]});return sc}
+function keyMatch(title,keys){
+ var low=title.toLowerCase();
+ for(var i=0;i<keys.length;i++){var k=String(keys[i]||"").trim();if(!k)continue;
+  if(/^[A-Za-z0-9.]{1,6}$/.test(k)){try{if(new RegExp("(^|[^A-Za-z0-9])"+k.replace(/\./g,"\\.")+"([^A-Za-z0-9]|$)","i").test(title))return true}catch(e){}}
+  else if(low.indexOf(k.toLowerCase())>=0)return true}
+ return false}
+function parse(txt,out,lang,keys){
+ var doc=new DOMParser().parseFromString(txt,"text/xml"),items=doc.getElementsByTagName("item");
+ for(var j=0;j<items.length;j++){var it=items[j];
+  var tx=function(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""};
+  var title=tx("title"),link=tx("link"),src=tx("source");
+  if(!src){var sn=it.getElementsByTagNameNS("*","Source")[0];if(sn)src=(sn.textContent||"").trim()}
+  var ts=new Date(tx("pubDate")).getTime();
+  if(!title||!/^https?:\/\//.test(link)||!isFinite(ts))continue;
+  if(!keyMatch(title,keys))continue;
+  if(!titleOk(title,lang))continue;
+  out.push({ts:ts,title:title,link:link,src:src,day:dayKey(ts),score:score(title)})}}
+function fetchQ(q,lang,keys){
+ var bing="https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=rss&cc="+(lang==="en"?"US":"KR")+"&setlang="+(lang==="en"?"en-US":"ko-KR");
+ var urls=["https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing),"https://api.allorigins.win/raw?url="+encodeURIComponent(bing)];
+ function go(i){if(i>=urls.length)return Promise.resolve([]);
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var tm=ctl?setTimeout(function(){ctl.abort()},4000):null;
+  return fetch(urls[i],ctl?{signal:ctl.signal}:undefined).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw 0;return r.text()})
+   .then(function(txt){var out=[];parse(txt,out,lang,keys);return out.length?out:go(i+1)})
+   .catch(function(){if(tm)clearTimeout(tm);return go(i+1)})}
+ return go(0)}
+/* 중요한 뉴스와 일반 뉴스를 함께 넣는다 (2026-12-22 사용자 지시).
+   같은 날은 중요한 뉴스를 먼저 고르고, 일반 뉴스도 버리지 않는다. */
+function pick(rows){
+ var byDay={};rows.forEach(function(r){var cur=byDay[r.day];if(!cur||r.score>cur.score||(r.score===cur.score&&r.ts>cur.ts))byDay[r.day]=r});
+ var ds=Object.keys(byDay).map(function(k){return byDay[k]});
+ if(ds.length>240)ds=ds.sort(function(a,b){return b.score-a.score||b.ts-a.ts}).slice(0,240);
+ return ds.sort(function(a,b){return b.ts-a.ts})}
+/* 비트코인 예전 중요 뉴스: 실제 기사 제목·날짜·원문 링크만 (지어낸 제목 없음). 언어별로 따로 둔다. */
+var BTC_ARCHIVE={
+ko:[
+["2019-06-26","비트코인 1530만원까지 뛰었다…17개월만에 최고수준","이데일리","https://www.edaily.co.kr/News/Read?newsId=04165606622525656&mediaCodeNo=257"],
+["2020-03-13","비트코인 가격도 급락…암호화폐 시총 하루 새 33% 감소","연합뉴스","https://www.yna.co.kr/view/AKR20200313133800009"],
+["2020-10-21","세계 최대 결제기업 페이팔, 비트코인 거래·결제 허용","한국경제","https://www.hankyung.com/amp/202010215001g"],
+["2021-02-09","테슬라, 비트코인 15억 달러 규모 매입…결제 수단 허용도 추진","토큰포스트","https://www.tokenpost.kr/news/cryptocurrency/52982"],
+["2021-05-13","머스크, '비트코인 결제중단' 폭탄선언…가상화폐 급락(종합3보)","연합뉴스","https://www.yna.co.kr/view/AKR20210513041551075"],
+["2021-05-22","중국 정부 \"비트코인 채굴·거래행위 타격할 것\"","연합뉴스","https://www.yna.co.kr/amp/view/AKR20210522001500097"],
+["2021-09-07","6000만원 돌파한 비트코인, 엘살바도르 법정통화 채택 ‘축포’","이투데이","https://www.etoday.co.kr/news/view/2060309?trc=view_joinnews"],
+["2022-06-13","비트코인, 한때 2만5천달러 밑으로…18개월새 최저","연합뉴스","https://www.yna.co.kr/view/AKR20220613109300009"],
+["2022-06-14","디파이 '코인런'에 바이낸스 인출 중단…비트코인 17% 급락","중앙일보","https://www.joongang.co.kr/article/25079094"],
+["2022-06-20","비트코인, 2만달러 선 회복…12일 연속 하락세 '일단 멈춤'","연합뉴스","https://www.yna.co.kr/view/AKR20220620002900072"],
+["2022-11-12","FTX, 美 법원에 파산 신청…시장 ‘충격’ 코인 가격 급락","이투데이","https://www.etoday.co.kr/news/view/2191727?trc=view_joinnews"],
+["2023-06-21","비트코인, 블랙록 호재에 급등…한때 3800만원선 근접하기도","서울경제","https://www.sedaily.com/article/13704451"],
+["2023-06-22","'블랙록 효과' 톡톡…비트코인, ETF 신청 러시에 3만불 돌파[코인브리핑]","파이낸셜뉴스","https://www.fnnews.com/ampNews/202306221128498003"],
+["2024-01-11","美증권위, 11개 비트코인 현물 ETF 상장 승인…11일부터 거래(종합)","연합뉴스","https://www.yna.co.kr/amp/view/AKR20240111011753072"],
+["2024-03-04","비트코인 한때 2년여 새 최고인 6만4천달러 넘었다가 하락","파이낸셜뉴스","https://www.fnnews.com/news/202403041541599120"],
+["2024-03-06","비트코인 28개월만에 사상 최고가…6만9천300달러 찍고 하락(종합)","파이낸셜뉴스","https://www.fnnews.com/ampNews/202403060059061532"],
+["2024-03-11","비트코인, 원화마켓서 장중 1억원 돌파…사상 최고가(종합)","연합뉴스","https://www.yna.co.kr/amp/view/AKR20240311141500002"],
+["2024-04-20","비트코인 반감기 완료…가격 변동폭 일단 \"안정적 유지\"(종합)","연합뉴스","https://www.yna.co.kr/view/AKR20240420022551091"],
+["2024-11-06","비트코인, 美대선일 사상 최고가…한때 7만5천달러선 돌파(종합2보)","파이낸셜뉴스","https://www.fnnews.com/news/202411061408396302"],
+["2024-12-05","[주요 뉴스] 비트코인 10만달러 돌파, 가상자산 시장 환호","블록미디어","https://www.blockmedia.co.kr/archives/807828"],
+["2025-03-14","트럼프 ‘비트코인 전략 비축’, 코인으로 나랏빚 갚는다?","한경매거진","https://magazine.hankyung.com/business/amp/202503129118b"],
+["2025-04-09","미중 관세전쟁 격화에 비트코인 하락, 7만 6000달러대 거래","이데일리","https://www.edaily.co.kr/News/Read?newsId=01567846642134480&mediaCodeNo=257"],
+["2025-10-05","비트코인, 12만5000달러 돌파하며 사상 최고가 경신","이데일리","https://tv.edaily.co.kr/News/NewsRead?NewsId=01413686642329968&Kind=257"],
+["2025-10-07","비트코인, 사상 최고가 경신…연초 대비 33% 상승","이데일리","https://www.edaily.co.kr/News/Read?newsId=01193926642330624"]
+],
+en:[
+["2017-09-15","China Bans Commercial Trading of Initial Coin Offerings","Orrick","https://infobytes.orrick.com/2017-09-15/china-bans-commercial-trading-initial-coin-offerings/"],
+["2017-12-17","Bitcoin hits $20,000 per coin, capping year of enormous growth","Cointelegraph","https://cointelegraph.com/news/bitcoin-hits-20000-per-coin-capping-year-of-enormous-growth"],
+["2017-12-18","Bitcoin takes bigger Wall Street stage with smooth CME debut","Moneyweb","https://www.moneyweb.co.za/news-fast-news/bitcoin-takes-bigger-wall-street-stage-with-smooth-cme-debut/"],
+["2018-02-06","Bitcoin drops below $6,000 for first time in three months","Phys.org","https://phys.org/news/2018-02-bitcoin-months.html"],
+["2018-11-15","Bitcoin plummets below $6 000 to lowest level in over a year","Moneyweb","https://www.moneyweb.co.za/news-fast-news/bitcoin-plummets-below-6-000-to-lowest-level-in-over-a-year/"],
+["2019-01-02","Down More than 70% in 2018, Bitcoin Closes Its Worst Year on Record","CoinDesk","https://www.coindesk.com/markets/2019/01/02/down-more-than-70-in-2018-bitcoin-closes-its-worst-year-on-record"],
+["2019-05-07","Hackers Steal $40.7 Million in Bitcoin From Crypto Exchange Binance","CoinDesk","https://www.coindesk.com/markets/2019/05/07/hackers-steal-407-million-in-bitcoin-from-crypto-exchange-binance"],
+["2019-06-21","Bitcoin Price Tops $10K for First Time Since 2018","CoinDesk","https://www.coindesk.com/markets/2019/06/21/bitcoin-price-tops-10k-for-first-time-since-2018"],
+["2020-03-12","Down 26%: Bitcoin Sees Worst Sell-Off in 7 Years as Coronavirus Spurs Flight to Safety","CoinDesk","https://www.coindesk.com/markets/2020/03/12/down-26-bitcoin-sees-worst-sell-off-in-7-years-as-coronavirus-spurs-flight-to-safety"],
+["2020-05-11","Market Wrap: Where Does Bitcoin Go After the Halving?","CoinDesk","https://www.coindesk.com/markets/2020/05/11/market-wrap-where-does-bitcoin-go-after-the-halving/"],
+["2020-07-15","High-profile Twitter accounts simultaneously hacked to spread crypto scam","TechCrunch","https://techcrunch.com/2020/07/15/twitter-accounts-hacked-crypto-scam/"],
+["2020-08-11","MicroStrategy Buys $250M in Bitcoin, Calling the Crypto 'Superior to Cash'","CoinDesk","https://www.coindesk.com/markets/2020/08/11/microstrategy-buys-250m-in-bitcoin-calling-the-crypto-superior-to-cash"],
+["2020-10-21","PayPal to open up network to cryptocurrencies","Zawya","https://www.zawya.com/en/business/paypal-to-open-up-network-to-cryptocurrencies-n1nqudkg"],
+["2020-12-16","Bitcoin price hits $20,000 for the first time in history","Cointelegraph","https://cointelegraph.com/markets/bitcoin-price-hits-20-000-for-the-first-time-in-history"],
+["2021-02-08","Tesla says it has bought $1.5 billion worth of bitcoin","The Block","https://www.theblock.co/news/ecosystems/2021-02-08-tesla-has-bought-1-5-billion-bitcoin-btc-94155"],
+["2021-06-22","China widens cryptomining crackdown","Taipei Times","https://www.taipeitimes.com/News/biz/archives/2021/06/22/2003759573"],
+["2021-09-07","In world first, Bitcoin becomes legal tender in El Salvador","Business Times","https://www.businesstimes.com.sg/companies-markets/banking-finance/in-world-first-bitcoin-becomes-legal-tender-in-el-salvador"],
+["2021-10-19","In Industry First, ProShares Launches Bitcoin Futures ETF","Nasdaq","https://www.nasdaq.com/articles/in-industry-first-proshares-launches-bitcoin-futures-etf-2021-10-19"],
+["2021-11-09","Bitcoin jumps past R1.02m level for first time to record high","Moneyweb","https://www.moneyweb.co.za/moneyweb-crypto/bitcoin/bitcoin-jumps-past-r1-02m-level-for-first-time-to-record-high/"],
+["2021-11-10","Kraken Daily Market Report for November 10 2021","Kraken","https://blog.kraken.com/crypto-education/market-reports/kraken-daily-market-report-for-november-10-2021"],
+["2021-11-14","Taproot, Bitcoin’s Long-Anticipated Upgrade, Has Activated","CoinDesk","https://www.coindesk.com/tech/2021/11/13/taproot-bitcoins-long-anticipated-upgrade-activates-this-weekend/"],
+["2022-05-11","Market Wrap: Cryptos Extend Losses as LUNA Plunges","CoinDesk","https://www.coindesk.com/markets/2022/05/11/market-wrap-cryptos-extend-losses-as-luna-plunges"],
+["2022-05-12","Cryptocurrencies crater as Terra collapses with Luna losing almost 100% of its value","Straits Times","https://www.straitstimes.com/business/companies-markets/cryptocurrencies-crater-as-terra-collapses-with-luna-plunging-95"],
+["2022-05-13","Crypto Crash Continues as TerraUSD Stablecoin Blockchain Fails and Luna Token Drops to Zero","Nasdaq","https://www.nasdaq.com/articles/crypto-crash-continues-as-terrausd-stablecoin-blockchain-fails-and-luna-token-drops-to"],
+["2022-06-13","Bitcoin slides after crypto lender Celsius Network freezes withdrawals","Moneycontrol","https://www.moneycontrol.com/news/business/markets/bitcoin-slides-after-crypto-lender-celsius-network-freezes-withdrawals-8679651.html"],
+["2022-11-11","Bitcoin down 6% as FTX files for bankruptcy, Binance CEO warns crisis","Anadolu","https://www.aa.com.tr/en/economy/bitcoin-down-6-as-ftx-files-for-bankruptcy-binance-ceo-warns-crisis/2735774"],
+["2023-03-13","Bitcoin Surges as Bank Client Rescue Eases Contagion Fears, Fuels Hopes for Fed Dovishness; Binance's $1B Conversion Helps, Too","CoinDesk","https://www.coindesk.com/markets/2023/03/13/bitcoin-spike-to-245k-stemmed-from-regulators-bank-interventions-binance-stablecoin-conversion-investor-hopes-for-fed-dovishness"],
+["2023-06-15","BlackRock's iShares Files Paperwork for Spot Bitcoin ETF","CoinDesk","https://www.coindesk.com/business/2023/06/15/blackrocks-ishares-files-paperwork-for-spot-bitcoin-etf"],
+["2024-01-10","SEC approves 11 spot bitcoin ETFs, with trading likely set to start tomorrow","The Block","https://www.theblock.co/news/business/2024-01-10-the-sec-said-it-has-approved-proposals-for-spot-bitcoin-etfs-on-an-accelerated-basis-271324"],
+["2024-03-11","Bitcoin hits record above $71,000 as demand frenzy intensifies","Tribune","https://tribune.com.pk/story/2459046/bitcoin-hits-record-above-71000-as-demand-frenzy-intensifies"],
+["2024-08-05","Bitcoin crashes below $53K, wiping out $600M in leveraged longs","Cointelegraph","https://cointelegraph.com/news/bitcoin-crashes-below-53k-wiping-out-600-million-leveraged-longs?ref=biztoc.com"],
+["2024-11-06","Trump win ignites crypto frenzy that sends bitcoin to a record high","Barchart","https://www.barchart.com/story/news/29419193/trump-win-ignites-crypto-frenzy-that-sends-bitcoin-to-a-record-high"],
+["2024-12-05","Bitcoin storms US$100,000 milestone as Trump’s SEC pick fuels crypto euphoria","Straits Times","https://www.straitstimes.com/business/companies-markets/bitcoin-climbs-toward-us100000-on-trumps-pro-crypto-pick-for-sec?ref=inline-article"],
+["2025-02-24","Collaboration in the Wake of Record-Breaking Bybit Theft","Chainalysis","https://www.chainalysis.com/blog/bybit-exchange-hack-february-2025-crypto-security-dprk/"],
+["2025-04-07","Bitcoin Price Breaks Below $75,000 as Global Tariff War Roils Risk Assets","Decrypt","https://Decrypt.co/313614/bitcoin-price-below-75000-global-tariff-war?amp=1"],
+["2025-07-14","Bitcoin tops $120,000 for the first time","Jerusalem Post","https://www.jpost.com/onlybody/article/860960"],
+["2025-10-05","Bitcoin hits new all-time high, crosses $125,000 for the first time as 'Uptober' momentum builds","The Block","https://www.theblock.co/news/macro/2025-10-05-bitcoin-hits-new-all-time-high-crosses-125000-for-the-first-time-as-uptober-momentum-builds-373369"]
+]};
+function mergeNews(items,archive,lang){
+ var seen={},out=[];
+ ((archive&&archive[lang])||[]).map(function(a){return{day:a[0],ts:new Date(a[0]+"T12:00:00+09:00").getTime(),title:a[1],src:a[2],link:a[3],score:99}})
+  .concat(items||[]).forEach(function(r){if(!r||!r.day||seen[r.day])return;seen[r.day]=1;out.push(r)});
+ return out.sort(function(a,b){return a.ts-b.ts})}
+function binanceRecent(sym){
+ var urls=["https://data-api.binance.vision/api/v3/klines?symbol="+sym+"USDT&interval=1d&limit=400",
+           "https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"USDT&interval=1d&limit=400"];
+ function go(i){if(i>=urls.length)return Promise.resolve([]);
+  return fetch(urls[i]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(k){
+   return (k||[]).map(function(x){return{t:+x[0],c:+x[4]}}).filter(function(d){return d.t>0&&d.c>0})})
+   .catch(function(){return go(i+1)})}
+ return go(0)}
+function binanceFull(sym){
+ var bases=["https://data-api.binance.vision/api/v3/klines?symbol="+sym+"USDT&interval=1d&limit=1000",
+            "https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"USDT&interval=1d&limit=1000"];
+ function page(base,start,acc,n){
+  if(n>=7)return Promise.resolve(acc);
+  return fetch(base+"&startTime="+start).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(k){
+   var rows=(k||[]).map(function(x){return{t:+x[0],c:+x[4]}}).filter(function(d){return d.t>0&&d.c>0});
+   if(!rows.length)return acc;
+   acc=acc.concat(rows);
+   if(rows.length<1000)return acc;
+   return page(base,rows[rows.length-1].t+86400000,acc,n+1)})}
+ return page(bases[0],1502928000000,[],0).catch(function(){return page(bases[1],1502928000000,[],0)}).catch(function(){return[]})}
+function yahooDays(ysym,full){
+ var now=Math.floor(Date.now()/1000),p1=now-(full?15*365:400)*24*3600;
+ var y="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ysym)+"?period1="+p1+"&period2="+now+"&interval=1d";
+ var y2="https://query2.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ysym)+"?period1="+p1+"&period2="+now+"&interval=1d";
+ var routes=["https://proxy.cors.dev/"+y,"https://cors.tools/proxy?url="+encodeURIComponent(y2),"https://api.allorigins.win/raw?url="+encodeURIComponent(y2)];
+ function parse(j){
+  var r=j&&j.chart&&j.chart.result&&j.chart.result[0];
+  if(!r||!r.timestamp)throw 0;
+  var q=r.indicators&&r.indicators.quote&&r.indicators.quote[0];
+  var adj=r.indicators&&r.indicators.adjclose&&r.indicators.adjclose[0];
+  var closes=(adj&&adj.adjclose)||(q&&q.close)||[];
+  var days=[];
+  for(var i=0;i<r.timestamp.length;i++){var c=Number(closes[i]);if(c>0)days.push({t:r.timestamp[i]*1000,c:c})}
+  if(days.length<20)throw 0;
+  return days}
+ function go(i){if(i>=routes.length)return Promise.resolve([]);
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var tm=ctl?setTimeout(function(){ctl.abort()},12000):null;
+  return fetch(routes[i],ctl?{signal:ctl.signal}:undefined).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw 0;return r.json()})
+   .then(parse).catch(function(){if(tm)clearTimeout(tm);return go(i+1)})}
+ return go(0)}
+function yahooAny(ysyms,full){
+ function go(i){if(i>=ysyms.length)return Promise.resolve([]);
+  return yahooDays(ysyms[i],full).then(function(d){return d.length?d:go(i+1)})}
+ return go(0)}
+var instances=[];
+function create(host,cfg){
+ if(!host||host.querySelector(":scope > .btc-news-box"))return null;
+ var box=document.createElement("div");box.className="btc-news-box";box.dataset.ncSym=cfg.sym;
+ box.innerHTML='<div class="hd"><span class="ti">'+esc(cfg.title)+'</span><span class="per"></span><button type="button" class="ntgl on" aria-pressed="true">뉴스 켜짐</button>'
+ +'<span class="chips"><button type="button" data-d="30">1개월</button><button type="button" data-d="90">3개월</button><button type="button" data-d="180" class="on">6개월</button><button type="button" data-d="365">1년</button><button type="button" data-d="1095">3년</button><button type="button" data-d="0">전체</button></span></div>'
+ +'<div class="btc-news-wrap"><canvas height="260"></canvas><div class="btc-news-axis" title="가격축을 끌면 확대·축소"></div></div>'
+ +'<div class="btc-news-pop">뉴스를 불러오는 중…</div>';
+ host.appendChild(box);
+ /* 상세 칸들이 뒤늦게 재배열돼도 뉴스 칸은 제일 아래에 남는다 */
+ if(window.MutationObserver){var moving=false;
+  new MutationObserver(function(){if(moving||!box.isConnected)return;
+   if(host.lastElementChild!==box){moving=true;host.appendChild(box);moving=false}}).observe(host,{childList:true})}
+ var wrap=box.querySelector(".btc-news-wrap"),cv=box.querySelector("canvas"),pop=box.querySelector(".btc-news-pop"),axis=box.querySelector(".btc-news-axis"),perEl=box.querySelector(".per"),ntgl=box.querySelector(".ntgl");
+ var chipEls=Array.prototype.slice.call(box.querySelectorAll(".chips button"));
+ var newsOn=true;try{newsOn=localStorage.getItem("rtede_btc_news_on")!=="0"}catch(e){}
+ function syncToggle(){ntgl.textContent=newsOn?"뉴스 켜짐":"뉴스 꺼짐";ntgl.classList.toggle("on",newsOn);ntgl.setAttribute("aria-pressed",newsOn?"true":"false")}
+ var days=[],news=[],range=180,started=false,newsLoaded=false,fullLoaded=false,curNewsLang="";
+ var view0=0,view1=1,yScale=1,yOff=0,yFrame=null,lastSpan=null,dotPts=[];
+ var rafId=0,lastW=0,lastChip=-1,lastPer="",cvW=0,cvH=0,dkRef=null,dkArr=null;
+ function fmtP(v){if(cfg.cur==="₩")return "₩"+Math.round(v).toLocaleString("ko-KR");
+  if(v>=100)return "$"+Math.round(v).toLocaleString("en-US");
+  if(v>=1)return "$"+v.toFixed(2);
+  return "$"+Number(v.toPrecision(3)).toString()}
+ function showNews(r){pop.dataset.picked="1";
+  pop.innerHTML=esc(r.day)+(r.src?" · "+esc(r.src):"")+' · <a href="'+esc(r.link)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title)+"</a>"}
+ function syncChips(visDays){
+  var opts=[30,90,180,365,1095],best=0,bd=1e18;
+  if((fullLoaded&&visDays>=days.length*0.92)||(!fullLoaded&&range===0))best=0;
+  else opts.forEach(function(o){var dd=Math.abs(Math.log(visDays/o));if(dd<bd){bd=dd;best=o}});
+  range=best;
+  if(best!==lastChip){lastChip=best;chipEls.forEach(function(b){b.classList.toggle("on",+b.dataset.d===best)})}}
+ function setRangeWindow(){
+  if(days.length<2)return;
+  var span=range?Math.min(1,(range-1)/(days.length-1)):1;
+  view1=1;view0=1-span}
+ function dayKeys(){if(dkRef!==days){dkRef=days;dkArr=days.map(function(d){return dayKey(d.t)})}return dkArr}
+ function idxOfDay(day){var ks=dayKeys(),lo=0,hi=ks.length-1,ans=-1;
+  while(lo<=hi){var mid=(lo+hi)>>1;if(ks[mid]<=day){ans=mid;lo=mid+1}else hi=mid-1}
+  return ans}
+ function drawNow(){
+  rafId=0;
+  var base=days;if(base.length<2||!box.isConnected)return;
+  var i0=Math.max(0,Math.floor(view0*(base.length-1))),i1=Math.min(base.length-1,Math.ceil(view1*(base.length-1)));
+  if(i1-i0<1)return;
+  syncChips(i1-i0+1);
+  var ks=dayKeys(),per=ks[i0]+" ~ "+ks[i1];
+  if(per!==lastPer){lastPer=per;perEl.textContent=per}
+  var W=wrap.clientWidth||600,H=260,dpr=Math.min(2,window.devicePixelRatio||1);
+  lastW=W;
+  if(cvW!==W*dpr||cvH!==H*dpr){cvW=W*dpr;cvH=H*dpr;cv.width=cvW;cv.height=cvH;cv.style.height=H+"px"}
+  var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  var padL=8,padR=64,padT=14,padB=22,pw=W-padL-padR,ph=H-padT-padB;
+  var hi=-1e18,lo=1e18,hiI=i0,loI=i0;
+  for(var i=i0;i<=i1;i++){var c=base[i].c;if(c>hi){hi=c;hiI=i}if(c<lo){lo=c;loI=i}}
+  var span=(hi-lo)||1;hi+=span*0.06;lo-=span*0.06;
+  var vSpan=view1-view0;
+  if(!yFrame||lastSpan===null||Math.abs(vSpan-lastSpan)>1e-9||hi<yFrame.lo||lo>yFrame.hi)yFrame={hi:hi,lo:lo};
+  lastSpan=vSpan;hi=yFrame.hi;lo=yFrame.lo;
+  var mid=(hi+lo)/2+yOff*(hi-lo),half=(hi-lo)/2*yScale;hi=mid+half;lo=mid-half;
+  function X(idx){return padL+pw*((idx/(base.length-1))-view0)/Math.max(1e-9,view1-view0)}
+  function Y(v){return padT+ph*(1-(v-lo)/(hi-lo))}
+  var dark=document.documentElement.getAttribute("data-theme")!=="light";
+  x.strokeStyle=dark?"rgba(255,255,255,.08)":"rgba(0,0,0,.08)";x.lineWidth=1;
+  x.fillStyle=dark?"#8a93a5":"#6b7280";x.font="11px sans-serif";x.textAlign="left";
+  for(var g=0;g<=3;g++){var v=lo+(hi-lo)*g/3,y=Y(v);
+   x.beginPath();x.moveTo(padL,y);x.lineTo(padL+pw,y);x.stroke();
+   x.fillText(fmtP(v),padL+pw+6,y+4)}
+  x.textAlign="center";
+  [i0,Math.floor((i0+i1)/2),i1].forEach(function(idx){
+   x.fillText(ks[idx].slice(2),Math.max(28,Math.min(W-84,X(idx))),H-6)});
+  /* 점이 픽셀보다 많으면 구간별 최고·최저만 찍어 그리기를 가볍게 한다 */
+  var pts=[],n=i1-i0+1,maxPts=Math.max(60,Math.floor(pw*2));
+  if(n<=maxPts){for(var j=i0;j<=i1;j++)pts.push(j)}
+  else{var bucket=n/maxPts;
+   for(var b=0;b<maxPts;b++){var s=i0+Math.floor(b*bucket),e=Math.min(i1,i0+Math.floor((b+1)*bucket)-1);
+    var mn=s,mx=s;for(var k=s;k<=e;k++){if(base[k].c<base[mn].c)mn=k;if(base[k].c>base[mx].c)mx=k}
+    if(mn<mx){pts.push(mn);pts.push(mx)}else if(mx<mn){pts.push(mx);pts.push(mn)}else pts.push(mn)}}
+  var grad=x.createLinearGradient(0,padT,0,padT+ph);
+  grad.addColorStop(0,"rgba(86,180,220,.28)");grad.addColorStop(1,"rgba(86,180,220,0)");
+  x.beginPath();
+  pts.forEach(function(idx,pi){if(pi===0)x.moveTo(X(idx),Y(base[idx].c));else x.lineTo(X(idx),Y(base[idx].c))});
+  x.strokeStyle="#56B4DC";x.lineWidth=1.3;x.lineJoin="round";x.stroke();
+  x.lineTo(X(i1),padT+ph);x.lineTo(X(i0),padT+ph);x.closePath();x.fillStyle=grad;x.fill();
+  x.fillStyle=dark?"#c9d1d9":"#333";x.font="bold 11px sans-serif";x.textAlign="center";
+  x.fillText(fmtP(base[hiI].c),Math.max(padL+24,Math.min(padL+pw-24,X(hiI))),Math.max(padT+10,Y(base[hiI].c)-6));
+  x.fillText(fmtP(base[loI].c),Math.max(padL+24,Math.min(padL+pw-24,X(loI))),Math.min(padT+ph-2,Y(base[loI].c)+14));
+  var ex=X(i1);if(ex>=padL&&ex<=padL+pw){x.beginPath();x.arc(ex,Y(base[i1].c),2.5,0,Math.PI*2);x.fillStyle="#56B4DC";x.fill()}
+  dotPts=[];
+  var firstDay=ks[i0],lastDay=ks[i1];
+  if(newsOn)news.forEach(function(r){
+   if(r.day<firstDay||r.day>lastDay)return;
+   var idx=idxOfDay(r.day);if(idx<i0||idx>i1)return;
+   var yy=Y(base[idx].c),xx=X(idx);
+   if(yy<-6||yy>H+6||xx<padL-6||xx>padL+pw+6)return;
+   dotPts.push({x:xx,y:yy,r:r});
+   var important=(r.score||0)>=3;
+   x.beginPath();x.arc(xx,yy,important?5.5:3.5,0,Math.PI*2);
+   x.fillStyle=important?"#f0a832":"rgba(240,168,50,.55)";x.fill();
+   x.lineWidth=important?2:1.5;x.strokeStyle="#fff";x.stroke()});
+  var impCount=dotPts.filter(function(p){return (p.r.score||0)>=3}).length;
+  if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":dotPts.length?("뉴스 "+dotPts.length+"건 (중요 "+impCount+"건은 큰 점) · 점을 누르면 제목 · 차트를 끌면 기간이 바뀌고, 휠·핀치 확대·축소"):newsLoaded?"이 기간에 표시할 뉴스가 없어요":"뉴스를 불러오는 중…"}
+ function draw(){if(rafId)return;rafId=requestAnimationFrame(drawNow)}
+ ntgl.addEventListener("click",function(){newsOn=!newsOn;try{localStorage.setItem("rtede_btc_news_on",newsOn?"1":"0")}catch(e){}syncToggle();delete pop.dataset.picked;draw()});
+ syncToggle();
+ chipEls.forEach(function(b){
+  b.addEventListener("click",function(){
+   range=+b.dataset.d;lastChip=range;chipEls.forEach(function(o){o.classList.toggle("on",o===b)});
+   setRangeWindow();yScale=1;yOff=0;yFrame=null;lastSpan=null;delete pop.dataset.picked;draw()})});
+ pop.addEventListener("click",function(){pop.dataset.picked="1"});
+ function baseLen(){return days.length}
+ function clampView(){
+  var span=view1-view0,minSpan=Math.min(1,7/Math.max(7,baseLen()));
+  if(span<minSpan){var c=(view0+view1)/2;view0=c-minSpan/2;view1=c+minSpan/2;span=minSpan}
+  if(span>1){var c2=(view0+view1)/2;view0=c2-0.5;view1=c2+0.5;span=1}
+  var lo=-0.75*span,hi=1-0.25*span;
+  if(view0<lo){view1+=lo-view0;view0=lo}
+  if(view0>hi){view1-=view0-hi;view0=hi}
+  yOff=Math.max(-2,Math.min(2,yOff))}
+ function zoomAt(fx,factor){
+  var span=view1-view0,c=view0+span*fx,ns=Math.min(1,Math.max(Math.min(1,7/Math.max(7,baseLen())),span*factor));
+  view0=c-ns*fx;view1=view0+ns;clampView();draw()}
+ function fxOf(clientX){var r=wrap.getBoundingClientRect();var pw=Math.max(40,r.width-72);
+  return Math.max(0,Math.min(1,(clientX-r.left-8)/pw))}
+ function dotAt(clientX,clientY){var r=wrap.getBoundingClientRect(),mx=clientX-r.left,my=clientY-r.top,best=null,bd=18*18;
+  dotPts.forEach(function(p){var d=(p.x-mx)*(p.x-mx)+(p.y-my)*(p.y-my);if(d<bd){bd=d;best=p}});
+  return best}
+ wrap.addEventListener("wheel",function(e){if(!days.length)return;e.preventDefault();e.stopPropagation();
+  var d=e.deltaY*(e.deltaMode===1?33:(e.deltaMode===2?600:1));
+  zoomAt(fxOf(e.clientX),Math.max(0.5,Math.min(2,Math.exp(d*0.0016))))},{passive:false});
+ var ptrs={},dragStart=null,pinchStart=null,lastTap=0,hoverRaf=0;
+ wrap.addEventListener("pointermove",function(e){
+  if(e.pointerType==="mouse"&&!ptrs[e.pointerId]&&!hoverRaf){
+   hoverRaf=requestAnimationFrame(function(){hoverRaf=0;
+    wrap.style.cursor=dotAt(e.clientX,e.clientY)?"pointer":""})}});
+ wrap.addEventListener("pointerdown",function(e){
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  e.preventDefault();
+  ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  try{wrap.setPointerCapture(e.pointerId)}catch(err){}
+  var ids=Object.keys(ptrs);
+  if(ids.length===2){var a=ptrs[ids[0]],b=ptrs[ids[1]];
+   pinchStart={d:Math.hypot(a.x-b.x,a.y-b.y),v0:view0,v1:view1,fx:fxOf((a.x+b.x)/2),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,yOff:yOff};dragStart=null}
+  else if(ids.length===1)dragStart={x:e.clientX,y:e.clientY,v0:view0,v1:view1,yOff:yOff,moved:false}});
+ wrap.addEventListener("pointermove",function(e){
+  if(!ptrs[e.pointerId])return;
+  ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  var ids=Object.keys(ptrs);
+  if(pinchStart&&ids.length>=2){var a=ptrs[ids[0]],b=ptrs[ids[1]];
+   var d=Math.hypot(a.x-b.x,a.y-b.y);if(!d||!pinchStart.d)return;
+   var span=pinchStart.v1-pinchStart.v0,c=pinchStart.v0+span*pinchStart.fx;
+   var ns=Math.min(1,Math.max(Math.min(1,7/Math.max(7,baseLen())),span*pinchStart.d/d));
+   var pw2=Math.max(40,wrap.clientWidth-72);
+   view0=c-ns*pinchStart.fx-((a.x+b.x)/2-pinchStart.mx)/pw2*ns;view1=view0+ns;
+   yOff=pinchStart.yOff+((a.y+b.y)/2-pinchStart.my)/224*yScale;
+   clampView();draw();return}
+  if(dragStart){var dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
+   if(Math.abs(dx)>3||Math.abs(dy)>3)dragStart.moved=true;
+   var pw=Math.max(40,wrap.clientWidth-72),span2=dragStart.v1-dragStart.v0;
+   view0=dragStart.v0-dx/pw*span2;view1=view0+span2;
+   yOff=dragStart.yOff+dy/224*yScale;
+   clampView();draw()}});
+ function ptrEnd(e){
+  var wasDrag=dragStart&&!dragStart.moved;
+  delete ptrs[e.pointerId];
+  var ids=Object.keys(ptrs);
+  if(ids.length<2)pinchStart=null;
+  if(ids.length===1){var p=ptrs[ids[0]];
+   dragStart={x:p.x,y:p.y,v0:view0,v1:view1,yOff:yOff,moved:true}}
+  if(!ids.length){
+   dragStart=null;
+   if(wasDrag&&e.type==="pointerup"){
+    var hit=dotAt(e.clientX,e.clientY);
+    if(hit){showNews(hit.r);lastTap=0;return}
+    var now=Date.now();
+    if(now-lastTap<350){setRangeWindow();yScale=1;yOff=0;yFrame=null;lastSpan=null;draw();lastTap=0}else lastTap=now}}}
+ wrap.addEventListener("pointerup",ptrEnd);
+ wrap.addEventListener("pointercancel",ptrEnd);
+ wrap.addEventListener("dblclick",function(e){
+  if(dotAt(e.clientX,e.clientY))return;
+  setRangeWindow();yScale=1;yOff=0;yFrame=null;lastSpan=null;draw()});
+ var axisDrag=null;
+ function clampY(){yScale=Math.max(0.08,Math.min(6,yScale))}
+ axis.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();
+  axisDrag={y:e.clientY,s:yScale};try{axis.setPointerCapture(e.pointerId)}catch(err){}});
+ axis.addEventListener("pointermove",function(e){if(!axisDrag)return;
+  yScale=axisDrag.s*Math.exp((e.clientY-axisDrag.y)*0.005);clampY();draw()});
+ function axisEnd(){axisDrag=null}
+ axis.addEventListener("pointerup",axisEnd);
+ axis.addEventListener("pointercancel",axisEnd);
+ axis.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();
+  yScale*=e.deltaY>0?1.15:0.87;clampY();draw()},{passive:false});
+ axis.addEventListener("dblclick",function(e){e.stopPropagation();yScale=1;yOff=0;draw()});
+ if(window.ResizeObserver)new ResizeObserver(function(){
+  var w=wrap.clientWidth;if(started&&days.length&&w&&w!==lastW)draw()}).observe(wrap);
+ function loadNews(){
+  var lang=langOf();curNewsLang=lang;
+  var cacheKey="rtede_nc_news_v2_"+cfg.kind+"_"+cfg.sym+"_"+lang;
+  try{var c=JSON.parse(localStorage.getItem(cacheKey)||"null");
+   if(c&&Date.now()-c.t<1800000&&Array.isArray(c.items)&&c.items.length)return Promise.resolve(mergeNews(c.items.filter(function(r){return titleOk(r.title,lang)}),cfg.archive,lang))}catch(e){}
+  var qs=lang==="en"?cfg.queriesEn:cfg.queriesKo;
+  var keys=lang==="en"?cfg.keysEn:cfg.keysKo;
+  return Promise.all(qs.map(function(q,qi){
+   return new Promise(function(res){setTimeout(function(){fetchQ(q,lang,keys).then(res,res)},qi*150)})}))
+   .then(function(rs){
+    var items=pick([].concat.apply([],rs));
+    try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),items:items}))}catch(e){}
+    return mergeNews(items,cfg.archive,lang)})}
+ function recentPrice(){
+  if(cfg.kind==="coin")return binanceRecent(cfg.sym).then(function(d){return d.length?d:yahooAny([cfg.sym+"-USD"],false)});
+  return yahooAny(cfg.ysyms,false)}
+ function fullPrice(){
+  if(cfg.kind==="coin")return binanceFull(cfg.sym).then(function(d){return d.length?d:yahooAny([cfg.sym+"-USD"],true)});
+  return yahooAny(cfg.ysyms,true)}
+ var priceKey="rtede_nc_price_"+cfg.kind+"_"+cfg.sym;
+ function start(){
+  if(started)return;started=true;
+  news=mergeNews([],cfg.archive,langOf());curNewsLang=langOf();
+  try{var pc=JSON.parse(localStorage.getItem(priceKey)||(cfg.sym==="BTC"?localStorage.getItem("rtede_btc_price_v1"):null)||"null");
+   if(pc&&Array.isArray(pc.days)&&pc.days.length>1){days=pc.days;setRangeWindow();draw()}}catch(e){}
+  recentPrice().then(function(rows){
+   if(rows&&rows.length){
+    var keepView=days.length>1;
+    days=rows;dkRef=null;
+    try{localStorage.setItem(priceKey,JSON.stringify({t:Date.now(),days:rows.slice(-400)}))}catch(e){}
+    if(!keepView)setRangeWindow();
+    draw()}
+   else if(!days.length){pop.textContent="가격 자료를 불러오지 못했어요";started=false;
+    setTimeout(function(){if(box.isConnected)start()},5000);return}
+   /* 전체 기간 가격과 뉴스는 첫 그림이 끝난 뒤 한가할 때 불러온다 */
+   idle(function(){
+    loadNews().then(function(items){newsLoaded=true;news=items||news;if(days.length)draw()})
+     .catch(function(){newsLoaded=true;if(days.length)draw()});
+    fullPrice().then(function(full){
+     if(full&&full.length>days.length){
+      var oldLen=days.length,atEnd=view1>0.999;
+      var t0=days[Math.max(0,Math.floor(view0*(oldLen-1)))].t,t1=days[Math.min(oldLen-1,Math.ceil(view1*(oldLen-1)))].t;
+      days=full;dkRef=null;fullLoaded=true;yFrame=null;lastSpan=null;
+      if(atEnd&&(range===0||range>oldLen))setRangeWindow();
+      else{var f0=0,f1=1,ks=dayKeys();
+       var d0=dayKey(t0),d1=dayKey(t1);
+       f0=Math.max(0,idxOfDay(d0))/(days.length-1);f1=Math.max(0,idxOfDay(d1))/(days.length-1);
+       view0=f0;view1=Math.max(f1,f0+0.001)}
+      draw()}}).catch(function(){});
+   },3000);
+  }).catch(function(){if(!days.length){pop.textContent="가격 자료를 불러오지 못했어요";started=false;
+   setTimeout(function(){if(box.isConnected)start()},5000)}})}
+ var inst={box:box,cfg:cfg,reloadLang:function(){
+   if(!started||!box.isConnected||langOf()===curNewsLang)return;
+   delete pop.dataset.picked;pop.textContent="뉴스를 불러오는 중…";newsLoaded=false;
+   news=mergeNews([],cfg.archive,langOf());draw();
+   loadNews().then(function(items){newsLoaded=true;news=items||[];draw()})
+    .catch(function(){newsLoaded=true;news=mergeNews([],cfg.archive,langOf());draw()})}};
+ instances.push(inst);
+ /* 칸이 화면 가까이 올 때만 불러오기 시작한다 (상세 아래쪽 칸이라
+    페이지를 열자마자 다른 칸들과 경쟁하지 않는다) */
+ if(window.IntersectionObserver){
+  var io=new IntersectionObserver(function(es){
+   if(es.some(function(e){return e.isIntersecting})){io.disconnect();start()}},{rootMargin:"800px 0px"});
+  io.observe(box);
+  setTimeout(function(){if(!started&&box.isConnected&&box.getBoundingClientRect().height>0&&
+    box.getBoundingClientRect().top<window.innerHeight+800){io.disconnect();start()}},4000);
+ }else setTimeout(start,600);
+ return inst}
+if(window.MutationObserver){
+ var langTimer=0;
+ new MutationObserver(function(){
+  clearTimeout(langTimer);
+  langTimer=setTimeout(function(){
+   instances.forEach(function(inst){
+    if(inst.box.isConnected)inst.reloadLang()})},60);
+ }).observe(document.documentElement,{attributes:true,attributeFilter:["data-lang","lang"]})}
+window.addEventListener("storage",function(e){if(e.key==="hlkrx_lang")instances.forEach(function(inst){inst.reloadLang()})});
+setInterval(function(){instances.forEach(function(inst){inst.reloadLang()})},1500);
+function coinCfg(name,sym,archive){
+ var isBtc=sym==="BTC";
+ return{title:name+" 뉴스",name:name,sym:sym,kind:"coin",cur:"$",archive:archive||null,
+  keysKo:isBtc?["비트코인","BTC"]: [name,sym],keysEn:isBtc?["Bitcoin","BTC"]:[name,sym],
+  queriesKo:isBtc?["비트코인 BTC 코인 뉴스","비트코인 ETF 승인 규제 급등 급락","비트코인 가격 급등 급락","비트코인 해킹 거래소","비트코인 기관 매수","비트코인 연준 금리 청산","비트코인 신고가 사상 최고","비트코인 반감기","비트코인 파산 해킹","비트코인 트럼프 전략 비축"]
+   :[name+" "+sym+" 코인 뉴스",name+" 급등 급락",name+" 상장 해킹",name+" ETF 승인 규제",sym+" 코인 기관 매수"],
+  queriesEn:isBtc?["Bitcoin ETF SEC Federal Reserve","Bitcoin price record high liquidation","Bitcoin hack exchange","Bitcoin institutional buying","Bitcoin regulation ban","Bitcoin surge plunge","Bitcoin all-time high","Bitcoin halving","Bitcoin bankruptcy hack","Bitcoin strategic reserve Trump"]
+   :[sym+" crypto price news",name+" "+sym+" crypto news",sym+" price surge plunge",name+" hack exchange listing",name+" ETF SEC regulation"]}}
+function stockCfg(name,code,ysyms,cur){
+ return{title:name+" 뉴스",name:name,sym:code,kind:"stock",ysyms:ysyms,cur:cur||"$",archive:null,
+  keysKo:[name,code],keysEn:[name,code],
+  queriesKo:[name+" 주식 뉴스",name+" 실적 가이던스",name+" 급등 급락",name+" 인수 합병 배당",code+" 주가 실적"],
+  queriesEn:[name+" "+code+" stock news",code+" earnings guidance",name+" surge plunge",code+" acquisition dividend buyback"]}}
+window.__rtedeNewsChartCreate=create;
+window.__rtedeNewsChartCoin=coinCfg;
+window.__rtedeNewsChartStock=stockCfg;
+window.__rtedeBtcArchive=BTC_ARCHIVE;
+})();
+
+
+/* 뉴스 차트 붙이기 (주식 상세): 상세 칸 제일 아래에 같은 방식으로 넣는다 */
+(function(){
+"use strict";
+var create=window.__rtedeNewsChartCreate,stockCfg=window.__rtedeNewsChartStock;
+if(!create)return;
+var MARKET="us";
+function check(){
+ var head=document.querySelector(".kpd-vtsym");
+ var bar=document.querySelector(".kpd-infobar");
+ if(!head||!bar||!bar.parentElement)return;
+ var body=bar.parentElement;
+ var nm=head.querySelector("b"),cd=head.querySelector(".kpd-vtcode");
+ var name=nm?(nm.textContent||"").trim():"";
+ var code=cd?(cd.textContent||"").trim():"";
+ if(!name||!code)return;
+ var existing=body.querySelector(":scope > .btc-news-box");
+ if(existing&&existing.dataset.ncSym===code)return;
+ if(existing)existing.remove();
+ var cfg=MARKET==="kr"
+  ?stockCfg(name,code,[code+".KS",code+".KQ"],"₩")
+  :stockCfg(name,code,[code.replace(".","-")],"$");
+ create(body,cfg)}
+check();
+if(window.MutationObserver){
+ var tm=0;
+ new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(check,120)})
+  .observe(document.body,{childList:true,subtree:true})}
+})();
+
+</script>
 </body>
 </html>
