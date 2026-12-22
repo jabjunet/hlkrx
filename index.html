@@ -8135,8 +8135,8 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
 #p-chart .tv-setrow input[type="color"]{width:44px;height:30px;border:1px solid var(--bd);background:var(--sf2);border-radius:7px;padding:2px;cursor:pointer}
 #p-chart .tv-setnote{font-size:11.5px;color:var(--mut);padding:2px 8px 6px;line-height:1.5}
 /* 지표 설정 창: 트레이딩뷰식 큰 대화상자 (제목·탭·큰 입력칸·하단 버튼) */
-#p-chart #tv-indset-panel{width:min(430px,calc(100vw - 16px));max-height:min(80dvh,680px);padding:0;overflow:hidden;z-index:40;border-radius:8px}
-@media(min-width:721px){#p-chart #tv-indset-panel{left:clamp(8px,14%,calc(100% - 440px))}}
+#p-chart #tv-indset-panel{position:fixed!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 16px));max-height:min(80dvh,680px);padding:0;overflow:hidden;z-index:10001!important;pointer-events:auto!important;border-radius:8px}
+@media(min-width:721px){#p-chart #tv-indset-panel{left:50%!important}}
 #p-chart .tv-set-hd{display:flex;align-items:center;gap:8px;padding:16px 20px 10px}
 #p-chart .tv-set-hd h3{flex:1;margin:0;font-size:18px;font-weight:700;color:var(--tx);letter-spacing:0}
 #p-chart .tv-set-x{flex:none;width:34px;height:34px;border:0;background:none;color:var(--mut);font:inherit;font-size:17px;cursor:pointer;border-radius:6px}
@@ -8164,7 +8164,7 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
 #p-chart .tv-set-ok{min-width:104px;min-height:44px;border:0;border-radius:6px;background:#2962ff;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 #p-chart .tv-set-ok:hover{background:#1e53e5}
 #p-chart #tv-indset-panel .tv-setnote{padding:8px 0 4px;font-size:12.5px}
-@media(max-width:720px){#p-chart #tv-indset-panel{left:4px;right:4px;width:auto}#p-chart #tv-indset-panel .tv-setrow input[type="number"],#p-chart #tv-indset-panel select{width:132px}}
+@media(max-width:720px){#p-chart #tv-indset-panel{left:50%!important;right:auto!important;width:min(430px,calc(100vw - 16px))}#p-chart #tv-indset-panel .tv-setrow input[type="number"],#p-chart #tv-indset-panel select{width:132px}}
 </style>
 <style>
 /* ===== 차트 탭 모바일: 바이낸스 앱 선물 화면 방식 (720px 이하 전용) =====
@@ -13679,7 +13679,7 @@ lab("trix","TRIX "+ISET.trix.p+" · "+ISET.trix.g);lab("psy","PSY "+ISET.psy.p);
 lab("vr","VR "+ISET.vr.p);lab("mtm","MTM 모멘텀 "+ISET.mtm.p);lab("emv","EMV "+ISET.emv.p)}
 function openIndSet(k){
 indsetKey=k;var p=gel("tv-indset-panel");if(!p)return;
-closePanels(p);
+[["tv-iv-panel","tv-iv-btn"],["tv-ctype-panel","tv-ctype-btn"],["tv-set-panel","tv-set-btn"]].forEach(function(pr){var q=gel(pr[0]),bb=gel(pr[1]);if(q)q.hidden=true;if(bb)bb.setAttribute("aria-expanded","false")});
 var st=ISET[k];
 var h='<div class="tv-set-hd"><h3>'+SETLBL[k]+'</h3><button type="button" class="tv-set-x" data-setclose aria-label="설정 닫기">✕</button></div>';
 h+='<div class="tv-set-tabs" role="tablist">';
