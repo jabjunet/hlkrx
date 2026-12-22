@@ -129,6 +129,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 .cc{color:var(--teal);font-weight:700;font-size:12.5px}
 .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-right:5px;white-space:nowrap}
 .pmeta{color:var(--muted);font-size:12px;margin-top:7px;display:flex;gap:12px;flex-wrap:wrap}
+.popgrid{display:grid;grid-template-columns:1fr 1fr}
+.popsec{min-width:0}
+.popsec+.popsec{border-left:1px solid var(--line)}
+.popsec .bhead{padding:8px 16px}
+.popsec .bhead h2{font-size:15px}
+.poprow{display:flex;align-items:center;gap:10px;padding:6px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.poprow:last-child{border-bottom:0}
+.poprow:hover{background:var(--teal-soft)}
+.poprow .pn{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poprow .pm{flex:none;color:var(--muted);font-size:12px;white-space:nowrap}
+@media(max-width:820px){.popgrid{grid-template-columns:1fr}.popsec+.popsec{border-left:0;border-top:1px solid var(--line)}}
 .pval{margin-top:6px;font-size:20px;font-weight:800}
 .pval small{font-size:12px;color:var(--muted);font-weight:400}
 .dwrap{padding:16px}
@@ -675,11 +686,11 @@ function renderPopular(){
  if(!pop.length&&!wk.length){el.hidden=true;return}
  function rows(list,metric){
   return list.map(function(u,i){
-   return '<div class="post" data-pkey="'+esc(u.key)+'" style="padding:9px 16px"><h3 style="font-size:14px">'+(i+1)+'. '+esc(u.name)+'</h3><div class="pmeta"><span>조회 '+viewsOf(u.key)+'</span><span>추천 '+likesOf(u.key)+'</span><span>댓글 '+commentsOf(u.key).length+'</span></div></div>';
+   return '<div class="poprow" data-pkey="'+esc(u.key)+'"><span class="pn">'+(i+1)+'. '+esc(u.name)+'</span><span class="pm">조회 '+viewsOf(u.key)+' · 추천 '+likesOf(u.key)+' · 댓글 '+commentsOf(u.key).length+'</span></div>';
   }).join('');
  }
- el.innerHTML='<div class="bhead"><h2>인기 지표 순위</h2><span class="sorts">추천·조회 기준</span></div>'+rows(pop)
-  +(wk.length?'<div class="bhead"><h2>이번 주 많이 본 지표</h2><span class="sorts">최근 7일 올라온 지표 중 조회순</span></div>'+rows(wk):'');
+ el.innerHTML='<div class="popgrid"><div class="popsec"><div class="bhead"><h2>인기 지표 순위</h2><span class="sorts">추천·조회 기준</span></div>'+rows(pop)+'</div>'
+  +(wk.length?'<div class="popsec"><div class="bhead"><h2>이번 주 많이 본 지표</h2><span class="sorts">최근 7일 올라온 지표 중 조회순</span></div>'+rows(wk)+'</div>':'')+'</div>';
  el.hidden=false;
  el.querySelectorAll('[data-pkey]').forEach(function(c){c.onclick=function(){openDetail(c.getAttribute('data-pkey'))}});
 }
