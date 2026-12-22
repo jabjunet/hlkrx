@@ -29189,7 +29189,7 @@ function whyLine(name,sym,host,boxId){
   if(whyCache[ck]){var c=whyCache[ck];if(c.title)whyPaint(box,c.title,c.link,c.meta);return}
   var _en=false;try{_en=localStorage.getItem("hlkrx_lang")==="en"}catch(e){} var q=encodeURIComponent(_en?((sym||name||"")+" crypto news"):((name&&name!==sym?name+" ":"")+(sym||"")+" 코인 뉴스"));
   var bing="https://www.bing.com/news/search?q="+q+"&format=rss"+(_en?"&mkt=en-US":"");
-  var urls=["https://api.allorigins.win/raw?url="+encodeURIComponent(bing),"https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing)];
+  var urls=["https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing),"https://api.allorigins.win/raw?url="+encodeURIComponent(bing)];
   var nameKey=String(name||"").split(/\s+/)[0].toLowerCase(),symKey=String(sym||"").toLowerCase();
   function tryUrl(i){
     if(i>=urls.length)return;
@@ -33739,10 +33739,10 @@ function parse(txt,out,lang){
   out.push({ts:ts,title:title,link:link,src:src,day:dayKey(ts),score:score(title)})}}
 function fetchQ(q,lang){
  var bing="https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=rss&cc="+(lang==="en"?"US":"KR")+"&setlang="+(lang==="en"?"en-US":"ko-KR");
- var urls=["https://api.allorigins.win/raw?url="+encodeURIComponent(bing),"https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing)];
+ var urls=["https://proxy.cors.dev/"+bing,"https://cors.tools/proxy?url="+encodeURIComponent(bing),"https://api.allorigins.win/raw?url="+encodeURIComponent(bing)];
  function go(i){if(i>=urls.length)return Promise.resolve([]);
   var ctl=("AbortController" in window)?new AbortController():null;
-  var tm=ctl?setTimeout(function(){ctl.abort()},8000):null;
+  var tm=ctl?setTimeout(function(){ctl.abort()},4000):null;
   return fetch(urls[i],ctl?{signal:ctl.signal}:undefined).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw 0;return r.text()})
    .then(function(txt){var out=[];parse(txt,out,lang);return out.length?out:go(i+1)})
    .catch(function(){if(tm)clearTimeout(tm);return go(i+1)})}
@@ -33821,8 +33821,8 @@ function loadNews(){
   try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),items:items}))}catch(e){}
   return mergeNews(items,lang)})}
 function loadPriceFull(){
- var bases=["https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=1000",
-            "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"];
+ var bases=["https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000",
+            "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=1000"];
  function page(base,start,acc,n){
   if(n>=6)return Promise.resolve(acc);
   return fetch(base+"&startTime="+start).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(k){
@@ -33833,8 +33833,8 @@ function loadPriceFull(){
    return page(base,rows[rows.length-1].t+86400000,acc,n+1)})}
  return page(bases[0],1502928000000,[],0).catch(function(){return page(bases[1],1502928000000,[],0)}).catch(function(){return[]})}
 function loadPrice(){
- var urls=["https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=180",
-           "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=180"];
+ var urls=["https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=180",
+           "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=180"];
  function go(i){if(i>=urls.length)return Promise.resolve([]);
   return fetch(urls[i]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(k){
    return (k||[]).map(function(x){return{t:+x[0],c:+x[4]}}).filter(function(d){return d.t>0&&d.c>0})})
@@ -33908,7 +33908,7 @@ function draw(){
   b.title=r.day+" "+r.title;b.setAttribute("aria-label",r.day+" 중요 뉴스: "+r.title);
   b.addEventListener("click",function(){showNews(r)});
   wrap.appendChild(b);shown++});
- if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":shown?("중요 뉴스 "+shown+"건 · 주황 점을 누르면 제목 · 차트를 끌면 기간이 바뀌고, 휠·핀치 확대·축소"):"이 기간에 표시할 중요 뉴스가 없어요"}
+ if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":shown?("중요 뉴스 "+shown+"건 · 주황 점을 누르면 제목 · 차트를 끌면 기간이 바뀌고, 휠·핀치 확대·축소"):newsLoaded?"이 기간에 표시할 중요 뉴스가 없어요":"중요 뉴스를 불러오는 중…"}
 box.querySelectorAll(".chips button").forEach(function(b){
  b.addEventListener("click",function(){
   box.querySelectorAll(".chips button").forEach(function(o){o.classList.remove("on")});
@@ -33989,12 +33989,19 @@ axis.addEventListener("pointercancel",axisEnd);
 axis.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();
  yScale*=e.deltaY>0?1.15:0.87;clampY();draw()},{passive:false});
 axis.addEventListener("dblclick",function(e){e.stopPropagation();yScale=1;yOff=0;draw()});
+var priceRetryAt=0,newsLoaded=false;
 function load(){
  if(loaded)return;loaded=true;
- Promise.all([loadPrice(),loadNews()]).then(function(rs){
-  days=rs[0]||[];news=rs[1]||[];
-  if(!days.length){pop.textContent="가격 자료를 불러오지 못했어요";return}
-  draw();
+ /* 뉴스를 기다리지 않는다: 예전 뉴스 점부터 깔고, 캐시 가격으로 바로 그린다 */
+ news=mergeNews([],langOf());curNewsLang=langOf();
+ try{var pc=JSON.parse(localStorage.getItem("rtede_btc_price_v1")||"null");
+  if(pc&&Array.isArray(pc.days)&&pc.days.length>1){days=pc.days;draw()}}catch(e){}
+ loadNews().then(function(items){newsLoaded=true;news=items||news;if(days.length)draw()}).catch(function(){newsLoaded=true;if(days.length)draw()});
+ loadPrice().then(function(rows){
+  if(rows&&rows.length){days=rows;
+   try{localStorage.setItem("rtede_btc_price_v1",JSON.stringify({t:Date.now(),days:rows}))}catch(e){}
+   draw()}
+  else if(!days.length){pop.textContent="가격 자료를 불러오지 못했어요";loaded=false;priceRetryAt=Date.now()+5000;return}
   loadPriceFull().then(function(full){
    if(full&&full.length>days.length){
     var oldLen=days.length,atEnd=view1>0.999;
@@ -34003,10 +34010,10 @@ function load(){
     if(atEnd&&(range===0||range>oldLen))setRangeWindow();
     else{var f0=0,f1=1;for(var i=0;i<days.length;i++){if(days[i].t<=t0)f0=i/(days.length-1);if(days[i].t<=t1)f1=i/(days.length-1)}view0=f0;view1=Math.max(f1,f0+0.001)}
     draw()}}).catch(function(){});
- }).catch(function(){pop.textContent="중요 뉴스를 불러오지 못했어요"})}
-var lastW=0,timer=setInterval(function(){if(host.hidden)return;load();var w=wrap.clientWidth;if(loaded&&days.length&&w&&w!==lastW){lastW=w;draw()}},1200);
+ }).catch(function(){if(!days.length){pop.textContent="가격 자료를 불러오지 못했어요";loaded=false;priceRetryAt=Date.now()+5000}})}
+var lastW=0,timer=setInterval(function(){if(host.hidden)return;if(Date.now()>=priceRetryAt)load();var w=wrap.clientWidth;if(loaded&&days.length&&w&&w!==lastW){lastW=w;draw()}},1200);
 window.addEventListener("resize",function(){if(!host.hidden&&loaded)draw()});
-if(window.MutationObserver){new MutationObserver(function(){if(langOf()===curNewsLang)return;delete pop.dataset.picked;if(loaded&&days.length){pop.textContent="중요 뉴스를 불러오는 중…";loadNews().then(function(items){news=items||[];draw()}).catch(function(){news=[];draw()})}else{curNewsLang=langOf()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-lang","lang"]})}
+if(window.MutationObserver){new MutationObserver(function(){if(langOf()===curNewsLang)return;delete pop.dataset.picked;if(loaded&&days.length){pop.textContent="중요 뉴스를 불러오는 중…";newsLoaded=false;loadNews().then(function(items){newsLoaded=true;news=items||[];draw()}).catch(function(){newsLoaded=true;news=[];draw()})}else{curNewsLang=langOf()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-lang","lang"]})}
 })();
 </script>
 </body>
