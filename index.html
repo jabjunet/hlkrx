@@ -12138,7 +12138,11 @@ var ISET_DEF=JSON.parse(JSON.stringify(ISET));
 var OWNKEYS=["owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband"];
 try{var _own=JSON.parse(localStorage.getItem("rtedeOwnInd")||"null");
 if(_own){OWNKEYS.forEach(function(k){if(_own.on)S.ind[k]=!!_own.on[k];
-if(_own.iset&&_own.iset[k])Object.assign(ISET[k],_own.iset[k])})}}catch(e){}
+if(_own.iset&&_own.iset[k])Object.assign(ISET[k],_own.iset[k]);
+var _st=ISET[k];
+if(!isFinite(_st.p)||_st.p<1||_st.p>500)_st.p=ISET_DEF[k].p;
+if(_st.m!=null&&(!isFinite(_st.m)||_st.m<0.5||_st.m>5))_st.m=ISET_DEF[k].m;
+if(!isFinite(_st.w)||_st.w<1||_st.w>4)_st.w=1})}}catch(e){}
 function saveOwnInd(){try{var on={},is={};OWNKEYS.forEach(function(k){on[k]=!!S.ind[k];is[k]=ISET[k]});
 localStorage.setItem("rtedeOwnInd",JSON.stringify({on:on,iset:is}))}catch(e){}}
 
@@ -12442,8 +12446,9 @@ reg({name:"RTOWNWALL",shortName:"청산 벽(추정)",calcParams:[3],
 figures:[{key:"s1",title:"숏 청산 벽1: ",type:"line"},{key:"s2",title:"숏 청산 벽2: ",type:"line"},{key:"s3",title:"숏 청산 벽3: ",type:"line"},{key:"l1",title:"롱 청산 벽1: ",type:"line"},{key:"l2",title:"롱 청산 벽2: ",type:"line"},{key:"l3",title:"롱 청산 벽3: ",type:"line"}],
 calc:function(d,ind){try{var n=Math.max(1,Math.min(3,Math.round((ind.calcParams&&ind.calcParams[0])||3))),W=RTEXT.wall;
 if(!W||(!W.s.length&&!W.l.length))return d.map(function(){return{}});
+var lc=d.length?d[d.length-1].close:0;
 return d.map(function(){var o={};
-for(var i=0;i<n;i++){if(W.s[i]>0)o["s"+(i+1)]=W.s[i];if(W.l[i]>0)o["l"+(i+1)]=W.l[i]}
+for(var i=0;i<n;i++){if(W.s[i]>0&&(!lc||Math.abs(W.s[i]/lc-1)<=0.12))o["s"+(i+1)]=W.s[i];if(W.l[i]>0&&(!lc||Math.abs(W.l[i]/lc-1)<=0.12))o["l"+(i+1)]=W.l[i]}
 return o})}catch(e){return d.map(function(){return{}})}}});
 }
 function indSpec(key){
@@ -12554,6 +12559,17 @@ if(chart)chart.applyNewData(disp.map(toK));
 remapDrawings();
 headUpdate()}
 function showLast(){if(chart)try{chart.scrollToRealTime()}catch(e){}}
+/* 처음 열 때·새로고침 때 기본 보기: 가격축 자동 범위 + 최근 120봉이
+   보이게 봉 너비를 맞춘다. 저장된 지표 설정이나 이전 확대 상태 때문에
+   캔들이 작게 눌려 보이는 것을 막는다 */
+function defaultView(){
+if(!chart||!bars.length)return;
+S.auto=true;
+try{chart.setStyles({yAxis:{type:axisType()}})}catch(e){}
+try{applyAutoFlag()}catch(e){}
+try{setVisibleBars(120)}catch(e){}
+showLast();
+try{syncAxBtns()}catch(e){}}
 /* ---------- 보던 위치 보존 (인덱스↔시각 혼동 수정) ----------
    엔진의 getVisibleRange()는 {from,to,realFrom,realTo} 데이터 인덱스를
    돌려준다 — 타임스탬프가 아니다. 예전 코드는 그 인덱스를 밀리초 시각으로
@@ -12584,7 +12600,11 @@ fetchKlines(null,1000).then(function(j){
 if(tok!==loadTok)return;
 if(j.length<5)throw new Error("short");
 bars=j;hasMore=j.length>=1000;
-fullSetData();restoreSavedDrawings();showLast();msgEl.hidden=true;wsConnect();try{refreshOwnExt()}catch(e){}
+fullSetData();restoreSavedDrawings();defaultView();msgEl.hidden=true;wsConnect();try{refreshOwnExt()}catch(e){}
+[350,1200].forEach(function(ms){setTimeout(function(){if(tok!==loadTok||!chart)return;
+var vr=null;try{vr=chart.getVisibleRange()}catch(e){}
+var cnt=vr?vr.to-vr.from:0;
+if(!cnt||cnt>200||cnt<30)defaultView()},ms)})
 }).catch(function(){
 if(tok!==loadTok)return;
 msgEl.querySelector("span").textContent="시세를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.";retryBtn.hidden=false})})}
