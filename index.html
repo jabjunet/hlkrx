@@ -12301,9 +12301,9 @@ tooltip:Object.assign({showRule:"always",showType:"standard"},kcTip(th))},
 indicator:{tooltip:{showRule:"always",text:{color:th.mut}}},
 xAxis:{show:true,size:"auto",axisLine:{show:true,color:th.bd,size:1},tickLine:{show:true,color:th.bd,size:1,length:3},tickText:{show:true,color:"#787b86",size:11,family:"inherit"}},
 yAxis:{show:true,type:axisType(),axisLine:{show:true,color:th.bd,size:1},tickLine:{show:true,color:th.bd,size:1,length:3},tickText:{show:true,color:"#787b86",size:11,family:"inherit"}},
-crosshair:{show:S.cross,horizontal:{show:true,line:{show:true,style:"dashed",dashedValue:[4,4],size:1,color:crossCol()},
+crosshair:{show:S.cross,horizontal:{show:true,line:{show:true,style:"solid",size:2,color:crossCol()},
 text:{show:true,style:"fill",color:crossTx(),size:11,family:"inherit",paddingLeft:6,paddingTop:3,paddingRight:6,paddingBottom:3,borderRadius:3,backgroundColor:crossCol()}},
-vertical:{show:true,line:{show:true,style:"dashed",dashedValue:[4,4],size:1,color:crossCol()},
+vertical:{show:true,line:{show:true,style:"solid",size:2,color:crossCol()},
 text:{show:true,style:"fill",color:crossTx(),size:11,family:"inherit",paddingLeft:6,paddingTop:3,paddingRight:6,paddingBottom:3,borderRadius:3,backgroundColor:crossCol()}}},
 overlay:{line:{size:2,color:"#2962ff"},point:{radius:2,activeRadius:3,color:"#2962ff",activeColor:"#2962ff",borderColor:"#ffffff",activeBorderColor:"#ffffff",borderSize:1,activeBorderSize:1}},
 separator:{color:th.bd}}}
@@ -31418,8 +31418,8 @@ html[data-theme="light"] #p-chart #tv-iv-panel .tv-prow[aria-pressed="true"]{bac
 #p-chart .tv-replaybar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-top:1px solid var(--tvbd);background:var(--tvmenu);font-size:13px;color:var(--tvtx);flex-wrap:wrap}
 #p-chart .tv-replaybar button{border:1px solid var(--tvbd);background:var(--tvbg);color:var(--tvtx);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
 #p-chart .tv-replaybar input[type="range"]{flex:1;min-width:120px}
-#p-chart .tv-ind-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990}
-#p-chart #tv-ind-panel.tv-ind-modal{position:fixed;left:50%!important;top:50%;transform:translate(-50%,-50%);width:min(840px,94vw);height:min(640px,90vh);z-index:10000;pointer-events:auto;border-radius:12px;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--tvmenu);border:1px solid var(--tvbd);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#p-chart .tv-ind-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990!important}
+#p-chart #tv-ind-panel.tv-ind-modal{position:fixed;left:50%!important;top:50%;transform:translate(-50%,-50%);width:min(840px,94vw);height:min(640px,90vh);z-index:10000!important;pointer-events:auto!important;border-radius:12px;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--tvmenu);border:1px solid var(--tvbd);box-shadow:0 12px 40px rgba(0,0,0,.4)}
 #p-chart #tv-ind-panel.tv-ind-modal[hidden]{display:none}
 #p-chart .tv-ind-hd{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
 #p-chart .tv-ind-hd b{font-size:18px;color:var(--tvtx)}
@@ -31666,7 +31666,7 @@ var indPanel=gel("tv-ind-panel");
 if(indPanel&&!indPanel.classList.contains("tv-ind-modal")){
   indPanel.classList.add("tv-ind-modal");
   var backdrop=document.createElement("div");backdrop.className="tv-ind-backdrop";backdrop.hidden=true;
-  (sec.querySelector(".tv-stage")||sec).appendChild(backdrop);
+  if(indPanel.parentNode)indPanel.parentNode.insertBefore(backdrop,indPanel);else sec.appendChild(backdrop);
   var hd2=document.createElement("div");hd2.className="tv-ind-hd";
   hd2.innerHTML='<b>Indicators, metrics, and strategies</b>'+
     '<button type="button" class="tv-ind-x" aria-label="지표 패널 닫기">✕</button>';
