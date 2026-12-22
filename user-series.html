@@ -613,6 +613,17 @@ function renderMenu(){
  });
  var t=document.getElementById('uToggle');
  if(t)t.onclick=function(){var p=document.getElementById('uPanel');if(p.hidden)openPanel();else p.hidden=true};
+ try{
+  var fc=JSON.parse(localStorage.getItem('rtede_publish_from_chart')||'null');
+  if(fc&&/[?&]from=chart-maker/.test(location.search)&&!window.__fcOpened){
+   window.__fcOpened=1;
+   var d={};try{d=JSON.parse(localStorage.getItem(KP2_DRAFT_KEY)||'{}')}catch(e){}
+   d.uName=fc.name||d.uName||'';d.ecMode='maker';
+   if(!d.uDesc)d.uDesc='차트에서 만든 지표예요. 식: '+(fc.formula||'')+'\n재료 지표를 골라 같은 방식으로 계산할 수 있게 식을 확인해 주세요.';
+   localStorage.setItem(KP2_DRAFT_KEY,JSON.stringify(d));
+   setTimeout(function(){openPanel()},300);
+  }
+ }catch(e){}
 }
 function boardHead(title){
  return '<div class="bhead"><div><h2>'+esc(title)+'</h2>'
@@ -942,13 +953,18 @@ function easyChartHtml(){
  +'<div style="font-weight:800;margin-bottom:2px">AI로 만들기</div>'
  +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 아래 미리보기에 적용해요. 예: 소비자물가의 최근 3개월 평균</p>'
  +'<textarea class="uta" id="ecMakerAi" rows="2" maxlength="200" placeholder="예: 실업률이 1년 전보다 얼마나 변했는지"></textarea>'
- +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">AI로 만들기</button><span class="ecvals" id="ecMakerAiMsg"></span></div></div>'
+ +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">AI로 만들기</button>'
++'<button type="button" class="btn" id="ecMakerManual">설명서 복사</button>'
++'<button type="button" class="btn" id="ecMakerErrCopy" hidden>오류를 AI에게 복사</button><span class="ecvals" id="ecMakerAiMsg"></span></div>'
++'<p class="ecguide" style="margin:8px 0 0">설명서를 복사해 챗GPT·클로드·제미나이 같은 AI 대화창에 붙여 넣고 만들고 싶은 지표를 적으면, AI가 준 식을 아래 식 편집기에 붙여 넣고 저장·적용을 누르면 돼요. 오류가 나면 오류 복사를 눌러 같은 AI 대화창에 보내고, 고친 식을 다시 붙여 넣으세요.<br>되는 것: 평균·차이·변화율·비율·고점대비와 a-b 같은 간단한 계산. 안 되는 것: 재료 3개 이상 섞기, 조건문, 외부 자료 가져오기.</p></div>'
  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
   +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
-  +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">한 줄 식 <span class="hint">평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b처럼 적어요</span></label>'
+  +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">식 편집기 <span class="hint">AI가 준 식을 붙여 넣어도 돼요 · 평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b처럼 적어요</span></label>'
   +'<input class="uin" id="ecMakerExpr" value="평균(a, 3)" maxlength="80"></div>'
   +'<div class="ecrow"><button type="button" class="btn" id="ecMakerReset">처음 식으로</button>'
-  +'<button type="button" class="btn primary" id="ecMakerApply">저장·적용</button><span class="ecvals" id="ecMakerMsg"></span></div></div>';
+  +'<button type="button" class="btn primary" id="ecMakerApply">저장·적용</button>'
++'<button type="button" class="btn" id="ecMakerPublish">모두에게 공개하기</button>'
++'<button type="button" class="btn" id="ecMakerDelete">삭제</button><span class="ecvals" id="ecMakerMsg"></span></div></div>';
  h+='<div class="ecpanel" data-ecp="manual" hidden><textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
  h+='<div id="ecPreview"></div>';
  return h;
@@ -1454,11 +1470,60 @@ function bindEasyChart(){
  var mkApply=document.getElementById('ecMakerApply');
  if(mkApply)mkApply.onclick=function(){
   var r=ecMakerFromForm(),mm=document.getElementById('ecMakerMsg');
-  if(r.err){if(mm)mm.textContent=r.err;ecUpdatePreview();return}
+  if(r.err){if(mm)mm.textContent=r.err;setMakerError('입력한 식: '+((document.getElementById('ecMakerExpr')||{}).value||'')+'\n오류: '+r.err);ecUpdatePreview();return}
+  setMakerError('');
   try{localStorage.setItem('rtede_maker_recipe',JSON.stringify(r.maker))}catch(e){}
   kp2SaveDraft();ecUpdatePreview();
   if(mm)mm.textContent='저장·적용했어요. 아래 공개 방법을 고르고 지표를 올리면 돼요.';
  };
+
+ var lastMakerError='';
+ function setMakerError(s){lastMakerError=s||'';var b=document.getElementById('ecMakerErrCopy');if(b)b.hidden=!lastMakerError}
+ function copyMakerText(t,ok){var mm=document.getElementById('ecMakerAiMsg');
+  function done(){if(mm)mm.textContent=ok}
+  function fallback(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fallback);else fallback()}
+ var mkManual=document.getElementById('ecMakerManual');
+ if(mkManual)mkManual.onclick=function(){
+  var manual=['RTEDE 커뮤니티 지표 만들기 식 설명서','','재료 지표 a(필요하면 b)를 골라 계산하는 한 줄 식 하나만 만들어 주세요. 설명 없이 식만 답해 주세요.','','쓸 수 있는 식:','- 평균(a, 개수)  예: 평균(a, 3)','- 차이(a, 개수)','- 변화율(a, 개수)','- 비율(a, b)','- 고점대비(a, 개수)','- a-b, (a+b)/2, a/b*100 같은 간단한 계산','','규칙: 개수는 1~120 사이 숫자입니다. 재료는 최대 2개까지, 조건문과 외부 자료 가져오기는 안 됩니다.','','만들고 싶은 지표: (여기에 적어 주세요)'].join('\n');
+  copyMakerText(manual,'설명서를 복사했어요. AI 대화창에 붙여 넣고 만들고 싶은 지표를 적어 주세요.')};
+ var mkErr=document.getElementById('ecMakerErrCopy');
+ if(mkErr)mkErr.onclick=function(){if(!lastMakerError)return;
+  copyMakerText('RTEDE 지표 식에서 오류가 났어요. 문법에 맞게 고친 식만 답해 주세요.\n\n'+lastMakerError,'오류를 복사했어요. 같은 AI 대화창에 붙여 넣으세요.')};
+ window.__setMakerError=setMakerError;
+ var mkPub=document.getElementById('ecMakerPublish');
+ if(mkPub)mkPub.onclick=function(){
+  var r=ecMakerFromForm(),mm=document.getElementById('ecMakerMsg');
+  if(r.err){if(mm)mm.textContent=r.err;setMakerError('입력한 식: '+((document.getElementById('ecMakerExpr')||{}).value||'')+'\n오류: '+r.err);ecUpdatePreview();return}
+  setMakerError('');
+  try{localStorage.setItem('rtede_maker_recipe',JSON.stringify(r.maker))}catch(e){}
+  kp2SaveDraft();ecUpdatePreview();
+  var nameEl=document.getElementById('uName');
+  if(nameEl&&!nameEl.value.trim()){nameEl.focus();if(mm)mm.textContent='공개하려면 먼저 지표 제목을 적어 주세요. 식은 저장·적용됐어요.';nameEl.scrollIntoView({behavior:'smooth',block:'center'});return}
+  var sub=document.getElementById('uSubmit');
+  if(mm)mm.textContent='공개 방법(전체 무료·최신 구간 유료 등)을 확인한 뒤 지표 올리기를 누르면 모두에게 공개돼요.';
+  if(sub)sub.scrollIntoView({behavior:'smooth',block:'center'});
+ };
+ var mkDel=document.getElementById('ecMakerDelete');
+ if(mkDel)mkDel.onclick=function(){
+  ['ecMakerA','ecMakerB','ecMakerAi'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  var e=document.getElementById('ecMakerExpr');if(e)e.value='평균(a, 3)';
+  var am=document.getElementById('ecMakerAiMsg');if(am)am.textContent='';
+  try{localStorage.removeItem('rtede_maker_recipe')}catch(err){}
+  ecUpdatePreview();kp2SaveDraft();
+  var mm=document.getElementById('ecMakerMsg');if(mm)mm.textContent='작성 중인 지표 식을 삭제했어요.';
+ };
+ // 차트에서 공개하기로 넘어온 경우 제목·설명 채우기
+ try{
+  var fromChart=JSON.parse(localStorage.getItem('rtede_publish_from_chart')||'null');
+  if(fromChart&&/[?&]from=chart-maker/.test(location.search)){
+   var nm=document.getElementById('uName');if(nm&&fromChart.name)nm.value=fromChart.name;
+   var ds=document.getElementById('uDesc');if(ds&&!ds.value)ds.value='차트에서 만든 지표예요. 식: '+(fromChart.formula||'')+'\n재료 지표를 골라 같은 방식으로 계산할 수 있게 아래에서 식을 확인해 주세요.';
+   var tab=document.querySelector('[data-ecmode="maker"]');if(tab)tab.click();
+   var mm2=document.getElementById('ecMakerMsg');if(mm2)mm2.textContent='차트에서 만든 "'+(fromChart.name||'내 지표')+'" 식을 가져왔어요. 재료와 식을 확인한 뒤 저장·적용, 모두에게 공개하기 순서로 진행해 주세요.';
+   localStorage.removeItem('rtede_publish_from_chart');kp2SaveDraft();
+  }
+ }catch(e){}
  var drawSvg=document.getElementById('ecDrawSvg');
  if(drawSvg)drawSvg.addEventListener('pointerdown',function(e){
   if(ecDraw.length>=500)return;
