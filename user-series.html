@@ -366,7 +366,7 @@ function kpAccessOf(u){
  return{mode:m[1],lockN:Math.max(0,Math.min(500,+m[2]||0)),price:Math.max(0,Math.min(100000,+m[3]||0))};
 }
 function kpCleanSrc(src){
- return String(src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').replace(/\s*\[RTEDE-ACCESS:[^\]]+\]/,'').replace(/[\s·]+$/,'').replace(/^[\s·]+/,'').trim();
+ return String(src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').replace(/\s*\[RTEDE-MAKER:[^\]]+\]/,'').replace(/\s*\[RTEDE-ACCESS:[^\]]+\]/,'').replace(/[\s·]+$/,'').replace(/^[\s·]+/,'').trim();
 }
 function kpAccessLabel(u){
  var a=kpAccessOf(u);
@@ -466,7 +466,7 @@ function kp2Sync(){
  ecUpdatePreview();
 }
 var KP2_DRAFT_KEY='rtede_user_series_draft';
-var KP2_FIELDS=['uName','uCat','uDesc','uUnit','uValue','uSrc','uNums','uData','ecPaste','ecMonthVal','uStep','uAccess','uLockN','uPrice'];
+var KP2_FIELDS=['uName','uCat','uDesc','uUnit','uValue','uSrc','uNums','uData','ecPaste','ecMonthVal','ecMakerA','ecMakerB','ecMakerExpr','uStep','uAccess','uLockN','uPrice'];
 function kp2SaveDraft(){
  try{
   var d={ecMode:ecMode};
@@ -535,9 +535,9 @@ function kpAccessMarker(){
  return{marker:'[RTEDE-ACCESS:'+mode+':'+lockN+':'+price+']'};
 }
 function kpTrustHtml(u){
- var formula=!!u.formula||/\[RTEDE-FORMULA:/.test(String(u.src||''));
+ var formula=!!u.formula||/\[(RTEDE-FORMULA|RTEDE-MAKER):/.test(String(u.src||''));
  var srcTxt=kpCleanSrc(u.src);
- var basis=formula?'공식 지표 수식 공개':'설명에 산출 기준 공개';
+ var basis=/\[RTEDE-MAKER:/.test(String(u.src||''))?'내 지표 만들기 식 공개':(formula?'공식 지표 수식 공개':'설명에 산출 기준 공개');
  var freq=formula?'공식 지표 갱신 때':kpFreqOf(u.data);
  var h='<div class="stats" style="margin:12px 0">';
  var _pf=pfOf(u);h+='<div class="stat"><div class="k">올린 사람</div><div class="v" style="font-size:15px">'+pfNameHtml(u,26)+' · 올린 지표 '+kpAuthorCount(u)+'개'+(_pf.bio?'<div style="font-size:12px;color:var(--muted);font-weight:400;margin-top:3px">'+esc(_pf.bio)+'</div>':'')+'</div></div>';
@@ -905,7 +905,7 @@ function updateEasyPreview(){
 }
 /* ===== 쉬운 차트 만들기: 방법 골라 쓰기 ===== */
 var ecMode='nums',ecDraw=[],ecShape=[];
-var EC_MODES=[['nums','숫자만 적기'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['rows','숫자 칸 추가'],['paste','표 붙여넣기'],['monthly','매달 기록'],['formula','공식 지표 조합'],['manual','날짜 직접 적기']];
+var EC_MODES=[['nums','숫자만 적기'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['rows','숫자 칸 추가'],['paste','표 붙여넣기'],['monthly','매달 기록'],['formula','공식 지표 조합'],['maker','내 지표 만들기'],['manual','날짜 직접 적기']];
 function easyChartHtml(){
  var h='<label class="kp2-fl">숫자 <span class="hint">붙여넣으면 바로 차트가 돼요. 편한 방법을 골라 주세요 (선택)</span></label>';
  h+='<div class="ecpanel" data-ecp="nums"><textarea class="uta" id="uNums" rows="3" maxlength="20000" placeholder="예: 3.1, 3.4, 3.5, 3.9"></textarea>'
@@ -934,6 +934,16 @@ function easyChartHtml(){
   +'<div class="ufield" style="margin:0"><label for="ecFmlB">b 지표 (선택)</label><input class="uin" id="ecFmlB" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
   +'<div class="ufield" style="margin:0"><label for="ecFmlC">c 지표 (선택)</label><input class="uin" id="ecFmlC" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
   +'<div class="ufield" style="margin:8px 0 0"><label for="ecFmlExpr">식</label><input class="uin" id="ecFmlExpr" placeholder="예: a-b" maxlength="80"></div></div>';
+ h+='<div class="ecpanel" data-ecp="maker" hidden><p class="ecguide">재료가 될 공식 지표를 고르고, 쉬운 한 줄 식으로 내 지표를 만들어요. 예제를 누르면 식이 채워지고, 숫자만 바꿔도 돼요. 아래 미리보기 차트가 바로 바뀌며, 공개 방법(전체 무료·최신 구간 유료 등)은 아래에서 그대로 고를 수 있어요.</p>'
+  +'<div class="ecrow" style="margin:0 0 10px">'
+  +[['최근 평균','평균(a, 3)'],['지난달과 차이','차이(a, 1)'],['변화율','변화율(a, 12)'],['두 지표 비율','비율(a, b)'],['고점 대비','고점대비(a, 12)'],['두 지표 차이','a-b']].map(function(x){return '<button type="button" class="btn" data-ecmaker="'+x[1]+'">'+x[0]+'</button>'}).join('')
+  +'</div>'
+  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" list="ecOfficialList" placeholder="검색해서 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" list="ecOfficialList" placeholder="검색해서 고르기"></div></div>'
+  +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">한 줄 식 <span class="hint">평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b처럼 적어요</span></label>'
+  +'<input class="uin" id="ecMakerExpr" value="평균(a, 3)" maxlength="80"></div>'
+  +'<div class="ecrow"><button type="button" class="btn" id="ecMakerReset">처음 식으로</button>'
+  +'<button type="button" class="btn primary" id="ecMakerApply">저장·적용</button><span class="ecvals" id="ecMakerMsg"></span></div></div>';
  h+='<div class="ecpanel" data-ecp="manual" hidden><textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
  h+='<div id="ecPreview"></div>';
  return h;
@@ -1076,6 +1086,7 @@ function chartDataFromForm(){
   return{data:[[fmtDateInput(new Date()),v]]};
  }
  if(ecMode==='formula')return ecFormulaFromForm();
+ if(ecMode==='maker')return ecMakerFromForm();
  if(ecMode==='manual'){
   var manual=document.getElementById('uData');
   return manual&&manual.value.trim()?parseUserData(manual.value):{data:[]};
@@ -1132,7 +1143,7 @@ function ecUpdatePreview(){
  var msg='숫자 '+data.length+'개 · '+data[0][0]+' ~ '+data[data.length-1][0]+' · 최신 값 '+fmt(vals[vals.length-1])
   +' · '+(st.mode==='free'?'차트는 무료로 보여요'
    :(st.mode==='latest'?'과거 차트는 무료, 최신 '+paidCount+'개는 유료예요':'차트 전체가 유료예요'))
-  +(ecMode==='formula'?' · 공식 지표가 갱신되면 같이 다시 계산돼요':'');
+  +((ecMode==='formula'||ecMode==='maker')?' · 공식 지표가 갱신되면 같이 다시 계산돼요':'');
  prev.innerHTML='<div class="kp2-chartbox">'+svg+'</div><p class="kp2-chartmsg">'+esc(msg)+'</p>';
 }
 
@@ -1277,6 +1288,70 @@ function ecFormulaFromForm(){
  var exprEl=document.getElementById('ecFmlExpr');
  return ecComputeFormula(ids,exprEl?exprEl.value:'');
 }
+
+/* ===== 내 지표 만들기 (우리 방식의 쉬운 한 줄 식) ===== */
+function ecMakerSeries(id){
+ var s=ecOfficialById(id);if(!s)return null;
+ var map={};
+ (s.data||[]).forEach(function(p){
+  if(Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='number'&&isFinite(p[1]))
+   map[p[0].slice(0,7)]={date:p[0],value:p[1]};
+ });
+ return Object.keys(map).sort().map(function(m){return map[m]});
+}
+function ecComputeMaker(ids,recipe){
+ var r=String(recipe||'').trim().replace(/\s+/g,' ');
+ if(!r)return{err:'한 줄 식을 적어 주세요. 예: 평균(a, 3)'};
+ if(!ids.a)return{err:'재료 a 지표를 먼저 골라 주세요.'};
+ var m=r.match(/^(평균|차이|변화율|고점대비)\(a,\s*(\d{1,3})\)$/);
+ var isRatio=/^비율\(a,\s*b\)$/.test(r);
+ if(!m&&!isRatio){
+  var f=ecComputeFormula({a:ids.a,b:ids.b||'',c:''},r);
+  if(f.err)return{err:'식을 읽지 못했어요. 평균(a, 3), 차이(a, 1), 변화율(a, 12), 비율(a, b), 고점대비(a, 12), a-b 중에서 적어 주세요.'};
+  return{data:f.data,maker:{ids:ids,recipe:r}};
+ }
+ var A=ecMakerSeries(ids.a);
+ if(!A)return{err:'재료 a 지표 "'+ids.a+'"를 찾지 못했어요. 목록에서 골라 주세요.'};
+ var data=[];
+ if(isRatio){
+  if(!ids.b)return{err:'비율(a, b)는 재료 b 지표도 골라야 해요.'};
+  var B=ecMakerSeries(ids.b);
+  if(!B)return{err:'재료 b 지표 "'+ids.b+'"를 찾지 못했어요. 목록에서 골라 주세요.'};
+  var bmap={};B.forEach(function(p){bmap[p.date.slice(0,7)]=p.value});
+  A.forEach(function(p){var bv=bmap[p.date.slice(0,7)];if(bv) data.push([p.date,parseFloat((p.value/bv*100).toPrecision(8))]);});
+ }else{
+  var kind=m[1],n=Math.max(1,Math.min(120,+m[2]||1));
+  for(var i=0;i<A.length;i++){
+   var v=null;
+   if(kind==='평균'){if(i+1<n)continue;var sum=0;for(var j=i-n+1;j<=i;j++)sum+=A[j].value;v=sum/n;}
+   else if(kind==='차이'){if(i<n)continue;v=A[i].value-A[i-n].value;}
+   else if(kind==='변화율'){if(i<n||!A[i-n].value)continue;v=(A[i].value/A[i-n].value-1)*100;}
+   else{if(i+1<n)continue;var mx=-Infinity;for(var k=i-n+1;k<=i;k++)mx=Math.max(mx,A[k].value);if(!mx)continue;v=(A[i].value/mx-1)*100;}
+   if(v!=null&&isFinite(v))data.push([A[i].date,parseFloat(v.toPrecision(8))]);
+  }
+ }
+ if(data.length>500)data=data.slice(data.length-500);
+ if(data.length<2)return{err:'계산할 수 있는 값이 2개보다 적어요. 기간 숫자를 줄이거나 다른 재료를 골라 보세요.'};
+ return{data:data,maker:{ids:ids,recipe:r}};
+}
+function ecMakerFromForm(){
+ if(!ecOfficial){ecFillOfficialList();return{err:'공식 지표 목록을 불러오는 중이에요. 잠시 뒤 다시 봐 주세요.'}}
+ function pick(id){var el=document.getElementById(id),t=el?el.value.trim():'';return t?t.split(/[\s—-]/)[0].toUpperCase():''}
+ var ids={a:pick('ecMakerA'),b:pick('ecMakerB')};
+ var el=document.getElementById('ecMakerExpr');
+ return ecComputeMaker(ids,el?el.value:'');
+}
+function ecMakerSrc(mk){
+ var parts=['a='+mk.ids.a];if(mk.ids.b)parts.push('b='+mk.ids.b);
+ return '내 지표 만들기 '+parts.join(', ')+' · 식: '+mk.recipe+' [RTEDE-MAKER:'+parts.join(',')+';recipe='+mk.recipe+']';
+}
+function ecParseMakerSrc(src){
+ var m=String(src||'').match(/\[RTEDE-MAKER:([^\]]+)\]/);if(!m)return null;
+ var body=m[1],semi=body.indexOf(';recipe=');if(semi<0)return null;
+ var ids={a:'',b:''};
+ body.slice(0,semi).split(',').forEach(function(p){var kv=p.split('=');if(kv.length===2&&ids.hasOwnProperty(kv[0]))ids[kv[0]]=kv[1];});
+ return{ids:ids,recipe:body.slice(semi+8)};
+}
 function ecFormulaSrc(f){
  var parts=['a','b','c'].filter(function(L){return f.ids[L]}).map(function(L){return L+'='+f.ids[L]});
  return '공식 지표 조합 '+parts.join(', ')+' · 식: '+f.expr+' [RTEDE-FORMULA:'+parts.join(',')+';expr='+f.expr+']';
@@ -1293,14 +1368,14 @@ function ecParseFormulaSrc(src){
  return{ids:ids,expr:body.slice(semi+6)};
 }
 function ecRefreshFormulaItems(items,onDone){
- var targets=(items||[]).filter(function(u){return ecParseFormulaSrc(u.src)});
+ var targets=(items||[]).filter(function(u){return ecParseFormulaSrc(u.src)||ecParseMakerSrc(u.src)});
  if(!targets.length)return;
  ecLoadOfficial(function(){
   var changed=false;
   targets.forEach(function(u){
-   var f=ecParseFormulaSrc(u.src);
-   var r=ecComputeFormula(f.ids,f.expr);
-   u.src=String(u.src).replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'')+' · 공식 지표가 갱신되면 같이 다시 계산돼요';
+   var mk=ecParseMakerSrc(u.src),f=ecParseFormulaSrc(u.src);
+   var r=mk?ecComputeMaker(mk.ids,mk.recipe):ecComputeFormula(f.ids,f.expr);
+   u.src=String(u.src).replace(/\s*\[(RTEDE-FORMULA|RTEDE-MAKER):[^\]]+\]/,'')+' · 공식 지표가 갱신되면 같이 다시 계산돼요';
    if(r.err||!r.data||!r.data.length)return;
    var last=r.data[r.data.length-1];
    if(!u.data||!u.data.length||u.data[u.data.length-1][0]!==last[0]||u.value!==last[1])changed=true;
@@ -1317,7 +1392,7 @@ function bindEasyChart(){
   ecMode=mode;
   tabs.querySelectorAll('[data-ecmode]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ecmode')===mode)});
   document.querySelectorAll('[data-ecp]').forEach(function(p){p.hidden=p.getAttribute('data-ecp')!==mode});
-  if(mode==='formula')ecFillOfficialList();
+  if(mode==='formula'||mode==='maker')ecFillOfficialList();
   ecUpdatePreview();
  }
  tabs.querySelectorAll('[data-ecmode]').forEach(function(b){
@@ -1332,6 +1407,20 @@ function bindEasyChart(){
  var paste=document.getElementById('ecPaste');if(paste)paste.oninput=ecUpdatePreview;
  var monthVal=document.getElementById('ecMonthVal');if(monthVal)monthVal.oninput=ecUpdatePreview;
  ['ecFmlA','ecFmlB','ecFmlC','ecFmlExpr'].forEach(function(id){var el=document.getElementById(id);if(el)el.oninput=ecUpdatePreview});
+ ['ecMakerA','ecMakerB','ecMakerExpr'].forEach(function(id){var el=document.getElementById(id);if(el)el.oninput=function(){var mm=document.getElementById('ecMakerMsg');if(mm)mm.textContent='';ecUpdatePreview()}});
+ document.querySelectorAll('[data-ecmaker]').forEach(function(b){
+  b.onclick=function(){var el=document.getElementById('ecMakerExpr');if(el)el.value=b.getAttribute('data-ecmaker');ecFillOfficialList();ecUpdatePreview();kp2SaveDraft()};
+ });
+ var mkReset=document.getElementById('ecMakerReset');
+ if(mkReset)mkReset.onclick=function(){var el=document.getElementById('ecMakerExpr');if(el)el.value='평균(a, 3)';ecUpdatePreview();kp2SaveDraft()};
+ var mkApply=document.getElementById('ecMakerApply');
+ if(mkApply)mkApply.onclick=function(){
+  var r=ecMakerFromForm(),mm=document.getElementById('ecMakerMsg');
+  if(r.err){if(mm)mm.textContent=r.err;ecUpdatePreview();return}
+  try{localStorage.setItem('rtede_maker_recipe',JSON.stringify(r.maker))}catch(e){}
+  kp2SaveDraft();ecUpdatePreview();
+  if(mm)mm.textContent='저장·적용했어요. 아래 공개 방법을 고르고 지표를 올리면 돼요.';
+ };
  var drawSvg=document.getElementById('ecDrawSvg');
  if(drawSvg)drawSvg.addEventListener('pointerdown',function(e){
   if(ecDraw.length>=500)return;
@@ -1360,7 +1449,7 @@ function bindEasyChart(){
 }
 /* 매달 기록: 본인 지표 상세에서 오늘 숫자 추가 */
 function monthlyAddHtml(u){
- if(!fbUser||u.uid!==fbUser.uid||u.formula||ecParseFormulaSrc(u.src))return '';
+ if(!fbUser||u.uid!==fbUser.uid||u.formula||ecParseFormulaSrc(u.src)||ecParseMakerSrc(u.src))return '';
  return '<div class="ecmonthly"><h3 style="margin:16px 0 4px">오늘 숫자 추가</h3>'
   +'<p class="info" style="margin:0 0 8px">숫자 하나만 넣으면 차트에 오늘 값으로 쌓여요. 오늘 날짜로 이미 넣은 값이 있으면 새 값으로 바뀌어요.</p>'
   +'<div class="cin" style="margin-top:0"><input id="ecAddVal" inputmode="decimal" placeholder="오늘 숫자'+(u.unit?' ('+esc(u.unit)+')':'')+'">'
@@ -1446,6 +1535,7 @@ function submitUserSeries(){
  if(unit)rec.unit=unit;
  var srcParts=[];
  if(parsed.formula)srcParts.push(ecFormulaSrc(parsed.formula));
+ if(parsed.maker)srcParts.push(ecMakerSrc(parsed.maker));
  if(accMark.marker)srcParts.push(accMark.marker);
  if(src)srcParts.push(src);
  var srcJoined=srcParts.join(' · ');
