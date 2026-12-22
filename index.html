@@ -8489,6 +8489,9 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownbuy" aria-pressed="false"><span>자체지표 · 매수존</span><small class="tv-ind-desc">최근 저점 부근 지지 구간을 띠로 보여줘요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownbuy" aria-label="매수존 설정">설정</button></div>
 <div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownvol" aria-pressed="false"><span>자체지표 · 거래량 급증</span><small class="tv-ind-desc">평소보다 거래량이 크게 튄 봉을 표시해요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownvol" aria-label="거래량 급증 설정">설정</button></div>
 <div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownsr" aria-pressed="false"><span>자체지표 · 지지·저항선</span><small class="tv-ind-desc">최근 고점·저점으로 자동 지지·저항선을 그어요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownsr" aria-label="지지 저항선 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownkimp" aria-pressed="false"><span>자체지표 · 김프 겹쳐 보기</span><small class="tv-ind-desc">업비트 가격과 환율로 계산한 김치프리미엄과 평균 대비 벌어짐을 아래 칸에 보여줘요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownkimp" aria-label="김프 겹쳐 보기 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownwall" aria-pressed="false"><span>자체지표 · 청산 벽 표시</span><small class="tv-ind-desc">미결제약정·펀딩으로 추정한 청산 몰림 가격대를 가로선으로 표시해요(추정)</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownwall" aria-label="청산 벽 표시 설정">설정</button></div>
+<div class="tv-irow"><button type="button" class="tv-prow" data-ind="ownvolband" aria-pressed="false"><span>자체지표 · 변동성 띠</span><small class="tv-ind-desc">최근 평균을 중심으로 평소 흔들리는 폭을 띠로 보여줘요</small><span class="tv-eye"></span></button><button type="button" class="tv-gear" data-indset="ownvolband" aria-label="변동성 띠 설정">설정</button></div>
 </div>
 <div class="tv-panel" id="tv-indset-panel" hidden></div>
 <div class="tv-panel" id="tv-ctype-panel" hidden>
@@ -12107,10 +12110,10 @@ lpPrice=gel("tv-lp-price"),lpChg=gel("tv-lp-chg"),liveTx=gel("tv-live-tx"),dotEl
 clockEl=gel("tv-clock");
 var IVS={"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"1h":3600,"2h":7200,"4h":14400,"1d":86400,"3d":259200,"1w":604800,"1M":2592000};
 var S={sym:"BTCUSDT",iv:"15m",ctype:"candle",scale:0,auto:true,magnet:false,drawKey:null,
-ind:{ma:false,ema:false,bb:false,vol:true,rsi:false,macd:false,stoch:false,sar:false,vwap:false,ichimoku:false,supertrend:false,donchian:false,keltner:false,pivot:false,cci:false,atr:false,adx:false,obv:false,wr:false,mfi:false,roc:false,ao:false,trix:false,psy:false,vr:false,mtm:false,emv:false,owntrend:false,ownhigh:false,ownbuy:false,ownvol:false,ownsr:false},grid:true,cross:true,lastline:true,magnetMode:"normal",drawHidden:false,drawLocked:false,
+ind:{ma:false,ema:false,bb:false,vol:true,rsi:false,macd:false,stoch:false,sar:false,vwap:false,ichimoku:false,supertrend:false,donchian:false,keltner:false,pivot:false,cci:false,atr:false,adx:false,obv:false,wr:false,mfi:false,roc:false,ao:false,trix:false,psy:false,vr:false,mtm:false,emv:false,owntrend:false,ownhigh:false,ownbuy:false,ownvol:false,ownsr:false,ownkimp:false,ownwall:false,ownvolband:false},grid:true,cross:true,lastline:true,magnetMode:"normal",drawHidden:false,drawLocked:false,
 started:false,dead:false,prec:{}};
 var bars=[],disp=[],haState=[];
-var chart=null,paneIds={vol:null,rsi:null,macd:null,stoch:null,cci:null,atr:null,adx:null,obv:null,wr:null,mfi:null,roc:null,ao:null,trix:null,psy:null,vr:null,mtm:null,emv:null};
+var chart=null,paneIds={vol:null,rsi:null,macd:null,stoch:null,cci:null,atr:null,adx:null,obv:null,wr:null,mfi:null,roc:null,ao:null,trix:null,psy:null,vr:null,mtm:null,emv:null,ownkimp:null};
 var MAINP="candle_pane";
 function fsOn(){return !!(document.fullscreenElement||(stage&&stage.classList.contains("is-fs")))}
 function paneH(){return fsOn()?132:92}
@@ -12128,16 +12131,75 @@ donchian:{p:20,c:"#42a5f5"},keltner:{p:20,m:2,c:"#8e6cc8"},pivot:{c:"#f0a832"},
 cci:{p:20,c:"#42a5f5"},atr:{p:14,c:"#f0a832"},adx:{p:14,c:"#f0a832"},obv:{c:"#42a5f5"},
 wr:{p:14,c:"#8e6cc8"},mfi:{p:14,c:"#26a69a"},roc:{p:12,c:"#42a5f5"},ao:{c:"#089981",dc:"#f23645"},
 trix:{p:12,g:9,c:"#42a5f5"},psy:{p:12,c:"#42a5f5"},vr:{p:26,c:"#42a5f5"},
-mtm:{p:12,c:"#42a5f5"},emv:{p:14,c:"#42a5f5"},owntrend:{p:21,c:"#0e7c86"},ownhigh:{p:100,c:"#f23645"},ownbuy:{p:50,c:"#089981"},ownvol:{p:20,c:"#f0a832"},ownsr:{p:100,c:"#8e6cc8"}};
+mtm:{p:12,c:"#42a5f5"},emv:{p:14,c:"#42a5f5"},owntrend:{p:21,c:"#0e7c86"},ownhigh:{p:100,c:"#f23645"},ownbuy:{p:50,c:"#089981"},ownvol:{p:20,c:"#f0a832"},ownsr:{p:100,c:"#8e6cc8"},ownkimp:{p:120,c:"#f0b90b"},ownwall:{p:3,c:"#f6465d"},ownvolband:{p:20,m:2,c:"#56B4DC"}};
 Object.keys(ISET).forEach(function(k){ISET[k].w=1;ISET[k].vis=true;ISET[k].range="all"});
 var ISET_DEF=JSON.parse(JSON.stringify(ISET));
 /* 자체지표 켠 상태·설정은 기기에 저장해 다음에 와도 그대로 */
-var OWNKEYS=["owntrend","ownhigh","ownbuy","ownvol","ownsr"];
+var OWNKEYS=["owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband"];
 try{var _own=JSON.parse(localStorage.getItem("rtedeOwnInd")||"null");
 if(_own){OWNKEYS.forEach(function(k){if(_own.on)S.ind[k]=!!_own.on[k];
 if(_own.iset&&_own.iset[k])Object.assign(ISET[k],_own.iset[k])})}}catch(e){}
 function saveOwnInd(){try{var on={},is={};OWNKEYS.forEach(function(k){on[k]=!!S.ind[k];is[k]=ISET[k]});
 localStorage.setItem("rtedeOwnInd",JSON.stringify({on:on,iset:is}))}catch(e){}}
+
+/* 김프·청산 벽은 바깥 자료를 받아 계산한다. 못 받으면 그 지표만 비고 차트는 그대로다 */
+var RTEXT={kimp:{key:"",map:{},keys:[],fx:0,fxd:{}},wall:{key:"",s:[],l:[]}};
+function rtBase(){var b=String(S.sym||"").replace(/(USDT|USDC|BUSD|USD)$/,"");return /^[A-Z0-9]{2,15}$/.test(b)?b:""}
+function rtFetchJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})}
+function rtUpbitPath(base){var iv=S.iv,m="market=KRW-"+base+"&count=200";
+if(iv==="1d")return "/v1/candles/days?"+m;if(iv==="1w")return "/v1/candles/weeks?"+m;if(iv==="1M")return "/v1/candles/months?"+m;
+var unit={"1m":1,"3m":3,"5m":5,"15m":15,"30m":30,"1h":60,"2h":60,"4h":240,"3d":240}[iv]||15;
+if(iv==="3d")return "/v1/candles/days?"+m;
+return "/v1/candles/minutes/"+unit+"?"+m}
+function fetchOwnKimp(){
+var base=rtBase(),key=S.sym+"|"+S.iv;
+if(!base||RTEXT.kimp.key===key)return Promise.resolve();
+RTEXT.kimp={key:key,map:{},keys:[],fx:0,fxd:{}};
+var path=rtUpbitPath(base),pages=[];
+function page(to,n){var u="https://api.upbit.com"+path+(to?"&to="+encodeURIComponent(to):"");
+return rtFetchJ(u).then(function(j){if(!Array.isArray(j)||!j.length)return;
+j.forEach(function(c){var t=Date.parse(c.candle_date_time_utc+"Z");if(isFinite(t)&&c.trade_price>0)RTEXT.kimp.map[t]=+c.trade_price});
+if(n<2&&j.length>=200)return page(j[j.length-1].candle_date_time_utc, n+1)}).catch(function(){})}
+pages.push(page("",0));
+pages.push(rtFetchJ("https://open.er-api.com/v6/latest/USD").then(function(j){
+var fx=j&&j.rates?parseFloat(j.rates.KRW):NaN;if(fx>0)RTEXT.kimp.fx=fx}).catch(function(){}));
+if(/^(1d|3d|1w|1M)$/.test(S.iv)&&bars.length){
+var d0=new Date(bars[0].time*1000).toISOString().slice(0,10),d1=new Date().toISOString().slice(0,10);
+pages.push(rtFetchJ("https://api.frankfurter.dev/v1/"+d0+".."+d1+"?base=USD&symbols=KRW").then(function(j){
+if(j&&j.rates)Object.keys(j.rates).forEach(function(d){var v=parseFloat(j.rates[d].KRW);if(v>0)RTEXT.kimp.fxd[d]=v})}).catch(function(){}))}
+return Promise.all(pages).then(function(){
+RTEXT.kimp.keys=Object.keys(RTEXT.kimp.map).map(Number).sort(function(a,b){return a-b});
+if(!RTEXT.kimp.fx&&RTEXT.kimp.fxd){var ds=Object.keys(RTEXT.kimp.fxd).sort();if(ds.length)RTEXT.kimp.fx=RTEXT.kimp.fxd[ds[ds.length-1]]}
+}).catch(function(){})}
+function fetchOwnWall(){
+var key=S.sym;if(RTEXT.wall.key===key&&RTEXT.wall.s.length)return Promise.resolve();
+RTEXT.wall={key:key,s:[],l:[]};
+var sym=S.sym;
+return Promise.all([
+rtFetchJ("https://fapi.binance.com/fapi/v1/premiumIndex?symbol="+sym).catch(function(){return null}),
+rtFetchJ("https://fapi.binance.com/fapi/v1/openInterest?symbol="+sym).catch(function(){return null}),
+rtFetchJ("https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"&interval=1h&limit=168").catch(function(){return null})
+]).then(function(rs){
+try{
+var cur=rs[0]?parseFloat(rs[0].markPrice):NaN,fd=rs[0]?parseFloat(rs[0].lastFundingRate):NaN;
+var oi=rs[1]?parseFloat(rs[1].openInterest):NaN;
+if(!(cur>0)||!(oi>0))return;
+var oiM=oi*cur/1e6,longShare=isFinite(fd)?Math.max(0.38,Math.min(0.62,0.5+fd*8)):0.5;
+var tiers=[[100,0.05],[50,0.09],[25,0.16],[10,0.24],[5,0.22],[3,0.14]],cs=[];
+tiers.forEach(function(t){var dist=Math.max(0.002,1/t[0]-0.004);
+cs.push({price:cur*(1+dist),side:"short",amt:oiM*(1-longShare)*t[1]});
+cs.push({price:cur*(1-dist),side:"long",amt:oiM*longShare*t[1]})});
+if(Array.isArray(rs[2])&&rs[2].length>10){var mx=-1,mn=Infinity;
+rs[2].forEach(function(k){mx=Math.max(mx,+k[2]);mn=Math.min(mn,+k[3])});
+if(mx>cur*1.01)cs.push({price:mx*1.008,side:"short",amt:oiM*0.07});
+if(mn<cur*0.99)cs.push({price:mn*0.992,side:"long",amt:oiM*0.07})}
+function top(side){return cs.filter(function(c){return c.side===side}).sort(function(a,b){return b.amt-a.amt}).slice(0,3).map(function(c){return c.price})}
+RTEXT.wall.s=top("short");RTEXT.wall.l=top("long");
+}catch(e){}}).catch(function(){})}
+function refreshOwnExt(){
+try{if(indOn("ownkimp"))fetchOwnKimp().then(function(){try{applyIndSpec("ownkimp")}catch(e){}})}catch(e){}
+try{if(indOn("ownwall"))fetchOwnWall().then(function(){try{applyIndSpec("ownwall")}catch(e){}})}catch(e){}}
+
 function indOn(key){var st=ISET[key];if(!S.ind[key])return false;if(st&&st.vis===false)return false;
 var rg=st?st.range:"all";if(!rg||rg==="all")return true;
 var cat=/m$/.test(S.iv)?"min":/h$/.test(S.iv)?"hour":"day";return rg===cat}
@@ -12253,7 +12315,7 @@ if(!chart)return;
 applyPrecision()
 chart.loadMore(onLoadMore);
 _building=true;
-["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","owntrend","ownhigh","ownbuy","ownvol","ownsr"].forEach(function(k){syncInd(k)});
+["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband"].forEach(function(k){syncInd(k)});refreshOwnExt();
 _building=false;
 try{applyMyInds()}catch(e){}
 layoutChartH()}
@@ -12349,6 +12411,37 @@ calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||100,out=[];
 for(var i=0;i<d.length;i++){var hi=-1e18,lo=1e18;
 for(var j=Math.max(0,i-p+1);j<=i;j++){hi=Math.max(hi,d[j].high);lo=Math.min(lo,d[j].low)}
 out.push({res:hi,sup:lo})}return out}});
+
+reg({name:"RTOWNVOLBAND",shortName:"변동성 띠",calcParams:[20,2],
+figures:[{key:"up",title:"띠 상단: ",type:"line"},{key:"mid",title:"평균: ",type:"line"},{key:"dn",title:"띠 하단: ",type:"line"}],
+calc:function(d,ind){try{var p=Math.max(2,(ind.calcParams&&ind.calcParams[0])||20),m=(ind.calcParams&&ind.calcParams[1])||2,out=[],sum=0,sum2=0;
+for(var i=0;i<d.length;i++){var c=d[i].close;sum+=c;sum2+=c*c;if(i>=p){var o=d[i-p].close;sum-=o;sum2-=o*o}
+var n=Math.min(i+1,p),mean=sum/n,va=Math.max(0,sum2/n-mean*mean),sd=Math.sqrt(va);
+out.push(i<p-1?{}:{up:mean+m*sd,mid:mean,dn:mean-m*sd})}return out}catch(e){return d.map(function(){return{}})}}});
+reg({name:"RTOWNKIMP",shortName:"김프 겹쳐 보기",calcParams:[120],
+figures:[{key:"dev",title:"김프 벌어짐(%p): ",type:"line"},{key:"kimp",title:"김프(%): ",type:"line"}],
+calc:function(d,ind){try{var p=Math.max(2,(ind.calcParams&&ind.calcParams[0])||120),K=RTEXT.kimp,out=[],vals=[];
+if(!K||!K.keys.length||!(K.fx>0))return d.map(function(){return{}});
+var ivMs=(IVS[S.iv]||900)*1000;
+for(var i=0;i<d.length;i++){var t=d[i].timestamp,lo=0,hi=K.keys.length-1,idx=-1;
+while(lo<=hi){var mid=(lo+hi)>>1;if(K.keys[mid]<=t){idx=mid;lo=mid+1}else hi=mid-1}
+var up=idx>=0?K.map[K.keys[idx]]:0;
+var fx=K.fx,ds=new Date(t).toISOString().slice(0,10);
+if(K.fxd&&K.fxd[ds])fx=K.fxd[ds];
+var v=(up>0&&d[i].close>0&&fx>0&&t-K.keys[idx]<=ivMs*2.5)?(up/(d[i].close*fx)-1)*100:null;
+vals.push(v)}
+var sum=0,cnt=0;
+for(var j=0;j<d.length;j++){if(vals[j]!=null){sum+=vals[j];cnt++}
+if(j>=p&&vals[j-p]!=null){sum-=vals[j-p];cnt--}
+out.push(vals[j]==null?{}:{kimp:vals[j],dev:cnt>=Math.min(p,10)?vals[j]-sum/cnt:undefined})}
+return out}catch(e){return d.map(function(){return{}})}}});
+reg({name:"RTOWNWALL",shortName:"청산 벽(추정)",calcParams:[3],
+figures:[{key:"s1",title:"숏 청산 벽1: ",type:"line"},{key:"s2",title:"숏 청산 벽2: ",type:"line"},{key:"s3",title:"숏 청산 벽3: ",type:"line"},{key:"l1",title:"롱 청산 벽1: ",type:"line"},{key:"l2",title:"롱 청산 벽2: ",type:"line"},{key:"l3",title:"롱 청산 벽3: ",type:"line"}],
+calc:function(d,ind){try{var n=Math.max(1,Math.min(3,Math.round((ind.calcParams&&ind.calcParams[0])||3))),W=RTEXT.wall;
+if(!W||(!W.s.length&&!W.l.length))return d.map(function(){return{}});
+return d.map(function(){var o={};
+for(var i=0;i<n;i++){if(W.s[i]>0)o["s"+(i+1)]=W.s[i];if(W.l[i]>0)o["l"+(i+1)]=W.l[i]}
+return o})}catch(e){return d.map(function(){return{}})}}});
 function indSpec(key){
 var th=theme();
 switch(key){
@@ -12386,10 +12479,13 @@ case "owntrend":return{name:"RTOWNTREND",calcParams:[ISET.owntrend.p],styles:{li
 case "ownhigh":return{name:"RTOWNHIGH",calcParams:[ISET.ownhigh.p],styles:{lines:[lineSty(ISET.ownhigh.c,ISET.ownhigh.w)],circles:[{color:ISET.ownhigh.c}]}};
 case "ownbuy":return{name:"RTOWNBUY",calcParams:[ISET.ownbuy.p],styles:{lines:[lineSty(ISET.ownbuy.c,ISET.ownbuy.w),lineSty(rgba(ISET.ownbuy.c,0.55),ISET.ownbuy.w)]}};
 case "ownvol":return{name:"RTOWNVOL",calcParams:[ISET.ownvol.p],styles:{circles:[{color:ISET.ownvol.c}]}};
-case "ownsr":return{name:"RTOWNSR",calcParams:[ISET.ownsr.p],styles:{lines:[lineSty(ISET.ownsr.c,ISET.ownsr.w),lineSty(rgba(ISET.ownsr.c,0.6),ISET.ownsr.w)]}};}
+case "ownsr":return{name:"RTOWNSR",calcParams:[ISET.ownsr.p],styles:{lines:[lineSty(ISET.ownsr.c,ISET.ownsr.w),lineSty(rgba(ISET.ownsr.c,0.6),ISET.ownsr.w)]}};
+case "ownkimp":return{name:"RTOWNKIMP",calcParams:[ISET.ownkimp.p],styles:{lines:[lineSty(ISET.ownkimp.c,Math.max(1,ISET.ownkimp.w)),lineSty(rgba(ISET.ownkimp.c,0.45),ISET.ownkimp.w)]}};
+case "ownwall":return{name:"RTOWNWALL",calcParams:[ISET.ownwall.p],styles:{lines:[lineSty(ISET.ownwall.c,Math.max(1,ISET.ownwall.w)),lineSty(rgba(ISET.ownwall.c,0.7),ISET.ownwall.w),lineSty(rgba(ISET.ownwall.c,0.45),ISET.ownwall.w),lineSty("#56B4DC",Math.max(1,ISET.ownwall.w)),lineSty("rgba(86,180,220,0.7)",ISET.ownwall.w),lineSty("rgba(86,180,220,0.45)",ISET.ownwall.w)]}};
+case "ownvolband":return{name:"RTOWNVOLBAND",calcParams:[ISET.ownvolband.p,ISET.ownvolband.m],styles:{lines:[lineSty(rgba(ISET.ownvolband.c,0.75),ISET.ownvolband.w),lineSty(ISET.ownvolband.c,Math.max(1,ISET.ownvolband.w)),lineSty(rgba(ISET.ownvolband.c,0.75),ISET.ownvolband.w)]}};}
 return null}
-var MAIN_IND={ma:"MA",ema:"EMA",bb:"BOLL",sar:"SAR",vwap:"KWVWAP",ichimoku:"KWICHI",supertrend:"KWST",donchian:"KWDC",keltner:"KWKC",pivot:"KWPIVOT",owntrend:"RTOWNTREND",ownhigh:"RTOWNHIGH",ownbuy:"RTOWNBUY",ownvol:"RTOWNVOL",ownsr:"RTOWNSR"},SUB_IND={vol:"VOL",rsi:"RSI",macd:"MACD",stoch:"KDJ",cci:"CCI",atr:"KWATR",adx:"DMI",obv:"OBV",wr:"WR",mfi:"KWMFI",roc:"ROC",ao:"AO",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM",emv:"EMV"};
-var SUBKEYS=["vol","rsi","macd","stoch","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv"];
+var MAIN_IND={ma:"MA",ema:"EMA",bb:"BOLL",sar:"SAR",vwap:"KWVWAP",ichimoku:"KWICHI",supertrend:"KWST",donchian:"KWDC",keltner:"KWKC",pivot:"KWPIVOT",owntrend:"RTOWNTREND",ownhigh:"RTOWNHIGH",ownbuy:"RTOWNBUY",ownvol:"RTOWNVOL",ownsr:"RTOWNSR",ownwall:"RTOWNWALL",ownvolband:"RTOWNVOLBAND"},SUB_IND={vol:"VOL",rsi:"RSI",macd:"MACD",stoch:"KDJ",cci:"CCI",atr:"KWATR",adx:"DMI",obv:"OBV",wr:"WR",mfi:"KWMFI",roc:"ROC",ao:"AO",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM",emv:"EMV",ownkimp:"RTOWNKIMP"};
+var SUBKEYS=["vol","rsi","macd","stoch","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","ownkimp"];
 /* 지표 칸 쌓기: 보조 지표를 켤 때마다 메인(캔들) 칸을 줄이는 대신 차트
    상자 자체를 지표 칸 높이만큼 아래로 늘린다. 메인 칸 높이는 지표가
    몇 개든 처음(거래량 1개) 높이로 고정하고, 켠 지표 수만큼 칸이 밑으로
@@ -12426,6 +12522,7 @@ try{chart.setPaneOptions({id:MAINP,height:mainPaneH()})}catch(e){}
 applySubPaneHeights();
 placeAxBtns()}
 function syncInd(key){
+if(key==="ownkimp"||key==="ownwall"){try{refreshOwnExt()}catch(e){}}
 if(!chart)return;
 if(MAIN_IND[key]){
 if(indOn(key))chart.createIndicator(indSpec(key),true,{id:MAINP});
@@ -12483,7 +12580,7 @@ fetchKlines(null,1000).then(function(j){
 if(tok!==loadTok)return;
 if(j.length<5)throw new Error("short");
 bars=j;hasMore=j.length>=1000;
-fullSetData();restoreSavedDrawings();showLast();msgEl.hidden=true;wsConnect();
+fullSetData();restoreSavedDrawings();showLast();msgEl.hidden=true;wsConnect();try{refreshOwnExt()}catch(e){}
 }).catch(function(){
 if(tok!==loadTok)return;
 msgEl.querySelector("span").textContent="시세를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.";retryBtn.hidden=false})})}
@@ -13500,7 +13597,7 @@ renderMyIndList(box)});
 list.appendChild(r)})}
 (function initMyIndUI(){
 var panel=gel("tv-ind-panel");if(!panel||panel.querySelector("[data-my-box]"))return;
-var anchor=panel.querySelector('[data-ind="ownsr"]');
+var anchor=panel.querySelector('[data-ind="ownvolband"]')||panel.querySelector('[data-ind="ownsr"]');
 var box=document.createElement("div");box.setAttribute("data-my-box","1");
 box.className="tv-irow";box.style.cssText="display:block;padding:10px 8px";
 box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" tabindex="-1"><span>내 지표 만들기</span></button><div style="font-size:14px;font-weight:800;margin-bottom:2px">내 지표 만들기</div>'+
@@ -13539,7 +13636,7 @@ renderMyIndList(box);
 /* ---------- 지표 설정 패널: 트레이딩뷰식 큰 대화상자 ----------
    제목 + 입력값/스타일/보이는 범위 탭 + 하단 초기화·확인.
    바꾸면 바로 다시 계산되고, 지표가 꺼져 있어도 설정은 유지된다 */
-var SETLBL={ma:"이동평균 MA",ema:"지수이동평균 EMA",bb:"볼린저밴드",vol:"거래량",rsi:"상대강도지수 RSI",macd:"MACD",stoch:"스토캐스틱",sar:"파라볼릭 SAR",vwap:"VWAP",ichimoku:"일목균형표",supertrend:"슈퍼트렌드",donchian:"돈치안 채널",keltner:"켈트너 채널",pivot:"피벗 포인트",cci:"CCI",atr:"ATR",adx:"ADX · DMI",obv:"OBV",wr:"윌리엄스 %R",mfi:"MFI",roc:"ROC",ao:"AO 오실레이터",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM 모멘텀",emv:"EMV",owntrend:"자체지표 · 추세 리본",ownhigh:"자체지표 · 고점 경고",ownbuy:"자체지표 · 매수존",ownvol:"자체지표 · 거래량 급증",ownsr:"자체지표 · 지지·저항선"};
+var SETLBL={ma:"이동평균 MA",ema:"지수이동평균 EMA",bb:"볼린저밴드",vol:"거래량",rsi:"상대강도지수 RSI",macd:"MACD",stoch:"스토캐스틱",sar:"파라볼릭 SAR",vwap:"VWAP",ichimoku:"일목균형표",supertrend:"슈퍼트렌드",donchian:"돈치안 채널",keltner:"켈트너 채널",pivot:"피벗 포인트",cci:"CCI",atr:"ATR",adx:"ADX · DMI",obv:"OBV",wr:"윌리엄스 %R",mfi:"MFI",roc:"ROC",ao:"AO 오실레이터",trix:"TRIX",psy:"PSY",vr:"VR",mtm:"MTM 모멘텀",emv:"EMV",owntrend:"자체지표 · 추세 리본",ownhigh:"자체지표 · 고점 경고",ownbuy:"자체지표 · 매수존",ownvol:"자체지표 · 거래량 급증",ownsr:"자체지표 · 지지·저항선",ownkimp:"자체지표 · 김프 겹쳐 보기",ownwall:"자체지표 · 청산 벽 표시(추정)",ownvolband:"자체지표 · 변동성 띠"};
 var SETFIELDS={ma:[["p","기간"]],ema:[["p","기간"]],bb:[["p","기간"],["m","승수"]],vol:[],
 rsi:[["p","RSI 기간"]],macd:[["f","단기 기간"],["s","장기 기간"],["g","신호선 기간"]],
 stoch:[["p","%K 기간"],["d","%D 기간"]],sar:[],vwap:[],
@@ -13547,7 +13644,7 @@ ichimoku:[["p","전환선 기간"],["q","기준선 기간"],["r","선행스팬 �
 supertrend:[["p","ATR 기간"],["m","승수"]],donchian:[["p","기간"]],keltner:[["p","기간"],["m","승수"]],
 pivot:[],cci:[["p","기간"]],atr:[["p","기간"]],adx:[["p","기간"]],obv:[],wr:[["p","기간"]],
 mfi:[["p","기간"]],roc:[["p","기간"]],ao:[],trix:[["p","기간"],["g","신호선 기간"]],
-psy:[["p","기간"]],vr:[["p","기간"]],mtm:[["p","기간"]],emv:[["p","기간"]],owntrend:[["p","기준 기간"]],ownhigh:[["p","고점 기간"]],ownbuy:[["p","저점 기간"]],ownvol:[["p","평균 기간"]],ownsr:[["p","기간"]]};
+psy:[["p","기간"]],vr:[["p","기간"]],mtm:[["p","기간"]],emv:[["p","기간"]],owntrend:[["p","기준 기간"]],ownhigh:[["p","고점 기간"]],ownbuy:[["p","저점 기간"]],ownvol:[["p","평균 기간"]],ownsr:[["p","기간"]],ownkimp:[["p","평균 기간"]],ownwall:[["p","위아래 개수"]],ownvolband:[["p","기간"],["m","배수"]]};
 var SETCOLORS={ma:[["c","선"]],ema:[["c","선"]],bb:[["c","밴드"]],
 vol:[["c","상승 막대"],["dc","하락 막대"]],rsi:[["c","RSI"]],
 macd:[["c","MACD"],["sc","신호선"]],stoch:[["c","%K"],["dc","%D"]],
@@ -13556,7 +13653,7 @@ supertrend:[["c","선"]],donchian:[["c","상단·하단"]],keltner:[["c","상단
 pivot:[["c","피벗선"]],cci:[["c","선"]],atr:[["c","선"]],adx:[["c","ADX"]],
 obv:[["c","선"]],wr:[["c","선"]],mfi:[["c","선"]],roc:[["c","선"]],
 ao:[["c","상승 막대"],["dc","하락 막대"]],trix:[["c","선"]],psy:[["c","선"]],
-vr:[["c","선"]],mtm:[["c","선"]],emv:[["c","선"]],owntrend:[["c","리본"]],ownhigh:[["c","경고"]],ownbuy:[["c","매수존"]],ownvol:[["c","표시"]],ownsr:[["c","지지·저항"]]};
+vr:[["c","선"]],mtm:[["c","선"]],emv:[["c","선"]],owntrend:[["c","리본"]],ownhigh:[["c","경고"]],ownbuy:[["c","매수존"]],ownvol:[["c","표시"]],ownsr:[["c","지지·저항"]],ownkimp:[["c","김프"]],ownwall:[["c","숏 벽"]],ownvolband:[["c","띠"]]};
 var indsetKey=null,indsetTab="inputs";
 function refreshIndLabels(){
 function lab(k,txt){var b=sec.querySelector('[data-ind="'+k+'"] span');if(b)b.textContent=txt}
@@ -30873,7 +30970,7 @@ donchian:"Donchian Channels",keltner:"Keltner Channels",pivot:"Pivot Points",cci
 atr:"Average True Range",adx:"Average Directional Index (DMI)",obv:"On-Balance Volume",wr:"Williams %R",
 mfi:"Money Flow Index",roc:"Rate of Change",ao:"Awesome Oscillator",trix:"Triple Exponential Average",
 psy:"Psychological Line",vr:"Volume Ratio",mtm:"Momentum",emv:"Ease of Movement",
-oi:"Open Interest · Long/Short Ratio",cvd:"Cumulative Volume Delta",bubble:"Large Trade Bubbles",owntrend:"RTEDE Trend Ribbon",ownhigh:"RTEDE High Warning",ownbuy:"RTEDE Buy Zone",ownvol:"RTEDE Volume Spike",ownsr:"RTEDE Support Resistance"};
+oi:"Open Interest · Long/Short Ratio",cvd:"Cumulative Volume Delta",bubble:"Large Trade Bubbles",owntrend:"RTEDE Trend Ribbon",ownhigh:"RTEDE High Warning",ownbuy:"RTEDE Buy Zone",ownvol:"RTEDE Volume Spike",ownsr:"RTEDE Support Resistance",ownkimp:"RTEDE Kimchi Premium Overlay",ownwall:"RTEDE Liquidation Walls",ownvolband:"RTEDE Volatility Band"};
 function norm(t){return (t||"").toLowerCase().replace(/[\s·%()\/-]/g,"")}
 function rows(){return panel.querySelectorAll(".tv-irow")}
 function decorate(){
@@ -31569,7 +31666,7 @@ if(indPanel&&!indPanel.classList.contains("tv-ind-modal")){
   while(indPanel.firstChild)content.appendChild(indPanel.firstChild);
   body.appendChild(nav);body.appendChild(content);
   indPanel.appendChild(hd2);indPanel.appendChild(body);
-  var CATS=[["전체",null],["자체지표",["owntrend","ownhigh","ownbuy","ownvol","ownsr","ownmy"]],
+  var CATS=[["전체",null],["자체지표",["owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband","ownmy"]],
     ["추세",["ma","ema","ichimoku","supertrend","donchian","keltner","pivot","sar"]],
     ["모멘텀",["rsi","macd","stoch","cci","adx","wr","roc","ao","trix","psy","mtm"]],
     ["변동성",["bb","atr"]],
