@@ -12218,10 +12218,14 @@ psy:{smP:6,showSm:true,sc:"#f0a832"},
 vr:{smP:6,showSm:true,sc:"#f0a832"},
 mtm:{src:0,smP:6,showSm:true,sc:"#f0a832",dc:"#787b86"},
 emv:{smP:9,showSm:true,sc:"#f0a832",dc:"#787b86"},
-ownhigh:{th:98,dc:"#f23645"},ownbuy:{atrM:1,dc:"#089981"},
-ownvol:{mult:2.5},ownsr:{showMid:true,dc:"#8e6cc8",sc:"#787b86"},
-ownkimp:{showDev:true,showKimp:true,dc:"#787b86"},
-ownwall:{dist:12,dc:"#56B4DC"},ownvolband:{src:0,showMid:true,dc:"#56B4DC"}};
+owntrend:{src:0,mt:1,cnt:5,spread:1,showOuter:true,dc:"#56B4DC"},
+ownhigh:{th:98,dc:"#f23645",src:2,showLine:true,showWarn:true,showBreak:true,zone:2,showZone:true,gap:5,sc:"#f0a832"},
+ownbuy:{atrM:1,dc:"#089981",atrP:14,src:3,showTop:true,showBot:true,showMid:true,showBreak:true,sc:"#f0a832",tc:"#f23645"},
+ownvol:{mult:2.5,avgT:0,dir:0,showUp:true,showDn:true,off:1,dc:"#f23645"},
+ownsr:{showMid:true,dc:"#8e6cc8",sc:"#787b86",showRes:true,showSup:true,showQ:true,off:0,tc:"#42a5f5"},
+ownkimp:{showDev:true,showKimp:true,dc:"#787b86",avgT:0,smP:1,hi:1,lo:-1,showLv:true,showZero:true,sc:"#f23645",tc:"#089981",fc:"#787b86"},
+ownwall:{dist:12,dc:"#56B4DC",showShort:true,showLong:true,lev:0,minM:0,minShare:0,sortMode:0,showAmt:true,showPrice:true,showShare:true,showDist:true,magnet:true,showLev:true},
+ownvolband:{src:0,showMid:true,dc:"#56B4DC",mt:0,showBand:true,m2:3,showOuter:true,showBreak:true,sc:"#f0a832"}};
 Object.keys(ISET).forEach(function(k){
 Object.assign(ISET[k],{ls:"solid",op:100,lbl:true},ISET_EXTRA[k]||{})});
 try{var _isetAll=JSON.parse(localStorage.getItem("rtedeIndSet")||"null");
@@ -12242,7 +12246,7 @@ function saveOwnInd(){try{var on={},is={};OWNKEYS.forEach(function(k){on[k]=!!S.
 localStorage.setItem("rtedeOwnInd",JSON.stringify({on:on,iset:is}))}catch(e){}}
 
 /* 김프·청산 벽은 바깥 자료를 받아 계산한다. 못 받으면 그 지표만 비고 차트는 그대로다 */
-var RTEXT={kimp:{key:"",map:{},keys:[],fx:0,fxd:{}},wall:{key:"",s:[],l:[]}};
+var RTEXT={kimp:{key:"",map:{},keys:[],fx:0,fxd:{}},wall:{key:"",s:[],l:[],cur:0,oiM:0,longShare:0.5}};
 function rtBase(){var b=String(S.sym||"").replace(/(USDT|USDC|BUSD|USD)$/,"");return /^[A-Z0-9]{2,15}$/.test(b)?b:""}
 function rtFetchJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})}
 function rtUpbitPath(base){var iv=S.iv,m="market=KRW-"+base+"&count=200";
@@ -12270,9 +12274,27 @@ return Promise.all(pages).then(function(){
 RTEXT.kimp.keys=Object.keys(RTEXT.kimp.map).map(Number).sort(function(a,b){return a-b});
 if(!RTEXT.kimp.fx&&RTEXT.kimp.fxd){var ds=Object.keys(RTEXT.kimp.fxd).sort();if(ds.length)RTEXT.kimp.fx=RTEXT.kimp.fxd[ds[ds.length-1]]}
 }).catch(function(){})}
+function rtWallList(){
+var st=ISET.ownwall||{},W=RTEXT.wall,cur=W.cur||0;
+function filt(arr,show){if(!show)return[];
+var out=(arr||[]).filter(function(c){var price=typeof c==="number"?c:c.price;
+var amt=typeof c==="number"?0:(c.amt||0),share=typeof c==="number"?0:(c.share||0),lev=typeof c==="number"?0:(c.lev||0);
+if(!(price>0))return false;
+if(cur&&Math.abs(price/cur-1)>(st.dist||12)/100)return false;
+if(amt<(st.minM||0))return false;
+if(share<(st.minShare||0))return false;
+var lv=st.lev||0;
+if(lv===1&&lev<25)return false;
+if(lv===2&&(lev<10||lev>25))return false;
+if(lv===3&&(lev<3||lev>10))return false;
+if(lv===4&&lev!==0)return false;
+return true}).map(function(c){return typeof c==="number"?{price:c,amt:0,share:0,lev:0}:c});
+out.sort(function(a,b){return (st.sortMode===1&&cur)?Math.abs(a.price-cur)-Math.abs(b.price-cur):b.amt-a.amt});
+return out.slice(0,Math.max(1,Math.min(6,Math.round(st.p||3))))}
+return{s:filt(W.s,st.showShort!==false),l:filt(W.l,st.showLong!==false)}}
 function fetchOwnWall(){
 var key=S.sym;if(RTEXT.wall.key===key&&RTEXT.wall.s.length)return Promise.resolve();
-RTEXT.wall={key:key,s:[],l:[]};
+RTEXT.wall={key:key,s:[],l:[],cur:0,oiM:0,longShare:0.5};
 var sym=S.sym;
 return Promise.all([
 rtFetchJ("https://fapi.binance.com/fapi/v1/premiumIndex?symbol="+sym).catch(function(){return null}),
@@ -12286,14 +12308,15 @@ if(!(cur>0)||!(oi>0))return;
 var oiM=oi*cur/1e6,longShare=isFinite(fd)?Math.max(0.38,Math.min(0.62,0.5+fd*8)):0.5;
 var tiers=[[100,0.05],[50,0.09],[25,0.16],[10,0.24],[5,0.22],[3,0.14]],cs=[];
 tiers.forEach(function(t){var dist=Math.max(0.002,1/t[0]-0.004);
-cs.push({price:cur*(1+dist),side:"short",amt:oiM*(1-longShare)*t[1]});
-cs.push({price:cur*(1-dist),side:"long",amt:oiM*longShare*t[1]})});
+cs.push({price:cur*(1+dist),side:"short",amt:oiM*(1-longShare)*t[1],lev:t[0],share:(1-longShare)*t[1]*100});
+cs.push({price:cur*(1-dist),side:"long",amt:oiM*longShare*t[1],lev:t[0],share:longShare*t[1]*100})});
 if(Array.isArray(rs[2])&&rs[2].length>10){var mx=-1,mn=Infinity;
 rs[2].forEach(function(k){mx=Math.max(mx,+k[2]);mn=Math.min(mn,+k[3])});
-if(mx>cur*1.01)cs.push({price:mx*1.008,side:"short",amt:oiM*0.07});
-if(mn<cur*0.99)cs.push({price:mn*0.992,side:"long",amt:oiM*0.07})}
-function top(side){return cs.filter(function(c){return c.side===side}).sort(function(a,b){return b.amt-a.amt}).slice(0,3).map(function(c){return c.price})}
-RTEXT.wall.s=top("short");RTEXT.wall.l=top("long");
+if(mx>cur*1.01)cs.push({price:mx*1.008,side:"short",amt:oiM*0.07,lev:0,share:7});
+if(mn<cur*0.99)cs.push({price:mn*0.992,side:"long",amt:oiM*0.07,lev:0,share:7})}
+RTEXT.wall.cur=cur;RTEXT.wall.oiM=oiM;RTEXT.wall.longShare=longShare;
+RTEXT.wall.s=cs.filter(function(c){return c.side==="short"});
+RTEXT.wall.l=cs.filter(function(c){return c.side==="long"});
 }catch(e){}}).catch(function(){})}
 function refreshOwnExt(){
 try{if(indOn("ownkimp"))fetchOwnKimp().then(function(){try{applyIndSpec("ownkimp")}catch(e){}})}catch(e){}
@@ -12543,12 +12566,14 @@ return out}});
 /* RTEDE 자체지표: 일반적인 계산으로 만든 우리 방식 표시 */
 function kwEmaArr(d,p){var k=2/(p+1),e=null,out=[];for(var i=0;i<d.length;i++){e=e==null?d[i].close:d[i].close*k+e*(1-k);out.push(e)}return out}
 function kwRoll(d,p,fn){var out=[];for(var i=0;i<d.length;i++){var v=fn(i< p?0:i-p+1,i);out.push(v)}return out}
-reg({name:"RTOWNTREND",shortName:"추세 리본",calcParams:[21],
-figures:[{key:"a",title:"리본1: ",type:"line"},{key:"b",title:"리본2: ",type:"line"},{key:"c",title:"리본3: ",type:"line"},{key:"d",title:"리본4: ",type:"line"},{key:"e",title:"리본5: ",type:"line"}],
-calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||21;
-var ps=[Math.max(3,Math.round(p*0.38)),Math.max(5,Math.round(p*0.62)),p,Math.round(p*1.62),Math.round(p*2.62)];
-var es=ps.map(function(x){return kwEmaArr(d,x)});
-return d.map(function(_,i){return{a:es[0][i],b:es[1][i],c:es[2][i],d:es[3][i],e:es[4][i]}})}});
+reg({name:"RTOWNTREND",shortName:"추세 리본",calcParams:[21,0,1,5,1,1],
+figures:[{key:"a",title:"리본1: ",type:"line"},{key:"b",title:"리본2: ",type:"line"},{key:"c",title:"리본3: ",type:"line"},{key:"d",title:"리본4: ",type:"line"},{key:"e",title:"리본5: ",type:"line"},{key:"f",title:"리본6: ",type:"line"},{key:"g",title:"리본7: ",type:"line"}],
+calc:function(d,ind){var cp=kwCp(ind,[21,0,1,5,1,1]),p=Math.max(2,cp[0]),cnt=Math.max(3,Math.min(7,Math.round(cp[3])));
+var ratios=cnt===3?[0.62,1,1.62]:cnt===7?[0.24,0.38,0.62,1,1.62,2.62,4.24]:[0.38,0.62,1,1.62,2.62];
+var vals=kwSrcArr(d,cp[1]);
+var es=ratios.map(function(r){var pp=Math.max(2,Math.round(p*(1+(r-1)*(cp[4]||1))));return kwMaV(vals,pp,cp[2],d)});
+var keys=["a","b","c","d","e","f","g"];
+var off=Math.floor((7-cnt)/2);return d.map(function(_,i){var o={};for(var j=0;j<cnt;j++){if(!cp[5]&&(j===0||j===cnt-1))continue;o[keys[off+j]]=es[j][i]}return o})}});
 reg({name:"RTOWNHIGH",shortName:"고점 경고",calcParams:[100],
 figures:[{key:"hi",title:"최근 고점: ",type:"line"},{key:"warn",title:"고점 근처: ",type:"circle"}],
 calc:function(d,ind){var p=(ind.calcParams&&ind.calcParams[0])||100,out=[];
@@ -12896,41 +12921,51 @@ else{pv=(ph+pl+pc)/3;r1=2*pv-pl;s1=2*pv-ph;r2=pv+range;s2=pv-range;
 r3=ph+2*(pv-pl);s3=pl-2*(ph-pv)}
 out.push({p:pv,r1:r1,s1:s1,r2:cp[1]?r2:undefined,s2:cp[1]?s2:undefined,
 r3:cp[1]?r3:undefined,s3:cp[1]?s3:undefined})}return out}});
-reg({name:"RTOWNHIGH",shortName:"고점 경고",calcParams:[100,98],
-figures:[{key:"hi",title:"최근 고점: ",type:"line"},{key:"warn",title:"고점 근처: ",type:"circle"}],
-calc:function(d,ind){var cp=kwCp(ind,[100,98]),out=[];
-for(var i=0;i<d.length;i++){var hi=-1e18;
-for(var j=Math.max(0,i-cp[0]+1);j<=i;j++)hi=Math.max(hi,d[j].high);
-out.push({hi:hi,warn:(i>10&&d[i].close>=hi*cp[1]/100)?hi*1.005:undefined})}return out}});
-reg({name:"RTOWNBUY",shortName:"매수존",calcParams:[50,1],
-figures:[{key:"top",title:"매수존 상단: ",type:"line"},{key:"bot",title:"매수존 하단: ",type:"line"}],
-calc:function(d,ind){var cp=kwCp(ind,[50,1]),atr=kwAtr(d,14),out=[];
+reg({name:"RTOWNHIGH",shortName:"고점 경고",calcParams:[100,98,2,1,1,1,2,1,5],
+figures:[{key:"hi",title:"최근 고점: ",type:"line"},{key:"zone",title:"접근 구간선: ",type:"line"},{key:"warn",title:"고점 근처: ",type:"circle"},{key:"brk",title:"고점 돌파: ",type:"circle"}],
+calc:function(d,ind){var cp=kwCp(ind,[100,98,2,1,1,1,2,1,5]),out=[],lastWarn=-1e9;
+for(var i=0;i<d.length;i++){var hi=-1e18,phi=-1e18;
+for(var j=Math.max(0,i-cp[0]+1);j<=i;j++)hi=Math.max(hi,kwSrcV(d[j],cp[2]));
+for(var j2=Math.max(0,i-cp[0]);j2<i;j2++)phi=Math.max(phi,kwSrcV(d[j2],cp[2]));
+var warn=undefined;
+if(cp[4]&&i>10&&d[i].close>=hi*cp[1]/100&&i-lastWarn>cp[8]){warn=hi*1.005;lastWarn=i}
+out.push({hi:cp[3]?hi:undefined,zone:cp[7]?hi*(1-cp[6]/100):undefined,warn:warn,
+brk:(cp[5]&&i>10&&phi>0&&d[i].close>phi&&d[i-1].close<=phi)?d[i].high*1.01:undefined})}return out}});
+reg({name:"RTOWNBUY",shortName:"매수존",calcParams:[50,1,14,3,1,1,1,1],
+figures:[{key:"top",title:"매수존 상단: ",type:"line"},{key:"mid",title:"매수존 중간: ",type:"line"},{key:"bot",title:"매수존 하단: ",type:"line"},{key:"brk",title:"존 이탈: ",type:"circle"}],
+calc:function(d,ind){var cp=kwCp(ind,[50,1,14,3,1,1,1,1]),atr=kwAtr(d,Math.max(2,cp[2])),out=[];
 for(var i=0;i<d.length;i++){var lo=1e18;
-for(var j=Math.max(0,i-cp[0]+1);j<=i;j++)lo=Math.min(lo,d[j].low);
-out.push({top:lo+cp[1]*atr[i],bot:lo})}return out}});
-reg({name:"RTOWNVOL",shortName:"거래량 급증",calcParams:[20,2.5],
-figures:[{key:"spike",title:"거래량 급증: ",type:"circle"}],
-calc:function(d,ind){var cp=kwCp(ind,[20,2.5]),out=[],sum=0;
-for(var i=0;i<d.length;i++){sum+=d[i].volume||0;if(i>=cp[0])sum-=d[i-cp[0]].volume||0;
-var avg=sum/Math.min(i+1,cp[0]);
-out.push({spike:(i>=cp[0]&&avg>0&&(d[i].volume||0)>=avg*cp[1])?d[i].high*1.01:undefined})}return out}});
-reg({name:"RTOWNSR",shortName:"지지·저항선",calcParams:[100,1],
-figures:[{key:"res",title:"저항선: ",type:"line"},{key:"mid",title:"중간선: ",type:"line"},
-{key:"sup",title:"지지선: ",type:"line"}],
-calc:function(d,ind){var cp=kwCp(ind,[100,1]),out=[];
+for(var j=Math.max(0,i-cp[0]+1);j<=i;j++)lo=Math.min(lo,kwSrcV(d[j],cp[3]));
+var top=lo+cp[1]*atr[i];
+out.push({top:cp[4]?top:undefined,mid:cp[6]?(top+lo)/2:undefined,bot:cp[5]?lo:undefined,
+brk:(cp[7]&&i>10&&d[i].close<lo&&d[i-1].close>=lo)?d[i].low*0.99:undefined})}return out}});
+reg({name:"RTOWNVOL",shortName:"거래량 급증",calcParams:[20,2.5,0,0,1,1,1],
+figures:[{key:"up",title:"상승 급증: ",type:"circle"},{key:"dn",title:"하락 급증: ",type:"circle"}],
+calc:function(d,ind){var cp=kwCp(ind,[20,2.5,0,0,1,1,1]),vols=d.map(function(b){return b.volume||0});
+var avg=cp[2]===1?kwEmaV(vols,cp[0]):kwSmaV(vols,cp[0]);
+return d.map(function(b,i){var hit=i>=cp[0]&&avg[i]>0&&(b.volume||0)>=avg[i]*cp[1];
+var up=b.close>=b.open,y=b.high*(1+cp[6]/100);
+return{up:(hit&&up&&cp[4]&&(cp[3]===0||cp[3]===1))?y:undefined,
+dn:(hit&&!up&&cp[5]&&(cp[3]===0||cp[3]===2))?y:undefined}})}});
+reg({name:"RTOWNSR",shortName:"지지·저항선",calcParams:[100,1,1,1,1,0],
+figures:[{key:"res",title:"저항선: ",type:"line"},{key:"q3",title:"상단 3/4선: ",type:"line"},{key:"mid",title:"중간선: ",type:"line"},{key:"q1",title:"하단 1/4선: ",type:"line"},{key:"sup",title:"지지선: ",type:"line"}],
+calc:function(d,ind){var cp=kwCp(ind,[100,1,1,1,1,0]),out=[],off=cp[5]/100;
 for(var i=0;i<d.length;i++){var hi=-1e18,lo=1e18;
 for(var j=Math.max(0,i-cp[0]+1);j<=i;j++){hi=Math.max(hi,d[j].high);lo=Math.min(lo,d[j].low)}
-out.push({res:hi,mid:cp[1]?(hi+lo)/2:undefined,sup:lo})}return out}});
-reg({name:"RTOWNVOLBAND",shortName:"변동성 띠",calcParams:[20,2,0,1],
-figures:[{key:"up",title:"띠 상단: ",type:"line"},{key:"mid",title:"평균: ",type:"line"},
-{key:"dn",title:"띠 하단: ",type:"line"}],
-calc:function(d,ind){var cp=kwCp(ind,[20,2,0,1]),vals=kwSrcArr(d,cp[2]);
-var mean=kwSmaV(vals,cp[0]),sd=kwStdV(vals,cp[0]);
-return d.map(function(_,i){return mean[i]==null||sd[i]==null?{}:
-{up:mean[i]+cp[1]*sd[i],mid:cp[3]?mean[i]:undefined,dn:mean[i]-cp[1]*sd[i]}})}});
-reg({name:"RTOWNKIMP",shortName:"김프 겹쳐 보기",calcParams:[120,1,1],
-figures:[{key:"dev",title:"김프 벌어짐(%p): ",type:"line"},{key:"kimp",title:"김프(%): ",type:"line"}],
-calc:function(d,ind){try{var cp=kwCp(ind,[120,1,1]),p=Math.max(2,cp[0]),K=RTEXT.kimp,out=[],vals=[];
+out.push({res:cp[2]?hi*(1+off):undefined,q3:cp[4]?lo+(hi-lo)*0.75:undefined,
+mid:cp[1]?(hi+lo)/2:undefined,q1:cp[4]?lo+(hi-lo)*0.25:undefined,sup:cp[3]?lo*(1-off):undefined})}return out}});
+reg({name:"RTOWNVOLBAND",shortName:"변동성 띠",calcParams:[20,2,0,1,0,1,3,1,1],
+figures:[{key:"up2",title:"바깥 띠 상단: ",type:"line"},{key:"up",title:"띠 상단: ",type:"line"},{key:"mid",title:"평균: ",type:"line"},{key:"dn",title:"띠 하단: ",type:"line"},{key:"dn2",title:"바깥 띠 하단: ",type:"line"},{key:"brk",title:"띠 이탈: ",type:"circle"}],
+calc:function(d,ind){var cp=kwCp(ind,[20,2,0,1,0,1,3,1,1]),vals=kwSrcArr(d,cp[2]);
+var mean=kwMaV(vals,cp[0],cp[4],d),sd=kwStdV(vals,cp[0]);
+return d.map(function(b,i){if(mean[i]==null||sd[i]==null)return{};
+var up=mean[i]+cp[1]*sd[i],dn=mean[i]-cp[1]*sd[i];
+return{up2:cp[7]?mean[i]+cp[6]*sd[i]:undefined,up:cp[5]?up:undefined,mid:cp[3]?mean[i]:undefined,
+dn:cp[5]?dn:undefined,dn2:cp[7]?mean[i]-cp[6]*sd[i]:undefined,
+brk:(cp[8]&&(b.close>up||b.close<dn))?(b.close>up?b.high*1.005:b.low*0.995):undefined}})}});
+reg({name:"RTOWNKIMP",shortName:"김프 겹쳐 보기",calcParams:[120,1,1,0,1,1,-1,1,1],
+figures:[{key:"dev",title:"김프 벌어짐(%p): ",type:"line"},{key:"kimp",title:"김프(%): ",type:"line"},{key:"hi",title:"상단 기준선: ",type:"line"},{key:"lo",title:"하단 기준선: ",type:"line"},{key:"zero",title:"0선: ",type:"line"}],
+calc:function(d,ind){try{var cp=kwCp(ind,[120,1,1,0,1,1,-1,1,1]),p=Math.max(2,cp[0]),K=RTEXT.kimp,out=[],vals=[];
 if(!K||!K.keys.length||!(K.fx>0))return d.map(function(){return{}});
 var ivMs=(IVS[S.iv]||900)*1000;
 for(var i=0;i<d.length;i++){var t=d[i].timestamp,lo=0,hi=K.keys.length-1,idx=-1;
@@ -12938,23 +12973,49 @@ while(lo<=hi){var mid=(lo+hi)>>1;if(K.keys[mid]<=t){idx=mid;lo=mid+1}else hi=mid
 var up=idx>=0?K.map[K.keys[idx]]:0;var fx=K.fx,ds=new Date(t).toISOString().slice(0,10);
 if(K.fxd&&K.fxd[ds])fx=K.fxd[ds];
 vals.push((up>0&&d[i].close>0&&fx>0&&idx>=0&&t-K.keys[idx]<=ivMs*2.5)?(up/(d[i].close*fx)-1)*100:null)}
-var sum=0,cnt=0;
+var avgs=cp[3]===1?kwEmaV(vals.map(function(v){return v==null?undefined:v}),p):null;
+var sum=0,cnt=0,devs=[];
 for(var j=0;j<d.length;j++){if(vals[j]!=null){sum+=vals[j];cnt++}
 if(j>=p&&vals[j-p]!=null){sum-=vals[j-p];cnt--}
-out.push(vals[j]==null?{}:{kimp:cp[2]?vals[j]:undefined,
-dev:cp[1]&&cnt>=Math.min(p,10)?vals[j]-sum/cnt:undefined})}
+var avg=cp[3]===1?avgs[j]:(cnt>=Math.min(p,10)?sum/cnt:null);
+devs.push(vals[j]==null||avg==null?undefined:vals[j]-avg)}
+var smDev=cp[4]>1?kwSmaV(devs,cp[4]):devs;
+for(var j2=0;j2<d.length;j2++){out.push(vals[j2]==null?{}:{kimp:cp[2]?vals[j2]:undefined,
+dev:cp[1]?smDev[j2]:undefined,hi:cp[7]?cp[5]:undefined,lo:cp[7]?cp[6]:undefined,zero:cp[8]?0:undefined})}
 return out}catch(e){return d.map(function(){return{}})}}});
-reg({name:"RTOWNWALL",shortName:"청산 벽(추정)",calcParams:[3,12],
-figures:[{key:"s1",title:"숏 청산 벽1: ",type:"line"},{key:"s2",title:"숏 청산 벽2: ",type:"line"},
-{key:"s3",title:"숏 청산 벽3: ",type:"line"},{key:"l1",title:"롱 청산 벽1: ",type:"line"},
-{key:"l2",title:"롱 청산 벽2: ",type:"line"},{key:"l3",title:"롱 청산 벽3: ",type:"line"}],
-calc:function(d,ind){try{var cp=kwCp(ind,[3,12]),n=Math.max(1,Math.min(3,Math.round(cp[0]))),W=RTEXT.wall;
-if(!W||(!W.s.length&&!W.l.length))return d.map(function(){return{}});
-var lc=d.length?d[d.length-1].close:0,dist=cp[1]/100;
+reg({name:"RTOWNWALL",shortName:"청산 벽(추정)",calcParams:[3],
+figures:[{key:"s1",title:"숏 청산 벽1: ",type:"line"},{key:"s2",title:"숏 청산 벽2: ",type:"line"},{key:"s3",title:"숏 청산 벽3: ",type:"line"},{key:"s4",title:"숏 청산 벽4: ",type:"line"},{key:"s5",title:"숏 청산 벽5: ",type:"line"},{key:"s6",title:"숏 청산 벽6: ",type:"line"},{key:"l1",title:"롱 청산 벽1: ",type:"line"},{key:"l2",title:"롱 청산 벽2: ",type:"line"},{key:"l3",title:"롱 청산 벽3: ",type:"line"},{key:"l4",title:"롱 청산 벽4: ",type:"line"},{key:"l5",title:"롱 청산 벽5: ",type:"line"},{key:"l6",title:"롱 청산 벽6: ",type:"line"}],
+calc:function(d,ind){try{var L=rtWallList();
 return d.map(function(){var o={};
-for(var i=0;i<n;i++){if(W.s[i]>0&&(!lc||Math.abs(W.s[i]/lc-1)<=dist))o["s"+(i+1)]=W.s[i];
-if(W.l[i]>0&&(!lc||Math.abs(W.l[i]/lc-1)<=dist))o["l"+(i+1)]=W.l[i]}return o})}
-catch(e){return d.map(function(){return{}})}}});
+L.s.forEach(function(c,i){o["s"+(i+1)]=c.price});
+L.l.forEach(function(c,i){o["l"+(i+1)]=c.price});return o})}
+catch(e){return d.map(function(){return{}})}} ,
+draw:function(a){try{
+var st=ISET.ownwall||{},L=rtWallList(),ctx=a.ctx,bd=a.bounding,cur=RTEXT.wall.cur||0;
+function Y(p){return a.yAxis.convertToPixel(p)}
+function fmtM(v){return v>=1000?"$"+(v/1000).toFixed(2)+"B":"$"+Math.round(v)+"M"}
+ctx.save();ctx.font="bold 10px sans-serif";ctx.textAlign="right";
+function label(c,side,isMag){
+var y=Y(c.price);if(y<8||y>bd.height-4)return;
+var parts=[side==="s"?"숏 벽":"롱 벽"];
+if(isMag&&st.magnet)parts[0]="자석 "+parts[0];
+if(st.showPrice!==false)parts.push(fmt(c.price));
+if(st.showDist!==false&&cur)parts.push((c.price>=cur?"+":"")+((c.price/cur-1)*100).toFixed(1)+"%");
+if(st.showAmt!==false&&c.amt)parts.push(fmtM(c.amt));
+if(st.showShare!==false&&c.share)parts.push("비중 "+c.share.toFixed(1)+"%");
+if(st.showLev!==false)parts.push(c.lev?c.lev+"x":"최근 고저");
+var txt=parts.join(" · ");
+if(isMag&&st.magnet){ctx.strokeStyle=side==="s"?(st.c||"#f6465d"):(st.dc||"#56B4DC");
+ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(bd.width,y);ctx.stroke()}
+var tw=ctx.measureText(txt).width+12;
+ctx.fillStyle=side==="s"?"rgba(246,70,93,0.92)":"rgba(41,98,255,0.92)";
+ctx.fillRect(bd.width-tw-2,y-9,tw,16);
+ctx.fillStyle="#fff";ctx.fillText(txt,bd.width-8,y+3)}
+var magS=L.s.length?L.s.reduce(function(m,c){return c.amt>m.amt?c:m},L.s[0]):null;
+var magL=L.l.length?L.l.reduce(function(m,c){return c.amt>m.amt?c:m},L.l[0]):null;
+L.s.forEach(function(c){label(c,"s",c===magS)});
+L.l.forEach(function(c){label(c,"l",c===magL)});
+ctx.restore();return true}catch(e){return true}}});
 reg({name:"KWEMA",shortName:"EMA",calcParams:[20,0,1,0],figures:[{key:"ma",title:"EMA: ",type:"line"}],
 calc:function(d,ind){var cp=kwCp(ind,[20,0,1,0]);
 var v=kwOffV(kwMaV(kwSrcArr(d,cp[1]),cp[0],cp[2],d),cp[3]);
@@ -13062,13 +13123,38 @@ if(SET.borderOn){ctx.strokeStyle=colBd;ctx.lineWidth=1;ctx.strokeRect(x-w/2,y1,w
 ctx.restore();return true}
 return true}catch(e){return true}}});
 reg({name:"RTOWNWALL",shortName:"청산 벽(추정)",calcParams:[3],
-figures:[{key:"s1",title:"숏 청산 벽1: ",type:"line"},{key:"s2",title:"숏 청산 벽2: ",type:"line"},{key:"s3",title:"숏 청산 벽3: ",type:"line"},{key:"l1",title:"롱 청산 벽1: ",type:"line"},{key:"l2",title:"롱 청산 벽2: ",type:"line"},{key:"l3",title:"롱 청산 벽3: ",type:"line"}],
-calc:function(d,ind){try{var n=Math.max(1,Math.min(3,Math.round((ind.calcParams&&ind.calcParams[0])||3))),W=RTEXT.wall;
-if(!W||(!W.s.length&&!W.l.length))return d.map(function(){return{}});
-var lc=d.length?d[d.length-1].close:0;
+figures:[{key:"s1",title:"숏 청산 벽1: ",type:"line"},{key:"s2",title:"숏 청산 벽2: ",type:"line"},{key:"s3",title:"숏 청산 벽3: ",type:"line"},{key:"s4",title:"숏 청산 벽4: ",type:"line"},{key:"s5",title:"숏 청산 벽5: ",type:"line"},{key:"s6",title:"숏 청산 벽6: ",type:"line"},{key:"l1",title:"롱 청산 벽1: ",type:"line"},{key:"l2",title:"롱 청산 벽2: ",type:"line"},{key:"l3",title:"롱 청산 벽3: ",type:"line"},{key:"l4",title:"롱 청산 벽4: ",type:"line"},{key:"l5",title:"롱 청산 벽5: ",type:"line"},{key:"l6",title:"롱 청산 벽6: ",type:"line"}],
+calc:function(d,ind){try{var L=rtWallList();
 return d.map(function(){var o={};
-for(var i=0;i<n;i++){if(W.s[i]>0&&(!lc||Math.abs(W.s[i]/lc-1)<=0.12))o["s"+(i+1)]=W.s[i];if(W.l[i]>0&&(!lc||Math.abs(W.l[i]/lc-1)<=0.12))o["l"+(i+1)]=W.l[i]}
-return o})}catch(e){return d.map(function(){return{}})}}});
+L.s.forEach(function(c,i){o["s"+(i+1)]=c.price});
+L.l.forEach(function(c,i){o["l"+(i+1)]=c.price});return o})}
+catch(e){return d.map(function(){return{}})}} ,
+draw:function(a){try{
+var st=ISET.ownwall||{},L=rtWallList(),ctx=a.ctx,bd=a.bounding,cur=RTEXT.wall.cur||0;
+function Y(p){return a.yAxis.convertToPixel(p)}
+function fmtM(v){return v>=1000?"$"+(v/1000).toFixed(2)+"B":"$"+Math.round(v)+"M"}
+ctx.save();ctx.font="bold 10px sans-serif";ctx.textAlign="right";
+function label(c,side,isMag){
+var y=Y(c.price);if(y<8||y>bd.height-4)return;
+var parts=[side==="s"?"숏 벽":"롱 벽"];
+if(isMag&&st.magnet)parts[0]="자석 "+parts[0];
+if(st.showPrice!==false)parts.push(fmt(c.price));
+if(st.showDist!==false&&cur)parts.push((c.price>=cur?"+":"")+((c.price/cur-1)*100).toFixed(1)+"%");
+if(st.showAmt!==false&&c.amt)parts.push(fmtM(c.amt));
+if(st.showShare!==false&&c.share)parts.push("비중 "+c.share.toFixed(1)+"%");
+if(st.showLev!==false)parts.push(c.lev?c.lev+"x":"최근 고저");
+var txt=parts.join(" · ");
+if(isMag&&st.magnet){ctx.strokeStyle=side==="s"?(st.c||"#f6465d"):(st.dc||"#56B4DC");
+ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(bd.width,y);ctx.stroke()}
+var tw=ctx.measureText(txt).width+12;
+ctx.fillStyle=side==="s"?"rgba(246,70,93,0.92)":"rgba(41,98,255,0.92)";
+ctx.fillRect(bd.width-tw-2,y-9,tw,16);
+ctx.fillStyle="#fff";ctx.fillText(txt,bd.width-8,y+3)}
+var magS=L.s.length?L.s.reduce(function(m,c){return c.amt>m.amt?c:m},L.s[0]):null;
+var magL=L.l.length?L.l.reduce(function(m,c){return c.amt>m.amt?c:m},L.l[0]):null;
+L.s.forEach(function(c){label(c,"s",c===magS)});
+L.l.forEach(function(c){label(c,"l",c===magL)});
+ctx.restore();return true}catch(e){return true}}});
 }
 function indSpec(key){
 var th=theme(),st=ISET[key]||{};
@@ -13130,22 +13216,22 @@ case "mtm":return{name:"KWMTM",calcParams:[st.p,st.src,st.smP,st.showSm?1:0],
 styles:Object.assign({lines:[L(),L(st.sc),L(st.dc)]},tip())};
 case "emv":return{name:"KWEMV",calcParams:[st.p,st.smP,st.showSm?1:0],
 styles:Object.assign({lines:[L(),L(st.sc),L(st.dc)]},tip())};
-case "owntrend":return{name:"RTOWNTREND",calcParams:[st.p],
-styles:Object.assign({lines:[L(),L(rgba(st.c,0.75)),L(rgba(st.c,0.55)),L(rgba(st.c,0.4)),L(rgba(st.c,0.28))]},tip())};
-case "ownhigh":return{name:"RTOWNHIGH",calcParams:[st.p,st.th],
-styles:Object.assign({lines:[L()],circles:[{color:st.dc}]},tip())};
-case "ownbuy":return{name:"RTOWNBUY",calcParams:[st.p,st.atrM],
-styles:Object.assign({lines:[L(),L(st.dc)]},tip())};
-case "ownvol":return{name:"RTOWNVOL",calcParams:[st.p,st.mult],
-styles:Object.assign({circles:[{color:st.c}]},tip())};
-case "ownsr":return{name:"RTOWNSR",calcParams:[st.p,st.showMid?1:0],
-styles:Object.assign({lines:[L(st.dc),L(st.sc),L()]},tip())};
-case "ownkimp":return{name:"RTOWNKIMP",calcParams:[st.p,st.showDev?1:0,st.showKimp?1:0],
-styles:Object.assign({lines:[L(),L(st.dc)]},tip())};
-case "ownwall":return{name:"RTOWNWALL",calcParams:[st.p,st.dist],
-styles:Object.assign({lines:[L(),L(rgba(st.c,0.7)),L(rgba(st.c,0.45)),L(st.dc),L(rgba(st.dc,0.7)),L(rgba(st.dc,0.45))]},tip())};
-case "ownvolband":return{name:"RTOWNVOLBAND",calcParams:[st.p,st.m,st.src,st.showMid?1:0],
-styles:Object.assign({lines:[L(st.dc),L(),L(st.dc)]},tip())};}
+case "owntrend":return{name:"RTOWNTREND",calcParams:[st.p,st.src,st.mt,st.cnt,st.spread,st.showOuter?1:0],
+styles:Object.assign({lines:[L(rgba(st.dc,0.35)),L(rgba(st.c,0.45)),L(rgba(st.c,0.65)),L(),L(rgba(st.c,0.65)),L(rgba(st.c,0.45)),L(rgba(st.dc,0.35))]},tip())};
+case "ownhigh":return{name:"RTOWNHIGH",calcParams:[st.p,st.th,st.src,st.showLine?1:0,st.showWarn?1:0,st.showBreak?1:0,st.zone,st.showZone?1:0,st.gap],
+styles:Object.assign({lines:[L(),L(st.sc)],circles:[{color:st.dc},{color:st.sc}]},tip())};
+case "ownbuy":return{name:"RTOWNBUY",calcParams:[st.p,st.atrM,st.atrP,st.src,st.showTop?1:0,st.showBot?1:0,st.showMid?1:0,st.showBreak?1:0],
+styles:Object.assign({lines:[L(),L(st.sc),L(st.dc)],circles:[{color:st.tc}]},tip())};
+case "ownvol":return{name:"RTOWNVOL",calcParams:[st.p,st.mult,st.avgT,st.dir,st.showUp?1:0,st.showDn?1:0,st.off],
+styles:Object.assign({circles:[{color:st.c},{color:st.dc}]},tip())};
+case "ownsr":return{name:"RTOWNSR",calcParams:[st.p,st.showMid?1:0,st.showRes?1:0,st.showSup?1:0,st.showQ?1:0,st.off],
+styles:Object.assign({lines:[L(st.dc),L(st.tc),L(st.sc),L(st.tc),L()]},tip())};
+case "ownkimp":return{name:"RTOWNKIMP",calcParams:[st.p,st.showDev?1:0,st.showKimp?1:0,st.avgT,st.smP,st.hi,st.lo,st.showLv?1:0,st.showZero?1:0],
+styles:Object.assign({lines:[L(),L(st.dc),L(st.sc),L(st.tc),L(st.fc)]},tip())};
+case "ownwall":return{name:"RTOWNWALL",calcParams:[st.p],
+styles:Object.assign({lines:[L(),L(rgba(st.c,0.8)),L(rgba(st.c,0.65)),L(rgba(st.c,0.5)),L(rgba(st.c,0.4)),L(rgba(st.c,0.3)),L(st.dc),L(rgba(st.dc,0.8)),L(rgba(st.dc,0.65)),L(rgba(st.dc,0.5)),L(rgba(st.dc,0.4)),L(rgba(st.dc,0.3))]},tip())};
+case "ownvolband":return{name:"RTOWNVOLBAND",calcParams:[st.p,st.m,st.src,st.showMid?1:0,st.mt,st.showBand?1:0,st.m2,st.showOuter?1:0,st.showBreak?1:0],
+styles:Object.assign({lines:[L(rgba(st.dc,0.45)),L(st.dc),L(),L(st.dc),L(rgba(st.dc,0.45))],circles:[{color:st.sc}]},tip())};}
 return null}
 var MAIN_IND={ma:"KWMA",ema:"KWEMA",bb:"KWBB",sar:"KWSAR",vwap:"KWVWAP",ichimoku:"KWICHI",supertrend:"KWST",donchian:"KWDC",keltner:"KWKC",pivot:"KWPIVOT",owntrend:"RTOWNTREND",ownhigh:"RTOWNHIGH",ownbuy:"RTOWNBUY",ownvol:"RTOWNVOL",ownsr:"RTOWNSR",ownwall:"RTOWNWALL",ownvolband:"RTOWNVOLBAND"},SUB_IND={vol:"KWVOL",rsi:"KWRSI",macd:"KWMACD",stoch:"KWSTOCH",cci:"KWCCI",atr:"KWATR",adx:"KWDMI",obv:"KWOBV",wr:"KWWR",mfi:"KWMFI",roc:"KWROC",ao:"KWAO",trix:"KWTRIX",psy:"KWPSY",vr:"KWVR",mtm:"KWMTM",emv:"KWEMV",ownkimp:"RTOWNKIMP"};
 var SUBKEYS=["vol","rsi","macd","stoch","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","ownkimp"];
@@ -14661,14 +14747,19 @@ psy:[NF("p","길이","PSY 설정"),NF("smP","평균선 길이","표시"),CF("sho
 vr:[NF("p","길이","VR 설정"),NF("smP","평균선 길이","표시"),CF("showSm","평균선 표시","표시")],
 mtm:[NF("p","길이","MTM 설정"),SF("src","소스",SRCOPT,"MTM 설정"),NF("smP","평균선 길이","표시"),CF("showSm","평균선 표시","표시")],
 emv:[NF("p","길이","EMV 설정"),NF("smP","평균선 길이","표시"),CF("showSm","평균선 표시","표시")],
-owntrend:[NF("p","기준 기간","추세 리본 설정")],
-ownhigh:[NF("p","고점 기간","고점 경고 설정"),NF("th","경고 기준 (고점의 %)","고점 경고 설정",0.5,50,100)],
-ownbuy:[NF("p","저점 기간","매수존 설정"),NF("atrM","존 높이 (ATR 배수)","매수존 설정",0.1,0.1,5)],
-ownvol:[NF("p","평균 기간","거래량 급증 설정"),NF("mult","급증 배수","거래량 급증 설정",0.1,1,10)],
-ownsr:[NF("p","기간","지지·저항선 설정"),CF("showMid","중간선 표시","표시")],
-ownkimp:[NF("p","평균 기간","김프 설정"),CF("showDev","평균 대비 벌어짐 표시","표시"),CF("showKimp","김프 자체 표시","표시")],
-ownwall:[NF("p","위아래 개수","청산 벽 설정",1,1,3),NF("dist","표시 거리 (현재가 ±%)","청산 벽 설정",1,1,50)],
-ownvolband:[NF("p","기간","변동성 띠 설정"),SF("src","소스",SRCOPT,"변동성 띠 설정"),NF("m","배수","변동성 띠 설정",0.1,0.1,10),CF("showMid","평균선 표시","표시")]};
+owntrend:[NF("p","기준 기간","추세 리본 설정"),SF("src","소스",SRCOPT,"추세 리본 설정"),SF("mt","이동평균 타입",MTOPT,"추세 리본 설정"),SF("cnt","리본 줄 수",[[3,"3줄"],[5,"5줄"],[7,"7줄"]],"추세 리본 설정"),NF("spread","리본 간격 배수","추세 리본 설정",0.1,0.2,3),CF("showOuter","가장 바깥 줄 표시","표시")],
+ownhigh:[NF("p","고점 기간","고점 경고 설정"),SF("src","고점 기준",SRCOPT,"고점 경고 설정"),NF("th","경고 기준 (고점의 %)","고점 경고 설정",0.5,50,100),NF("zone","접근 구간 (고점 아래 %)","고점 경고 설정",0.5,0,20),NF("gap","경고 최소 간격 (봉)","고점 경고 설정",1,0,100),CF("showLine","고점선 표시","표시"),CF("showZone","접근 구간선 표시","표시"),CF("showWarn","고점 근처 경고 표시","표시"),CF("showBreak","고점 돌파 표시","표시")],
+ownbuy:[NF("p","저점 기간","매수존 설정"),SF("src","저점 기준",SRCOPT,"매수존 설정"),NF("atrP","ATR 기간","매수존 설정"),NF("atrM","존 높이 (ATR 배수)","매수존 설정",0.1,0.1,5),CF("showTop","상단선 표시","표시"),CF("showMid","중간선 표시","표시"),CF("showBot","하단선 표시","표시"),CF("showBreak","존 이탈 표시","표시")],
+ownvol:[NF("p","평균 기간","거래량 급증 설정"),SF("avgT","평균 방식",[[0,"단순평균"],[1,"지수평균"]],"거래량 급증 설정"),NF("mult","급증 배수","거래량 급증 설정",0.1,1,10),SF("dir","방향",[[0,"상승·하락 모두"],[1,"상승 봉만"],[2,"하락 봉만"]],"거래량 급증 설정"),NF("off","표시 위치 (고가 위 %)","거래량 급증 설정",0.5,0,10),CF("showUp","상승 급증 표시","표시"),CF("showDn","하락 급증 표시","표시")],
+ownsr:[NF("p","기간","지지·저항선 설정"),NF("off","선 여유 거리 (%)","지지·저항선 설정",0.1,0,5),CF("showRes","저항선 표시","표시"),CF("showQ","1/4·3/4선 표시","표시"),CF("showMid","중간선 표시","표시"),CF("showSup","지지선 표시","표시")],
+ownkimp:[NF("p","평균 기간","김프 설정"),SF("avgT","평균 방식",[[0,"단순평균"],[1,"지수평균"]],"김프 설정"),NF("smP","벌어짐 스무딩 기간","김프 설정",1,1,50),NF("hi","상단 기준선 (%p)","기준선",0.1,-10,10),NF("lo","하단 기준선 (%p)","기준선",0.1,-10,10),CF("showDev","평균 대비 벌어짐 표시","표시"),CF("showKimp","김프 자체 표시","표시"),CF("showLv","기준선 표시","표시"),CF("showZero","0선 표시","표시")],
+ownwall:[NF("p","위아래 개수","청산 벽 설정",1,1,6),NF("dist","표시 거리 (현재가 ±%)","청산 벽 설정",1,1,50),
+SF("lev","레버리지 구간",[[0,"전체"],[1,"고레버리지 25x 이상"],[2,"중간 10~25x"],[3,"저레버리지 3~10x"],[4,"최근 고저 벽만"]],"청산 벽 설정"),
+NF("minM","최소 벽 크기 (백만달러)","청산 벽 설정",10,0,100000),NF("minShare","최소 비중 (미결제약정 %)","청산 벽 설정",0.5,0,50),
+SF("sortMode","고르는 순서",[[0,"큰 벽부터"],[1,"가까운 벽부터"]],"청산 벽 설정"),
+CF("showShort","숏 벽 (위쪽) 표시","표시"),CF("showLong","롱 벽 (아래쪽) 표시","표시"),CF("magnet","자석 구간 강조 (가장 큰 벽)","표시"),
+CF("showPrice","가격 라벨","라벨"),CF("showDist","현재가 거리 라벨","라벨"),CF("showAmt","벽 금액 라벨","라벨"),CF("showShare","비중 라벨","라벨"),CF("showLev","레버리지 라벨","라벨")],
+ownvolband:[NF("p","기간","변동성 띠 설정"),SF("src","소스",SRCOPT,"변동성 띠 설정"),SF("mt","이동평균 타입",MTOPT,"변동성 띠 설정"),NF("m","배수","변동성 띠 설정",0.1,0.1,10),NF("m2","바깥 띠 배수","변동성 띠 설정",0.1,0.1,10),CF("showMid","평균선 표시","표시"),CF("showBand","안쪽 띠 표시","표시"),CF("showOuter","바깥 띠 표시","표시"),CF("showBreak","띠 이탈 표시","표시")]};
 var SETCOLORS2={
 ma:[["c","선"]],ema:[["c","선"]],bb:[["c","중간선"],["dc","상단·하단 밴드"]],
 vol:[["c","상승 막대"],["dc","하락 막대"],["sc","거래량 평균선"]],
@@ -14687,10 +14778,10 @@ mfi:[["c","MFI"],["dc","기준선"]],roc:[["c","ROC"],["sc","평균선"],["dc","
 ao:[["c","상승 막대"],["dc","하락 막대"]],trix:[["c","TRIX"],["sc","신호선"],["dc","0선"]],
 psy:[["c","PSY"],["sc","평균선"]],vr:[["c","VR"],["sc","평균선"]],
 mtm:[["c","MTM"],["sc","평균선"],["dc","0선"]],emv:[["c","EMV"],["sc","평균선"],["dc","0선"]],
-owntrend:[["c","리본"]],ownhigh:[["c","고점선"],["dc","경고 표시"]],
-ownbuy:[["c","매수존 상단"],["dc","매수존 하단"]],ownvol:[["c","표시"]],
-ownsr:[["c","지지선"],["dc","저항선"],["sc","중간선"]],ownkimp:[["c","김프 벌어짐"],["dc","김프"]],
-ownwall:[["c","숏 벽"],["dc","롱 벽"]],ownvolband:[["c","평균선"],["dc","띠 상단·하단"]]};
+owntrend:[["c","리본"],["dc","바깥 리본"]],ownhigh:[["c","고점선"],["sc","접근 구간선·돌파"],["dc","경고 표시"]],
+ownbuy:[["c","매수존 상단"],["sc","매수존 중간"],["dc","매수존 하단"],["tc","존 이탈"]],ownvol:[["c","상승 급증"],["dc","하락 급증"]],
+ownsr:[["c","지지선"],["dc","저항선"],["sc","중간선"],["tc","1/4·3/4선"]],ownkimp:[["c","김프 벌어짐"],["dc","김프"],["sc","상단 기준선"],["tc","하단 기준선"],["fc","0선"]],
+ownwall:[["c","숏 벽"],["dc","롱 벽"]],ownvolband:[["c","평균선"],["dc","띠 상단·하단"],["sc","띠 이탈"]]};
 var indsetKey=null,indsetTab="inputs";
 function refreshIndLabels(){
 function lab(k,txt){var b=sec.querySelector('[data-ind="'+k+'"] span');if(b)b.textContent=txt}
