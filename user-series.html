@@ -570,11 +570,13 @@ function detailHtml(u){
    +rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>';
  }
  h+='<div class="btns">';
+ if(fd.data&&fd.data.length>=2)h+='<button class="btn primary" id="uToChart" type="button">차트에서 쓰기</button>';
  h+='<button class="btn likebtn'+(likedByMe(u.key)?' on':'')+'" id="uLike" type="button">추천 '+likesOf(u.key)+'</button>';
  if(u.data&&u.data.length&&!fd.locked)h+='<button class="btn" id="uCsv" type="button">CSV 내려받기</button>';
  var canDel=!!fbUser&&(u.uid===fbUser.uid||(OPERATOR_EMAIL&&String(fbUser.email||'').toLowerCase()===OPERATOR_EMAIL.toLowerCase()));
  if(canDel)h+='<button class="btn" id="uDel" type="button">이 지표 삭제</button>';
  h+='</div>';
+ if(fd.data&&fd.data.length>=2)h+='<p class="info" style="margin:6px 0">차트에서 쓰기를 누른 경우에만 이 지표가 내 차트 지표로 저장돼 차트 아래 칸에 그려져요. 누르지 않으면 차트에 들어가지 않아요.'+(fd.locked?' 유료 부분은 빼고 무료로 보이는 부분만 가져가요.':'')+'</p>';
  h+='<div class="uerr" id="uSocialErr" '+(socialErr?'':'hidden')+'>'+esc(socialErr)+'</div>';
  h+=monthlyAddHtml(u);
  var cmts=commentsOf(u.key);
@@ -738,8 +740,42 @@ function inlineConfirm(btn,msg,onYes){
  no.onclick=restore;
  yes.onclick=function(){yes.disabled=true;no.disabled=true;onYes(restore)};
 }
+
+/* 커뮤니티 지표를 차트에서 쓰기: 버튼을 눌러 선택한 경우에만
+   profiles/{uid}.myInds(차트 내 지표)에 저장하고 차트로 이동한다.
+   자동으로 넣지 않으며, 유료 부분은 빼고 무료 부분만 가져간다. */
+function kpChartImport(sel,btn){
+ if(!fbUser){socialErr='차트에서 쓰려면 먼저 로그인해 주세요. 로그인한 뒤 차트에서 쓰기를 다시 눌러 주세요.';render();openPanel();return}
+ var fd=kpFreeData(sel);
+ var data=(fd.data||[]).filter(function(p){return Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='number'&&isFinite(p[1])}).slice(-500);
+ if(data.length<2){socialErr='차트에 그릴 값이 2개보다 적어요.';render();return}
+ if(typeof firebase==='undefined'||!firebase.database){socialErr='계정에 저장할 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.';render();return}
+ if(btn){btn.disabled=true;btn.textContent='차트에 넣는 중…'}
+ var mk=ecParseMakerSrc(sel.src),fm=ecParseFormulaSrc(sel.src);
+ var recipe=mk?('재료 '+(mk.ids.a||'')+(mk.ids.b?','+mk.ids.b:'')+' · 식 '+mk.recipe):(fm?('재료 '+[fm.ids.a,fm.ids.b,fm.ids.c].filter(Boolean).join(',')+' · 식 '+fm.expr):'');
+ var item={id:'cm'+String(sel.key).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),name:String(sel.name||'커뮤니티 지표').slice(0,24),
+  type:'series',p:20,m:2,color:'#56B4DC',w:2,on:true,
+  formula:'커뮤니티 지표에서 가져옴'+(recipe?' · '+recipe:''),
+  srcKey:String(sel.key),unit:String(sel.unit||'').slice(0,20),data:data};
+ var ref=firebase.database().ref('profiles/'+fbUser.uid);
+ ref.once('value').then(function(snap){
+  var v=snap.val()||{},list=Array.isArray(v.myInds)?v.myInds:[];
+  var found=false;
+  list=list.map(function(x){if(x&&(x.srcKey===item.srcKey||x.id===item.id)){found=true;return item}return x});
+  if(!found)list.push(item);
+  return ref.update({myInds:list.slice(-100),myIndsTs:Date.now()}).then(function(){return list});
+ }).then(function(list){
+  try{localStorage.setItem('rtedeMyInd',JSON.stringify(list));localStorage.setItem('rtedeMyIndUid',fbUser.uid);
+   localStorage.setItem('rtede_chart_import',JSON.stringify({name:item.name,ts:Date.now()}))}catch(e){}
+  location.href='/chart';
+ }).catch(function(e){
+  socialErr='차트에 넣지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';render();
+ });
+}
 function bindDetail(sel){
  bindMonthlyAdd(sel,null);
+ var toChartBtn=document.getElementById('uToChart');
+ if(toChartBtn)toChartBtn.onclick=function(){kpChartImport(sel,toChartBtn)};
  var csvBtn=document.getElementById('uCsv');
  if(csvBtn)csvBtn.onclick=function(){downloadCsv(sel)};
  var delBtn=document.getElementById('uDel');
@@ -951,7 +987,7 @@ function easyChartHtml(){
   +'</div>'
    +'<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:12px;margin:0 0 12px">'
  +'<div style="font-weight:800;margin-bottom:2px">AI로 만들기</div>'
- +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 아래 미리보기에 적용해요. 예: 소비자물가의 최근 3개월 평균</p>'
+ +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 아래 미리보기에 바로 적용하고 계정에 저장해요. 예: 소비자물가의 최근 3개월 평균</p>'
  +'<textarea class="uta" id="ecMakerAi" rows="2" maxlength="200" placeholder="예: 실업률이 1년 전보다 얼마나 변했는지"></textarea>'
  +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">AI로 만들기</button>'
 +'<button type="button" class="btn" id="ecMakerManual">설명서 복사</button>'
@@ -1423,6 +1459,38 @@ function ecRefreshFormulaItems(items,onDone){
  });
 }
 
+
+/* 커뮤니티 지표 만들기 계정 저장: 만든 식을 profiles/{uid}.communityMaker에
+   저장해 다른 기기에서 로그인해도 이어서 쓸 수 있게 한다. */
+function ecMakerSaveAcct(maker){
+ try{localStorage.setItem('rtede_maker_recipe',JSON.stringify(maker))}catch(e){}
+ if(!fbUser||typeof firebase==='undefined'||!firebase.database)return;
+ try{var pr=firebase.database().ref('profiles/'+fbUser.uid).update({communityMaker:{ids:maker.ids,recipe:maker.recipe,ts:Date.now()},communityMakerTs:Date.now()});
+  if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+}
+function ecMakerClearAcct(){
+ try{localStorage.removeItem('rtede_maker_recipe')}catch(e){}
+ if(!fbUser||typeof firebase==='undefined'||!firebase.database)return;
+ try{var pr=firebase.database().ref('profiles/'+fbUser.uid).update({communityMaker:null,communityMakerTs:Date.now()});
+  if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+}
+function ecMakerRestoreAcct(){
+ if(!fbUser||typeof firebase==='undefined'||!firebase.database)return;
+ firebase.database().ref('profiles/'+fbUser.uid+'/communityMaker').once('value').then(function(snap){
+  var v=snap.val();if(!v||!v.recipe)return;
+  var a=document.getElementById('ecMakerA'),b=document.getElementById('ecMakerB'),e=document.getElementById('ecMakerExpr');
+  if(!a||a.value.trim())return; /* 작성 중인 초안이 있으면 덮지 않는다 */
+  ecLoadOfficial(function(){
+   var sa=v.ids&&v.ids.a?ecOfficialById(v.ids.a):null,sb=v.ids&&v.ids.b?ecOfficialById(v.ids.b):null;
+   if(sa)a.value=sa.id+' — '+sa.name;
+   if(sb&&b)b.value=sb.id+' — '+sb.name;
+   if(e)e.value=v.recipe;
+   var mm=document.getElementById('ecMakerMsg');
+   if(mm&&sa)mm.textContent='계정에 저장해 둔 지표 식을 불러왔어요. 아래 미리보기를 확인해 주세요.';
+   ecUpdatePreview();
+  });
+ }).catch(function(){});
+}
 function bindEasyChart(){
  ecMode='nums';ecDraw=[];ecShape=[];
  var tabs=document.getElementById('ecTabs');if(!tabs)return;
@@ -1451,7 +1519,10 @@ function bindEasyChart(){
  });
 
  var aiGo=document.getElementById('ecMakerAiGo');
+ var aiTa=document.getElementById('ecMakerAi');
+ if(aiTa)aiTa.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(aiGo)aiGo.click()}};
  if(aiGo)aiGo.onclick=function(){
+  if(!fbUser){openPanel();return}
   var ta=document.getElementById('ecMakerAi'),msg=document.getElementById('ecMakerAiMsg');
   function run(){
    var r=ecAiParseMaker(ta?ta.value:'');
@@ -1460,8 +1531,15 @@ function bindEasyChart(){
    if(r.found[0]&&a)a.value=r.found[0].id+' — '+r.found[0].name;
    if(r.found[1]&&b)b.value=r.found[1].id+' — '+r.found[1].name;
    if(e)e.value=r.expr;
-   if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+(r.found.length?r.found.map(function(x){return x.name}).join(' · ')+' 재료로 ':'')+r.desc+' 식 '+r.expr+' 로 만들었어요. 아래 미리보기를 확인해 주세요.'+(r.found.length?'':' 재료 지표 이름이 문장에 없어서 재료 a는 직접 골라 주세요.');
    ecUpdatePreview();kp2SaveDraft();
+   var made=ecMakerFromForm();
+   if(!made.err&&r.found.length){
+    ecMakerSaveAcct(made.maker);
+    if(window.__setMakerError)window.__setMakerError('');
+    if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+r.found.map(function(x){return x.name}).join(' · ')+' 재료로 '+r.desc+' 식 '+r.expr+' 로 만들었어요. 아래 미리보기에 적용됐고 계정에 저장됐어요. 공개 방법을 고르고 지표를 올리면 모두에게 공개돼요.';
+   }else{
+    if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+(r.found.length?r.found.map(function(x){return x.name}).join(' · ')+' 재료로 ':'')+r.desc+' 식 '+r.expr+' 로 만들었어요. 아래 미리보기를 확인해 주세요.'+(r.found.length?'':' 재료 지표 이름이 문장에 없어서 재료 a는 직접 골라 주세요. 고른 뒤 저장·적용을 누르면 계정에 저장돼요.');
+   }
   }
   if(!ecOfficial){if(msg)msg.textContent='공식 지표 목록을 불러오는 중이에요…';ecLoadOfficial(run)}else run();
  };
@@ -1469,12 +1547,13 @@ function bindEasyChart(){
  if(mkReset)mkReset.onclick=function(){var el=document.getElementById('ecMakerExpr');if(el)el.value='평균(a, 3)';ecUpdatePreview();kp2SaveDraft()};
  var mkApply=document.getElementById('ecMakerApply');
  if(mkApply)mkApply.onclick=function(){
+  if(!fbUser){openPanel();return}
   var r=ecMakerFromForm(),mm=document.getElementById('ecMakerMsg');
   if(r.err){if(mm)mm.textContent=r.err;setMakerError('입력한 식: '+((document.getElementById('ecMakerExpr')||{}).value||'')+'\n오류: '+r.err);ecUpdatePreview();return}
   setMakerError('');
-  try{localStorage.setItem('rtede_maker_recipe',JSON.stringify(r.maker))}catch(e){}
+  ecMakerSaveAcct(r.maker);
   kp2SaveDraft();ecUpdatePreview();
-  if(mm)mm.textContent='저장·적용했어요. 아래 공개 방법을 고르고 지표를 올리면 돼요.';
+  if(mm)mm.textContent='저장·적용했어요. 계정에 저장됐고, 아래 공개 방법을 고르고 지표를 올리면 모두에게 공개돼요.';
  };
 
  var lastMakerError='';
@@ -1493,10 +1572,11 @@ function bindEasyChart(){
  window.__setMakerError=setMakerError;
  var mkPub=document.getElementById('ecMakerPublish');
  if(mkPub)mkPub.onclick=function(){
+  if(!fbUser){openPanel();return}
   var r=ecMakerFromForm(),mm=document.getElementById('ecMakerMsg');
   if(r.err){if(mm)mm.textContent=r.err;setMakerError('입력한 식: '+((document.getElementById('ecMakerExpr')||{}).value||'')+'\n오류: '+r.err);ecUpdatePreview();return}
   setMakerError('');
-  try{localStorage.setItem('rtede_maker_recipe',JSON.stringify(r.maker))}catch(e){}
+  ecMakerSaveAcct(r.maker);
   kp2SaveDraft();ecUpdatePreview();
   var nameEl=document.getElementById('uName');
   if(nameEl&&!nameEl.value.trim()){nameEl.focus();if(mm)mm.textContent='공개하려면 먼저 지표 제목을 적어 주세요. 식은 저장·적용됐어요.';nameEl.scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -1509,7 +1589,7 @@ function bindEasyChart(){
   ['ecMakerA','ecMakerB','ecMakerAi'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   var e=document.getElementById('ecMakerExpr');if(e)e.value='평균(a, 3)';
   var am=document.getElementById('ecMakerAiMsg');if(am)am.textContent='';
-  try{localStorage.removeItem('rtede_maker_recipe')}catch(err){}
+  ecMakerClearAcct();
   ecUpdatePreview();kp2SaveDraft();
   var mm=document.getElementById('ecMakerMsg');if(mm)mm.textContent='작성 중인 지표 식을 삭제했어요.';
  };
@@ -1548,7 +1628,7 @@ function bindEasyChart(){
   if(last){var p=last.split('-');next=fmtDateInput(addStepDate(new Date(+p[0],+p[1]-1,+p[2]),'month',1));}
   ecAddRow(next,'');ecUpdatePreview();
  };
- ecRenderDraw();ecRenderShape();show('nums');
+ ecRenderDraw();ecRenderShape();show('nums');ecMakerRestoreAcct();
 }
 /* 매달 기록: 본인 지표 상세에서 오늘 숫자 추가 */
 function monthlyAddHtml(u){

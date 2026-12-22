@@ -13241,7 +13241,7 @@ var SUBKEYS=["vol","rsi","macd","stoch","cci","atr","adx","obv","wr","mfi","roc"
    하나씩 추가돼 전부 보이게 한다. 지표를 꺼면 그만큼 다시 줄어든다.
    전체화면에서는 상자가 화면을 꽉 채우는 flex 배치라 인라인 높이를
    비우고 기존 전체화면 규칙에 맡긴다 */
-function subCount(){return SUBKEYS.filter(function(k){return indOn(k)}).length}
+function subCount(){return SUBKEYS.filter(function(k){return indOn(k)}).length+(typeof MYINDS!=="undefined"?MYINDS.filter(function(x){return x.type==="series"&&x.on}).length:0)}
 function baseChartH(){
 if(window.matchMedia&&matchMedia("(max-width:720px)").matches)return Math.round((window.innerHeight||800)*0.54);
 if((window.innerWidth||1400)>=1449)return Math.round(Math.max(480,Math.min(660,(window.innerHeight||800)*0.6)));
@@ -14396,12 +14396,22 @@ else if(type==="high"||type==="low"||type==="mid"){var hi=-1e18,lo=1e18;
 for(var j2=Math.max(0,i-p+1);j2<=i;j2++){hi=Math.max(hi,d[j2].high);lo=Math.min(lo,d[j2].low)}
 v=type==="high"?hi:type==="low"?lo:(hi+lo)/2}
 out.push({v:v})}return out}}
+var MY_PANES={};
+function myCalcSeries(data){var pts=(Array.isArray(data)?data:[]).filter(function(p){return Array.isArray(p)&&typeof p[0]==="string"&&typeof p[1]==="number"&&isFinite(p[1])})
+.map(function(p){return{t:Date.parse(p[0].length<=7?p[0]+"-01":p[0]),v:p[1]}}).filter(function(p){return isFinite(p.t)}).sort(function(a,b){return a.t-b.t});
+return function(d){var out=[],j=-1;for(var i=0;i<d.length;i++){while(j+1<pts.length&&pts[j+1].t<=d[i].timestamp)j++;
+out.push(j>=0?{v:pts[j].v}:{})}return out}}
 function applyMyInds(){if(!chart||!window.klinecharts)return;
 MYINDS.forEach(function(mi){var nm="RTMY_"+mi.id;
 try{window.klinecharts.registerIndicator({name:nm,shortName:mi.name,
-figures:[{key:"v",title:mi.name+": ",type:"line"}],calc:myCalc(mi.type,mi.p,mi.m)})}catch(e){}
+figures:[{key:"v",title:mi.name+(mi.unit?" ("+mi.unit+")":"")+": ",type:"line"}],
+calc:mi.type==="series"?myCalcSeries(mi.data):myCalc(mi.type,mi.p,mi.m)})}catch(e){}
 try{chart.removeIndicator(MAINP,nm)}catch(e){}
-if(mi.on)try{chart.createIndicator({name:nm,styles:{lines:[lineSty(mi.color,mi.w||2)]}},true,{id:MAINP})}catch(e){}})}
+if(MY_PANES[mi.id]){try{chart.removeIndicator(MY_PANES[mi.id],nm)}catch(e){}MY_PANES[mi.id]=null}
+if(!mi.on)return;
+if(mi.type==="series"){try{MY_PANES[mi.id]=chart.createIndicator({name:nm,styles:{lines:[lineSty(mi.color,mi.w||2)]}},false,{height:(typeof subPaneH==="function"?subPaneH():110),minHeight:30,dragEnabled:true})}catch(e){}}
+else try{chart.createIndicator({name:nm,styles:{lines:[lineSty(mi.color,mi.w||2)]}},true,{id:MAINP})}catch(e){}});
+if(typeof layoutChartH==="function")try{layoutChartH()}catch(e){}}
 function renderMyIndList(box){var list=box.querySelector("[data-my-list]");if(!list)return;
 list.innerHTML=MYINDS.length?"":'<div style="font-size:12px;color:var(--mut);padding:4px 2px">아직 만든 지표가 없어요. 위에서 예제를 골라 만들어 보세요.</div>';
 MYINDS.forEach(function(mi){var r=document.createElement("div");
@@ -14411,12 +14421,17 @@ r.innerHTML='<span style="width:10px;height:10px;border-radius:50%;background:'+
 '<button type="button" class="tv-barbtn" data-my-load>불러오기</button>'+'<button type="button" class="tv-barbtn" data-my-pub>공개하기</button>'+'<button type="button" class="tv-barbtn" data-my-tog>'+(mi.on?"끄기":"켜기")+'</button>'+
 '<button type="button" class="tv-barbtn" data-my-del>삭제</button>';
 r.querySelector("span:nth-child(2)").textContent=mi.name;
+if(mi.type==="series"){var _lb=r.querySelector("[data-my-load]"),_pb=r.querySelector("[data-my-pub]");
+if(_lb)_lb.remove();if(_pb)_pb.remove();
+var _tag=document.createElement("span");_tag.textContent="커뮤니티에서 가져옴";_tag.style.cssText="font-size:11px;color:var(--mut);flex:none";r.insertBefore(_tag,r.querySelector("[data-my-tog]"))}
 r.querySelector("[data-my-tog]").addEventListener("click",function(){mi.on=!mi.on;saveMyInds();applyMyInds();renderMyIndList(box)});
 r.querySelector("[data-my-load]").addEventListener("click",function(){if(window.__myLoad)window.__myLoad(mi)});
 r.querySelector("[data-my-pub]").addEventListener("click",function(){if(window.__myPublish)window.__myPublish(mi)});
 r.querySelector("[data-my-del]").addEventListener("click",function(){
 MYINDS=MYINDS.filter(function(x){return x.id!==mi.id});saveMyInds();
-if(chart)try{chart.removeIndicator(MAINP,"RTMY_"+mi.id)}catch(e){}
+if(chart){try{chart.removeIndicator(MAINP,"RTMY_"+mi.id)}catch(e){}
+if(MY_PANES[mi.id]){try{chart.removeIndicator(MY_PANES[mi.id],"RTMY_"+mi.id)}catch(e){}MY_PANES[mi.id]=null}}
+if(typeof layoutChartH==="function")try{layoutChartH()}catch(e){}
 renderMyIndList(box)});
 list.appendChild(r)})}
 (function initMyIndUI(){
@@ -14505,7 +14520,7 @@ var exList=box.querySelector("[data-my-exlist]");
 Object.keys(EXNAME).forEach(function(k){var b=document.createElement("button");b.type="button";b.className="tv-barbtn";b.textContent=EXNAME[k].replace(/^내 /,"");b.setAttribute("data-my-exbtn",k);
 b.addEventListener("click",function(){editingId=null;box.querySelector("[data-my-ex]").value=k;box.querySelector("[data-my-name]").value=EXNAME[k];syncFormula();myMsg("예제를 불러왔어요. 식을 고친 뒤 저장·적용을 누르세요.")});exList.appendChild(b)});
 ["[data-my-p]","[data-my-m]"].forEach(function(sel){box.querySelector(sel).addEventListener("change",syncFormula)});
-window.__myLoad=function(mi){editingId=mi.id;box.querySelector("[data-my-ex]").value=mi.type;box.querySelector("[data-my-name]").value=mi.name;box.querySelector("[data-my-p]").value=mi.p;box.querySelector("[data-my-m]").value=mi.m;box.querySelector("[data-my-c]").value=mi.color;box.querySelector("[data-my-formula]").value=mi.formula||formulaOf(mi.type,mi.p,mi.m);myMsg("\""+mi.name+"\"을 불러왔어요. 식을 고쳐 저장·적용하면 이 지표가 바뀌어요.")};
+window.__myLoad=function(mi){if(mi.type==="series"){myMsg("커뮤니티에서 가져온 지표예요. 아래 목록에서 켜고 끌 수 있어요.");return}editingId=mi.id;box.querySelector("[data-my-ex]").value=mi.type;box.querySelector("[data-my-name]").value=mi.name;box.querySelector("[data-my-p]").value=mi.p;box.querySelector("[data-my-m]").value=mi.m;box.querySelector("[data-my-c]").value=mi.color;box.querySelector("[data-my-formula]").value=mi.formula||formulaOf(mi.type,mi.p,mi.m);myMsg("\""+mi.name+"\"을 불러왔어요. 식을 고쳐 저장·적용하면 이 지표가 바뀌어요.")};
 window.__myPublish=function(mi){try{localStorage.setItem("rtede_publish_from_chart",JSON.stringify({name:mi.name,formula:mi.formula||formulaOf(mi.type,mi.p,mi.m),type:mi.type,p:mi.p,m:mi.m,ts:Date.now()}))}catch(e){}location.href="/user-series.html?from=chart-maker"};
 box.querySelector("[data-my-publish]").addEventListener("click",function(){box.querySelector("[data-my-add]").click();var mi=MYINDS.filter(function(x){return x.id===editingId})[0]||MYINDS[MYINDS.length-1];if(mi)window.__myPublish(mi)});
 box.querySelector("[data-my-delete]").addEventListener("click",function(){
@@ -14595,12 +14610,15 @@ try{var pr=r.update({myInds:MYINDS,myIndsTs:Date.now()});if(pr&&pr.catch)pr.catc
 var _saveMyIndsLocal=saveMyInds;
 saveMyInds=function(){_saveMyIndsLocal();if(myAuthUser)myPushAcct()};
 function mySanitize(list){if(!Array.isArray(list))return[];
-var types={ma:1,ema:1,upper:1,lower:1,high:1,low:1,mid:1,mom:1,roc:1,vwap:1};
+var types={ma:1,ema:1,upper:1,lower:1,high:1,low:1,mid:1,mom:1,roc:1,vwap:1,series:1};
 return list.filter(function(x){return x&&x.id&&types[x.type]}).slice(0,100).map(function(x){
-return{id:String(x.id),name:String(x.name||"내 지표").slice(0,24),type:x.type,
+var o={id:String(x.id),name:String(x.name||"내 지표").slice(0,24),type:x.type,
 p:Math.min(300,Math.max(2,+x.p||20)),m:Math.min(10,Math.max(0.1,+x.m||2)),
 color:/^#[0-9a-fA-F]{6}$/.test(x.color||"")?x.color:"#0e7c86",w:+x.w||2,on:x.on!==false,
-formula:String(x.formula||"").slice(0,120)}})}
+formula:String(x.formula||"").slice(0,160)};
+if(x.type==="series"){o.srcKey=String(x.srcKey||"").slice(0,80);o.unit=String(x.unit||"").slice(0,20);
+o.data=(Array.isArray(x.data)?x.data:[]).filter(function(p){return Array.isArray(p)&&typeof p[0]==="string"&&typeof p[1]==="number"&&isFinite(p[1])}).slice(-500)}
+return o})}
 var gate=document.createElement("div");gate.setAttribute("data-my-gate","1");
 gate.className="tv-irow";gate.style.cssText="display:block;padding:22px 14px;text-align:center";
 gate.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" tabindex="-1"><span>지표만들기</span></button>'+
