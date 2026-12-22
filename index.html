@@ -12315,7 +12315,7 @@ if(!chart)return;
 applyPrecision()
 chart.loadMore(onLoadMore);
 _building=true;
-["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband"].forEach(function(k){syncInd(k)});refreshOwnExt();
+["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband"].forEach(function(k){try{syncInd(k)}catch(e){}});try{refreshOwnExt()}catch(e){}
 _building=false;
 try{applyMyInds()}catch(e){}
 layoutChartH()}
@@ -12378,7 +12378,7 @@ if(dy!==day){if(day!=null){ph=ch;pl=cl;pc=cc}day=dy;ch=d[i].high;cl=d[i].low}
 ch=Math.max(ch,d[i].high);cl=Math.min(cl,d[i].low);cc=d[i].close;
 if(ph==null){out.push({});continue}
 var pv=(ph+pl+pc)/3;out.push({p:pv,r1:2*pv-pl,s1:2*pv-ph,r2:pv+(ph-pl),s2:pv-(ph-pl)})}
-return out}})}
+return out}});
 
 /* RTEDE 자체지표: 일반적인 계산으로 만든 우리 방식 표시 */
 function kwEmaArr(d,p){var k=2/(p+1),e=null,out=[];for(var i=0;i<d.length;i++){e=e==null?d[i].close:d[i].close*k+e*(1-k);out.push(e)}return out}
@@ -12442,6 +12442,7 @@ if(!W||(!W.s.length&&!W.l.length))return d.map(function(){return{}});
 return d.map(function(){var o={};
 for(var i=0;i<n;i++){if(W.s[i]>0)o["s"+(i+1)]=W.s[i];if(W.l[i]>0)o["l"+(i+1)]=W.l[i]}
 return o})}catch(e){return d.map(function(){return{}})}}});
+}
 function indSpec(key){
 var th=theme();
 switch(key){
