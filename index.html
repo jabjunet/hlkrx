@@ -8145,6 +8145,12 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
 #p-chart .tv-setnote{font-size:11.5px;color:var(--mut);padding:2px 8px 6px;line-height:1.5}
 /* 지표 설정 창: 트레이딩뷰식 큰 대화상자 (제목·탭·큰 입력칸·하단 버튼) */
 #p-chart #tv-indset-panel{position:fixed!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 16px));max-height:min(80dvh,680px);padding:0;overflow:hidden;z-index:10001!important;pointer-events:auto!important;border-radius:8px}
+/* 캔들·차트 설정 창: 상단 바(.tv-ctbar overflow-y:hidden) 안에 있어도 잘리지 않게
+   지표 설정 창처럼 화면 가운데 고정 창으로 띄운다. 봉 간격·캔들 종류 패널도
+   같은 이유로 fixed로 두고, 여는 버튼 아래 위치는 bindPanel이 잡아 준다 */
+#p-chart #tv-set-panel{position:fixed!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(330px,calc(100vw - 16px));max-height:min(80dvh,580px);overflow-y:auto;z-index:10001!important;pointer-events:auto!important;padding:8px 10px 12px;border-radius:8px}
+#p-chart #tv-set-panel .tv-set-hd{padding:8px 2px 4px}
+#p-chart #tv-iv-panel,#p-chart #tv-ctype-panel{position:fixed!important;z-index:10001!important;pointer-events:auto!important}
 @media(min-width:721px){#p-chart #tv-indset-panel{left:50%!important}}
 #p-chart .tv-set-hd{display:flex;align-items:center;gap:8px;padding:16px 20px 10px}
 #p-chart .tv-set-hd h3{flex:1;margin:0;font-size:18px;font-weight:700;color:var(--tx);letter-spacing:0}
@@ -8518,6 +8524,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <button type="button" class="tv-prow" data-ctype="highlow" aria-pressed="false"><span>고저 바</span><span class="tv-eye"></span></button>
 </div>
 <div class="tv-panel" id="tv-set-panel" hidden>
+<div class="tv-set-hd"><h3>캔들·차트 설정</h3><button type="button" class="tv-set-x" data-setpanelclose aria-label="설정 닫기">✕</button></div>
 <h3>가격축 방식</h3>
 <button type="button" class="tv-prow" data-scale="0" aria-pressed="true"><span>기본</span><span class="tv-eye">선택</span></button>
 <button type="button" class="tv-prow" data-scale="2" aria-pressed="false"><span>퍼센트 %</span><span class="tv-eye"></span></button>
@@ -13265,7 +13272,7 @@ var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:Math.min(xy.y,mainPaneH
 var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
 if(idx==null||!isFinite(idx))return null;
 idx=Math.max(0,Math.min(disp.length-1,Math.round(idx)));
-var tol=window.__kwTouch?16:10,best=null,bestD=tol+1;
+var tol=window.__kwTouch?12:6,best=null,bestD=tol+1;
 var all={};Object.keys(MAIN_IND).forEach(function(k){all[k]=MAIN_IND[k]});
 Object.keys(SUB_IND).forEach(function(k){all[k]=SUB_IND[k]});
 Object.keys(all).forEach(function(key){
@@ -13296,12 +13303,12 @@ try{
 var px=chart.convertToPixel({dataIndex:idx,value:b.close},{paneId:MAINP,absolute:true});
 var po=Array.isArray(px)?px[0]:px;if(!po||!isFinite(po.x))return false;
 var bs=6;try{bs=chart.getBarSpace()||6}catch(e){}
-if(Math.abs(xy.x-po.x)>Math.max(5,bs/2+2))return false;
+if(Math.abs(xy.x-po.x)>Math.max(7,bs/2+3))return false;
 var hy=chart.convertToPixel({dataIndex:idx,value:b.high},{paneId:MAINP,absolute:true});
 var ly=chart.convertToPixel({dataIndex:idx,value:b.low},{paneId:MAINP,absolute:true});
 var h1=Array.isArray(hy)?hy[0]:hy,l1=Array.isArray(ly)?ly[0]:ly;
 if(!h1||!l1)return false;
-var pad=window.__kwTouch?10:5;
+var pad=window.__kwTouch?12:8;
 return xy.y>=Math.min(h1.y,l1.y)-pad&&xy.y<=Math.max(h1.y,l1.y)+pad}catch(e){return false}}
 function openCandleSet(){
 var p=gel("tv-set-panel");if(!p)return;
@@ -13558,7 +13565,17 @@ var ip=gel("tv-indset-panel");if(ip&&ip!==except)ip.hidden=true}
 function bindPanel(btnId,panelId){
 var b=gel(btnId),p=gel(panelId);if(!b||!p)return;
 b.addEventListener("click",function(e){e.stopPropagation();
-var willOpen=p.hidden;closePanels(p);p.hidden=!willOpen;b.setAttribute("aria-expanded",String(willOpen))})}
+var willOpen=p.hidden;closePanels(p);p.hidden=!willOpen;b.setAttribute("aria-expanded",String(willOpen));
+/* 봉 간격·캔들 종류 패널은 fixed라 버튼 위치를 직접 잡아 준다
+   (상단 바 안에 두면 overflow에 잘려 보이지 않는다). 아래 공간이
+   모자라면(모바일 아래 탭 줄) 버튼 위쪽으로 연다 */
+if(willOpen&&(panelId==="tv-iv-panel"||panelId==="tv-ctype-panel"))try{
+var r=b.getBoundingClientRect(),pw=p.offsetWidth||260,ph=p.offsetHeight||300;
+var x=Math.max(8,Math.min(r.left,window.innerWidth-pw-8)),y=r.bottom+4;
+if(y+ph>window.innerHeight-8)y=Math.max(8,r.top-ph-4);
+p.style.left=x+"px";p.style.top=y+"px";p.style.right="auto";p.style.bottom="auto"}catch(err){}})}
+var _spx=gel("tv-set-panel");if(_spx)_spx.querySelectorAll("[data-setpanelclose]").forEach(function(x){
+x.addEventListener("click",function(e){e.stopPropagation();closePanels(null)})});
 bindPanel("tv-iv-btn","tv-iv-panel");bindPanel("tv-ctype-btn","tv-ctype-panel");bindPanel("tv-ind-btn","tv-ind-panel");bindPanel("tv-set-btn","tv-set-panel");
 document.addEventListener("click",function(e){if(!sec.hidden&&!e.target.closest(".tv-bar,.tv-subbar,.tv-ctbar"))closePanels(null)});
 function syncSymChips(){sec.querySelectorAll("[data-sym]").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-sym")===S.sym))})}
