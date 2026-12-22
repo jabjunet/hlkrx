@@ -31430,7 +31430,10 @@ html[data-theme="light"] #p-chart #tv-iv-panel .tv-prow[aria-pressed="true"]{bac
 #p-chart .tv-ind-nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--tvtx);font:inherit;font-size:14px;padding:8px 10px;border-radius:6px;cursor:pointer}
 #p-chart .tv-ind-nav button:hover{background:var(--tvhov)}
 #p-chart .tv-ind-nav button[aria-pressed="true"]{background:var(--tvsel);color:#2962ff;font-weight:700}
-#p-chart .tv-ind-content{flex:1;min-width:0;overflow-y:auto;padding:8px 12px}
+#p-chart .tv-ind-right{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+#p-chart #tv-ind-panel.tv-ind-modal .tv-ind-search{position:static;flex:none;padding:8px 12px 6px;background:var(--tvmenu)}
+#p-chart .tv-ind-content{flex:1;min-height:0;min-width:0;overflow-y:auto;padding:4px 12px 8px}
+#p-chart .tv-ind-content>h3{display:none}
 #p-chart .tv-ind-content .tv-irow .tv-prow{min-height:38px}
 #p-chart .tv-emoji-panel{width:350px;max-width:calc(100vw - 16px)}
 #p-chart .tv-emoji-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;padding:6px 10px}
@@ -31674,7 +31677,11 @@ if(indPanel&&!indPanel.classList.contains("tv-ind-modal")){
   var nav=document.createElement("div");nav.className="tv-ind-nav";
   var content=document.createElement("div");content.className="tv-ind-content";
   while(indPanel.firstChild)content.appendChild(indPanel.firstChild);
-  body.appendChild(nav);body.appendChild(content);
+  var right=document.createElement("div");right.className="tv-ind-right";
+  var searchBox=content.querySelector(".tv-ind-search");
+  if(searchBox)right.appendChild(searchBox);
+  right.appendChild(content);
+  body.appendChild(nav);body.appendChild(right);
   indPanel.appendChild(hd2);indPanel.appendChild(body);
   var CATS=[["전체",null],["자체지표",["owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband","ownmy"]],
     ["추세",["ma","ema","ichimoku","supertrend","donchian","keltner","pivot","sar"]],
