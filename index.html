@@ -34928,5 +34928,57 @@ refresh();setInterval(refresh,600000);
  #p-chart .tv-stage:is(:fullscreen,.is-fs) .vt-order{width:min(312px,88vw)!important;flex:none!important}
 }
 </style>
+<style id="rtede-mobile-chart-order-20261223">
+@media(max-width:760px){
+ /* 차트 줄: 도구막대 + 차트 전체 너비 (주문 칸이 옆에 붙지 못하게) */
+ #p-chart .tv-body{flex-wrap:wrap!important;align-items:flex-start}
+ #p-chart .tv-tools{order:1;flex:none}
+ #p-chart .tv-main{order:2;flex:1 1 calc(100% - 42px)!important;min-width:0!important;overflow:hidden}
+ #p-chart .tv-ctbar{overflow-x:auto;scrollbar-width:none}
+ #p-chart .tv-ctbar::-webkit-scrollbar{display:none}
+ /* 바이낸스식: 왼쪽 주문 칸 56% · 오른쪽 호가 칸 44% */
+ #p-chart .vt-order{order:3;flex:0 0 calc(56% - 2px)!important;width:auto!important;position:static!important;transform:none!important;visibility:visible!important;box-shadow:none!important;overflow:visible!important;margin:0!important;padding:8px!important;gap:6px!important;align-self:flex-start}
+ #p-chart .vt-side{order:4;flex:0 0 calc(44% - 2px)!important;width:auto!important;margin:0!important;align-self:flex-start}
+ /* 포지션 칸: 주문·호가 아래 전체 너비 */
+ #p-chart .tv-body>.vt-bottom{order:5;flex:0 0 100%!important;width:100%;box-sizing:border-box}
+ #p-chart .vt-btabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+ #p-chart .vt-btabs::-webkit-scrollbar{display:none}
+ #p-chart .vt-btab{white-space:nowrap}
+ /* 주문 칸 안쪽을 바이낸스 모바일처럼 작게 */
+ #p-chart .vt-order .vt-levrow{gap:4px}
+ #p-chart .vt-order .vt-tabs button{min-height:32px!important;font-size:11.5px!important}
+ #p-chart .vt-order .vt-buy,#p-chart .vt-order .vt-sell{min-height:38px!important;font-size:12px!important;padding:4px 2px!important}
+ #p-chart .vt-order .vt-kv{font-size:11px!important}
+ #p-chart .vt-order .vt-in{min-height:38px}
+ #p-chart .vt-order .vt-place{min-height:42px!important}
+ /* 전체화면에서는 기존 주문 패널 오버레이 방식 유지 */
+ #p-chart .tv-stage:is(:fullscreen,.is-fs) .vt-order{position:absolute!important;top:0;right:0;bottom:0;width:min(312px,88vw)!important;flex:none!important;overflow-y:auto!important;overflow-x:hidden!important;box-shadow:-16px 0 36px rgba(0,0,0,.38)!important}
+ #p-chart .tv-stage:is(:fullscreen,.is-fs):not(.fs-order-open) .vt-order{transform:translateX(107%)!important;visibility:hidden!important}
+ #p-chart .tv-stage:is(:fullscreen,.is-fs).fs-order-open .vt-order{transform:translateX(0)!important;visibility:visible!important}
+}
+</style>
+<script id="rtede-mobile-chart-order-js-20261223">
+(function(){
+  // 모바일에서는 포지션 칸(.vt-bottom)을 차트 칸 안에서 꺼내
+  // 주문·호가 칸 아래 전체 너비로 옮기고, 데스크톱에서는 원래 자리로 돌린다.
+  var mq = window.matchMedia('(max-width:760px)');
+  function place(){
+    var body = document.querySelector('#p-chart .tv-body');
+    if(!body) return;
+    var main = body.querySelector(':scope > .tv-main');
+    var bottom = body.querySelector('.vt-bottom');
+    if(!main || !bottom) return;
+    if(mq.matches){
+      if(bottom.parentElement !== body) body.appendChild(bottom);
+    }else{
+      if(bottom.parentElement !== main) main.appendChild(bottom);
+    }
+  }
+  if(mq.addEventListener) mq.addEventListener('change', place);
+  else if(mq.addListener) mq.addListener(place);
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place);
+  else place();
+})();
+</script>
 </body>
 </html>
