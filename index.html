@@ -13576,16 +13576,22 @@ if(chart){chart.setStyles({candle:{type:ctypeKc(),area:{lineColor:"#2962ff",back
 if((S.ctype==="heikin")!==wasHA||(S.ctype==="stepline")!==wasStep)fullSetData()}})});
 function toggleIndBtn(b){var k=b.getAttribute("data-ind");if(!k||k==="ownmy")return;S.ind[k]=!S.ind[k];
 b.setAttribute("aria-pressed",String(S.ind[k]));
-var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"표시":"";
+var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"켜짐":"";
 try{syncInd(k)}catch(e){try{syncInd(k)}catch(e2){}}
 if(OWNKEYS.indexOf(k)>=0)saveOwnInd()}
 sec.querySelectorAll("[data-ind]").forEach(function(b){b.setAttribute("data-ind-bound","1");b.addEventListener("click",function(e){e.stopPropagation();toggleIndBtn(b)})});
 /* 뒤늦게 붙은 지표 행도 눌리게: 패널 위임 클릭 (이미 묶인 행은 제외해 두 번 토글 방지) */
 (function(){var ip=gel("tv-ind-panel");if(!ip)return;
-ip.addEventListener("click",function(e){e.stopPropagation();
-var b=e.target&&e.target.closest?e.target.closest("[data-ind]"):null;
-if(b&&!b.getAttribute("data-ind-bound")){b.setAttribute("data-ind-bound","1");toggleIndBtn(b)}})})();
-OWNKEYS.forEach(function(k){var b=sec.querySelector('[data-ind="'+k+'"]');if(b){b.setAttribute("aria-pressed",String(!!S.ind[k]));var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"표시":""}});
+ip.addEventListener("click",function(e){
+var t=e.target;if(!t||!t.closest)return;
+if(t.closest("[data-indset],[data-my-box],input,select,textarea,label"))return;
+var row=t.closest(".tv-irow");if(!row)return;
+var b=row.querySelector("[data-ind],[data-xind]");if(!b)return;
+if(t.closest("[data-ind]")===b&&b.getAttribute("data-ind-bound"))return;
+e.stopPropagation();e.preventDefault();
+if(b.hasAttribute("data-xind")){b.click();return}
+toggleIndBtn(b)},true)})();
+OWNKEYS.forEach(function(k){var b=sec.querySelector('[data-ind="'+k+'"]');if(b){b.setAttribute("aria-pressed",String(!!S.ind[k]));var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"켜짐":""}});
 
 /* ---------- 내 지표 만들기 (자체지표 칸) ----------
    예제·기간·배수·색을 골라 선 지표를 만들고 기기에 저장한다.
@@ -31454,7 +31460,13 @@ html[data-theme="light"] #p-chart #tv-iv-panel .tv-prow[aria-pressed="true"]{bac
 #p-chart #tv-ind-panel.tv-ind-modal .tv-ind-search{position:static;flex:none;padding:8px 12px 6px;background:var(--tvmenu)}
 #p-chart .tv-ind-content{flex:1;min-height:0;min-width:0;overflow-y:auto;padding:4px 12px 8px}
 #p-chart .tv-ind-content>h3{display:none}
-#p-chart .tv-ind-content .tv-irow .tv-prow{min-height:38px}
+#p-chart .tv-ind-content .tv-irow{cursor:pointer;border-radius:8px}
+#p-chart .tv-ind-content .tv-irow:hover{background:var(--tvhov)}
+#p-chart .tv-ind-content .tv-irow .tv-prow{min-height:38px;cursor:pointer;pointer-events:auto!important}
+#p-chart .tv-ind-content .tv-irow .tv-prow[aria-pressed="true"]{background:var(--tvsel);box-shadow:inset 3px 0 0 #2962ff}
+#p-chart .tv-ind-content .tv-irow .tv-prow[aria-pressed="true"] .tv-eye{background:#2962ff;color:#fff;border-radius:999px;padding:2px 8px}
+#p-chart .tv-ind-content .tv-irow .tv-prow[aria-pressed="true"] .tv-eye::before{content:"✓ "}
+#p-chart .tv-ind-content .tv-irow .tv-gear{cursor:pointer;pointer-events:auto!important}
 #p-chart .tv-emoji-panel{width:350px;max-width:calc(100vw - 16px)}
 #p-chart .tv-emoji-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;padding:6px 10px}
 #p-chart .tv-emoji-grid button{border:0;background:none;font-size:20px;padding:5px 0;border-radius:6px;cursor:pointer}
@@ -31689,7 +31701,8 @@ var indPanel=gel("tv-ind-panel");
 if(indPanel&&!indPanel.classList.contains("tv-ind-modal")){
   indPanel.classList.add("tv-ind-modal");
   var backdrop=document.createElement("div");backdrop.className="tv-ind-backdrop";backdrop.hidden=true;
-  if(indPanel.parentNode)indPanel.parentNode.insertBefore(backdrop,indPanel);else sec.appendChild(backdrop);
+  sec.appendChild(backdrop);sec.appendChild(indPanel);
+  indPanel.addEventListener("click",function(e){e.stopPropagation()});
   var hd2=document.createElement("div");hd2.className="tv-ind-hd";
   hd2.innerHTML='<b>Indicators, metrics, and strategies</b>'+
     '<button type="button" class="tv-ind-x" aria-label="지표 패널 닫기">✕</button>';
