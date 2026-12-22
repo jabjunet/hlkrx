@@ -33683,7 +33683,7 @@ document.querySelectorAll(".hm-sec-note").forEach(function(el){
 <script>
 /* 비트코인 상세 가격 차트 + 중요 뉴스 (2026-12-22 사용자 지시):
    차트 페이지가 아니라 비트코인 상세 제일 아래 차트 가격대에 날짜별 중요 뉴스를
-   점으로 찍는다. 전체 기간 칩과 버튼 없는 직접 확대축소(휠·핀치·끌기, 오른쪽 가격축 끌기, 두 번 누르면 원래대로). 예전 중요 뉴스(실제 기사 제목·원문 링크)도 그 날짜 가격대에 함께 찍는다. 점을 누르면 아래에 날짜·출처·제목이 뜨고 제목을 누르면 원문.
+   점으로 찍는다. 전체 기간 칩과 버튼 없는 직접 조작(차트 안에서 휠·핀치 확대축소, 끌어서 가로·세로 이동, 오른쪽 가격축 끌기 가격 확대축소, 두 번 누르면 원래대로). 예전 중요 뉴스(실제 기사 제목·원문 링크)도 그 날짜 가격대에 함께 찍는다. 점을 누르면 아래에 날짜·출처·제목이 뜨고 제목을 누르면 원문.
    실제 뉴스 제목만, 뉴스가 없는 날은 표시하지 않는다. */
 (function(){
 "use strict";
@@ -33696,7 +33696,7 @@ st.textContent=".btc-news-box{border:1px solid var(--bd);border-radius:12px;back
 +".btc-news-box .chips{margin-left:auto;display:flex;gap:4px}"
 +".btc-news-box .chips button{border:1px solid var(--bd);background:transparent;color:var(--mut);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}"
 +".btc-news-box .chips button.on{background:#56B4DC;border-color:#56B4DC;color:#fff;font-weight:700}"
-+".btc-news-wrap{position:relative;margin-top:8px;touch-action:pan-y;cursor:grab}"
++".btc-news-wrap{position:relative;margin-top:8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
 +".btc-news-wrap:active{cursor:grabbing}"
 +".btc-news-wrap canvas{display:block;width:100%}"
 +".btc-news-dot{position:absolute;width:11px;height:11px;border-radius:50%;background:#f0a832;border:2px solid #fff;transform:translate(-50%,-50%);cursor:pointer;padding:0;z-index:3}"
@@ -33712,7 +33712,7 @@ box.innerHTML='<div class="hd"><span class="ti">비트코인 뉴스</span>'
 +'<div class="btc-news-pop">중요 뉴스를 불러오는 중…</div>';
 page.appendChild(box); /* 상세 페이지 제일 아래 */
 var wrap=box.querySelector(".btc-news-wrap"),cv=box.querySelector("canvas"),pop=box.querySelector(".btc-news-pop"),axis=box.querySelector(".btc-news-axis");
-var days=[],news=[],range=180,loaded=false,curNewsLang="",view0=0,view1=1,yScale=1;
+var days=[],news=[],range=180,loaded=false,curNewsLang="",view0=0,view1=1,yScale=1,yOff=0,yFrame=null,lastSpan=null;
 function langOf(){try{if(window.__hlkrxPrefsGet)return window.__hlkrxPrefsGet().lang==="en"?"en":"ko"}catch(e){}try{return localStorage.getItem("hlkrx_lang")==="en"?"en":"ko"}catch(e){return "ko"}}
 function titleOk(title,lang){var hangul=/[\uac00-\ud7a3]/.test(title);return lang==="en"?!hangul:hangul}
 function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -33812,8 +33812,7 @@ function showNews(r){pop.dataset.picked="1";
 function draw(){
  wrap.querySelectorAll(".btc-news-dot").forEach(function(e){e.remove()});
  var base=range?days.slice(-range):days.slice();if(base.length<2)return;
- var i0=Math.floor(view0*(base.length-1)),i1=Math.ceil(view1*(base.length-1));
- if(i1-i0<6){i1=Math.min(base.length-1,i0+6);i0=Math.max(0,i1-6)}
+ var i0=Math.max(0,Math.floor(view0*(base.length-1))),i1=Math.min(base.length-1,Math.ceil(view1*(base.length-1)));
  var data=base.slice(i0,i1+1);if(data.length<2)return;
  var W=wrap.clientWidth||600,H=260,dpr=window.devicePixelRatio||1;
  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";
@@ -33822,8 +33821,14 @@ function draw(){
  var hi=-1e18,lo=1e18,hiI=0,loI=0;
  data.forEach(function(d,i){if(d.c>hi){hi=d.c;hiI=i}if(d.c<lo){lo=d.c;loI=i}});
  var span=(hi-lo)||1;hi+=span*0.06;lo-=span*0.06;
- if(yScale!==1){var mid=(hi+lo)/2,half=(hi-lo)/2*yScale;hi=mid+half;lo=mid-half}
- function X(i){return padL+pw*i/(data.length-1)}
+ /* 끌어서 이동할 때는 가격 범위를 고정해 손가락을 1:1로 따라간다.
+    확대축소(구간 너비 변화)나 기간 변경 때만 다시 맞추고,
+    멀리 끌어서 보이는 가격이 범위 밖으로 완전히 나가면 그때 다시 맞춘다. */
+ var vSpan=view1-view0;
+ if(!yFrame||lastSpan===null||Math.abs(vSpan-lastSpan)>1e-9||hi<yFrame.lo||lo>yFrame.hi)yFrame={hi:hi,lo:lo};
+ lastSpan=vSpan;hi=yFrame.hi;lo=yFrame.lo;
+ var mid=(hi+lo)/2+yOff*(hi-lo),half=(hi-lo)/2*yScale;hi=mid+half;lo=mid-half;
+ function X(i){return padL+pw*((i0+i)/(base.length-1)-view0)/Math.max(1e-9,view1-view0)}
  function Y(v){return padT+ph*(1-(v-lo)/(hi-lo))}
  var dark=document.documentElement.getAttribute("data-theme")!=="light";
  x.strokeStyle=dark?"rgba(255,255,255,.08)":"rgba(0,0,0,.08)";x.lineWidth=1;
@@ -33841,52 +33846,56 @@ function draw(){
  x.strokeStyle="#56B4DC";x.lineWidth=1.3;x.lineJoin="round";x.stroke();
  x.lineTo(X(data.length-1),padT+ph);x.lineTo(X(0),padT+ph);x.closePath();x.fillStyle=grad;x.fill();
  x.fillStyle=dark?"#c9d1d9":"#333";x.font="bold 11px sans-serif";x.textAlign="center";
- x.fillText("$"+Math.round(data[hiI].c).toLocaleString("en-US"),X(hiI),Y(data[hiI].c)-6);
- x.fillText("$"+Math.round(data[loI].c).toLocaleString("en-US"),X(loI),Y(data[loI].c)+14);
- x.beginPath();x.arc(X(data.length-1),Y(data[data.length-1].c),2.5,0,Math.PI*2);x.fillStyle="#56B4DC";x.fill();
+ x.fillText("$"+Math.round(data[hiI].c).toLocaleString("en-US"),Math.max(padL+24,Math.min(padL+pw-24,X(hiI))),Math.max(padT+10,Y(data[hiI].c)-6));
+ x.fillText("$"+Math.round(data[loI].c).toLocaleString("en-US"),Math.max(padL+24,Math.min(padL+pw-24,X(loI))),Math.min(padT+ph-2,Y(data[loI].c)+14));
+ var ex=X(data.length-1);if(ex>=padL&&ex<=padL+pw){x.beginPath();x.arc(ex,Y(data[data.length-1].c),2.5,0,Math.PI*2);x.fillStyle="#56B4DC";x.fill()}
  var byDay={};data.forEach(function(d,i){byDay[dayKey(d.t)]={i:i,c:d.c}});
- var shown=0,firstDay=dayKey(data[0].t);
+ var shown=0,firstDay=dayKey(data[0].t),lastDay=dayKey(data[data.length-1].t);
  news.forEach(function(r){
-  if(r.day<firstDay)return; /* 보이는 기간보다 예전 뉴스는 왼쪽 끝에 몰지 않는다 */
+  if(r.day<firstDay||r.day>lastDay)return; /* 보이는 기간 밖 뉴스는 가장자리에 몰지 않는다 */
   var p=byDay[r.day];
   if(!p){var ks=Object.keys(byDay).sort();for(var i=ks.length-1;i>=0;i--){if(ks[i]<r.day){p=byDay[ks[i]];break}}}
   if(!p)return;
-  var yy=Y(p.c);if(yy<-6||yy>H+6)return; /* 가격축 확대축소로 화면 밖이면 숨김 */
+  var yy=Y(p.c),xx=X(p.i);if(yy<-6||yy>H+6||xx<padL-6||xx>padL+pw+6)return; /* 확대·이동으로 화면 밖이면 숨김 */
   var b=document.createElement("button");b.type="button";b.className="btc-news-dot";
-  b.style.left=X(p.i)+"px";b.style.top=yy+"px";
+  b.style.left=xx+"px";b.style.top=yy+"px";
   b.title=r.day+" "+r.title;b.setAttribute("aria-label",r.day+" 중요 뉴스: "+r.title);
   b.addEventListener("click",function(){showNews(r)});
   wrap.appendChild(b);shown++});
- if(!pop.dataset.picked)pop.textContent=shown?("중요 뉴스 "+shown+"건 · 주황 점을 누르면 제목이 보여요 · 오른쪽 가격축을 끌면 확대·축소"):"이 기간에 표시할 중요 뉴스가 없어요"}
+ if(!pop.dataset.picked)pop.textContent=shown?("중요 뉴스 "+shown+"건 · 주황 점을 누르면 제목 · 차트를 끌면 이동, 휠·핀치 확대·축소"):"이 기간에 표시할 중요 뉴스가 없어요"}
 box.querySelectorAll(".chips button").forEach(function(b){
  b.addEventListener("click",function(){
   box.querySelectorAll(".chips button").forEach(function(o){o.classList.remove("on")});
-  b.classList.add("on");range=+b.dataset.d;view0=0;view1=1;yScale=1;delete pop.dataset.picked;draw()})});
+  b.classList.add("on");range=+b.dataset.d;view0=0;view1=1;yScale=1;yOff=0;yFrame=null;lastSpan=null;delete pop.dataset.picked;draw()})});
 pop.addEventListener("click",function(){pop.dataset.picked="1"});
 function baseLen(){return range?Math.min(range,days.length):days.length}
 function clampView(){
  var span=view1-view0,minSpan=Math.min(1,7/Math.max(7,baseLen()));
  if(span<minSpan){var c=(view0+view1)/2;view0=c-minSpan/2;view1=c+minSpan/2;span=minSpan}
- if(span>=1){view0=0;view1=1;return}
- if(view0<0){view1-=view0;view0=0}
- if(view1>1){view0-=view1-1;view1=1}
- if(view0<0)view0=0}
+ if(span>1){var c2=(view0+view1)/2;view0=c2-0.5;view1=c2+0.5;span=1}
+ var lo=-0.75*span,hi=1-0.25*span;
+ if(view0<lo){view1+=lo-view0;view0=lo}
+ if(view0>hi){view1-=view0-hi;view0=hi}
+ yOff=Math.max(-2,Math.min(2,yOff))}
 function zoomAt(fx,factor){
  var span=view1-view0,c=view0+span*fx,ns=Math.min(1,Math.max(Math.min(1,7/Math.max(7,baseLen())),span*factor));
  view0=c-ns*fx;view1=view0+ns;clampView();draw()}
 function fxOf(clientX){var r=wrap.getBoundingClientRect();var pw=Math.max(40,r.width-72);
  return Math.max(0,Math.min(1,(clientX-r.left-8)/pw))}
-wrap.addEventListener("wheel",function(e){if(!days.length)return;e.preventDefault();
- zoomAt(fxOf(e.clientX),e.deltaY>0?1.18:0.85)},{passive:false});
+wrap.addEventListener("wheel",function(e){if(!days.length)return;e.preventDefault();e.stopPropagation();
+ var d=e.deltaY*(e.deltaMode===1?33:(e.deltaMode===2?600:1));
+ zoomAt(fxOf(e.clientX),Math.max(0.5,Math.min(2,Math.exp(d*0.0016))))},{passive:false});
 var ptrs={},dragStart=null,pinchStart=null,lastTap=0;
 wrap.addEventListener("pointerdown",function(e){
  if(e.target.closest&&e.target.closest(".btc-news-dot"))return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ e.preventDefault();
  ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
  try{wrap.setPointerCapture(e.pointerId)}catch(err){}
  var ids=Object.keys(ptrs);
  if(ids.length===2){var a=ptrs[ids[0]],b=ptrs[ids[1]];
-  pinchStart={d:Math.hypot(a.x-b.x,a.y-b.y),v0:view0,v1:view1,fx:fxOf((a.x+b.x)/2)};dragStart=null}
- else dragStart={x:e.clientX,v0:view0,v1:view1,moved:false}});
+  pinchStart={d:Math.hypot(a.x-b.x,a.y-b.y),v0:view0,v1:view1,fx:fxOf((a.x+b.x)/2),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,yOff:yOff};dragStart=null}
+ else if(ids.length===1)dragStart={x:e.clientX,y:e.clientY,v0:view0,v1:view1,yOff:yOff,moved:false}});
 wrap.addEventListener("pointermove",function(e){
  if(!ptrs[e.pointerId])return;
  ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
@@ -33895,24 +33904,32 @@ wrap.addEventListener("pointermove",function(e){
   var d=Math.hypot(a.x-b.x,a.y-b.y);if(!d||!pinchStart.d)return;
   var span=pinchStart.v1-pinchStart.v0,c=pinchStart.v0+span*pinchStart.fx;
   var ns=Math.min(1,Math.max(Math.min(1,7/Math.max(7,baseLen())),span*pinchStart.d/d));
-  view0=c-ns*pinchStart.fx;view1=view0+ns;clampView();draw();return}
- if(dragStart){var dx=e.clientX-dragStart.x;
-  if(Math.abs(dx)>3)dragStart.moved=true;
+  var pw2=Math.max(40,wrap.clientWidth-72);
+  view0=c-ns*pinchStart.fx-((a.x+b.x)/2-pinchStart.mx)/pw2*ns;view1=view0+ns;
+  yOff=pinchStart.yOff+((a.y+b.y)/2-pinchStart.my)/224*yScale;
+  clampView();draw();return}
+ if(dragStart){var dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
+  if(Math.abs(dx)>3||Math.abs(dy)>3)dragStart.moved=true;
   var pw=Math.max(40,wrap.clientWidth-72),span2=dragStart.v1-dragStart.v0;
-  view0=dragStart.v0-dx/pw*span2;view1=view0+span2;clampView();draw()}});
+  view0=dragStart.v0-dx/pw*span2;view1=view0+span2;
+  yOff=dragStart.yOff+dy/224*yScale;
+  clampView();draw()}});
 function ptrEnd(e){
  var wasDrag=dragStart&&!dragStart.moved;
  delete ptrs[e.pointerId];
- if(Object.keys(ptrs).length<2)pinchStart=null;
- if(!Object.keys(ptrs).length){
+ var ids=Object.keys(ptrs);
+ if(ids.length<2)pinchStart=null;
+ if(ids.length===1){var p=ptrs[ids[0]];
+  dragStart={x:p.x,y:p.y,v0:view0,v1:view1,yOff:yOff,moved:true}}
+ if(!ids.length){
   dragStart=null;
   if(wasDrag&&e.type==="pointerup"){var now=Date.now();
-   if(now-lastTap<350){view0=0;view1=1;yScale=1;draw();lastTap=0}else lastTap=now}}}
+   if(now-lastTap<350){view0=0;view1=1;yScale=1;yOff=0;draw();lastTap=0}else lastTap=now}}}
 wrap.addEventListener("pointerup",ptrEnd);
 wrap.addEventListener("pointercancel",ptrEnd);
 wrap.addEventListener("dblclick",function(e){
  if(e.target.closest&&e.target.closest(".btc-news-dot"))return;
- view0=0;view1=1;yScale=1;draw()});
+ view0=0;view1=1;yScale=1;yOff=0;draw()});
 /* 오른쪽 가격축 끌기 확대축소: 차트 페이지와 같은 방향(위로 끌면 확대, 아래로 끌면 축소) */
 var axisDrag=null;
 function clampY(){yScale=Math.max(0.08,Math.min(6,yScale))}
@@ -33925,7 +33942,7 @@ axis.addEventListener("pointerup",axisEnd);
 axis.addEventListener("pointercancel",axisEnd);
 axis.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();
  yScale*=e.deltaY>0?1.15:0.87;clampY();draw()},{passive:false});
-axis.addEventListener("dblclick",function(e){e.stopPropagation();yScale=1;draw()});
+axis.addEventListener("dblclick",function(e){e.stopPropagation();yScale=1;yOff=0;draw()});
 function load(){
  if(loaded)return;loaded=true;
  Promise.all([loadPrice(),loadNews()]).then(function(rs){
@@ -33933,7 +33950,7 @@ function load(){
   if(!days.length){pop.textContent="가격 자료를 불러오지 못했어요";return}
   draw();
   loadPriceFull().then(function(full){
-   if(full&&full.length>days.length){days=full;draw()}}).catch(function(){});
+   if(full&&full.length>days.length){days=full;yFrame=null;lastSpan=null;draw()}}).catch(function(){});
  }).catch(function(){pop.textContent="중요 뉴스를 불러오지 못했어요"})}
 var lastW=0,timer=setInterval(function(){if(host.hidden)return;load();var w=wrap.clientWidth;if(loaded&&days.length&&w&&w!==lastW){lastW=w;draw()}},1200);
 window.addEventListener("resize",function(){if(!host.hidden&&loaded)draw()});
