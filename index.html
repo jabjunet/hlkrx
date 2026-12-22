@@ -13256,21 +13256,48 @@ var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:Math.min(xy.y,mainPaneH
 var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
 if(idx==null||!isFinite(idx))return null;
 idx=Math.max(0,Math.min(disp.length-1,Math.round(idx)));
-var keys=["ma","ema","bb","rsi","macd","stoch"];
-for(var ki=0;ki<keys.length;ki++){var key=keys[ki];if(!S.ind[key])continue;
-var pid=MAIN_IND[key]?MAINP:paneIds[key];if(!pid)continue;
-var series=indSeries(key);if(!series)continue;
-for(var si=0;si<series.length;si++){var v=series[si][idx];
-if(v==null||!isFinite(v))continue;
+var tol=window.__kwTouch?16:10,best=null,bestD=tol+1;
+var all={};Object.keys(MAIN_IND).forEach(function(k){all[k]=MAIN_IND[k]});
+Object.keys(SUB_IND).forEach(function(k){all[k]=SUB_IND[k]});
+Object.keys(all).forEach(function(key){
+if(!indOn(key))return;
+var pid=MAIN_IND[key]?MAINP:paneIds[key];if(!pid)return;
+var vals=[];
+try{var ind=chart.getIndicatorByPaneId(pid,all[key]);
+var r=ind&&ind.result?ind.result[idx]:null;
+if(r)Object.keys(r).forEach(function(f){if(isFinite(r[f]))vals.push(r[f])})}catch(e){}
+if(!vals.length){var series=indSeries(key);
+if(series)series.forEach(function(a){if(a&&isFinite(a[idx]))vals.push(a[idx])})}
+vals.forEach(function(v){
 var py=null;try{var px=chart.convertToPixel({dataIndex:idx,value:v},{paneId:pid,absolute:true});
 var po=Array.isArray(px)?px[0]:px;if(po&&isFinite(po.y))py=po.y}catch(e){}
-if(py==null)continue;
+if(py==null)return;
 if(pid!==MAINP&&py<=paneH()+4)py+=indPaneTop(key);
-if(Math.abs(xy.y-py)<=9)return key}}
-/* 거래량 칸: 막대 위에 있으면 pointer (설정 패널은 없음) */
-if(S.ind.vol&&paneIds.vol){var vt=indPaneTop("vol");
-if(xy.y>=vt&&xy.y<=vt+paneH())return "vol"}
-return null}
+var d=Math.abs(xy.y-py);
+if(d<bestD){bestD=d;best=key}})});
+return best}
+function candleHitTest(xy){
+if(!chart||!disp.length||xy.y>mainPaneH())return false;
+var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:xy.y},{paneId:MAINP});
+var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
+if(idx==null||!isFinite(idx))return false;
+idx=Math.max(0,Math.min(disp.length-1,Math.round(idx)));
+var b=disp[idx];if(!b)return false;
+try{
+var px=chart.convertToPixel({dataIndex:idx,value:b.close},{paneId:MAINP,absolute:true});
+var po=Array.isArray(px)?px[0]:px;if(!po||!isFinite(po.x))return false;
+var bs=6;try{bs=chart.getBarSpace()||6}catch(e){}
+if(Math.abs(xy.x-po.x)>Math.max(5,bs/2+2))return false;
+var hy=chart.convertToPixel({dataIndex:idx,value:b.high},{paneId:MAINP,absolute:true});
+var ly=chart.convertToPixel({dataIndex:idx,value:b.low},{paneId:MAINP,absolute:true});
+var h1=Array.isArray(hy)?hy[0]:hy,l1=Array.isArray(ly)?ly[0]:ly;
+if(!h1||!l1)return false;
+var pad=window.__kwTouch?10:5;
+return xy.y>=Math.min(h1.y,l1.y)-pad&&xy.y<=Math.max(h1.y,l1.y)+pad}catch(e){return false}}
+function openCandleSet(){
+var p=gel("tv-set-panel");if(!p)return;
+closePanels(p);p.hidden=false;
+var b=gel("tv-set-btn");if(b)b.setAttribute("aria-expanded","true")}
 var ovDrag=null;
 function ovEventXY(e){var r=chartEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 /* 그린 도형 클릭 판정: 기준점 상자가 아니라 실제로 그려진 선·면·글자
@@ -13434,7 +13461,7 @@ if(lastHitXY&&Math.abs(curXY.x-lastHitXY.x)+Math.abs(curXY.y-lastHitXY.y)<3)retu
 lastHitXY={x:curXY.x,y:curXY.y};
 try{var hit=ovHitTest(curXY);
 if(hit){setCur(hit.mode==="point"?"pointer":"grab");return}
-setCur(indHitTest(curXY)?"pointer":"")}catch(err){setCur("")}})});
+setCur((indHitTest(curXY)||candleHitTest(curXY))?"pointer":"")}catch(err){setCur("")}})});
 chartEl.addEventListener("pointerleave",function(){curXY=null;if(!ovDrag&&!S.drawKey)setCur("")});
 /* 이미 있는 텍스트 더블클릭 → 그 자리에서 바로 다시 적기 */
 chartEl.addEventListener("dblclick",function(e){
@@ -13442,15 +13469,16 @@ if(!chart||S.drawKey)return;
 var hit=ovHitTest(ovEventXY(e));if(!hit)return;
 var inst=null;try{inst=chart.getOverlayById(hit.id)}catch(err){}
 if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){e.preventDefault();e.stopPropagation();editTextInline(hit.id,false)}},true);
-/* 지표선 클릭(이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
+/* 지표선·캔들 클릭(짧게, 이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
 chartEl.addEventListener("pointerdown",function(e){
 indDown=null;if(S.drawKey||ovDrag||e.button)return;
-try{var k=indHitTest(ovEventXY(e));
-if(k&&k!=="vol")indDown={key:k,x:e.clientX,y:e.clientY}}catch(err){}},true);
+try{var xy=ovEventXY(e),k=indHitTest(xy);
+if(k)indDown={key:k,x:e.clientX,y:e.clientY,t:Date.now()};
+else if(candleHitTest(xy))indDown={key:"__candle",x:e.clientX,y:e.clientY,t:Date.now()}}catch(err){}},true);
 window.addEventListener("pointerup",function(e){
 if(!indDown)return;var d=indDown;indDown=null;
-if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<=4){
-setTimeout(function(){try{openIndSet(d.key)}catch(err){}},60)}})}
+if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<=4&&Date.now()-d.t<=800){
+setTimeout(function(){try{if(d.key==="__candle")openCandleSet();else openIndSet(d.key)}catch(err){}},60)}})}
 /* 설정 막대 배선 */
 if(ovBar){
 ovBar.querySelectorAll("[data-ovcolor]").forEach(function(b){b.addEventListener("click",function(){
