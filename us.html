@@ -5232,7 +5232,7 @@ st.textContent=".btc-news-box{border:1px solid var(--bd);border-radius:12px;back
 +".btc-news-box .chips{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}"
 +".btc-news-box .chips button{border:1px solid var(--bd);background:transparent;color:var(--mut);border-radius:999px;padding:2px 8px;font-size:11.5px;cursor:pointer}"
 +".btc-news-box .chips button.on{background:#56B4DC;border-color:#56B4DC;color:#fff;font-weight:700}"
-+".btc-news-wrap{position:relative;margin-top:5px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
++".btc-news-wrap{position:relative;margin-top:5px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
 +".btc-news-wrap:active{cursor:grabbing}"
 +".btc-news-wrap canvas{display:block;width:100%}"
 +".btc-news-axis{position:absolute;right:0;top:0;width:54px;height:148px;cursor:ns-resize;touch-action:none;z-index:4}"
@@ -5436,7 +5436,9 @@ function create(host,cfg){
  var newsOn=true;try{newsOn=localStorage.getItem("rtede_btc_news_on")!=="0"}catch(e){}
  function syncToggle(){ntgl.textContent=newsOn?"뉴스 켜짐":"뉴스 꺼짐";ntgl.classList.toggle("on",newsOn);ntgl.setAttribute("aria-pressed",newsOn?"true":"false")}
  var days=[],news=[],range=180,started=false,newsLoaded=false,fullLoaded=false,curNewsLang="";
- var view0=0,view1=1,yScale=1,yOff=0,yFrame=null,lastSpan=null,dotPts=[];
+ /* 움직임은 차트 페이지 차트처럼: 가로 끌기로 기간만 이동하고 가격축은 보이는
+   구간에 자동으로 맞춘다. 가격축을 직접 끌었을 때만 그 범위를 유지한다. */
+ var view0=0,view1=1,yManual=null,lastFrame=null,autoHalf=0,dotPts=[];
  var rafId=0,lastW=0,lastChip=-1,lastPer="",cvW=0,cvH=0,dkRef=null,dkArr=null;
  function fmtP(v){if(cfg.cur==="₩")return "₩"+Math.round(v).toLocaleString("ko-KR");
   if(v>=100)return "$"+Math.round(v).toLocaleString("en-US");
@@ -5474,10 +5476,8 @@ function create(host,cfg){
   var hi=-1e18,lo=1e18,hiI=i0,loI=i0;
   for(var i=i0;i<=i1;i++){var c=base[i].c;if(c>hi){hi=c;hiI=i}if(c<lo){lo=c;loI=i}}
   var span=(hi-lo)||1;hi+=span*0.06;lo-=span*0.06;
-  var vSpan=view1-view0;
-  if(!yFrame||lastSpan===null||Math.abs(vSpan-lastSpan)>1e-9||hi<yFrame.lo||lo>yFrame.hi)yFrame={hi:hi,lo:lo};
-  lastSpan=vSpan;hi=yFrame.hi;lo=yFrame.lo;
-  var mid=(hi+lo)/2+yOff*(hi-lo),half=(hi-lo)/2*yScale;hi=mid+half;lo=mid-half;
+  if(!yManual)autoHalf=(hi-lo)/2;else{hi=yManual.hi;lo=yManual.lo}
+  lastFrame={hi:hi,lo:lo};
   function X(idx){return padL+pw*((idx/(base.length-1))-view0)/Math.max(1e-9,view1-view0)}
   function Y(v){return padT+ph*(1-(v-lo)/(hi-lo))}
   var dark=document.documentElement.getAttribute("data-theme")!=="light";
@@ -5519,24 +5519,23 @@ function create(host,cfg){
    x.fillStyle=important?"#f0a832":"rgba(240,168,50,.55)";x.fill();
    x.lineWidth=important?2:1.5;x.strokeStyle="#fff";x.stroke()});
   var impCount=dotPts.filter(function(p){return (p.r.score||0)>=3}).length;
-  if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":dotPts.length?("뉴스 "+dotPts.length+"건 (중요 "+impCount+"건은 큰 점) · 점을 누르면 제목 · 차트를 끌면 기간이 바뀌고, 휠·핀치 확대·축소"):newsLoaded?"이 기간에 표시할 뉴스가 없어요":"뉴스를 불러오는 중…"}
+  if(!pop.dataset.picked)pop.textContent=!newsOn?"뉴스 표시가 꺼져 있어요 · 뉴스 켜짐 버튼을 누르면 다시 보여요":dotPts.length?("뉴스 "+dotPts.length+"건 (중요 "+impCount+"건은 큰 점) · 점을 누르면 제목 · 차트를 가로로 끌면 기간 이동 · 휠·핀치 확대·축소 · 오른쪽 가격축을 끌면 가격 확대·축소"):newsLoaded?"이 기간에 표시할 뉴스가 없어요":"뉴스를 불러오는 중…"}
  function draw(){if(rafId)return;rafId=requestAnimationFrame(drawNow)}
  ntgl.addEventListener("click",function(){newsOn=!newsOn;try{localStorage.setItem("rtede_btc_news_on",newsOn?"1":"0")}catch(e){}syncToggle();delete pop.dataset.picked;draw()});
  syncToggle();
  chipEls.forEach(function(b){
   b.addEventListener("click",function(){
    range=+b.dataset.d;lastChip=range;chipEls.forEach(function(o){o.classList.toggle("on",o===b)});
-   setRangeWindow();yScale=1;yOff=0;yFrame=null;lastSpan=null;delete pop.dataset.picked;draw()})});
+   setRangeWindow();yManual=null;delete pop.dataset.picked;draw()})});
  pop.addEventListener("click",function(){pop.dataset.picked="1"});
  function baseLen(){return days.length}
  function clampView(){
   var span=view1-view0,minSpan=Math.min(1,7/Math.max(7,baseLen()));
   if(span<minSpan){var c=(view0+view1)/2;view0=c-minSpan/2;view1=c+minSpan/2;span=minSpan}
   if(span>1){var c2=(view0+view1)/2;view0=c2-0.5;view1=c2+0.5;span=1}
-  var lo=-0.75*span,hi=1-0.25*span;
+  var lo=-0.1*span,hi=1-0.9*span;
   if(view0<lo){view1+=lo-view0;view0=lo}
-  if(view0>hi){view1-=view0-hi;view0=hi}
-  yOff=Math.max(-2,Math.min(2,yOff))}
+  if(view0>hi){view1-=view0-hi;view0=hi}}
  function zoomAt(fx,factor){
   var span=view1-view0,c=view0+span*fx,ns=Math.min(1,Math.max(Math.min(1,7/Math.max(7,baseLen())),span*factor));
   view0=c-ns*fx;view1=view0+ns;clampView();draw()}
@@ -5560,25 +5559,23 @@ function create(host,cfg){
   try{wrap.setPointerCapture(e.pointerId)}catch(err){}
   var ids=Object.keys(ptrs);
   if(ids.length===2){var a=ptrs[ids[0]],b=ptrs[ids[1]];
-   pinchStart={d:Math.hypot(a.x-b.x,a.y-b.y),v0:view0,v1:view1,fx:fxOf((a.x+b.x)/2),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,yOff:yOff};dragStart=null}
-  else if(ids.length===1)dragStart={x:e.clientX,y:e.clientY,v0:view0,v1:view1,yOff:yOff,moved:false}});
+   pinchStart={d:Math.max(10,Math.abs(a.x-b.x)),v0:view0,v1:view1,fx:fxOf((a.x+b.x)/2),mx:(a.x+b.x)/2};dragStart=null}
+  else if(ids.length===1)dragStart={x:e.clientX,y:e.clientY,v0:view0,v1:view1,moved:false}});
  wrap.addEventListener("pointermove",function(e){
   if(!ptrs[e.pointerId])return;
   ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
   var ids=Object.keys(ptrs);
   if(pinchStart&&ids.length>=2){var a=ptrs[ids[0]],b=ptrs[ids[1]];
-   var d=Math.hypot(a.x-b.x,a.y-b.y);if(!d||!pinchStart.d)return;
+   var d=Math.max(10,Math.abs(a.x-b.x));if(!pinchStart.d)return;
    var span=pinchStart.v1-pinchStart.v0,c=pinchStart.v0+span*pinchStart.fx;
    var ns=Math.min(1,Math.max(Math.min(1,7/Math.max(7,baseLen())),span*pinchStart.d/d));
    var pw2=Math.max(40,wrap.clientWidth-72);
    view0=c-ns*pinchStart.fx-((a.x+b.x)/2-pinchStart.mx)/pw2*ns;view1=view0+ns;
-   yOff=pinchStart.yOff+((a.y+b.y)/2-pinchStart.my)/140*yScale;
    clampView();draw();return}
-  if(dragStart){var dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
-   if(Math.abs(dx)>3||Math.abs(dy)>3)dragStart.moved=true;
+  if(dragStart){var dx=e.clientX-dragStart.x;
+   if(Math.abs(dx)>3)dragStart.moved=true;
    var pw=Math.max(40,wrap.clientWidth-72),span2=dragStart.v1-dragStart.v0;
    view0=dragStart.v0-dx/pw*span2;view1=view0+span2;
-   yOff=dragStart.yOff+dy/140*yScale;
    clampView();draw()}});
  function ptrEnd(e){
   var wasDrag=dragStart&&!dragStart.moved;
@@ -5586,31 +5583,34 @@ function create(host,cfg){
   var ids=Object.keys(ptrs);
   if(ids.length<2)pinchStart=null;
   if(ids.length===1){var p=ptrs[ids[0]];
-   dragStart={x:p.x,y:p.y,v0:view0,v1:view1,yOff:yOff,moved:true}}
+   dragStart={x:p.x,y:p.y,v0:view0,v1:view1,moved:true}}
   if(!ids.length){
    dragStart=null;
    if(wasDrag&&e.type==="pointerup"){
     var hit=dotAt(e.clientX,e.clientY);
     if(hit){showNews(hit.r);lastTap=0;return}
     var now=Date.now();
-    if(now-lastTap<350){setRangeWindow();yScale=1;yOff=0;yFrame=null;lastSpan=null;draw();lastTap=0}else lastTap=now}}}
+    if(now-lastTap<350){setRangeWindow();yManual=null;draw();lastTap=0}else lastTap=now}}}
  wrap.addEventListener("pointerup",ptrEnd);
  wrap.addEventListener("pointercancel",ptrEnd);
  wrap.addEventListener("dblclick",function(e){
   if(dotAt(e.clientX,e.clientY))return;
-  setRangeWindow();yScale=1;yOff=0;yFrame=null;lastSpan=null;draw()});
+  setRangeWindow();yManual=null;draw()});
  var axisDrag=null;
- function clampY(){yScale=Math.max(0.08,Math.min(6,yScale))}
+ function setYManual(frame,factor){if(!frame)return;
+  var mid=(frame.hi+frame.lo)/2,half=(frame.hi-frame.lo)/2*factor;
+  if(autoHalf>0)half=Math.max(autoHalf*0.05,Math.min(autoHalf*8,half));
+  yManual={hi:mid+half,lo:mid-half};draw()}
  axis.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();
-  axisDrag={y:e.clientY,s:yScale};try{axis.setPointerCapture(e.pointerId)}catch(err){}});
+  axisDrag={y:e.clientY,frame:yManual||lastFrame};try{axis.setPointerCapture(e.pointerId)}catch(err){}});
  axis.addEventListener("pointermove",function(e){if(!axisDrag)return;
-  yScale=axisDrag.s*Math.exp((e.clientY-axisDrag.y)*0.005);clampY();draw()});
+  setYManual(axisDrag.frame,Math.exp((e.clientY-axisDrag.y)*0.005))});
  function axisEnd(){axisDrag=null}
  axis.addEventListener("pointerup",axisEnd);
  axis.addEventListener("pointercancel",axisEnd);
  axis.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();
-  yScale*=e.deltaY>0?1.15:0.87;clampY();draw()},{passive:false});
- axis.addEventListener("dblclick",function(e){e.stopPropagation();yScale=1;yOff=0;draw()});
+  setYManual(yManual||lastFrame,e.deltaY>0?1.15:0.87)},{passive:false});
+ axis.addEventListener("dblclick",function(e){e.stopPropagation();yManual=null;draw()});
  if(window.ResizeObserver)new ResizeObserver(function(){
   var w=wrap.clientWidth;if(started&&days.length&&w&&w!==lastW)draw()}).observe(wrap);
  function loadNews(){
@@ -5673,7 +5673,7 @@ function create(host,cfg){
      if(full&&full.length>days.length){
       var oldLen=days.length,atEnd=view1>0.999;
       var t0=days[Math.max(0,Math.floor(view0*(oldLen-1)))].t,t1=days[Math.min(oldLen-1,Math.ceil(view1*(oldLen-1)))].t;
-      days=full;dkRef=null;fullLoaded=true;yFrame=null;lastSpan=null;
+      days=full;dkRef=null;fullLoaded=true;yManual=null;
       if(atEnd&&(range===0||range>oldLen))setRangeWindow();
       else{var f0=0,f1=1,ks=dayKeys();
        var d0=dayKey(t0),d1=dayKey(t1);
