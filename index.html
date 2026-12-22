@@ -33683,7 +33683,7 @@ document.querySelectorAll(".hm-sec-note").forEach(function(el){
 <script>
 /* 비트코인 상세 가격 차트 + 중요 뉴스 (2026-12-22 사용자 지시):
    차트 페이지가 아니라 비트코인 상세 제일 아래 차트 가격대에 날짜별 중요 뉴스를
-   점으로 찍는다. 전체 기간 칩과 버튼 없는 직접 확대축소(휠·핀치·끌기, 두 번 누르면 원래대로). 점을 누르면 아래에 날짜·출처·제목이 뜨고 제목을 누르면 원문.
+   점으로 찍는다. 전체 기간 칩과 버튼 없는 직접 확대축소(휠·핀치·끌기, 오른쪽 가격축 끌기, 두 번 누르면 원래대로). 예전 중요 뉴스(실제 기사 제목·원문 링크)도 그 날짜 가격대에 함께 찍는다. 점을 누르면 아래에 날짜·출처·제목이 뜨고 제목을 누르면 원문.
    실제 뉴스 제목만, 뉴스가 없는 날은 표시하지 않는다. */
 (function(){
 "use strict";
@@ -33700,6 +33700,7 @@ st.textContent=".btc-news-box{border:1px solid var(--bd);border-radius:12px;back
 +".btc-news-wrap:active{cursor:grabbing}"
 +".btc-news-wrap canvas{display:block;width:100%}"
 +".btc-news-dot{position:absolute;width:11px;height:11px;border-radius:50%;background:#f0a832;border:2px solid #fff;transform:translate(-50%,-50%);cursor:pointer;padding:0;z-index:3}"
++".btc-news-axis{position:absolute;right:0;top:0;width:58px;height:238px;cursor:ns-resize;touch-action:none;z-index:4}"
 +".btc-news-pop{margin-top:8px;font-size:13px;color:var(--mut);line-height:1.5}"
 +".btc-news-pop a{color:var(--tx);font-weight:700;text-decoration:none}"
 +".btc-news-pop a:hover{text-decoration:underline}";
@@ -33707,11 +33708,11 @@ document.head.appendChild(st);
 var box=document.createElement("div");box.className="btc-news-box";
 box.innerHTML='<div class="hd"><span class="ti">비트코인 뉴스</span>'
 +'<span class="chips"><button type="button" data-d="30">1개월</button><button type="button" data-d="90">3개월</button><button type="button" data-d="180" class="on">6개월</button><button type="button" data-d="365">1년</button><button type="button" data-d="1095">3년</button><button type="button" data-d="0">전체</button></span></div>'
-+'<div class="btc-news-wrap"><canvas height="260"></canvas></div>'
++'<div class="btc-news-wrap"><canvas height="260"></canvas><div class="btc-news-axis" title="가격축을 끌면 확대·축소"></div></div>'
 +'<div class="btc-news-pop">중요 뉴스를 불러오는 중…</div>';
 page.appendChild(box); /* 상세 페이지 제일 아래 */
-var wrap=box.querySelector(".btc-news-wrap"),cv=box.querySelector("canvas"),pop=box.querySelector(".btc-news-pop");
-var days=[],news=[],range=180,loaded=false,curNewsLang="",view0=0,view1=1;
+var wrap=box.querySelector(".btc-news-wrap"),cv=box.querySelector("canvas"),pop=box.querySelector(".btc-news-pop"),axis=box.querySelector(".btc-news-axis");
+var days=[],news=[],range=180,loaded=false,curNewsLang="",view0=0,view1=1,yScale=1;
 function langOf(){try{if(window.__hlkrxPrefsGet)return window.__hlkrxPrefsGet().lang==="en"?"en":"ko"}catch(e){}try{return localStorage.getItem("hlkrx_lang")==="en"?"en":"ko"}catch(e){return "ko"}}
 function titleOk(title,lang){var hangul=/[\uac00-\ud7a3]/.test(title);return lang==="en"?!hangul:hangul}
 function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -33745,15 +33746,47 @@ function pick(rows){
  var strong=ds.filter(function(r){return r.score>=2});
  var picked=strong.length>=3?strong:ds.slice().sort(function(a,b){return b.score-a.score||b.ts-a.ts}).slice(0,Math.max(3,strong.length)).sort(function(a,b){return b.ts-a.ts});
  return picked.slice(0,14)}
+/* 예전 중요 뉴스: 실제 기사 제목·날짜·원문 링크만 (지어낸 제목 없음). 언어별로 따로 둔다. */
+var ARCHIVE={
+ko:[
+["2020-03-13","비트코인 가격도 급락…암호화폐 시총 하루 새 33% 감소","연합뉴스","https://www.yna.co.kr/view/AKR20200313133800009"],
+["2021-02-09","테슬라, 비트코인 15억 달러 규모 매입…결제 수단 허용도 추진","토큰포스트","https://www.tokenpost.kr/news/cryptocurrency/52982"],
+["2021-05-22","중국 정부 \"비트코인 채굴·거래행위 타격할 것\"","연합뉴스","https://www.yna.co.kr/amp/view/AKR20210522001500097"],
+["2021-09-07","6000만원 돌파한 비트코인, 엘살바도르 법정통화 채택 ‘축포’","이투데이","https://www.etoday.co.kr/news/view/2060309?trc=view_joinnews"],
+["2022-11-12","FTX, 美 법원에 파산 신청…시장 ‘충격’ 코인 가격 급락","이투데이","https://www.etoday.co.kr/news/view/2191727?trc=view_joinnews"],
+["2024-01-11","美증권위, 11개 비트코인 현물 ETF 상장 승인…11일부터 거래(종합)","연합뉴스","https://www.yna.co.kr/amp/view/AKR20240111011753072"],
+["2024-04-20","비트코인 반감기 완료…가격 변동폭 일단 \"안정적 유지\"(종합)","연합뉴스","https://www.yna.co.kr/view/AKR20240420022551091"],
+["2024-12-05","[주요 뉴스] 비트코인 10만달러 돌파, 가상자산 시장 환호","블록미디어","https://www.blockmedia.co.kr/archives/807828"]
+],
+en:[
+["2017-12-17","Bitcoin hits $20,000 per coin, capping year of enormous growth","Cointelegraph","https://cointelegraph.com/news/bitcoin-hits-20000-per-coin-capping-year-of-enormous-growth"],
+["2020-03-12","Down 26%: Bitcoin Sees Worst Sell-Off in 7 Years as Coronavirus Spurs Flight to Safety","CoinDesk","https://www.coindesk.com/markets/2020/03/12/down-26-bitcoin-sees-worst-sell-off-in-7-years-as-coronavirus-spurs-flight-to-safety"],
+["2020-05-11","Market Wrap: Where Does Bitcoin Go After the Halving?","CoinDesk","https://www.coindesk.com/markets/2020/05/11/market-wrap-where-does-bitcoin-go-after-the-halving/"],
+["2020-08-11","MicroStrategy Buys $250M in Bitcoin, Calling the Crypto 'Superior to Cash'","CoinDesk","https://www.coindesk.com/markets/2020/08/11/microstrategy-buys-250m-in-bitcoin-calling-the-crypto-superior-to-cash"],
+["2021-02-08","Tesla says it has bought $1.5 billion worth of bitcoin","The Block","https://www.theblock.co/news/ecosystems/2021-02-08-tesla-has-bought-1-5-billion-bitcoin-btc-94155"],
+["2021-09-07","In world first, Bitcoin becomes legal tender in El Salvador","Business Times","https://www.businesstimes.com.sg/companies-markets/banking-finance/in-world-first-bitcoin-becomes-legal-tender-in-el-salvador"],
+["2021-10-19","In Industry First, ProShares Launches Bitcoin Futures ETF","Nasdaq","https://www.nasdaq.com/articles/in-industry-first-proshares-launches-bitcoin-futures-etf-2021-10-19"],
+["2021-11-10","Kraken Daily Market Report for November 10 2021","Kraken","https://blog.kraken.com/crypto-education/market-reports/kraken-daily-market-report-for-november-10-2021"],
+["2022-05-11","Market Wrap: Cryptos Extend Losses as LUNA Plunges","CoinDesk","https://www.coindesk.com/markets/2022/05/11/market-wrap-cryptos-extend-losses-as-luna-plunges"],
+["2022-11-11","Bitcoin down 6% as FTX files for bankruptcy, Binance CEO warns crisis","Anadolu","https://www.aa.com.tr/en/economy/bitcoin-down-6-as-ftx-files-for-bankruptcy-binance-ceo-warns-crisis/2735774"],
+["2024-01-10","SEC approves 11 spot bitcoin ETFs, with trading likely set to start tomorrow","The Block","https://www.theblock.co/news/business/2024-01-10-the-sec-said-it-has-approved-proposals-for-spot-bitcoin-etfs-on-an-accelerated-basis-271324"],
+["2024-12-05","Bitcoin storms US$100,000 milestone as Trump’s SEC pick fuels crypto euphoria","Straits Times","https://www.straitstimes.com/business/companies-markets/bitcoin-climbs-toward-us100000-on-trumps-pro-crypto-pick-for-sec?ref=inline-article"],
+["2025-10-05","Bitcoin hits new all-time high, crosses $125,000 for the first time as 'Uptober' momentum builds","The Block","https://www.theblock.co/news/macro/2025-10-05-bitcoin-hits-new-all-time-high-crosses-125000-for-the-first-time-as-uptober-momentum-builds-373369"]
+]};
+function mergeNews(items,lang){
+ var seen={},out=[];
+ (ARCHIVE[lang]||[]).map(function(a){return{day:a[0],ts:new Date(a[0]+"T12:00:00+09:00").getTime(),title:a[1],src:a[2],link:a[3],score:99}})
+  .concat(items||[]).forEach(function(r){if(!r||!r.day||seen[r.day])return;seen[r.day]=1;out.push(r)});
+ return out.sort(function(a,b){return a.ts-b.ts})}
 function loadNews(){
  var lang=langOf();curNewsLang=lang;var cacheKey="rtede_btc_news_v2_"+lang;
  try{var c=JSON.parse(localStorage.getItem(cacheKey)||"null");
-  if(c&&Date.now()-c.t<1800000&&Array.isArray(c.items)&&c.items.length)return Promise.resolve(c.items.filter(function(r){return titleOk(r.title,lang)}))}catch(e){}
+  if(c&&Date.now()-c.t<1800000&&Array.isArray(c.items)&&c.items.length)return Promise.resolve(mergeNews(c.items.filter(function(r){return titleOk(r.title,lang)}),lang))}catch(e){}
  var qs=lang==="en"?["Bitcoin ETF SEC Federal Reserve","Bitcoin price record high liquidation"]:["비트코인 BTC 코인 뉴스","비트코인 ETF 승인 규제 급등 급락"];
  return Promise.all([fetchQ(qs[0],lang),fetchQ(qs[1],lang)]).then(function(rs){
   var items=pick(rs[0].concat(rs[1]));
   try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),items:items}))}catch(e){}
-  return items})}
+  return mergeNews(items,lang)})}
 function loadPriceFull(){
  var bases=["https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=1000",
             "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"];
@@ -33789,6 +33822,7 @@ function draw(){
  var hi=-1e18,lo=1e18,hiI=0,loI=0;
  data.forEach(function(d,i){if(d.c>hi){hi=d.c;hiI=i}if(d.c<lo){lo=d.c;loI=i}});
  var span=(hi-lo)||1;hi+=span*0.06;lo-=span*0.06;
+ if(yScale!==1){var mid=(hi+lo)/2,half=(hi-lo)/2*yScale;hi=mid+half;lo=mid-half}
  function X(i){return padL+pw*i/(data.length-1)}
  function Y(v){return padT+ph*(1-(v-lo)/(hi-lo))}
  var dark=document.documentElement.getAttribute("data-theme")!=="light";
@@ -33811,21 +33845,23 @@ function draw(){
  x.fillText("$"+Math.round(data[loI].c).toLocaleString("en-US"),X(loI),Y(data[loI].c)+14);
  x.beginPath();x.arc(X(data.length-1),Y(data[data.length-1].c),2.5,0,Math.PI*2);x.fillStyle="#56B4DC";x.fill();
  var byDay={};data.forEach(function(d,i){byDay[dayKey(d.t)]={i:i,c:d.c}});
- var shown=0;
+ var shown=0,firstDay=dayKey(data[0].t);
  news.forEach(function(r){
+  if(r.day<firstDay)return; /* 보이는 기간보다 예전 뉴스는 왼쪽 끝에 몰지 않는다 */
   var p=byDay[r.day];
   if(!p){var ks=Object.keys(byDay).sort();for(var i=ks.length-1;i>=0;i--){if(ks[i]<r.day){p=byDay[ks[i]];break}}}
   if(!p)return;
+  var yy=Y(p.c);if(yy<-6||yy>H+6)return; /* 가격축 확대축소로 화면 밖이면 숨김 */
   var b=document.createElement("button");b.type="button";b.className="btc-news-dot";
-  b.style.left=X(p.i)+"px";b.style.top=Y(p.c)+"px";
+  b.style.left=X(p.i)+"px";b.style.top=yy+"px";
   b.title=r.day+" "+r.title;b.setAttribute("aria-label",r.day+" 중요 뉴스: "+r.title);
   b.addEventListener("click",function(){showNews(r)});
   wrap.appendChild(b);shown++});
- if(!pop.dataset.picked)pop.textContent=shown?("중요 뉴스 "+shown+"건 · 주황 점을 누르면 제목이 보여요"):"이 기간에 표시할 중요 뉴스가 없어요"}
+ if(!pop.dataset.picked)pop.textContent=shown?("중요 뉴스 "+shown+"건 · 주황 점을 누르면 제목이 보여요 · 오른쪽 가격축을 끌면 확대·축소"):"이 기간에 표시할 중요 뉴스가 없어요"}
 box.querySelectorAll(".chips button").forEach(function(b){
  b.addEventListener("click",function(){
   box.querySelectorAll(".chips button").forEach(function(o){o.classList.remove("on")});
-  b.classList.add("on");range=+b.dataset.d;view0=0;view1=1;delete pop.dataset.picked;draw()})});
+  b.classList.add("on");range=+b.dataset.d;view0=0;view1=1;yScale=1;delete pop.dataset.picked;draw()})});
 pop.addEventListener("click",function(){pop.dataset.picked="1"});
 function baseLen(){return range?Math.min(range,days.length):days.length}
 function clampView(){
@@ -33871,12 +33907,25 @@ function ptrEnd(e){
  if(!Object.keys(ptrs).length){
   dragStart=null;
   if(wasDrag&&e.type==="pointerup"){var now=Date.now();
-   if(now-lastTap<350){view0=0;view1=1;draw();lastTap=0}else lastTap=now}}}
+   if(now-lastTap<350){view0=0;view1=1;yScale=1;draw();lastTap=0}else lastTap=now}}}
 wrap.addEventListener("pointerup",ptrEnd);
 wrap.addEventListener("pointercancel",ptrEnd);
 wrap.addEventListener("dblclick",function(e){
  if(e.target.closest&&e.target.closest(".btc-news-dot"))return;
- view0=0;view1=1;draw()});
+ view0=0;view1=1;yScale=1;draw()});
+/* 오른쪽 가격축 끌기 확대축소: 차트 페이지와 같은 방향(위로 끌면 확대, 아래로 끌면 축소) */
+var axisDrag=null;
+function clampY(){yScale=Math.max(0.08,Math.min(6,yScale))}
+axis.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();
+ axisDrag={y:e.clientY,s:yScale};try{axis.setPointerCapture(e.pointerId)}catch(err){}});
+axis.addEventListener("pointermove",function(e){if(!axisDrag)return;
+ yScale=axisDrag.s*Math.exp((e.clientY-axisDrag.y)*0.005);clampY();draw()});
+function axisEnd(){axisDrag=null}
+axis.addEventListener("pointerup",axisEnd);
+axis.addEventListener("pointercancel",axisEnd);
+axis.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();
+ yScale*=e.deltaY>0?1.15:0.87;clampY();draw()},{passive:false});
+axis.addEventListener("dblclick",function(e){e.stopPropagation();yScale=1;draw()});
 function load(){
  if(loaded)return;loaded=true;
  Promise.all([loadPrice(),loadNews()]).then(function(rs){
