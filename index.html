@@ -899,6 +899,29 @@ tr.grp td{background:var(--sf2);color:var(--mut);font-weight:700;font-size:12px;
 .pfcard .lgsub{border-radius:12px;min-height:42px;font-size:14px}
 .pfcard .pfout{background:var(--sf2);border-radius:12px;min-height:38px;margin-top:8px}
 .pfcard .lgnote{margin-top:8px}
+/* 프로필 꾸미기 시안 3: 배경 그라데이션 띠 + 사진 걸치기 (2026-12-22) */
+.pfcard{--pf-pick:#2dd4bf;overflow:hidden;max-height:calc(100dvh - 32px);overflow-y:auto}
+.pfcard::before{content:"";position:absolute;inset:0 0 auto;height:118px;background:linear-gradient(135deg,var(--pf-bg,var(--pf-pick)),#0f766e 70%);opacity:.85;pointer-events:none}
+.pfcard .pfbgimg{position:absolute;inset:0 0 auto;height:118px;width:100%;object-fit:cover;pointer-events:none}
+.pfcard .pfbgimg[hidden]{display:none}
+.pfcard h2{position:relative;z-index:1;color:#fff}
+.pfcard .lgx{z-index:2}
+.pfhero{position:relative;z-index:1;background:transparent;border:0;padding-top:34px;text-align:center}
+.pfhero .pfav{box-shadow:0 0 0 3px var(--sf)}
+.pfhero .lgb{background:var(--sf)}
+.pf-dnick{font-size:16px;font-weight:800}
+.pf-dbio{color:var(--mut);font-size:12.5px;margin-top:3px;line-height:1.5;min-height:1em}
+.pf-badges{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:9px}
+.pf-badge{font-size:11px;font-weight:700;border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:3px 8px}
+.pf-badge b{color:var(--pf-pick)}
+.pf-lb{display:block;font-size:12px;color:var(--mut);font-weight:700;margin:12px 0 6px}
+.pf-sw{display:flex;gap:8px;flex-wrap:wrap}
+.pf-sw button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;padding:0}
+.pf-sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--pf-pick)}
+.pf-chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0;cursor:pointer}
+.pf-bgrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cav.pf-ring{box-shadow:0 0 0 2px var(--sf),0 0 0 4px var(--pf-ring,#2dd4bf)}
+.pf-mini{font-size:10px;font-weight:800;border:1px solid;border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:1px}
 @media(max-width:520px){#pf-ov{align-items:center;padding:16px}#pf-ov .lgbox{max-width:320px;border-radius:16px;border-bottom:1px solid var(--bd);padding-bottom:12px}}
 /* 프로필 사진 조정 화면: 프로필 팝업 위에 뜨는 별도 오버레이. 동그란 영역 안은 또렷하게,
    바깥은 같은 사진을 흐리게 깔아 최종 모습을 바로 알 수 있게 한다 */
@@ -17704,10 +17727,21 @@ draw();
 <div class="lgov" id="pf-ov" hidden><div class="lgbox pfcard" role="dialog" aria-modal="true" aria-labelledby="pf-t">
 <button type="button" class="lgx" id="pf-x" aria-label="닫기">×</button>
 <h2 id="pf-t">프로필 설정</h2>
+<img class="pfbgimg" id="pf-bg-img" alt="" hidden>
 <div class="pfhero"><div class="pfav" aria-hidden="true"><span id="pf-av-t"></span><img id="pf-av-img" alt="" hidden></div>
-<div class="pfrow"><button type="button" class="lgb" id="pf-pick">사진 고르기</button><button type="button" class="lgb ghost" id="pf-del" hidden>사진 지우기</button></div></div>
+<div class="pf-dnick" id="pf-dnick"></div><div class="pf-dbio" id="pf-dbio"></div><div class="pf-badges" id="pf-badges"></div>
+<div class="pfrow" style="margin-top:10px"><button type="button" class="lgb" id="pf-pick">사진 고르기</button><button type="button" class="lgb ghost" id="pf-del" hidden>사진 지우기</button></div></div>
 <input type="file" id="pf-file" accept="image/*" hidden>
+<input type="file" id="pf-bg-file" accept="image/*" hidden>
 <label class="lgf">닉네임<input id="pf-nick" type="text" maxlength="20" autocomplete="nickname" placeholder="닉네임을 입력하세요"></label>
+<label class="lgf">한 줄 소개<input id="pf-bio" type="text" maxlength="40" placeholder="예: 지표 보는 게 취미예요"></label>
+<span class="pf-lb">배경 색</span><div class="pf-sw" id="pf-bg-sw"></div>
+<div class="pf-bgrow"><button type="button" class="lgb" id="pf-bg-pick">배경 사진 고르기</button><button type="button" class="lgb ghost" id="pf-bg-del" hidden>배경 사진 지우기</button></div>
+<span class="pf-lb">포인트 색</span><div class="pf-sw" id="pf-pick-sw"></div>
+<span class="pf-lb">배지 보이기</span>
+<label class="pf-chk"><input type="checkbox" id="pf-b-series" checked> 올린 지표 수</label>
+<label class="pf-chk"><input type="checkbox" id="pf-b-views" checked> 받은 조회수</label>
+<label class="pf-chk"><input type="checkbox" id="pf-b-joined" checked> 가입 시기</label>
 <p class="lgerr" id="pf-err" role="alert" hidden></p>
 <div class="pfset" id="pf-set">
 <button type="button" class="pfset-row" id="pf-theme"><span class="pfset-lb">다크 모드</span><span class="pfset-val" id="pf-theme-v">꺼짐</span></button>
@@ -20122,7 +20156,8 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
 var KEY="hlkrx_uid",PKEY="hlkrx_prof",IKEY="hlkrx_uimg";
 var ov=el("lg-ov"),openB=el("lg-open"),who=el("lg-who");
 var pov=el("pf-ov"),pnick=el("pf-nick"),perr=el("pf-err"),pfile=el("pf-file"),pskip=el("pf-skip");
-var tmpImg="",pfFirst=false;
+var tmpImg="",pfFirst=false,tmpBgImg="",tmpPick="#2dd4bf",tmpBgColor="#2dd4bf";
+var PF_COLORS=["#2dd4bf","#56b4dc","#f2c14e","#e88ca0","#9b8cf2","#ff8a5c"];
 function saved(){try{return localStorage.getItem(KEY)||""}catch(e){return""}}
 function prof(){try{var p=JSON.parse(localStorage.getItem(PKEY)||"{}");return p&&typeof p==="object"?p:{}}catch(e){return{}}}
 function saveProf(p){try{localStorage.setItem(PKEY,JSON.stringify(p));return true}catch(e){return false}}
@@ -20161,7 +20196,7 @@ window.__hlkrxShowLoginError=function(msg){var m=el("lg-msg");if(m&&msg){m.textC
    로그인 전 표시와 동기화 전 폴백으로만 쓰는 캐시다.
    DB 접근이 실패하면(권한 등) 지금처럼 기기 저장만으로 동작하게 조용히 넘어간다 */
 function srvRef(u){try{if(typeof firebase==="undefined"||!firebase.database||!u||!u.uid)return null;if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);return firebase.database().ref("profiles/"+u.uid)}catch(e){return null}}
-function srvPush(u){var r=srvRef(u);if(!r)return;var p=prof();if(!p.custom)return;try{var pr=r.update({nick:String(p.nick||""),img:String(effImg(p)||""),custom:1,ts:Date.now()});if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+function srvPush(u){var r=srvRef(u);if(!r)return;var p=prof();if(!p.custom)return;try{var pr=r.update({nick:String(p.nick||""),img:String(effImg(p)||""),bio:String(p.bio||""),pick:String(p.pick||""),bgColor:String(p.bgColor||""),bgImg:(typeof p.bgImg==="string"&&p.bgImg.indexOf("data:")===0)?p.bgImg:"",bSeries:p.bSeries!==false,bViews:p.bViews!==false,bJoined:p.bJoined!==false,joinedTs:(typeof p.joinedTs==="number"?p.joinedTs:0),custom:1,ts:Date.now()});if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
 function srvPushCur(){try{if(typeof firebase!=="undefined"&&firebase.auth){var cu=firebase.auth().currentUser;if(cu)srvPush(cu)}}catch(e){}}
 /* 계산기 저장 종목(기기 저장 hlkrx_kcalc·hlkrx_kcalc_hist)도 프로필과 같은 profiles/{uid} 노드 아래에
    kcalc·kcalcHist 필드로 함께 저장한다. 프로필 저장과 서로 지우지 않도록 set이 아닌 update로
@@ -20230,6 +20265,7 @@ if((sn||sImg)&&!p.custom){
 /* 이 기기에서 직접 저장한 프로필이 없을 때만 계정 프로필로 복원한다:
    직접 저장한 프로필이 있으면 그쪽이 최신이므로 계정 쪽을 그 값으로 되려 갱신한다 */
 if(sn)p.nick=sn;
+if(s){p.bio=String(s.bio||"");p.pick=String(s.pick||"");p.bgColor=String(s.bgColor||"");p.bgImg=(typeof s.bgImg==="string"&&s.bgImg.indexOf("data:")===0)?s.bgImg:"";p.bSeries=s.bSeries!==false;p.bViews=s.bViews!==false;p.bJoined=s.bJoined!==false;if(typeof s.joinedTs==="number"&&s.joinedTs)p.joinedTs=s.joinedTs}
 if(sImg){p.img=sImg;setUImg(sImg)}
 p.custom=1;p.done=1;saveProf(p);show();
 }else if(p.custom){
@@ -20287,8 +20323,18 @@ function close(){ov.hidden=true}
 openB.addEventListener("click",open);
 el("lg-x").addEventListener("click",close);
 ov.addEventListener("click",function(e){if(e.target===ov)close()});
-function pfDraw(){var nick=pnick.value.trim()||saved();setAv(el("pf-av-t"),el("pf-av-img"),nick,tmpImg);el("pf-del").hidden=!tmpImg}
-function pfOpen(first){var p=prof();pfFirst=!!first;tmpImg=effImg(p);pnick.value=p.nick||saved();perr.hidden=true;pskip.hidden=!first;pov.hidden=false;pfDraw();pfSetSync();setTimeout(function(){pnick.focus()},30)}
+function pfSw(box,cur,fn){var b=el(box);if(!b)return;b.innerHTML="";PF_COLORS.forEach(function(c){var btn=document.createElement("button");btn.type="button";btn.style.background=c;btn.className=c===cur?"on":"";btn.setAttribute("aria-label",c);btn.addEventListener("click",function(){fn(c)});b.appendChild(btn)})}
+function pfDraw(){var nick=pnick.value.trim()||saved();setAv(el("pf-av-t"),el("pf-av-img"),nick,tmpImg);el("pf-del").hidden=!tmpImg;
+var card=pov.querySelector(".pfcard");if(card){card.style.setProperty("--pf-pick",tmpPick);card.style.setProperty("--pf-bg",tmpBgColor)}
+var bg=el("pf-bg-img");if(bg){if(tmpBgImg){bg.src=tmpBgImg;bg.hidden=false}else{bg.hidden=true;bg.removeAttribute("src")}}
+el("pf-bg-del").hidden=!tmpBgImg;
+el("pf-dnick").textContent=nick;el("pf-dbio").textContent=el("pf-bio").value.trim();
+var badges=[];if(el("pf-b-series").checked)badges.push("올린 지표");if(el("pf-b-views").checked)badges.push("받은 조회");
+if(el("pf-b-joined").checked){var jt=prof().joinedTs;badges.push(jt?new Date(jt).getFullYear()+"."+(new Date(jt).getMonth()+1)+" 가입":"가입 시기")}
+el("pf-badges").innerHTML=badges.map(function(b){return '<span class="pf-badge">'+b+'</span>'}).join("");
+pfSw("pf-bg-sw",tmpBgColor,function(c){tmpBgColor=c;tmpBgImg="";pfDraw()});
+pfSw("pf-pick-sw",tmpPick,function(c){tmpPick=c;pfDraw()})}
+function pfOpen(first){var p=prof();pfFirst=!!first;tmpImg=effImg(p);tmpBgImg=(typeof p.bgImg==="string"&&p.bgImg.indexOf("data:")===0)?p.bgImg:"";tmpPick=PF_COLORS.indexOf(p.pick)>=0?p.pick:"#2dd4bf";tmpBgColor=PF_COLORS.indexOf(p.bgColor)>=0?p.bgColor:tmpPick;pnick.value=p.nick||saved();el("pf-bio").value=p.bio||"";el("pf-b-series").checked=p.bSeries!==false;el("pf-b-views").checked=p.bViews!==false;el("pf-b-joined").checked=p.bJoined!==false;perr.hidden=true;pskip.hidden=!first;pov.hidden=false;pfDraw();pfSetSync();setTimeout(function(){pnick.focus()},30)}
 /* 프로필 팝업 설정 행(다크 모드·언어): 기능 자체는 헤더 버튼의 기존 로직을 그대로 쓰고,
    여기서는 진입점만 제공한다. 테마·언어는 헤더 버튼을 대신 눌러 hlkrx_theme·hlkrx_lang 저장까지
    기존 경로로 처리한다 */
@@ -20307,6 +20353,11 @@ el("pf-x").addEventListener("click",pfClose);
 pov.addEventListener("click",function(e){if(e.target===pov)pfClose()});
 pskip.addEventListener("click",pfClose);
 pnick.addEventListener("input",pfDraw);
+el("pf-bio").addEventListener("input",pfDraw);
+["pf-b-series","pf-b-views","pf-b-joined"].forEach(function(id){el(id).addEventListener("change",pfDraw)});
+el("pf-bg-pick").addEventListener("click",function(){el("pf-bg-file").click()});
+el("pf-bg-del").addEventListener("click",function(){tmpBgImg="";el("pf-bg-file").value="";pfDraw()});
+el("pf-bg-file").addEventListener("change",function(){var f=el("pf-bg-file").files&&el("pf-bg-file").files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){try{var W=640,H=236,cv=document.createElement("canvas");cv.width=W;cv.height=H;var sc=Math.max(W/img.naturalWidth,H/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;cv.getContext("2d").drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);tmpBgImg=cv.toDataURL("image/jpeg",0.78)}catch(e){}el("pf-bg-file").value="";pfDraw()};img.onerror=function(){perr.textContent="배경 이미지를 불러오지 못했어요.";perr.hidden=false};img.src=rd.result};rd.readAsDataURL(f)});
 el("pf-pick").addEventListener("click",function(){pfile.click()});
 el("pf-del").addEventListener("click",function(){tmpImg="";pfile.value="";pfDraw()});
 pfile.addEventListener("change",function(){var f=pfile.files&&pfile.files[0];if(!f)return;
@@ -20336,7 +20387,7 @@ pcStage.addEventListener("pointercancel",pcUp);
 pcStage.addEventListener("wheel",function(e){e.preventDefault();if(!pcImg)return;var r=pcStage.getBoundingClientRect();pcZoomAt(e.clientX-r.left,e.clientY-r.top,pcScale*(e.deltaY<0?1.09:0.92))},{passive:false});
 pcRange.addEventListener("input",function(){if(!pcImg)return;var g=pcGeom();pcZoomAt(g.St/2,g.St/2,parseFloat(pcRange.value)||1)});
 el("pf-save").addEventListener("click",function(){var nick=pnick.value.trim();if(!nick){perr.textContent="닉네임을 입력해 주세요.";perr.hidden=false;pnick.focus();return}
-var p=prof();p.nick=nick;p.img=tmpImg;p.done=1;p.custom=1;setUImg(tmpImg);if(!saveProf(p)){perr.textContent="저장에 실패했어요. 사진 없이 다시 시도해 보세요.";perr.hidden=false;return}
+var p=prof();p.nick=nick;p.img=tmpImg;p.bio=el("pf-bio").value.trim().slice(0,40);p.pick=tmpPick;p.bgColor=tmpBgColor;p.bgImg=tmpBgImg;p.bSeries=el("pf-b-series").checked;p.bViews=el("pf-b-views").checked;p.bJoined=el("pf-b-joined").checked;if(!p.joinedTs)p.joinedTs=Date.now();p.done=1;p.custom=1;setUImg(tmpImg);if(!saveProf(p)){perr.textContent="저장에 실패했어요. 사진 없이 다시 시도해 보세요.";perr.hidden=false;return}
 srvPushCur();
 pfFirst=false;pov.hidden=true;show()});
 el("pf-out").addEventListener("click",function(){try{if(typeof firebase!=="undefined"&&firebase.auth)firebase.auth().signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}pfFirst=false;pov.hidden=true;show()});
@@ -20389,6 +20440,8 @@ row.appendChild(av);
 var main=document.createElement("div");main.className="cmsg-main";
 var hd=document.createElement("div");hd.className="cmsg-hd";
 var nm=document.createElement("b");nm.textContent=String(m.name||"익명");hd.appendChild(nm);
+if(m.pfPick){av.classList.add("pf-ring");av.style.setProperty("--pf-ring",String(m.pfPick))}
+if(m.pfBadge){var mb=document.createElement("span");mb.className="pf-mini";mb.textContent="지표";if(m.pfPick){mb.style.color=String(m.pfPick);mb.style.borderColor=String(m.pfPick)}hd.appendChild(mb)}
 var tm=document.createElement("span");tm.className="cmsg-tm";tm.textContent=fmtTime(m.ts);hd.appendChild(tm);
 if(fbUser&&(isOpEmail(fbUser.email)||(m.uid&&m.uid===fbUser.uid))){var del=document.createElement("button");del.type="button";del.className="cmsg-del";del.textContent="삭제";del.setAttribute("aria-label","이 메시지 삭제");del.addEventListener("click",function(){if(msgRef)msgRef.child(key).remove().catch(function(){})});hd.appendChild(del)}
 main.appendChild(hd);
@@ -20507,7 +20560,7 @@ var t=input.value.trim();if(!t)return;
 if(t.length>500)t=t.slice(0,500);
 var profNow=chatProf();var profNick=String(profNow.nick||"").trim();var profImg=String(profNow.img||"").trim();
 /* 사진은 사이트에서 직접 고른 프로필 사진만 싣는다: 없을 때 구글 계정 사진으로 대신하지 않는다 */
-var pushRef=msgRef.push({name:profNick||fbUser.displayName||"익명",photo:profImg,text:t,ts:firebase.database.ServerValue.TIMESTAMP,uid:fbUser.uid||"",op:isOpEmail(fbUser.email)});
+var pushRef=msgRef.push({name:profNick||fbUser.displayName||"익명",photo:profImg,pfPick:String(profNow.pick||""),pfBio:String(profNow.bio||""),pfBadge:profNow.bSeries!==false,text:t,ts:firebase.database.ServerValue.TIMESTAMP,uid:fbUser.uid||"",op:isOpEmail(fbUser.email)});
 if(pushRef&&typeof pushRef.catch==="function")pushRef.catch(function(){err.textContent="전송에 실패했어요. 다시 시도해 주세요.";err.hidden=false});
 try{sessionStorage.removeItem("hlkrx_chat_draft")}catch(e){}
 input.value="";input.focus();
@@ -20641,6 +20694,7 @@ var cmFilter="전체",cmSort="latest",cmDisplay=5,formCat="자유";
 function cfgReady(){try{var c=(typeof FIREBASE_CONFIG!=="undefined")?FIREBASE_CONFIG:null;return !!(c&&typeof c.apiKey==="string"&&c.apiKey.trim()&&typeof c.databaseURL==="string"&&c.databaseURL.trim())}catch(e){return false}}
 function isOp(){if(!fbUser)return false;var oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();return !!oe&&String(fbUser.email||"").trim().toLowerCase()===oe}
 function myNick(){try{var p=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");var n=String((p&&p.nick)||"").trim();if(n)return n}catch(e){}return (fbUser&&fbUser.displayName)||"익명"}
+function myPf(){try{var p=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");return{pick:String((p&&p.pick)||""),bio:String((p&&p.bio)||""),badge:!p||p.bSeries!==false}}catch(e){return{pick:"",bio:"",badge:true}}}
 function myPhoto(){try{var p=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");if(!p||typeof p!=="object")p={};var ui=localStorage.getItem("hlkrx_uimg");if(ui!==null)p.img=ui;var s=String(p.img||"").trim();/* 직접 고른 사진(data URL)만 사이트 프로필로 인정한다: 구글 계정 사진(http 주소)은 글에 싣지 않는다 */if(s&&s.indexOf("data:")===0)return s}catch(e){}return ""}
 function fmtD(ts){if(!ts||typeof ts!=="number")return "";var d=new Date(ts),now=new Date();if(d.toDateString()===now.toDateString())return d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false});function p2(n){return (n<10?"0":"")+n}if(d.getFullYear()!==now.getFullYear())return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());return p2(d.getMonth()+1)+"-"+p2(d.getDate())}
 /* 목록 행 전용 상대 시간: 1분 미만 '방금 전', 60분 미만 'N분 전', 24시간 미만 'N시간 전',
@@ -20780,7 +20834,7 @@ main.appendChild(tl);
 var bp=bodyFirstLine(p.body);
 if(bp){var bpel=document.createElement("span");bpel.className="cm-rprev";bpel.textContent=bp;main.appendChild(bpel)}
 /* 메타 줄: 작성자 · 상대 시간 · 조회 N · 좋아요 N (댓글 수는 제목 옆 [N]으로 대체해 여기서는 뺀다) */
-var parts=[p.name||"익명"];var ds=relT(p.ts);if(ds)parts.push(ds);parts.push("조회 "+(p.views||0));parts.push("좋아요 "+likeN(p));
+var parts=[(p.name||"익명")+(p.pfBadge?" · 지표":"")];var ds=relT(p.ts);if(ds)parts.push(ds);parts.push("조회 "+(p.views||0));parts.push("좋아요 "+likeN(p));
 var v=document.createElement("span");v.className="cm-rv";v.textContent=parts.join(" · ");main.appendChild(v);
 /* 최근 댓글 미리보기: 메타 줄 아래에 가장 최근 댓글 한 줄(댓글 없는 글은 이 줄을 만들지 않는다) */
 if(p.lastCmt){var cpel=document.createElement("span");cpel.className="cm-rcprev";var cplb=document.createElement("b");cplb.textContent="최근 댓글:";cpel.appendChild(cplb);cpel.appendChild(document.createTextNode(" "));var cptx=document.createElement("span");cptx.className="cm-rcprev-tx";cptx.textContent=p.lastCmt;cpel.appendChild(cptx);main.appendChild(cpel)}
@@ -20904,7 +20958,7 @@ if(postQuery&&postCb){try{postQuery.off("value",postCb)}catch(e){}}
 var q=postsRef.orderByChild("ts").limitToLast(postLimit);
 postQuery=q;
 postCb=function(snap){
-var arr=[];snap.forEach(function(ch){var v=ch.val()||{};var pim=postImgsOf(v);arr.push({key:ch.key,title:String(v.title||""),body:String(v.body||""),name:String(v.name||"익명"),photo:String(v.photo||""),img:pim[0]||String(v.img||""),imgs:pim,cat:String(v.cat||""),uid:String(v.uid||""),ts:(typeof v.ts==="number"?v.ts:0),views:(typeof v.views==="number"?v.views:0),likes:(typeof v.likes==="number"?v.likes:0),likers:(v.likers&&typeof v.likers==="object")?v.likers:{},cmtCount:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,lastCmt:lastCmtOf(v.comments),pin:v.pin===true,pinTs:(typeof v.pinTs==="number"?v.pinTs:0)})});
+var arr=[];snap.forEach(function(ch){var v=ch.val()||{};var pim=postImgsOf(v);arr.push({key:ch.key,title:String(v.title||""),body:String(v.body||""),name:String(v.name||"익명"),photo:String(v.photo||""),pfPick:String(v.pfPick||""),pfBio:String(v.pfBio||""),pfBadge:v.pfBadge===true,img:pim[0]||String(v.img||""),imgs:pim,cat:String(v.cat||""),uid:String(v.uid||""),ts:(typeof v.ts==="number"?v.ts:0),views:(typeof v.views==="number"?v.views:0),likes:(typeof v.likes==="number"?v.likes:0),likers:(v.likers&&typeof v.likers==="object")?v.likers:{},cmtCount:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,lastCmt:lastCmtOf(v.comments),pin:v.pin===true,pinTs:(typeof v.pinTs==="number"?v.pinTs:0)})});
 arr.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
 postExhausted=arr.length<postLimit;
 postLoading=false;
@@ -20984,7 +21038,7 @@ var txt=inp.value.trim();
 if(!txt){inp.focus();return}
 if(!fbUser){pvCErr.textContent="답글을 쓰려면 로그인이 필요해요. 위의 구글 로그인 버튼을 눌러 주세요.";pvCErr.hidden=false;return}
 if(!cmtsRef){pvCErr.textContent="아직 연결이 준비되지 않았어요. 잠시 후 다시 시도해 주세요.";pvCErr.hidden=false;return}
-var rec={text:txt.slice(0,500),name:myNick(),uid:fbUser.uid||"",ts:firebase.database.ServerValue.TIMESTAMP,photo:myPhoto(),parent:parentC.key};
+var rec={text:txt.slice(0,500),name:myNick(),uid:fbUser.uid||"",ts:firebase.database.ServerValue.TIMESTAMP,photo:myPhoto(),pfPick:myPf().pick,pfBio:myPf().bio,pfBadge:myPf().badge,parent:parentC.key};
 var pr=cmtsRef.push(rec);
 function ok(){pvCErr.hidden=true}
 if(pr&&typeof pr.then==="function")pr.then(ok).catch(function(){pvCErr.textContent="답글 등록에 실패했어요. 다시 시도해 주세요.";pvCErr.hidden=false});
@@ -20997,6 +21051,7 @@ if(depth>0)row.style.marginLeft=(Math.min(depth,3)*16)+"px";
 var av=document.createElement("div");av.className="cav";av.setAttribute("aria-hidden","true");
 if(c.photo){var im=document.createElement("img");im.src=c.photo;im.alt="";im.referrerPolicy="no-referrer";im.addEventListener("error",function(){av.textContent=(c.name||"익명").charAt(0)});av.appendChild(im)}
 else av.textContent=(c.name||"익명").charAt(0);
+if(c.pfPick){av.classList.add("pf-ring");av.style.setProperty("--pf-ring",String(c.pfPick))}
 row.appendChild(av);
 var main=document.createElement("div");main.className="cmsg-main";
 var hd=document.createElement("div");hd.className="cmsg-hd";
@@ -21032,7 +21087,7 @@ if(!postsRef)return;
 pvCList.textContent="";var ld=document.createElement("p");ld.className="pv-cempty";ld.textContent="댓글을 불러오는 중…";pvCList.appendChild(ld);
 cmtsRef=postsRef.child(key).child("comments");
 cmtsCb=function(snap){
-var arr=[];snap.forEach(function(ch){var v=ch.val()||{};arr.push({key:ch.key,text:String(v.text||""),name:String(v.name||"익명"),photo:String(v.photo||""),uid:String(v.uid||""),parent:String(v.parent||""),ts:(typeof v.ts==="number"?v.ts:0)})});
+var arr=[];snap.forEach(function(ch){var v=ch.val()||{};arr.push({key:ch.key,text:String(v.text||""),name:String(v.name||"익명"),photo:String(v.photo||""),pfPick:String(v.pfPick||""),pfBio:String(v.pfBio||""),pfBadge:v.pfBadge===true,uid:String(v.uid||""),parent:String(v.parent||""),ts:(typeof v.ts==="number"?v.ts:0)})});
 arr.sort(function(a,b){return (a.ts||0)-(b.ts||0)});
 lastCmts=arr;pvCmtN.textContent=String(arr.length);renderCmts();
 };
@@ -21060,7 +21115,7 @@ if(!fbUser){pvCErr.textContent="댓글을 쓰려면 로그인이 필요해요. �
 if(!cmtsRef){pvCErr.textContent="아직 연결이 준비되지 않았어요. 잠시 후 다시 시도해 주세요.";pvCErr.hidden=false;return}
 var t=pvCInput.value.trim();
 if(!t){pvCErr.textContent="댓글을 입력해 주세요.";pvCErr.hidden=false;pvCInput.focus();return}
-var rec={text:t.slice(0,500),name:myNick(),uid:fbUser.uid||"",ts:firebase.database.ServerValue.TIMESTAMP,photo:myPhoto()};
+var rec={text:t.slice(0,500),name:myNick(),uid:fbUser.uid||"",ts:firebase.database.ServerValue.TIMESTAMP,photo:myPhoto(),pfPick:myPf().pick,pfBio:myPf().bio,pfBadge:myPf().badge};
 var pr=cmtsRef.push(rec);
 function done(){pvCInput.value="";pvCErr.hidden=true;pvCList.scrollTop=pvCList.scrollHeight}
 if(pr&&typeof pr.then==="function")pr.then(done).catch(function(){pvCErr.textContent="댓글 등록에 실패했어요. 다시 시도해 주세요.";pvCErr.hidden=false});
@@ -21382,7 +21437,7 @@ if(epr&&typeof epr.then==="function")epr.then(edone).catch(function(){errEl.text
 else edone();
 return;
 }
-var rec={title:t.slice(0,80),body:b.slice(0,3000),cat:formCat,name:myNick(),photo:myPhoto(),uid:fbUser.uid||"",ts:firebase.database.ServerValue.TIMESTAMP,views:0,likes:0};
+var rec={title:t.slice(0,80),body:b.slice(0,3000),cat:formCat,name:myNick(),photo:myPhoto(),pfPick:myPf().pick,pfBio:myPf().bio,pfBadge:myPf().badge,uid:fbUser.uid||"",ts:firebase.database.ServerValue.TIMESTAMP,views:0,likes:0};
 if(postImgs.length){rec.img=postImgs[0];rec.imgs=postImgs.slice(0,MAX_POST_IMGS)}
 var pr=postsRef.push(rec);
 var newKey=(pr&&pr.key)||null;
@@ -21419,7 +21474,7 @@ var pkEl=document.getElementById("pk");
 if(pkEl&&pkEl.hidden){var tb=tabs.querySelector('button[data-t="pk"]');if(tb)tb.click()}
 start();
 var p=postByKey(key);if(p){openPost(key);return}
-if(postsRef){try{postsRef.child(key).once("value").then(function(snap){var v=snap&&snap.val();if(!v)return;var pim=postImgsOf(v);var np={key:key,title:String(v.title||""),body:String(v.body||""),name:String(v.name||"익명"),photo:String(v.photo||""),img:pim[0]||String(v.img||""),imgs:pim,cat:String(v.cat||""),uid:String(v.uid||""),ts:(typeof v.ts==="number"?v.ts:0),views:(typeof v.views==="number"?v.views:0),likes:(typeof v.likes==="number"?v.likes:0),likers:(v.likers&&typeof v.likers==="object")?v.likers:{},cmtCount:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,lastCmt:lastCmtOf(v.comments),pin:v.pin===true,pinTs:(typeof v.pinTs==="number"?v.pinTs:0)};if(!postByKey(key))posts.push(np);openPost(key)}).catch(function(){})}catch(e){}}
+if(postsRef){try{postsRef.child(key).once("value").then(function(snap){var v=snap&&snap.val();if(!v)return;var pim=postImgsOf(v);var np={key:key,title:String(v.title||""),body:String(v.body||""),name:String(v.name||"익명"),photo:String(v.photo||""),pfPick:String(v.pfPick||""),pfBio:String(v.pfBio||""),pfBadge:v.pfBadge===true,img:pim[0]||String(v.img||""),imgs:pim,cat:String(v.cat||""),uid:String(v.uid||""),ts:(typeof v.ts==="number"?v.ts:0),views:(typeof v.views==="number"?v.views:0),likes:(typeof v.likes==="number"?v.likes:0),likers:(v.likers&&typeof v.likers==="object")?v.likers:{},cmtCount:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,lastCmt:lastCmtOf(v.comments),pin:v.pin===true,pinTs:(typeof v.pinTs==="number"?v.pinTs:0)};if(!postByKey(key))posts.push(np);openPost(key)}).catch(function(){})}catch(e){}}
 };
 /* ===== 게시물 전체보기 화면 =====
    커뮤니티 탭 호버 드롭다운의 '게시물'을 누르면 별도 페이지로 이동하지 않고, 헤더·탭 줄은
@@ -21479,7 +21534,7 @@ emptyMsg(ppListEl,"불러오는 중…");
 try{
 postsRef.once("value").then(function(snap){
 var arr=[];
-snap.forEach(function(ch){var v=ch.val()||{};var pim=postImgsOf(v);arr.push({key:ch.key,title:String(v.title||""),body:String(v.body||""),name:String(v.name||"익명"),photo:String(v.photo||""),img:pim[0]||String(v.img||""),imgs:pim,cat:String(v.cat||""),uid:String(v.uid||""),ts:(typeof v.ts==="number"?v.ts:0),views:(typeof v.views==="number"?v.views:0),likes:(typeof v.likes==="number"?v.likes:0),likers:(v.likers&&typeof v.likers==="object")?v.likers:{},cmtCount:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,lastCmt:lastCmtOf(v.comments),pin:v.pin===true,pinTs:(typeof v.pinTs==="number"?v.pinTs:0)})});
+snap.forEach(function(ch){var v=ch.val()||{};var pim=postImgsOf(v);arr.push({key:ch.key,title:String(v.title||""),body:String(v.body||""),name:String(v.name||"익명"),photo:String(v.photo||""),pfPick:String(v.pfPick||""),pfBio:String(v.pfBio||""),pfBadge:v.pfBadge===true,img:pim[0]||String(v.img||""),imgs:pim,cat:String(v.cat||""),uid:String(v.uid||""),ts:(typeof v.ts==="number"?v.ts:0),views:(typeof v.views==="number"?v.views:0),likes:(typeof v.likes==="number"?v.likes:0),likers:(v.likers&&typeof v.likers==="object")?v.likers:{},cmtCount:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,lastCmt:lastCmtOf(v.comments),pin:v.pin===true,pinTs:(typeof v.pinTs==="number"?v.pinTs:0)})});
 arr.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
 allPosts=arr;ppBusy=false;renderPp();
 }).catch(function(){ppBusy=false;emptyMsg(ppListEl,"글을 불러오지 못했어요.");if(ppMoreBtn)ppMoreBtn.hidden=true});
