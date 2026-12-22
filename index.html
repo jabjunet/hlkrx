@@ -33692,5 +33692,93 @@ document.querySelectorAll(".hm-sec-note").forEach(function(el){
  }
 })();
 </script>
+
+<script>
+/* 빈칸 채우기 (2026-12-22 사용자 지시 "오른쪽이 비잖아"·"다른 곳도 많이 빈 곳을 보면 다 채워줘")
+   좌·우 두 열로 쌓이는 칸(코인 상세 .cd-cols, 국내·해외·부동산 메이슨리 .kp-mas,
+    한쪽 열만 길어져 반대쪽 아래가 크게 비면, 칸들을 두 열에
+   다시 나눠 높이 차이를 가장 작게 만든다. 각 열 첫 칸(왜 움직였나·업그레이드 등
+   맨 위 칸)은 자리에 고정하고, 높이 차이가 140px 넘게 줄어들 때만 옮긴다.
+   자료가 늦게 채워져 칸 높이가 바뀌면 다시 맞춘다. 폰 한 열에서는 건드리지 않는다. */
+(function(){
+  var busy=false;
+  function visible(el){return el&&el.offsetHeight>0&&el.getClientRects().length>0}
+  function balance(cols,pinFirst){
+    if(!cols||cols.length!==2)return;
+    var L=cols[0],R=cols[1];
+    if(!visible(L)||!visible(R))return;
+    var lr=L.getBoundingClientRect(),rr=R.getBoundingClientRect();
+    if(Math.abs(lr.top-rr.top)>12)return; /* 한 열로 쌓인 화면 */
+    if(document.activeElement&&document.activeElement!==document.body&&
+       (L.contains(document.activeElement)||R.contains(document.activeElement)))return;
+    var items=[];
+    [L,R].forEach(function(col,ci){
+      Array.prototype.slice.call(col.children).forEach(function(el,i){
+        if(!visible(el))return;
+        items.push({el:el,col:ci,pin:pinFirst&&i===0,h:el.offsetHeight+10});
+      });
+    });
+    if(items.length<3)return;
+    var curL=0,curR=0;
+    items.forEach(function(it){if(it.col===0)curL+=it.h;else curR+=it.h});
+    var curDiff=Math.abs(curL-curR);
+    if(curDiff<180)return; /* 크게 비지 않으면 그대로 */
+    var movable=items.filter(function(it){return !it.pin});
+    if(movable.length>16)movable=movable.slice(0,16);
+    var pinL=0,pinR=0;
+    items.forEach(function(it){if(it.pin){if(it.col===0)pinL+=it.h;else pinR+=it.h}});
+    var best=null,bestScore=Infinity;
+    for(var mask=0;mask<(1<<movable.length);mask++){
+      var a=pinL,b=pinR,inv=0;
+      for(var i=0;i<movable.length;i++){
+        if(mask>>i&1)b+=movable[i].h;else a+=movable[i].h;
+      }
+      /* 원래 순서를 많이 뒤집는 배분은 조금 불리하게 */
+      for(var i2=0;i2<movable.length;i2++)for(var j=i2+1;j<movable.length;j++)
+        if((mask>>i2&1)&&!(mask>>j&1))inv++;
+      var score=Math.abs(a-b)+inv*6;
+      if(score<bestScore){bestScore=score;best={mask:mask,diff:Math.abs(a-b)}}
+    }
+    if(!best||curDiff-best.diff<140)return;
+    busy=true;
+    try{
+      movable.forEach(function(it,i){
+        var target=(best.mask>>i&1)?R:L;
+        if(it.el.parentNode!==target)target.appendChild(it.el);
+      });
+      /* 열 안 순서는 원래 순서대로 다시 정렬 (고정 칸이 맨 위) */
+      [L,R].forEach(function(col){
+        var kids=Array.prototype.slice.call(col.children);
+        kids.sort(function(a,b){
+          var ia=items.filter(function(x){return x.el===a})[0],ib=items.filter(function(x){return x.el===b})[0];
+          if(ia&&ib&&ia.pin!==ib.pin)return ia.pin?-1:1;
+          return items.indexOf(ia)-items.indexOf(ib)});
+        kids.forEach(function(k){col.appendChild(k)});
+      });
+    }catch(e){}
+    busy=false;
+  }
+  function scan(){
+    if(busy||window.innerWidth<=800)return;
+    document.querySelectorAll('.cd-cols').forEach(function(el){
+      balance([el.querySelector('.cd-left'),el.querySelector('.cd-right')],true);
+    });
+    document.querySelectorAll('.kp-mas').forEach(function(el){
+      var cols=el.querySelectorAll(':scope > .kp-col');
+      if(cols.length===2)balance([cols[0],cols[1]],false);
+    });
+  }
+  scan();setTimeout(scan,700);setTimeout(scan,2000);setTimeout(scan,4500);
+  if(window.MutationObserver){
+    var t=null;
+    new MutationObserver(function(){
+      if(busy||t)return;
+      t=setTimeout(function(){t=null;scan()},600);
+    }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','style']});
+    setInterval(scan,3000);
+  }
+  window.addEventListener('resize',function(){setTimeout(scan,300)});
+})();
+</script>
 </body>
 </html>
