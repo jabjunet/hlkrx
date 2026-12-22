@@ -30253,7 +30253,7 @@ function arrangeCoind(){
   var mnr=document.getElementById("coind-miner");
   var cyc=document.getElementById("coind-cycle");
   if(body){body.classList.add("cd-bodycard");left.appendChild(body);}
-  if(cyc)left.appendChild(cyc);
+  if(cyc&&box.parentNode){var _nb=box.parentNode.querySelector(":scope > .btc-news-box");if(_nb)box.parentNode.insertBefore(cyc,_nb);else box.parentNode.insertBefore(cyc,box.nextSibling);}
   if(mnr)left.appendChild(mnr);
   if(perB)left.insertBefore(perB,left.firstChild);
   if(pl)left.insertBefore(pl,left.firstChild);
@@ -34315,7 +34315,8 @@ function coind(){
  var sym=((sub.textContent||"").split(" · ")[0]||"").trim();
  if(!name||!sym||name==="종목 상세")return;
  var key=sym+"|"+name;
- var existing=box.querySelector(":scope > .btc-news-box");
+ var host=box.parentNode||box;
+ var existing=host.querySelector(":scope > .btc-news-box");
  if(key===lastKey&&existing)return;
  lastKey=key;
  if(existing)existing.remove();
@@ -34323,7 +34324,7 @@ function coind(){
  if(/^\d{6}$/.test(sym))cfg=stockCfg(name,sym,[sym+".KS",sym+".KQ"],"₩");
  else if(STOCK[sym]||name===sym)cfg=stockCfg(name,sym,[YSYM[sym]||sym],"$");
  else cfg=coinCfg(name,sym,null);
- create(box,cfg)}
+ create(host,cfg)}
 function boot(){
  var ok=dedicated();
  coind();
@@ -34376,5 +34377,31 @@ if(window.MutationObserver&&(ti||sub)){
 }
 </style>
 
+
+<script>
+/* 장기 지표 칸·뉴스 칸 분리 (2026-12-22): 일반 코인·주식 상세에서 두 칸을
+   상세 바깥 칸 아래 위아래 따로 둔다. 전용 코인 상세(좌우 열)는 그대로다. */
+(function(){
+"use strict";
+function move(){
+ var box=document.getElementById("coind-box");if(!box||!box.parentNode)return;
+ var cyc=document.getElementById("coind-cycle");
+ if(cyc&&box.contains(cyc)){
+  var nb=box.parentNode.querySelector(":scope > .btc-news-box");
+  if(nb)box.parentNode.insertBefore(cyc,nb);
+  else box.parentNode.insertBefore(cyc,box.nextSibling);
+ }
+ var news=box.querySelector(":scope > .btc-news-box");
+ if(news)box.parentNode.appendChild(news);
+}
+move();
+var box=document.getElementById("coind-box");
+if(box&&window.MutationObserver){
+ var tm=0;
+ new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(move,60)})
+  .observe(box,{childList:true,subtree:true});
+}
+})();
+</script>
 </body>
 </html>

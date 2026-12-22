@@ -3870,7 +3870,7 @@ function perTrendHtml(pts,note,curTxt,hideTitle){
   '<p class="kpd-note" style="margin:6px 0 0">'+note+'</p></div>';
 }
 
-var KR_BOND10Y=3.90; /* 한국 10년 국채금리 2026-11 월평균 (채권 페이지 기준값) */
+var KR_BOND10Y=3.65; /* 한국 10년 국채금리 2026-12-22 종가 (채권 페이지 실시간 기준값) */
 var VAL_COLS=["name","subtype","price_earnings_ttm","price_book_fq","dividends_yield","return_on_equity","debt_to_equity","operating_margin","total_revenue_yoy_growth_ttm"];
 var VAL_DEFS=[
  {k:"per",label:"PER",small:"주가 ÷ 주당순이익 (최근 12개월)",unit:"배",dec:1,lowFirst:true,valid:function(v){return v>0}},
@@ -3925,9 +3925,9 @@ function valuationHtml(own,univ,days){
  var y=own?own.yld:null,bond;
  if(y!=null&&isFinite(y)&&y>0){
   var gap=y-KR_BOND10Y;
-  bond="배당수익률 <b>"+y.toFixed(2)+"%</b>는 한국 10년 국채금리 <b>"+KR_BOND10Y.toFixed(2)+"%</b>(2026-11 월평균, 채권 페이지 기준값)보다 <b>"+Math.abs(gap).toFixed(2)+"%p "+(gap>=0?"높아요":"낮아요")+"</b>. 배당은 확정된 이자가 아니고 주가 하락 위험이 따로 있어요.";
+  bond="배당수익률 <b>"+y.toFixed(2)+"%</b>는 한국 10년 국채금리 <b>"+KR_BOND10Y.toFixed(2)+"%</b>(2026-12-22 종가, 채권 페이지 기준값)보다 <b>"+Math.abs(gap).toFixed(2)+"%p "+(gap>=0?"높아요":"낮아요")+"</b>. 배당은 확정된 이자가 아니고 주가 하락 위험이 따로 있어요.";
  }else{
-  bond="배당이 없거나 조회 안 돼서 한국 10년 국채금리 <b>"+KR_BOND10Y.toFixed(2)+"%</b>(2026-11 월평균, 채권 페이지 기준값)와 비교할 배당수익률이 없어요.";
+  bond="배당이 없거나 조회 안 돼서 한국 10년 국채금리 <b>"+KR_BOND10Y.toFixed(2)+"%</b>(2026-12-22 종가, 채권 페이지 기준값)와 비교할 배당수익률이 없어요.";
  }
  return '<div class="kpd-sec"><h4>밸류에이션 · 재무 한눈에</h4>'+
   '<div class="sub">지금 값이 비싼지 싼지, 돈은 잘 버는지 · 위치는 시총 상위 80개 보통주 중 값이 조회된 종목 기준</div>'+
@@ -5782,5 +5782,32 @@ if(window.MutationObserver){
 }
 </style>
 
+
+<script>
+/* 장기 지표 칸 분리 (2026-12-22): 밸류에이션 칸 안에 있던 장기 지표를
+   그 아래 별도 칸으로 빼고, 뉴스 칸은 맨 아래 따로 둔다. */
+(function(){
+"use strict";
+function move(){
+ document.querySelectorAll("[data-li-stock]").forEach(function(el){
+  if(el.dataset.sepDone)return;
+  var sec=el.closest(".kpd-sec")||el.closest("[data-kpd-val]");
+  if(!sec||!sec.parentNode)return;
+  var wrap=document.createElement("div");
+  wrap.className="kpd-sec";wrap.setAttribute("data-li-sec","");
+  el.removeAttribute("style");
+  wrap.appendChild(el);
+  sec.parentNode.insertBefore(wrap,sec.nextSibling);
+  el.dataset.sepDone="1";
+ });
+}
+move();
+if(window.MutationObserver){
+ var tm=0;
+ new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(move,80)})
+  .observe(document.body,{childList:true,subtree:true});
+}
+})();
+</script>
 </body>
 </html>
