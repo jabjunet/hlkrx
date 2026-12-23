@@ -4479,7 +4479,7 @@ mo.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){syncThBtn();if(LANG==="en")applyLang()});else{syncThBtn();if(LANG==="en")applyLang()}
 })();
 </script>
-<section id="ph">
+<section id="ph"><div class="ga-intro"><span>경제지표를 읽고, 내 지표를 올리는 곳</span><a href="/series">지표 보러 가기 ›</a></div>
 <div class="ixstrip" id="ixstrip">
 <div class="ixcats" id="ixcats" role="group" aria-label="지수 카테고리">
 <button type="button" data-ixcat="main" aria-pressed="true">주요</button>
@@ -36599,5 +36599,56 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fit);else fit();
 })();
 </script>
-</body>
+<style id="ga2">
+/* 손님 눈 점검 2 (2026-12-23): 보기 좋고 보기 쉽게, 배치 순서·간격·칸 크기 정리 */
+/* #ph 그리드 영역(tick/att/main)에 intro를 맨 위로 넣어야 첫 화면에 보인다.
+   영역 지정이 없으면 자동 배치로 맨 아래로 밀린다(audit2에서 실제로 그랬다) */
+#ph{grid-template-areas:"intro" "tick" "att" "main"}
+.ga-intro{grid-area:intro;justify-content:space-between;margin:4px 0 0;padding:0 2px}
+.hmatt{gap:10px}
+.hmatt-col{gap:10px}
+.hmgrp{margin-top:10px}
+.est-top2{gap:10px;align-items:stretch}
+.estg-card,.estk-card{height:100%}
+.k5ai,.u5ai{padding:12px 14px 10px;margin-bottom:10px}
+@media(max-width:760px){
+ .ga-intro{margin:2px 0 8px}
+ .hmatt,.hmatt-col{gap:8px}
+ .hmgrp{margin-top:8px;padding:12px 12px 8px}
+ .hmatt .hmgrp{padding:10px 12px 8px}
+ .est-top2{gap:8px}
+ .estg-card,.estk-card{padding:12px 14px}
+ section{scroll-margin-top:52px}
+}
+
+.ga-intro{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 8px;font-size:13px;color:var(--mut)}
+.ga-intro a{color:var(--ac);font-weight:700;text-decoration:none;border:1px solid var(--bd);border-radius:999px;padding:4px 12px;background:var(--sf)}
+/* 2 헤더: 스크롤하면 유틸·로고 줄은 올라가고 메뉴 줄만 위에 남는다.
+   부모 .hd.hd2를 display:contents로 풀어야 메뉴 sticky가 페이지 전체에서 동작한다 */
+.hd.hd2{display:contents}
+.hd2-nav{position:sticky;top:0;z-index:60;margin-bottom:6px}
+/* 3 AI 상황 요약(국내 k5ai·해외 u5ai) 칸 높이를 내용에 맞게 */
+.k5ai,.u5ai{height:auto!important;min-height:0!important;align-self:start}
+.aifold .aifoldbtn{margin-bottom:2px}
+/* 4 부동산 시장 온도: 숫자 줄이고 막대 위로 */
+.estg-card{display:flex;flex-direction:column}
+.estg-temp{font-size:36px!important}
+.estg-bar{margin-top:8px!important}
+.estg-note{margin-top:6px!important}
+/* 8 암호화폐 칩 칸 빈 공간: 내용 폭만큼만 */
+#pa .selchips,#pa .chips,#pa .cxcats{width:fit-content;max-width:100%}
+/* 9 작은 글자 키우기: 캘린더 날짜 칸·부동산 */
+.caltag,.am-cal-ev{font-size:10.5px!important;line-height:1.35}
+.hmatt-cal div small{font-size:10.5px!important}
+#p-estate .estg-labels,#p-estate .estg-note,#p-estate .estk-desc{font-size:12px!important}
+/* 10 눌리는 곳 표시: 뉴스 제목 ›, 방금 나온 지표는 눌리지 않음 명시 */
+.hmnews .hnwr .nt1::after{content:" ›";color:var(--mut);font-weight:700}
+#hmatt-recentbox .hm-sec-note::after{content:" · 눌리지 않는 칸이에요"}
+@media(max-width:760px){
+ .hd2-top .hd2-in{padding-top:6px;padding-bottom:6px}
+ .hd2-nav .hd2-in{padding-top:3px;padding-bottom:3px}
+ .estg-temp{font-size:32px!important}
+ .ga-intro{font-size:12.5px}
+}
+</style></body>
 </html>

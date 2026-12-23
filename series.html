@@ -250,10 +250,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 <div style="max-width:1180px;margin:auto;padding:18px 16px 0">
 <section aria-label="내 관심 지표" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px">
 <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><b>내 관심 지표</b>
-<span id="watchNote" style="color:var(--muted);font-size:13px">아래 지표 칸 오른쪽 위 별(☆)을 누르면 여기에 등록돼요. 등록한 지표만 이 칸에 떠요.</span>
+<span id="watchNote" style="color:var(--muted);font-size:13px">별(☆)을 누른 지표만 여기에 떠요.</span>
 <span style="margin-left:auto;font-size:13px"><a href="/today" style="color:var(--teal);font-weight:700">오늘 시장 한눈에</a> · <a href="/user-series.html" style="color:var(--teal);font-weight:700">커뮤니티 지표</a></span></div>
 <div class="cats" id="watchList" style="margin:10px 0 4px"></div>
-<p style="margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.55">관심 표시는 이 기기 브라우저에만 저장돼요. 구글 로그인하면 커뮤니티 지표를 올리고, 내가 올린 지표와 좋아요·댓글을 쓸 수 있어요. 읽기는 로그인 없이 누구나 가능해요.</p>
+<p style="margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.55">관심 표시는 이 기기에 저장돼요.</p>
 </section></div>
 <script>
 (function(){var KEY='rtede_series_watch';
@@ -266,11 +266,11 @@ function load(){var raw;try{raw=JSON.parse(localStorage.getItem(KEY)||'[]')}catc
 function save(w){try{localStorage.setItem(KEY,JSON.stringify(w))}catch(e){}}
 function has(id){return load().some(function(x){return x.id===id})}
 function paint(){var w=load(),box=document.getElementById('watchList');
- if(box){if(!w.length){box.innerHTML='<span style="color:var(--muted);font-size:13px">아직 등록한 지표가 없어요. 아래 지표 칸 오른쪽 위 별(☆)을 눌러 등록해 보세요.</span>'}
+ if(box){if(!w.length){box.innerHTML='<span style="color:var(--muted);font-size:13px">아직 없어요. 아래 지표의 ☆를 눌러 보세요.</span>'}
  else{box.innerHTML=w.map(function(x){return '<span class="chip on" style="display:inline-flex;align-items:center;gap:2px"><a href="#'+escW(x.id)+'" style="color:inherit;text-decoration:none">★ '+escW(x.name)+'</a><button type="button" data-watch-remove="'+escW(x.id)+'" aria-label="'+escW(x.name)+' 관심 해제" title="관심 해제" style="border:0;background:transparent;color:inherit;cursor:pointer;font-size:13px;padding:0 0 0 4px;line-height:1">×</button></span>'}).join('');
   box.querySelectorAll('[data-watch-remove]').forEach(function(b){b.addEventListener('click',function(){toggle(b.getAttribute('data-watch-remove'))})})}}
  var n=document.getElementById('watchNote');
- if(n)n.textContent=w.length?('관심 지표 '+w.length+'개를 이 기기에 저장해 뒀어요. 다음 방문에도 그대로 표시돼요.'):'아래 지표 칸 오른쪽 위 별(☆)을 누르면 여기에 등록돼요. 등록한 지표만 이 칸에 떠요.';
+ if(n)n.textContent=w.length?('관심 지표 '+w.length+'개를 이 기기에 저장해 뒀어요. 다음 방문에도 그대로 표시돼요.'):'별(☆)을 누른 지표만 여기에 떠요.';
  document.querySelectorAll('[data-star]').forEach(function(b){var on=has(b.getAttribute('data-star'));
   b.classList.toggle('on',on);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on?'true':'false');
   b.title=on?'관심 해제':'관심 지표로 등록'})}
