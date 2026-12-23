@@ -37549,5 +37549,35 @@ $("rtt-csv2").addEventListener("click",downloadCsv);
 sync();
 })();
 </script>
+<style id="kp-report-move">
+.kp-rep{margin:14px 0;padding:12px 14px;border:1px solid var(--bd,#e5e8eb);border-radius:14px;background:var(--sf,#fff);color:var(--tx,#191f28)}
+.kp-rep h3{font-size:14px;margin:0 0 4px}.kp-rep p{font-size:12px;opacity:.75;margin:0 0 8px}
+.kp-rep a{display:inline-block;margin:0 10px 6px 0;font-size:13px;color:inherit}
+.kp-fomc-link{margin-left:8px;font-size:12px;white-space:nowrap}
+</style>
+<script id="kp-report-move-js">
+(function(){
+var LINKS=[["연준 통화정책·FOMC","https://www.federalreserve.gov/monetarypolicy.htm"],["베이지북·금융안정보고서","https://www.federalreserve.gov/publications.htm"],["OFR 금융안정 자료","https://www.financialresearch.gov/"],["하워드 막스 메모","https://www.oaktreecapital.com/insights/memos"],["버핏 주주서한","https://www.berkshirehathaway.com/letters/letters.html"],["블랙록 인사이트","https://www.blackrock.com/us/individual/insights"]];
+function box(){
+ var sec=document.getElementById("p-tax"); if(!sec||sec.querySelector(".kp-rep"))return;
+ var d=document.createElement("div");d.className="kp-rep";
+ var h=document.createElement("h3");h.textContent="공식 원문 보고서";d.appendChild(h);
+ var p=document.createElement("p");p.textContent="공식 자료로 가는 길 · 민간 보고서는 요약·해설만 제공해요.";d.appendChild(p);
+ LINKS.forEach(function(l){var a=document.createElement("a");a.href=l[1];a.target="_blank";a.rel="noopener";a.textContent=l[0]+" ›";d.appendChild(a)});
+ sec.appendChild(d);
+}
+function fomc(){
+ document.querySelectorAll(".am-cal-item,.calcard li,.calcard .am-cal-item").forEach(function(el){
+  if(el.querySelector(".kp-fomc-link"))return;
+  if(/FOMC|연준.*금리|기준금리 결정/.test(el.textContent||"")){
+   var a=document.createElement("a");a.className="kp-fomc-link";a.href="https://www.federalreserve.gov/monetarypolicy.htm";a.target="_blank";a.rel="noopener";a.textContent="공식 원문 ›";el.appendChild(a);
+  }
+ });
+}
+function run(){try{box();fomc()}catch(e){}}
+run();
+new MutationObserver(function(){run()}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
