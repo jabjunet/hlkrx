@@ -1008,27 +1008,57 @@ function easyChartHtml(){
   +'<div class="ufield" style="margin:0"><label for="ecFmlB">b 지표 (선택)</label><input class="uin" id="ecFmlB" readonly placeholder="눌러서 지표 고르기"></div>'
   +'<div class="ufield" style="margin:0"><label for="ecFmlC">c 지표 (선택)</label><input class="uin" id="ecFmlC" readonly placeholder="눌러서 지표 고르기"></div></div>'
   +'<div class="ufield" style="margin:8px 0 0"><label for="ecFmlExpr">식</label><input class="uin" id="ecFmlExpr" placeholder="예: a-b" maxlength="80"></div></div>';
- h+='<div class="ecpanel" data-ecp="maker" hidden><p class="ecguide">재료가 될 공식 지표를 고르고, 쉬운 한 줄 식으로 내 지표를 만들어요. 예제를 누르면 식이 채워지고, 숫자만 바꿔도 돼요. 아래 미리보기 차트가 바로 바뀌며, 공개 방법(전체 무료·최신 구간 유료 등)은 아래에서 그대로 고를 수 있어요.</p>'
-  +'<div class="ecrow" style="margin:0 0 10px">'
+ h+='<div class="ecpanel" data-ecp="maker" hidden>'
+  +'<div class="ecrow" style="margin:0 0 10px"><button type="button" class="btn primary" id="ecMakerModeStep" onclick="ecMakerMode(\'step\')">단계로 만들기</button>'
+  +'<button type="button" class="btn" id="ecMakerModeCode" onclick="ecMakerMode(\'code\')">코드로 만들기</button></div>'
+  /* 시안 2: 단계로 나누기 */
+  +'<div id="ecMakerStepBox">'
+  +'<div class="ecrow" style="margin:0 0 10px;font-size:12.5px" id="ecStepBar">'
+  +'<b data-ecstepbar="1">1 무엇을 만들까요</b><span style="color:var(--muted)">→</span><span data-ecstepbar="2">2 차트 확인</span><span style="color:var(--muted)">→</span><span data-ecstepbar="3">3 이름과 올리기</span></div>'
+  +'<div data-ecstep="1"><p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적어 주세요. 예시를 눌러도 바로 쓸 수 있어요.</p>'
+  +'<div class="ecrow" style="margin:0 0 8px">'
+  +['한국 금리','소비자물가의 최근 3개월 평균','실업률이 1년 전보다 얼마나 변했는지','pce 저번결과 저저번결과','기준금리와 10년물 금리 차이'].map(function(x){return '<button type="button" class="btn" onclick="ecMakerExample(this)">'+x+'</button>'}).join('')
+  +'</div><textarea class="uta" id="ecMakerAi" rows="2" maxlength="200" placeholder="예: 소비자물가의 최근 3개월 평균"></textarea>'
+  +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">차트 보기</button>'
+  +'<button type="button" class="btn" id="ecMakerManual">설명서 복사</button>'
+  +'<button type="button" class="btn" id="ecMakerErrCopy" hidden>오류를 AI에게 복사</button></div></div>'
+  +'<div data-ecstep="2" hidden><p class="ecguide" style="margin:0 0 8px">이렇게 만들어졌어요. 위 칸에서 바로 고치면 차트가 바로 바뀌어요.</p>'
+  +'<input class="uin" id="ecStep2Text" maxlength="200" placeholder="문장을 고쳐 보세요" oninput="ecStep2Edit(this)">'
+  +'<div id="ecMakerAiChart" style="margin-top:10px"></div>'
+  +'<p class="ecvals" id="ecMakerAiMsg" style="display:block;margin-top:8px"></p>'
+  +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn" onclick="ecMakerStep(1)">다시 적기</button>'
+  +'<button type="button" class="btn" onclick="ecMakerToCode()">이걸 코드로 고치기</button>'
+  +'<button type="button" class="btn primary" onclick="ecMakerStep(3)">이대로 좋아요</button></div></div>'
+  +'<div data-ecstep="3" hidden><p class="ecguide" style="margin:0 0 8px">이제 지표 이름과 분류를 정하고, 공개 방법을 고른 뒤 아래 지표 올리기 버튼을 누르면 끝이에요.</p>'
+  +'<div class="ecrow"><button type="button" class="btn" onclick="ecMakerStep(2)">차트 다시 보기</button>'
+  +'<button type="button" class="btn primary" onclick="ecMakerGoName()">이름 적으러 가기</button></div></div>'
+  +'</div>'
+  /* 시안 4: 코드로 만들기 (한글·영어) */
+  +'<div id="ecMakerCodeBox" hidden>'
+  +'<p class="ecguide" style="margin:0 0 8px">쉬운 코드로 조건 지표를 만들 수 있어요. 한글과 영어 둘 다 쓸 수 있어요.</p>'
+  +'<div class="ecrow" style="margin:0 0 8px"><button type="button" class="btn primary" id="ecCodeLangKo" onclick="ecCodeLang(\'ko\')">한글 코드</button>'
+  +'<button type="button" class="btn" id="ecCodeLangEn" onclick="ecCodeLang(\'en\')">English code</button></div>'
+  +'<div class="ecrow" style="margin:0 0 8px" id="ecCodeExamples"></div>'
+  +'<textarea class="uta" id="ecMakerCode" rows="2" maxlength="200" placeholder="예: 금리가 오르고 실업률이 내릴 때만 표시"></textarea>'
+  +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" onclick="ecCodeRun()">코드 실행</button>'
+  +'<button type="button" class="btn" onclick="ecMakerToCode()">말로 만든 결과 코드로 보기</button></div>'
+  +'<div id="ecCodeChart" style="margin-top:10px"></div>'
+  +'<p class="ecvals" id="ecCodeMsg" style="display:block;margin-top:8px"></p>'
+  +'</div>'
+  /* 어려운 칸은 접어 둠 */
+  +'<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">직접 고치기 (선택)</summary>'
+  +'<div class="ecrow" style="margin:10px 0">'
   +[['최근 평균','평균(a, 3)'],['지난달과 차이','차이(a, 1)'],['변화율','변화율(a, 12)'],['두 지표 비율','비율(a, b)'],['고점 대비','고점대비(a, 12)'],['두 지표 차이','a-b']].map(function(x){return '<button type="button" class="btn" data-ecmaker="'+x[1]+'">'+x[0]+'</button>'}).join('')
   +'</div>'
-   +'<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:12px;margin:0 0 12px">'
- +'<div style="font-weight:800;margin-bottom:2px">AI로 만들기</div>'
- +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 이 칸 안에 차트를 바로 그려 보여 주고 계정에 저장해요. 예: 소비자물가의 최근 3개월 평균</p>'
- +'<textarea class="uta" id="ecMakerAi" rows="2" maxlength="200" placeholder="예: 실업률이 1년 전보다 얼마나 변했는지"></textarea>'
- +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">AI로 만들기</button>'
-+'<button type="button" class="btn" id="ecMakerManual">설명서 복사</button>'
-+'<button type="button" class="btn" id="ecMakerErrCopy" hidden>오류를 AI에게 복사</button><span class="ecvals" id="ecMakerAiMsg"></span></div>'
-+'<div id="ecMakerAiChart" style="margin-top:10px"></div>'
-+'</div>'
- +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" readonly placeholder="눌러서 지표 고르기"></div>'
-  +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" readonly placeholder="눌러서 지표 고르기"></div></div>'
-  +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">식 편집기 <span class="hint">AI가 준 식을 붙여 넣어도 돼요 · 평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b처럼 적어요</span></label>'
+  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">첫 번째 숫자</label><input class="uin" id="ecMakerA" readonly placeholder="눌러서 지표 고르기"></div>'
+  +'<div class="ufield" style="margin:0"><label for="ecMakerB">두 번째 숫자 (선택)</label><input class="uin" id="ecMakerB" readonly placeholder="눌러서 지표 고르기"></div></div>'
+  +'<div class="ufield" style="margin:8px 0 0"><label for="ecMakerExpr">계산 방법 <span class="hint">평균(a, 3) · 차이(a, 1) · 변화율(a, 12) · 비율(a, b) · 고점대비(a, 12) · a-b</span></label>'
   +'<input class="uin" id="ecMakerExpr" value="평균(a, 3)" maxlength="80"></div>'
   +'<div class="ecrow"><button type="button" class="btn" id="ecMakerReset">처음 식으로</button>'
   +'<button type="button" class="btn primary" id="ecMakerApply">저장·적용</button>'
-+'<button type="button" class="btn" id="ecMakerPublish">모두에게 공개하기</button>'
-+'<button type="button" class="btn" id="ecMakerDelete">삭제</button><span class="ecvals" id="ecMakerMsg"></span></div></div>';
+  +'<button type="button" class="btn" id="ecMakerPublish">모두에게 공개하기</button>'
+  +'<button type="button" class="btn" id="ecMakerDelete">삭제</button><span class="ecvals" id="ecMakerMsg"></span></div></details>'
+  +'</div>';
  h+='<div class="ecpanel" data-ecp="manual" hidden><textarea class="uta" id="uData" rows="6" maxlength="20000" placeholder="2026-01-01, 3.1&#10;2026-02-01, 3.4&#10;2026-03-01, 3.5"></textarea></div>';
  h+='<div id="ecPreview"></div>';
  return h;
@@ -1184,7 +1214,7 @@ function ecRenderAiMini(r){
  var box=document.getElementById('ecMakerAiChart');if(!box)return;
  if(typeof ecMode!=='undefined'&&ecMode!=='maker'){box.innerHTML='';return}
  var guide='<div style="border:1px dashed var(--line,#ddd);border-radius:10px;padding:14px 10px;text-align:center;color:var(--muted,#667085);font-size:12.5px">재료를 고르면 여기에 차트가 바로 보여요.</div>';
- if(!r||r.err||!r.data||r.data.length<2){box.innerHTML=guide;return}
+ if(!r||r.err||!r.data||r.data.length<2){box.innerHTML=guide;var cb0=document.getElementById('ecCodeChart');if(cb0)cb0.innerHTML=guide;return}
  var data=r.data,vals=data.map(function(p){return p[1]});
  var W=640,H=150,P={l:12,r:54,t:20,b:20};
  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
@@ -1212,8 +1242,9 @@ function ecRenderAiMini(r){
   +'<text x="'+P.l+'" y="'+(H-5)+'" fill="currentColor" fill-opacity=".55" font-size="11.5">'+esc(String(data[0][0]).slice(0,7))+'</text>'
   +'<text x="'+(W-P.r)+'" y="'+(H-5)+'" fill="currentColor" fill-opacity=".55" font-size="11.5" text-anchor="end">'+esc(String(data[data.length-1][0]).slice(0,7))+'</text>'
   +'</svg>';
- box.innerHTML='<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px 2px">'+svg+'</div>'
+ var html='<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px 2px">'+svg+'</div>'
   +'<p style="color:var(--muted,#667085);font-size:12px;margin:6px 2px 0">최신 값 '+esc(fmt(vals[vals.length-1]))+' · '+esc(String(data[0][0]))+' ~ '+esc(String(data[data.length-1][0]))+'</p>';
+ box.innerHTML=html;var cb=document.getElementById('ecCodeChart');if(cb)cb.innerHTML=html;
 }
 function ecUpdatePreview(){
  var prev=document.getElementById('ecPreview');if(!prev)return;
@@ -1545,6 +1576,27 @@ function ecComputeMaker(ids,recipe){
  var r=String(recipe||'').trim().replace(/\s+/g,' ');
  if(!r)return{err:'한 줄 식을 적어 주세요. 예: 평균(a, 3)'};
  if(!ids.a)return{err:'재료 a 지표를 먼저 골라 주세요.'};
+ var cm=r.match(/^조건\(a\s*(오름|내림),\s*b\s*(오름|내림)\)$/);
+ var tm=r.match(/^조건\(a\s*([<>])\s*([\d.]+)\)$/);
+ if(cm||tm){
+  var A2=ecMakerSeries(ids.a);if(!A2)return{err:'첫 번째 지표를 찾지 못했어요.'};
+  var bmap2={};
+  if(cm){if(!ids.b)return{err:'조건에는 두 번째 지표도 골라야 해요.'};
+   var B2=ecMakerSeries(ids.b);if(!B2)return{err:'두 번째 지표를 찾지 못했어요.'};
+   for(var bi=1;bi<B2.length;bi++)bmap2[B2[bi].date.slice(0,7)]={v:B2[bi].value,p:B2[bi-1].value};}
+  var cdata=[];
+  for(var ci=1;ci<A2.length;ci++){
+   var ok;
+   if(tm)ok=tm[1]==='>'?A2[ci].value>+tm[2]:A2[ci].value<+tm[2];
+   else{var bv=bmap2[A2[ci].date.slice(0,7)];if(!bv)continue;
+    var aok=cm[1]==='오름'?A2[ci].value>A2[ci-1].value:A2[ci].value<A2[ci-1].value;
+    var bok=cm[2]==='오름'?bv.v>bv.p:bv.v<bv.p;ok=aok&&bok;}
+   if(ok)cdata.push([A2[ci].date,A2[ci].value]);
+  }
+  if(cdata.length>500)cdata=cdata.slice(cdata.length-500);
+  if(cdata.length<2)return{err:'조건에 맞는 달이 2개보다 적어요. 조건을 바꿔 보세요.'};
+  return{data:cdata,maker:{ids:ids,recipe:r}};
+ }
  var m=r.match(/^(평균|차이|변화율|고점대비)\(a,\s*(\d{1,3})\)$/);
  var isRatio=/^비율\(a,\s*b\)$/.test(r);
  if(!m&&!isRatio){
@@ -1578,7 +1630,7 @@ function ecComputeMaker(ids,recipe){
 }
 
 var EC_AI_ALIAS={
- DFEDTARU:['미국 기준금리','미국 금리','기준금리','연준 금리','정책금리','federal funds target','fed funds target'],
+ DFEDTARU:['금리','interest rate','rate','미국 기준금리','미국 금리','기준금리','연준 금리','정책금리','federal funds target','fed funds target'],
  DGS10:['미국 국채 10년','국채 10년물','10년물 금리','10년 금리','us10y','10y yield'],
  DGS2:['미국 국채 2년','국채 2년물','2년물 금리','2년 금리','us2y'],
  DGS30:['미국 국채 30년','국채 30년물','30년물 금리','30년 금리','us30y'],
@@ -1638,7 +1690,7 @@ var EC_AI_ALIAS={
  STLFSI4:['금융스트레스지수','금융스트레스'],
  ANFCI:['조정 금융여건'],
  USEPUINDXD:['경제정책 불확실성','불확실성지수','epu'],
- DEXKOUS:['달러/원','달러원','원달러','usdkrw','환율'],
+ DEXKOUS:['exchange rate','달러/원','달러원','원달러','usdkrw','환율'],
  DTWEXBGS:['달러 인덱스','달러인덱스','dxy'],
  DEXJPUS:['엔/달러','달러엔','엔달러','usdjpy'],
  DEXUSEU:['유로/달러','유로달러','eurusd'],
@@ -1814,6 +1866,180 @@ function ecMakerRestoreAcct(){
   });
  }).catch(function(){});
 }
+
+/* ===== 단계로 만들기 + 코드로 만들기 ===== */
+var ecCodeLangCur='ko';
+function ecMakerMode(m){
+ var st=document.getElementById('ecMakerStepBox'),cd=document.getElementById('ecMakerCodeBox');
+ if(st)st.hidden=m!=='step';if(cd)cd.hidden=m!=='code';
+ var bs=document.getElementById('ecMakerModeStep'),bc=document.getElementById('ecMakerModeCode');
+ if(bs)bs.className='btn'+(m==='step'?' primary':'');if(bc)bc.className='btn'+(m==='code'?' primary':'');
+ if(m==='code')ecCodeExamples();
+}
+function ecMakerStep(n){
+ document.querySelectorAll('[data-ecstep]').forEach(function(el){el.hidden=+el.getAttribute('data-ecstep')!==n});
+ document.querySelectorAll('[data-ecstepbar]').forEach(function(el){
+  var k=+el.getAttribute('data-ecstepbar');
+  el.style.fontWeight=k===n?'800':'400';el.style.color=k===n?'var(--teal)':'var(--muted)';
+  el.textContent=(k<n?'✓ ':'')+el.textContent.replace(/^✓ /,'');
+ });
+ if(n===2){var t=document.getElementById('ecMakerAi'),s2=document.getElementById('ecStep2Text');
+  if(t&&s2)s2.value=t.value;}
+}
+function ecMakerSentenceRun(){
+ var ta=document.getElementById('ecMakerAi'),msg=document.getElementById('ecMakerAiMsg');
+ function run(){
+  var r=ecAiParseMaker(ta?ta.value:'');
+  if(!r){if(msg)msg.textContent='만들고 싶은 지표를 한 문장으로 적어 주세요.';return}
+  var a=document.getElementById('ecMakerA'),b=document.getElementById('ecMakerB'),e=document.getElementById('ecMakerExpr');
+  if(a)a.value=r.found[0]?r.found[0].id+' — '+r.found[0].name:'';
+  if(b)b.value=r.found[1]?r.found[1].id+' — '+r.found[1].name:'';
+  if(e)e.value=r.expr;
+  ecUpdatePreview();kp2SaveDraft();
+  var made=ecMakerFromForm();
+  if(!made.err&&r.found.length){ecMakerSaveAcct(made.maker);
+   if(msg)msg.textContent=r.found.map(function(x){return x.name}).join(' · ')+'로 만들었어요. '+(r.note||'');}
+  else if(msg)msg.textContent=r.found.length?'위 차트를 확인해 주세요.':((r.note||'지표 이름을 못 알아들어서 옛 차트는 비워 뒀어요.')+' 예시를 눌러 보세요.');
+ }
+ if(!ecOfficial)ecLoadOfficial(run);else run();
+}
+function ecMakerExample(btn){
+ var ta=document.getElementById('ecMakerAi');if(ta)ta.value=btn.textContent.trim();
+ ecMakerStep(2);ecMakerSentenceRun();
+}
+var ecStep2Timer=null;
+function ecStep2Edit(el){
+ var ta=document.getElementById('ecMakerAi');if(ta)ta.value=el.value;
+ clearTimeout(ecStep2Timer);ecStep2Timer=setTimeout(ecMakerSentenceRun,450);
+}
+function ecMakerGoName(){
+ var nm=document.getElementById('uName');
+ if(nm){nm.scrollIntoView({behavior:'smooth',block:'center'});nm.focus();}
+}
+function ecCodeExamples(){
+ var box=document.getElementById('ecCodeExamples');if(!box)return;
+ var list=ecCodeLangCur==='ko'
+  ?['금리가 오르고 실업률이 내릴 때만 표시','환율이 1350 넘을 때만 표시','소비자물가 평균 3','실업률 변화율 12']
+  :['when rate rises and unemployment falls show','when exchange rate above 1350 show','average cpi 3','change unemployment 12'];
+ box.innerHTML=list.map(function(x){return '<button type="button" class="btn" onclick="ecCodeExample(this)">'+x+'</button>'}).join('');
+}
+function ecCodeExample(btn){
+ var ta=document.getElementById('ecMakerCode');if(ta)ta.value=btn.textContent.trim();
+ ecCodeRun();
+}
+function ecCodeLang(l){
+ ecCodeLangCur=l;
+ var bk=document.getElementById('ecCodeLangKo'),be=document.getElementById('ecCodeLangEn');
+ if(bk)bk.className='btn'+(l==='ko'?' primary':'');if(be)be.className='btn'+(l==='en'?' primary':'');
+ ecCodeExamples();
+ var ta=document.getElementById('ecMakerCode');
+ if(ta&&ta.value.trim()){var g=ecMakerCodeText(l);if(g)ta.value=g;}
+}
+function ecMakerCodeText(lang){
+ var a=document.getElementById('ecMakerA'),b=document.getElementById('ecMakerB'),e=document.getElementById('ecMakerExpr');
+ var aid=a?a.value.trim().split(/[\s—-]/)[0].toUpperCase():'';
+ var bid=b?b.value.trim().split(/[\s—-]/)[0].toUpperCase():'';
+ var expr=e?e.value.trim():'';
+ var sa=aid?ecOfficialById(aid):null,sb=bid?ecOfficialById(bid):null;
+ if(!sa||!expr)return '';
+ var an=lang==='en'?aid:sa.name,bn=sb?(lang==='en'?bid:sb.name):'';
+ var cm=expr.match(/^조건\(a\s*(오름|내림),\s*b\s*(오름|내림)\)$/);
+ if(cm&&sb)return lang==='en'
+  ?'when '+an+(cm[1]==='오름'?' rises':' falls')+' and '+bn+(cm[2]==='오름'?' rises':' falls')+' show'
+  :an+(cm[1]==='오름'?' 오르고 ':' 내리고 ')+bn+(cm[2]==='오름'?' 오를 때만 표시':' 내릴 때만 표시');
+ var tm=expr.match(/^조건\(a\s*([<>])\s*([\d.]+)\)$/);
+ if(tm)return lang==='en'
+  ?'when '+an+(tm[1]==='>'?' above ':' below ')+tm[2]+' show'
+  :an+' '+tm[2]+(tm[1]==='>'?' 넘을 때만 표시':' 아래일 때만 표시');
+ var m=expr.match(/^(평균|차이|변화율|고점대비)\(a,\s*(\d+)\)$/);
+ if(m){var en={평균:'average',차이:'diff',변화율:'change',고점대비:'drawdown'}[m[1]];
+  return lang==='en'?en+' '+an+' '+m[2]:an+' '+m[1]+' '+m[2];}
+ if(/^비율\(a,\s*b\)$/.test(expr)&&sb)return lang==='en'?'ratio '+an+' '+bn:an+' 나누기 '+bn;
+ if(expr==='a-b'&&sb)return lang==='en'?an+' minus '+bn:an+' 빼기 '+bn;
+ return lang==='en'?expr:expr;
+}
+function ecMakerToCode(){
+ ecMakerMode('code');
+ var ta=document.getElementById('ecMakerCode'),msg=document.getElementById('ecCodeMsg');
+ var g=ecMakerCodeText(ecCodeLangCur);
+ if(g){if(ta)ta.value=g;ecCodeRun();}
+ else if(msg)msg.textContent='먼저 단계로 만들기에서 지표를 만들어 주세요. 그 결과가 코드로 보여요.';
+}
+
+function ecCodeFindSeries(t){
+ if(!ecOfficial)return[];
+ var low=' '+String(t).toLowerCase().replace(/\s+/g,' ')+' ';
+ var cands=[];
+ ecOfficial.forEach(function(s){
+  var names=[s.name,s.id].concat(EC_AI_ALIAS[s.id]||[]);
+  names.forEach(function(nm){
+   if(!nm)return;var key=String(nm).toLowerCase();
+   if(key.length<2)return;
+   var latin=/^[a-z0-9&.\- ]+$/.test(key);
+   var from=0;
+   while(true){var i=low.indexOf(key,from);if(i<0)break;
+    var before=low[i-1]||' ',after=low[i+key.length]||' ';
+    if(!latin||(!/[a-z0-9]/.test(before)&&!/[a-z0-9]/.test(after)))
+     cands.push({s:s,i:i,len:key.length});
+    from=i+1;}
+  });
+ });
+ cands.sort(function(x,y){return y.len-x.len||x.i-y.i});
+ var taken=[],picked=[];
+ cands.forEach(function(c){
+  for(var k=0;k<taken.length;k++)if(c.i<taken[k][1]&&c.i+c.len>taken[k][0])return;
+  taken.push([c.i,c.i+c.len]);
+  if(picked.indexOf(c.s)<0)picked.push({s:c.s,i:c.i});
+ });
+ picked.sort(function(x,y){return x.i-y.i});
+ return picked.slice(0,2).map(function(x){return x.s});
+}
+function ecCodeParse(text){
+ var t=String(text||'').trim();if(!t)return null;
+ var found=ecCodeFindSeries(t);
+ if(!found.length)return{err:'지표 이름을 못 알아들었어요. 예시를 눌러 보세요.'};
+ var low=t.toLowerCase();
+ var numM=t.match(/(\d+(?:\.\d+)?)/);
+ var dirs=[];
+ var re=/(오르|오를|내리|내릴|rises|rise|falls|fall|up|down)/g,dm;
+ while((dm=re.exec(low))!==null)dirs.push(/오르|오를|rises|rise|up/.test(dm[1])?'오름':'내림');
+ if(found.length>=2&&dirs.length>=2)
+  return{ids:{a:found[0].id,b:found[1].id},expr:'조건(a '+dirs[0]+', b '+dirs[1]+')',desc:'조건에 맞는 달만 표시'};
+ if(/넘|이상|above|over|greater|>/.test(low)&&numM)
+  return{ids:{a:found[0].id,b:''},expr:'조건(a > '+numM[1]+')',desc:numM[1]+' 넘을 때만 표시'};
+ if(/아래|미만|below|under|less|</.test(low)&&numM)
+  return{ids:{a:found[0].id,b:''},expr:'조건(a < '+numM[1]+')',desc:numM[1]+' 아래일 때만 표시'};
+ var n=numM?Math.max(1,Math.min(120,Math.round(+numM[1]))):3;
+ if(/평균|average|avg/.test(low))return{ids:{a:found[0].id,b:''},expr:'평균(a, '+n+')',desc:'최근 '+n+'개 평균'};
+ if(/변화율|change|percent/.test(low))return{ids:{a:found[0].id,b:''},expr:'변화율(a, '+(numM?n:12)+')',desc:'변화율 %'};
+ if(/고점|drawdown/.test(low))return{ids:{a:found[0].id,b:''},expr:'고점대비(a, '+Math.max(n,12)+')',desc:'고점 대비'};
+ if(/차이|diff/.test(low)&&found.length<2)return{ids:{a:found[0].id,b:''},expr:'차이(a, '+n+')',desc:'기간 전과 차이'};
+ if(found.length>=2&&/나누|비율|ratio|divide/.test(low))
+  return{ids:{a:found[0].id,b:found[1].id},expr:'비율(a, b)',desc:'두 지표의 비율'};
+ if(found.length>=2)
+  return{ids:{a:found[0].id,b:found[1].id},expr:'a-b',desc:'두 지표의 차이'};
+ return{ids:{a:found[0].id,b:''},expr:'평균(a, 3)',desc:'최근 3개 평균'};
+}
+function ecCodeRun(){
+ var ta=document.getElementById('ecMakerCode'),msg=document.getElementById('ecCodeMsg');
+ function run(){
+  var r=ecCodeParse(ta?ta.value:'');
+  if(!r||r.err){if(msg)msg.textContent=r?r.err:'코드를 적어 주세요.';
+   var a0=document.getElementById('ecMakerA'),b0=document.getElementById('ecMakerB');
+   if(a0)a0.value='';if(b0)b0.value='';ecUpdatePreview();return}
+  var sa=ecOfficialById(r.ids.a),sb=r.ids.b?ecOfficialById(r.ids.b):null;
+  var a=document.getElementById('ecMakerA'),b=document.getElementById('ecMakerB'),e=document.getElementById('ecMakerExpr');
+  if(a&&sa)a.value=sa.id+' — '+sa.name;
+  if(b)b.value=sb?sb.id+' — '+sb.name:'';
+  if(e)e.value=r.expr;
+  ecUpdatePreview();kp2SaveDraft();
+  var made=ecMakerFromForm();
+  if(!made.err){ecMakerSaveAcct(made.maker);
+   if(msg)msg.textContent=(sa?sa.name:'')+(sb?' · '+sb.name:'')+'로 '+r.desc+' 차트를 만들었어요. 이름과 공개 방법을 정하고 올리면 돼요.';}
+  else if(msg)msg.textContent=made.err;
+ }
+ if(!ecOfficial)ecLoadOfficial(run);else run();
+}
 function bindEasyChart(){
  ecMode='nums';ecDraw=[];ecShape=[];
  var tabs=document.getElementById('ecTabs');if(!tabs)return;
@@ -1864,6 +2090,7 @@ function bindEasyChart(){
     if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+(r.found.length?r.found.map(function(x){return x.name}).join(' · ')+' 재료로 ':'')+r.desc+' 식 '+r.expr+' 로 만들었어요. 위 칸 안 차트를 확인해 주세요.'+(r.found.length?'':' '+(r.note||'재료 지표 이름을 못 알아들어서 옛 재료와 차트는 비워 뒀어요.')+' 재료 a를 직접 골라 주세요. 고르면 칸 안에 차트가 바로 보여요. 고른 뒤 저장·적용을 누르면 계정에 저장돼요.');
    }
   }
+  ecMakerStep(2);
   if(!ecOfficial){if(msg)msg.textContent='공식 지표 목록을 불러오는 중이에요…';ecLoadOfficial(run)}else run();
  };
  var mkReset=document.getElementById('ecMakerReset');
