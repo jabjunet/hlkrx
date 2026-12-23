@@ -2854,5 +2854,84 @@ if("MutationObserver" in window&&document.body){
  .kp2-mode span{font-size:11px}
 }
 </style>
+
+<style id="rtede-user-write-screen-20261223">
+/* 모바일 지표 올리기 전용 화면 (2026-12-23): 목록 안에서 길게 이어지지 않고
+   전용 화면으로 넘어가서 올린다. 보기 쉽게 칸·칩을 줄이고 배치를 다듬는다. */
+#uWriteScreen{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+#uWriteScreen[hidden]{display:none}
+.uws-head{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.uws-back{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.uws-title{font-size:16px;font-weight:800}
+.uws-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 16px}
+.uws-body #uPanel{margin:0!important;padding:12px 12px 14px!important;border-radius:14px}
+.uws-body .kp2-wrap{max-width:100%;min-width:0}
+.uws-body .kp2-wrap>h2{font-size:16px!important}
+.uws-body .kp2-wrap>.info{font-size:12px;line-height:1.5;margin:4px 0 8px!important}
+.uws-body .kp2-title{font-size:17px;padding:4px 2px 8px}
+.uws-body .kp2-chips{gap:5px;margin:8px 0 2px}
+.uws-body .kp2-chip{padding:4px 9px;font-size:11.5px;min-height:28px}
+.uws-body .kp2-fl{margin:12px 0 5px;font-size:12.5px}
+.uws-body .ectabs{gap:5px}
+.uws-body .ectab{padding:4px 9px;font-size:11.5px;min-height:28px}
+.uws-body .kp2-chartbox{padding:9px;margin-top:8px}
+.uws-body .kp2-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.uws-body .kp2-mode{padding:8px 10px;min-width:0}
+.uws-body .kp2-mode b{font-size:12.5px}
+.uws-body .kp2-mode span{font-size:11px;line-height:1.4}
+.uws-body .ecguide{font-size:12px;line-height:1.55}
+.uws-body .uin,.uws-body .uta{max-width:100%;min-width:0}
+.uws-body .kp2-publishbar{position:sticky;bottom:0;gap:8px;padding:9px 10px;margin-top:14px}
+.uws-body .kp2-publishbar .grow{flex:1 1 100%;min-width:0;font-size:12px}
+.uws-body .kp2-publishbar .btn{flex:1 1 0;height:40px;min-height:40px;font-size:14px;padding:7px 10px}
+@media(min-width:761px){#uWriteScreen{display:none!important}}
+</style>
+<script>
+(function(){
+ var screen=null,body=null,home=null,homeNext=null,savedScroll=0,open=false,pushed=false;
+ function isMobile(){return window.innerWidth<=760}
+ function ensure(){
+  if(screen)return;
+  screen=document.createElement('div');screen.id='uWriteScreen';screen.hidden=true;
+  screen.innerHTML='<div class="uws-head"><button type="button" class="uws-back" id="uWriteBack">← 목록</button><span class="uws-title">내 지표 올리기</span></div><div class="uws-body" id="uWriteBody"></div>';
+  document.body.appendChild(screen);
+  body=document.getElementById('uWriteBody');
+  document.getElementById('uWriteBack').onclick=function(){if(pushed){history.back()}else{closeScreen()}};
+ }
+ function closeScreen(){
+  if(!open)return;open=false;pushed=false;
+  var p=document.getElementById('uPanel');
+  if(p){p.hidden=true;if(home)home.insertBefore(p,homeNext)}
+  if(screen)screen.hidden=true;
+  document.body.style.overflow='';
+  window.scrollTo(0,savedScroll);
+ }
+ var origOpen=openPanel;
+ openPanel=function(){
+  if(!isMobile()){origOpen();return}
+  ensure();
+  var p=document.getElementById('uPanel');if(!p)return;
+  if(!open){
+   savedScroll=window.scrollY||window.pageYOffset||0;
+   home=p.parentNode;homeNext=p.nextSibling;
+   body.appendChild(p);
+   screen.hidden=false;open=true;
+   document.body.style.overflow='hidden';
+   try{history.pushState({rtedeWrite:1},'');pushed=true}catch(e){pushed=false}
+  }
+  p.hidden=false;renderPanel();
+  body.scrollTop=0;
+ };
+ window.addEventListener('popstate',function(){if(open)closeScreen()});
+ /* 닫기 버튼·올리기 완료가 패널을 숨기면 전용 화면도 닫고 목록으로 돌아간다 */
+ document.addEventListener('DOMContentLoaded',function(){});
+ var mo=new MutationObserver(function(){
+  if(open){var p=document.getElementById('uPanel');if(p&&p.hidden){if(pushed){pushed=false;try{history.back()}catch(e){closeScreen()}}else closeScreen()}}
+ });
+ function watch(){var p=document.getElementById('uPanel');if(p)mo.observe(p,{attributes:true,attributeFilter:['hidden']})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
+ window.addEventListener('resize',function(){if(open&&!isMobile())closeScreen()});
+})();
+</script>
 </body>
 </html>
