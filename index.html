@@ -14222,18 +14222,57 @@ setCur((indHitTest(curXY)||candleHitTest(curXY))?"pointer":"")}catch(err){setCur
 chartEl.addEventListener("pointerleave",function(){curXY=null;if(!ovDrag&&!S.drawKey)setCur("")});
 /* 더블클릭 → 설정 열기: 지표선은 그 지표 설정, 캔들은 차트 설정,
    그은 선은 선택해 설정 막대를 띄우고, 텍스트는 그 자리에서 다시 적기.
-   가격축 자리(오른쪽 90px)는 기존 가격축 자동 맞춤에 양보한다 */
+   가격축 자리(오른쪽 90px)는 기존 가격축 자동 맞춤에 양보한다.
+   주의: 그은 선 위를 누르면 pointerdown에서 기본 동작을 막아(선 드래그)
+   브라우저 dblclick이 아예 발생하지 않는다. 그래서 짧은 클릭 두 번을
+   직접 세는 길도 함께 둔다 — 선이 있는 자리에서도 설정이 열린다 */
+var dblMark={t:0,x:0,y:0},dblDown=null,dblLastClick=null;
+function openSetAtDbl(xy){
+if(!chart||S.drawKey)return false;
+if(chartEl.clientWidth&&xy.x>chartEl.clientWidth-90)return false;
+var hit=null;try{hit=ovHitTest(xy)}catch(err){}
+var inst=null;if(hit)try{inst=chart.getOverlayById(hit.id)}catch(err){}
+if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){indDown=null;editTextInline(hit.id,false);return true}
+try{var k=indHitTest(xy,window.__kwTouch?12:8);
+if(k){indDown=null;openIndSet(k);return true}}catch(err){}
+if(hit){indDown=null;selectOv(hit.id);return true}
+try{var k2=indHitTest(xy,window.__kwTouch?20:16);
+if(k2){indDown=null;openIndSet(k2);return true}}catch(err){}
+try{if(candleHitTest(xy)){indDown=null;openCandleSet();return true}}catch(err){}
+return false}
+function dblGuardSplit(){try{var sg=sec.querySelector(".tv-splitgrid");
+return !!(sg&&!sg.hidden&&fsOn())}catch(err){return false}}
 chartEl.addEventListener("dblclick",function(e){
 if(!chart||S.drawKey)return;
 var xy=ovEventXY(e);
+if(Date.now()-dblMark.t<700&&Math.hypot(xy.x-dblMark.x,xy.y-dblMark.y)<12)return;
+if(openSetAtDbl(xy)){e.preventDefault();e.stopPropagation()}},true);
+/* 짧은 클릭 두 번 직접 세기 (dblclick이 안 뜨는 자리용) */
+chartEl.addEventListener("pointerdown",function(e){
+dblDown=null;
+if(!chart||S.drawKey||e.button)return;
+if(e.target&&e.target.closest&&e.target.closest("button,select,input,textarea,a,.tv-ovbar,.tv-panel"))return;
+dblDown={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId}},true);
+window.addEventListener("pointerup",function(e){
+if(!dblDown||e.pointerId!==dblDown.id)return;
+var dn=dblDown;dblDown=null;
+if(!chart||S.drawKey)return;
+if(Date.now()-dn.t>600)return;
+if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8)return;
+var now=Date.now(),prev=dblLastClick;
+dblLastClick={t:now,x:e.clientX,y:e.clientY};
+if(!prev||now-prev.t>500||Math.hypot(e.clientX-prev.x,e.clientY-prev.y)>12)return;
+dblLastClick=null;
+if(dblGuardSplit())return;
+var xy=ovEventXY(e);
 if(chartEl.clientWidth&&xy.x>chartEl.clientWidth-90)return;
-var hit=ovHitTest(xy);
-var inst=null;if(hit)try{inst=chart.getOverlayById(hit.id)}catch(err){}
-if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){e.preventDefault();e.stopPropagation();editTextInline(hit.id,false);return}
-try{var k=indHitTest(xy,window.__kwTouch?16:12);
-if(k){e.preventDefault();e.stopPropagation();indDown=null;openIndSet(k);return}}catch(err){}
-if(hit){e.preventDefault();e.stopPropagation();selectOv(hit.id);return}
-try{if(candleHitTest(xy)){e.preventDefault();e.stopPropagation();indDown=null;openCandleSet()}}catch(err){}},true);
+dblMark={t:now,x:xy.x,y:xy.y};
+if(openSetAtDbl(xy)){
+/* 뒤이어 오는 click이 방금 연 설정 창을 닫지 않게 한 번만 막는다 */
+var killClick=function(ev){ev.stopPropagation();ev.preventDefault();
+document.removeEventListener("click",killClick,true)};
+document.addEventListener("click",killClick,true);
+setTimeout(function(){document.removeEventListener("click",killClick,true)},500)}},true);
 /* 지표선·캔들 클릭(짧게, 이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
 chartEl.addEventListener("pointerdown",function(e){
 indDown=null;if(S.drawKey||ovDrag||e.button)return;
