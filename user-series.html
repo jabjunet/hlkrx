@@ -3260,5 +3260,223 @@ else{var main=document.querySelector('main');if(main)main.insertBefore(sec,main.
 }catch(e){try{console.warn('판매자 성적 공개 틀',e)}catch(_){}}
 })();
 </script>
+<!-- 포인트·로그인·오늘 기록 (2026-12-24): 첫 달은 장부 기준. 실제 결제와 코인 발행은 아직 붙이지 않는다.
+     잔액은 Firebase profiles/{uid}의 pointBalance·ledgerCoin·streakDays·lastRecordDate에만 저장하고 기존 프로필 필드는 건드리지 않는다. -->
+<style id="rt-points-style">
+.rt-pt{margin:14px 0;padding:12px 14px;border:1px solid var(--bd,#e4e7eb);border-radius:14px;background:var(--sf,#fff);color:var(--tx,#1a1e24);box-sizing:border-box;width:100%}
+.rt-pt h3{font-size:14px;margin:0 0 4px}.rt-pt p{font-size:12px;color:var(--mut,#68727e);margin:0 0 10px;line-height:1.55}
+.rt-pt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.rt-pt-cell{border:1px solid var(--bd,#e4e7eb);border-radius:10px;padding:8px 10px;background:var(--sf2,#f1f3f5);min-width:0}
+.rt-pt-cell span{display:block;font-size:11px;color:var(--mut,#68727e)}.rt-pt-cell b{display:block;font-size:16px;margin-top:2px;white-space:nowrap}
+.rt-pt-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.rt-pt button{font:inherit;font-size:12.5px;border:1px solid var(--bd,#e4e7eb);background:var(--sf,#fff);color:var(--tx,#1a1e24);border-radius:999px;padding:6px 12px;cursor:pointer}
+.rt-pt button.on{background:var(--tx,#1a1e24);color:var(--sf,#fff);border-color:var(--tx,#1a1e24)}
+.rt-pt button:disabled{opacity:.55;cursor:default}
+.rt-pt-msg{font-size:12px;color:var(--mut,#68727e);min-height:16px}
+.rt-lg-extra{display:flex;gap:6px;margin-top:8px}.rt-lg-extra button{flex:1;font:inherit;font-size:13px;border:1px solid var(--bd,#e4e7eb);background:var(--sf,#fff);color:var(--tx,#1a1e24);border-radius:10px;padding:10px 6px;cursor:pointer}
+@media(max-width:760px){.rt-pt{margin:10px 0;padding:11px 12px}.rt-pt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rt-pt-cell{padding:7px 8px}.rt-pt-cell b{font-size:14px}}
+</style>
+<script id="rt-points-js">
+(function(){
+"use strict";
+var state={user:null,point:null,coin:null,streak:null,last:"",unlocked:{},charge:5000,ready:false};
+function fmt(n){return n===null||n===undefined?"—":Number(n).toLocaleString("ko-KR")}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function yesterday(){var d=new Date(Date.now()-864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function hash(s){var h=0;s=String(s||"");for(var i=0;i<s.length;i++){h=((h<<5)-h+s.charCodeAt(i))|0}return "t"+Math.abs(h)}
+function ref(){try{if(!state.user||typeof firebase==="undefined"||!firebase.database)return null;if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);return firebase.database().ref("profiles/"+state.user.uid)}catch(e){return null}}
+function msg(t){var e=document.getElementById("rt-pt-msg");if(e)e.textContent=t||""}
+function draw(){
+ var p=document.getElementById("rt-pt-point"),c=document.getElementById("rt-pt-coin"),s=document.getElementById("rt-pt-streak"),b=document.getElementById("rt-pt-record"),l=document.getElementById("rt-pt-login-note");
+ if(p)p.textContent=state.user?fmt(state.point)+"P":"로그인 필요";
+ if(c)c.textContent=state.user?fmt(state.coin)+"개":"로그인 필요";
+ if(s)s.textContent=state.user?fmt(state.streak)+"일":"로그인 필요";
+ if(b){b.disabled=!state.user||state.last===today();b.textContent=state.last===today()?"오늘 기록 완료":"오늘 기록 남기기 (+10개)"}
+ if(l)l.textContent=state.user?"구글 계정에 장부가 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.":"구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.";
+}
+function listen(){
+ try{
+  if(typeof firebase==="undefined"||!firebase.auth){setTimeout(listen,800);return}
+  if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(function(u){
+   state.user=u||null;state.point=null;state.coin=null;state.streak=null;state.last="";state.unlocked={};draw();
+   if(!u)return;
+   var r=ref();if(!r)return;
+   r.on("value",function(snap){
+    var v=snap.val()||{};
+    var init={};
+    if(typeof v.pointBalance!=="number")init.pointBalance=0;
+    if(typeof v.ledgerCoin!=="number")init.ledgerCoin=0;
+    if(typeof v.streakDays!=="number")init.streakDays=0;
+    if(Object.keys(init).length){try{r.update(init)}catch(e){}}
+    state.point=typeof v.pointBalance==="number"?v.pointBalance:0;
+    state.coin=typeof v.ledgerCoin==="number"?v.ledgerCoin:0;
+    state.streak=typeof v.streakDays==="number"?v.streakDays:0;
+    state.last=String(v.lastRecordDate||"");
+    state.unlocked=(v.unlockedSeries&&typeof v.unlockedSeries==="object")?v.unlockedSeries:{};
+    state.ready=true;draw();wrapFree();addSpendButtons();
+   },function(){msg("장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.")});
+  });
+ }catch(e){setTimeout(listen,1200)}
+}
+function boxHtml(){
+ return '<h3>포인트 · 오늘 기록</h3>'
+ +'<p id="rt-pt-login-note">구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.</p>'
+ +'<div class="rt-pt-grid">'
+ +'<div class="rt-pt-cell"><span>포인트 잔액</span><b id="rt-pt-point">—</b></div>'
+ +'<div class="rt-pt-cell"><span>오늘 기록 코인 (장부)</span><b id="rt-pt-coin">—</b></div>'
+ +'<div class="rt-pt-cell"><span>연속 기록</span><b id="rt-pt-streak">—</b></div></div>'
+ +'<div class="rt-pt-row"><button type="button" id="rt-pt-record">오늘 기록 남기기 (+10개)</button>'
+ +'<button type="button" data-rt-login="google">Google 로그인</button>'
+ +'<button type="button" data-rt-login="kakao">카카오 로그인 · 도입 예정</button>'
+ +'<button type="button" data-rt-login="naver">네이버 로그인 · 도입 예정</button></div>'
+ +'<div class="rt-pt-row" aria-label="포인트 충전 금액">'
+ +[1000,5000,10000,30000].map(function(n){return '<button type="button" data-rt-charge="'+n+'"'+(n===5000?' class="on"':'')+'>'+n.toLocaleString("ko-KR")+'P</button>'}).join("")
+ +'<button type="button" id="rt-pt-charge-btn">포인트 충전</button></div>'
+ +'<div class="rt-pt-row"><button type="button" data-rt-burn="grade">멤버십 등급 합성 · 코인 100개 소각</button>'
+ +'<button type="button" data-rt-burn="limit">한도 확장 · 코인 50개 소각</button>'
+ +'<button type="button" data-rt-burn="discount">지표 열람 할인권 · 코인 30개 소각</button></div>'
+ +'<p style="margin:0">실제 결제는 도입 예정이에요. 지금은 충전 화면과 장부만 먼저 열어 두었어요. 오늘 기록 코인은 실제 코인 발행 전 장부 기록이에요.</p>'
+ +'<div class="rt-pt-msg" id="rt-pt-msg" role="status"></div>';
+}
+function mount(){
+ if(document.getElementById("rt-points-box"))return true;
+ var d=document.createElement("section");d.className="rt-pt";d.id="rt-points-box";d.innerHTML=boxHtml();
+ var tax=document.getElementById("p-tax");
+ var notice=document.querySelector(".cnotice");
+ if(tax){tax.insertBefore(d,tax.firstChild)}
+ else if(notice&&notice.parentNode){notice.parentNode.insertBefore(d,notice.nextSibling)}
+ else return false;
+ d.querySelectorAll("[data-rt-charge]").forEach(function(b){b.addEventListener("click",function(){state.charge=Number(b.getAttribute("data-rt-charge"));d.querySelectorAll("[data-rt-charge]").forEach(function(x){x.classList.toggle("on",x===b)});msg(state.charge.toLocaleString("ko-KR")+"P 충전을 골랐어요. 실제 결제는 도입 예정이라 아직 차감·충전되지 않아요.")})});
+ document.getElementById("rt-pt-charge-btn").addEventListener("click",function(){msg(state.charge.toLocaleString("ko-KR")+"P 충전은 결제 도입 예정이에요. 결제가 열리면 이 화면에서 바로 충전할 수 있게 할 예정이에요.")});
+ document.getElementById("rt-pt-record").addEventListener("click",record);
+ d.querySelectorAll("[data-rt-burn]").forEach(function(b){b.addEventListener("click",function(){burn(b.getAttribute("data-rt-burn"),b)})});
+ d.querySelectorAll("[data-rt-login]").forEach(function(b){b.addEventListener("click",function(){login(b.getAttribute("data-rt-login"))})});
+ draw();return true;
+}
+function login(kind){
+ if(kind!=="google"){msg((kind==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.");return}
+ if(state.user){msg("이미 로그인돼 있어요.");return}
+ var g=document.getElementById("lg-g");
+ if(g){var ov=document.getElementById("lg-ov");if(ov)ov.hidden=false;g.click();return}
+ if(typeof window.__hlkrxFbSignIn==="function"){window.__hlkrxFbSignIn(false);return}
+ msg("로그인 화면을 불러오지 못했어요. 상단 로그인 버튼으로 이용해 주세요.");
+}
+function record(){
+ if(!state.user){msg("오늘 기록은 로그인한 뒤 남길 수 있어요.");return}
+ var r=ref();if(!r)return;
+ var t=today();
+ r.transaction(function(v){
+  v=v||{};
+  if(v.lastRecordDate===t)return;
+  v.ledgerCoin=(typeof v.ledgerCoin==="number"?v.ledgerCoin:0)+10;
+  v.streakDays=(v.lastRecordDate===yesterday()?(typeof v.streakDays==="number"?v.streakDays:0)+1:1);
+  v.lastRecordDate=t;
+  return v;
+ },function(err,committed){if(committed){try{r.child("coinLedger").push({type:"daily-record",amount:10,date:t,ts:Date.now()})}catch(e){}}msg(err?"기록을 저장하지 못했어요.":committed?"오늘 기록을 남겼어요. 장부 코인 10개가 쌓였어요.":"오늘 기록은 이미 남겼어요.")});
+}
+
+function burn(kind,btn){
+ var cost=kind==="grade"?100:kind==="limit"?50:30;
+ var label=kind==="grade"?"멤버십 등급 합성":kind==="limit"?"한도 확장":"지표 열람 할인권";
+ if(!state.user){msg("로그인한 뒤 쓸 수 있어요.");return}
+ if(state.coin===null){msg("장부 코인 잔액을 불러오는 중이에요.");return}
+ if(state.coin<cost){msg("장부 코인이 부족해요. 잔액 "+fmt(state.coin)+"개 · 필요 "+cost+"개예요. 오늘 기록으로 매일 10개씩 쌓을 수 있어요.");return}
+ if(!window.confirm(label+"에 장부 코인 "+cost+"개를 소각할까요? 잔액 "+fmt(state.coin)+"개 → "+fmt(state.coin-cost)+"개"))return;
+ var r=ref();if(!r)return;btn.disabled=true;
+ r.transaction(function(v){
+  v=v||{};var bal=typeof v.ledgerCoin==="number"?v.ledgerCoin:0;
+  if(bal<cost)return;
+  v.ledgerCoin=bal-cost;
+  if(kind==="grade")v.membershipGrade=(typeof v.membershipGrade==="number"?v.membershipGrade:0)+1;
+  if(kind==="limit")v.limitLevel=(typeof v.limitLevel==="number"?v.limitLevel:0)+1;
+  if(kind==="discount")v.discountCoupons=(typeof v.discountCoupons==="number"?v.discountCoupons:0)+1;
+  return v;
+ },function(err,committed){
+  btn.disabled=false;
+  if(err){msg("소각하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+  if(!committed){msg("장부 코인이 부족해 소각되지 않았어요.");return}
+  try{r.child("coinLedger").push({type:"burn",use:kind,label:label,amount:-cost,ts:Date.now()})}catch(e){}
+  msg(label+" 완료. 장부 코인 "+cost+"개가 소각 기록으로 남았어요.");
+ });
+}
+function loginModalExtra(){
+ var form=document.getElementById("lg-form");
+ if(!form||form.querySelector(".rt-lg-extra"))return;
+ var d=document.createElement("div");d.className="rt-lg-extra";
+ d.innerHTML='<button type="button" data-rt-login="kakao">카카오 로그인 · 도입 예정</button><button type="button" data-rt-login="naver">네이버 로그인 · 도입 예정</button>';
+ var note=form.querySelector(".lgnote");
+ if(note)form.insertBefore(d,note);else form.appendChild(d);
+ d.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+  var m=document.getElementById("lg-msg");
+  if(m){m.textContent=(b.getAttribute("data-rt-login")==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.";m.hidden=false}
+ })});
+}
+function wrapFree(){
+ try{
+  if(typeof window.kpFreeData!=="function"||window.kpFreeData.__rtWrapped)return;
+  var orig=window.kpFreeData;
+  var wrapped=function(u){
+   var key=hash((u&&(u.key||u.name))||"");
+   if(state.unlocked&&state.unlocked[key])return{data:(u&&u.data)||[],locked:0,mode:"unlocked"};
+   return orig(u);
+  };
+  wrapped.__rtWrapped=true;window.kpFreeData=wrapped;
+ }catch(e){}
+}
+function spend(price,title,btn){
+ if(!state.user){msg("포인트로 열려면 먼저 로그인해 주세요.");var b=document.getElementById("rt-points-box");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});return}
+ if(state.point===null){msg("포인트 잔액을 불러오는 중이에요.");return}
+ if(state.point<price){
+  msg("포인트가 부족해요. 잔액 "+fmt(state.point)+"P · 필요 "+fmt(price)+"P예요. 충전 화면에서 금액을 골라 두세요. 실제 결제는 도입 예정이에요.");
+  var box=document.getElementById("rt-points-box");if(box)box.scrollIntoView({behavior:"smooth",block:"center"});return;
+ }
+ if(!window.confirm(title+"\n"+fmt(price)+"P가 장부에서 차감돼요. 잔액 "+fmt(state.point)+"P → "+fmt(state.point-price)+"P\n열까요?"))return;
+ var r=ref();if(!r)return;
+ btn.disabled=true;
+ r.transaction(function(v){
+  v=v||{};
+  var bal=typeof v.pointBalance==="number"?v.pointBalance:0;
+  if(bal<price)return;
+  v.pointBalance=bal-price;
+  v.unlockedSeries=v.unlockedSeries||{};
+  v.unlockedSeries[hash(title)]=true;
+  return v;
+ },function(err,committed){
+  btn.disabled=false;
+  if(err){msg("차감하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+  if(!committed){msg("포인트가 부족해 차감되지 않았어요. 충전 화면을 확인해 주세요.");return}
+  try{r.child("pointLedger").push({type:"series-unlock",title:title,amount:-price,ts:Date.now()})}catch(e){}
+  msg(fmt(price)+"P가 장부에서 차감됐어요. 유료 구간을 열었어요.");
+  setTimeout(function(){location.reload()},700);
+ });
+}
+function addSpendButtons(){
+ document.querySelectorAll(".panel").forEach(function(panel){
+  if(panel.querySelector("[data-rt-spend]"))return;
+  var txt=panel.textContent||"";
+  if(txt.indexOf("무료·유료 구분")===-1)return;
+  var m=/(\d[\d,]*)\s*포인트/.exec(txt);
+  if(!m)return;
+  var price=Number(m[1].replace(/,/g,""));
+  if(!price)return;
+  var h2=document.querySelector("main h2");
+  var title=h2?h2.textContent.trim():"커뮤니티 지표";
+  var row=document.createElement("div");row.className="rt-pt-row";
+  var b=document.createElement("button");b.type="button";b.setAttribute("data-rt-spend","1");
+  b.textContent=fmt(price)+"P로 유료 구간 열기";
+  b.addEventListener("click",function(){spend(price,title,b)});
+  row.appendChild(b);
+  var note=document.createElement("span");note.className="rt-pt-msg";note.textContent="잔액이 부족하면 충전 안내가 떠요.";
+  row.appendChild(note);
+  panel.appendChild(row);
+ });
+}
+function run(){try{mount();loginModalExtra();wrapFree();addSpendButtons()}catch(e){}}
+run();listen();
+new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
 </body>
 </html>
