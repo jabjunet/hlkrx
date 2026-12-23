@@ -14326,17 +14326,9 @@ var killClick=function(ev){ev.stopPropagation();ev.preventDefault();
 document.removeEventListener("click",killClick,true)};
 document.addEventListener("click",killClick,true);
 setTimeout(function(){document.removeEventListener("click",killClick,true)},500)}},true);
-/* 지표선·캔들 클릭(짧게, 이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
-chartEl.addEventListener("pointerdown",function(e){
-indDown=null;if(S.drawKey||ovDrag||e.button)return;
-try{var xy=ovEventXY(e),onC=false;try{onC=candleHitTest(xy)}catch(err2){}
-var k=indHitTest(xy,onC?(window.__kwTouch?5:3):(window.__kwTouch?14:10));
-if(k)indDown={key:k,x:e.clientX,y:e.clientY,t:Date.now()};
-else if(onC)indDown={key:"__candle",x:e.clientX,y:e.clientY,t:Date.now()}}catch(err){}},true);
-window.addEventListener("pointerup",function(e){
-if(!indDown)return;var d=indDown;indDown=null;
-if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<=4&&Date.now()-d.t<=800){
-setTimeout(function(){try{if(d.key==="__candle"){window.__kwSetOpenAt=Date.now();openCandleSet()}else if(typeof openIndKey==="function")openIndKey(d.key);else openIndSet(d.key)}catch(err){}},60)}})}
+/* 지표선·캔들 설정은 더블클릭으로만 연다. 한 번 클릭으로는 열지 않는다
+   (위 더블클릭·짧은 클릭 두 번 판정만 설정 창을 연다) */
+}
 /* 설정 막대 배선 */
 if(ovBar){
 ovBar.querySelectorAll("[data-ovcolor]").forEach(function(b){b.addEventListener("click",function(){
