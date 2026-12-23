@@ -13457,7 +13457,7 @@ return[{type:"polygon",attrs:{coordinates:[c[0],c[1],p3,c[2]]},styles:{style:"fi
 {type:"line",attrs:{coordinates:[mid0,mid1]},styles:{color:rgba(col,0.55),size:1,style:"dashed",dashedValue:[5,4]}}]}})}catch(e){}
 /* ---- 트레이딩뷰 전체 그리기 도구 (추가분) ---- */
 var FIBLV=[[0,"#787b86"],[0.236,"#f23645"],[0.382,"#ff9800"],[0.5,"#4caf50"],[0.618,"#089981"],[0.786,"#2962ff"],[1,"#787b86"]];
-var FIBEXT=[0,0.236,0.382,0.5,0.618,0.786,1,1.272,1.414,1.618,2,2.618];
+var FIBEXT=[[0,"#787b86"],[0.236,"#f23645"],[0.382,"#ff9800"],[0.5,"#4caf50"],[0.618,"#089981"],[0.786,"#2962ff"],[1,"#787b86"],[1.272,"#9c27b0"],[1.414,"#e91e63"],[1.618,"#ffd600"],[2,"#00bcd4"],[2.618,"#7e57c2"]];
 function kwL(c,col,w,dash){return{type:"line",attrs:{coordinates:c},styles:{color:col,size:w||2,style:dash?"dashed":"solid",dashedValue:dash||[]}}}
 function kwT(x,y,txt,col,align,bg){return{type:"text",attrs:{x:x,y:y,text:String(txt),align:align||"left",baseline:"middle"},styles:{color:col,size:11,weight:"700",backgroundColor:bg||"rgba(0,0,0,0)"}}}
 function kwP(c,col,fill,w){return{type:"polygon",attrs:{coordinates:c},styles:fill?{style:"stroke_fill",color:rgba(col,0.10),borderColor:col,borderSize:w||1}:{style:"stroke",color:col,borderSize:w||2}}}
@@ -13523,9 +13523,9 @@ kwReg("kwInsidePitch",3,function(c,pts,col){return kwPitch(c,col,"inside")});
 kwReg("kwFibExt",3,function(c,pts,col){if(c.length<3||pts.length<3)return kwPoly(c,col);
 var Y=kwScaleY(c,pts);if(!Y)return kwPoly(c,col);
 var x0=Math.min(c[2].x,c[0].x),x1=Math.max(c[2].x,c[1].x)+Math.abs(c[1].x-c[0].x),f=[kwL(c,col,1,[4,4])];
-FIBEXT.forEach(function(r){var v=pts[2].value+(pts[1].value-pts[0].value)*r,y=Y(v);
-f.push(kwL([{x:x0,y:y},{x:x1,y:y}],col,1));
-f.push(kwT(x1-4,y-8,r+" ("+fmt(v)+")",col,"right"))});return f});
+FIBEXT.forEach(function(lv){var r=lv[0],v=pts[2].value+(pts[1].value-pts[0].value)*r,y=Y(v);
+f.push(kwL([{x:x0,y:y},{x:x1,y:y}],lv[1],1));
+f.push(kwT(x1-4,y-8,r+" ("+fmt(v)+")",lv[1],"right"))});return f});
 kwReg("kwFibChannel",3,function(c,pts,col){if(c.length<3)return kwPoly(c,col);
 var dx=c[2].x-c[0].x,dy=c[2].y-c[0].y,f=[];
 FIBLV.forEach(function(lv){var r=lv[0];
@@ -13533,16 +13533,16 @@ f.push(kwL([{x:c[0].x+dx*r,y:c[0].y+dy*r},{x:c[1].x+dx*r,y:c[1].y+dy*r}],lv[1],1
 f.push(kwT(c[1].x+dx*r+4,c[1].y+dy*r,String(r),lv[1]))});return f});
 kwReg("kwFibTimeZone",2,function(c,pts,col){if(c.length<2)return[];
 var dx=c[1].x-c[0].x,f=[],fib=[0,1,2,3,5,8,13,21,34];
-fib.forEach(function(n){var x=c[0].x+dx*n;f.push(kwL([{x:x,y:-9999},{x:x,y:9999}],col,1));
-f.push(kwT(x+3,c[0].y-10,String(n),col))});return f});
+fib.forEach(function(n,i){var lc=FIBEXT[i%FIBEXT.length][1],x=c[0].x+dx*n;f.push(kwL([{x:x,y:-9999},{x:x,y:9999}],lc,1));
+f.push(kwT(x+3,c[0].y-10,String(n),lc))});return f});
 kwReg("kwFibFan",2,function(c,pts,col){if(c.length<2)return[];
 var f=[];FIBLV.forEach(function(lv){var y=c[0].y+(c[1].y-c[0].y)*lv[0];
 f.push(kwExt(c[0],{x:c[1].x,y:y},0,2.5,lv[1],1));
 f.push(kwT(c[1].x+4,y,String(lv[0]),lv[1]))});return f});
 kwReg("kwFibTimeTrend",3,function(c,pts,col){if(c.length<3)return kwPoly(c,col);
 var dx=c[1].x-c[0].x,f=[kwL(c,col,1,[4,4])];
-FIBEXT.forEach(function(r){var x=c[2].x+dx*r;f.push(kwL([{x:x,y:-9999},{x:x,y:9999}],col,1));
-f.push(kwT(x+3,c[2].y-10,String(r),col))});return f});
+FIBEXT.forEach(function(lv){var x=c[2].x+dx*lv[0];f.push(kwL([{x:x,y:-9999},{x:x,y:9999}],lv[1],1));
+f.push(kwT(x+3,c[2].y-10,String(lv[0]),lv[1]))});return f});
 kwReg("kwFibCircle",2,function(c,pts,col){if(c.length<2)return[];
 var d=Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y),f=[kwL(c,col,1,[4,4])];
 FIBLV.forEach(function(lv){if(lv[0]>0)f.push(kwCirc(c[0].x,c[0].y,d*lv[0],d*lv[0],lv[1],false))});return f});
