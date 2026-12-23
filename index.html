@@ -18656,24 +18656,37 @@ try{run();}catch(e){}
 #p-estate .estlaw-card a:hover{text-decoration:underline}
 #p-estate .estlaw .note{color:var(--mut);font-size:12px;line-height:1.6;margin-top:12px}
 #p-estate .estlaw .mhint{display:none}
+#p-estate .estlaw-go{display:none}
+#p-estate .estlaw-page{display:none}
 @media(max-width:760px){
-#p-estate .estlaw{padding:12px}
+/* 모바일: 법 칸은 작은 입구만 남기고, 누르면 법 전용 화면이 열린다 */
+#p-estate .estlaw{padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #p-estate .estlaw .mhint{display:inline}
-#p-estate .estlaw-grid{grid-template-columns:1fr;gap:6px;margin-top:10px}
-#p-estate .estlaw-card{padding:0 13px}
-#p-estate .estlaw-card h4{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:12px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#p-estate .estlaw-card h4::after{content:"\25B8";flex:0 0 auto;color:var(--mut);font-size:13px;transition:transform .15s}
-#p-estate .estlaw-card.open{padding-bottom:12px;border-color:var(--ac)}
-#p-estate .estlaw-card.open h4{color:var(--ac)}
-#p-estate .estlaw-card.open h4::after{transform:rotate(90deg);color:var(--ac)}
-#p-estate .estlaw-card .art,#p-estate .estlaw-card ul,#p-estate .estlaw-card a{display:none}
-#p-estate .estlaw-card.open .art,#p-estate .estlaw-card.open ul{display:block}
-#p-estate .estlaw-card.open a{display:inline-block}
+#p-estate .estlaw .estlaw-grid,#p-estate .estlaw .note{display:none}
+#p-estate .estlaw-go{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf2);color:var(--tx);font-size:13.5px;font-weight:800}
+#p-estate .estlaw-go .arr{color:var(--ac);font-size:16px}
+#p-estate .estlaw-page{position:fixed;inset:0;z-index:1300;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 30px}
+#p-estate .estlaw-page.on{display:block}
+#p-estate .estlaw-page-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 0 10px;background:var(--bg);border-bottom:1px solid var(--bd)}
+#p-estate .estlaw-back{flex:0 0 auto;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:800;cursor:pointer;font-family:inherit}
+#p-estate .estlaw-page-head h3{margin:0;font-size:16px;font-weight:800;color:var(--tx)}
+#p-estate .estlaw-page .estlaw-grid{display:block;margin-top:2px}
+#p-estate .estlaw-page .estlaw-card{border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none;padding:0 2px}
+#p-estate .estlaw-page .estlaw-card h4{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:11px 0;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#p-estate .estlaw-page .estlaw-card h4::after{content:"\25B8";flex:0 0 auto;color:var(--mut);font-size:13px;transition:transform .15s}
+#p-estate .estlaw-page .estlaw-card.open{padding-bottom:12px}
+#p-estate .estlaw-page .estlaw-card.open h4{color:var(--ac)}
+#p-estate .estlaw-page .estlaw-card.open h4::after{transform:rotate(90deg);color:var(--ac)}
+#p-estate .estlaw-page .estlaw-card .art,#p-estate .estlaw-page .estlaw-card ul,#p-estate .estlaw-page .estlaw-card a{display:none}
+#p-estate .estlaw-page .estlaw-card.open .art,#p-estate .estlaw-page .estlaw-card.open ul{display:block}
+#p-estate .estlaw-page .estlaw-card.open a{display:inline-block}
+#p-estate .estlaw-page .note{color:var(--mut);font-size:12px;line-height:1.6;margin-top:14px}
 }
 </style>
 <div class="estlaw" id="est-law">
 <h3>부동산 법</h3>
-<div class="sub">집 사고팔고 빌릴 때 걸리는 법만 모았어요. 각 칸의 숫자와 기간은 법 조항 그대로이고, 원문은 국가법령정보센터에서 볼 수 있어요. <span class="mhint">제목을 누르면 펼쳐져요.</span></div>
+<div class="sub">집 사고팔고 빌릴 때 걸리는 법만 모았어요. 각 칸의 숫자와 기간은 법 조항 그대로이고, 원문은 국가법령정보센터에서 볼 수 있어요. <span class="mhint">누르면 법 전용 화면이 열려요.</span></div>
+<div class="estlaw-go" id="est-law-go"><span>법 20개 보기</span><span class="arr">›</span></div>
 <div class="estlaw-grid">
 <div class="estlaw-card"><h4>주택 임대차 (전세·월세)</h4><div class="art">주택임대차보호법 제6조의3 · 제7조</div>
 <ul><li>계약갱신요구권은 <b>1회</b>, 갱신 기간은 <b>2년</b>이에요. 만료 <b>6개월 전부터 2개월 전까지</b> 요구해야 해요.</li>
@@ -18774,6 +18787,10 @@ try{run();}catch(e){}
 </div>
 <div class="note">법은 개정될 수 있고, 규제지역·토지거래허가구역 지정 현황과 전세사기 특별법 기간은 2026-12-23 확인 기준이고, 조례에 따라 달라지는 부분도 있어요. 계약 전에 국가법령정보센터 원문과 해당 단지·지역 공고를 확인하세요. 이 칸은 법 조항 안내이고 법률 상담은 아니에요.</div>
 </div>
+<div class="estlaw-page" id="est-law-page" aria-hidden="true">
+<div class="estlaw-page-head"><button type="button" class="estlaw-back" id="est-law-back">← 부동산</button><h3>부동산 법</h3></div>
+<div id="est-law-page-body"></div>
+</div>
 <script>
 (function(){
  var box=document.getElementById("est-law");if(!box)return;
@@ -18782,26 +18799,62 @@ try{run();}catch(e){}
  document.querySelectorAll("#p-estate .est-tab").forEach(function(b){
   b.addEventListener("click",function(){setTimeout(sync,0)})});
  sync();
- /* 모바일 부동산 법: 제목을 누르면 그 카드만 펼쳐지고 다시 누르면 접힌다 (2026-12-23) */
+ /* 모바일 부동산 법: 입구 칸을 누르면 법 전용 화면으로 넘어간다 (2026-12-23) */
  var mq=window.matchMedia?window.matchMedia("(max-width:760px)"):{matches:false};
+ var page=document.getElementById("est-law-page");
+ var pageBody=document.getElementById("est-law-page-body");
+ var grid=box.querySelector(".estlaw-grid");
+ var note=box.querySelector(".note");
+ var go=document.getElementById("est-law-go");
+ var cards=box.querySelectorAll(".estlaw-card");
+ if(go&&cards.length)go.querySelector("span").textContent="법 "+cards.length+"개 보기";
+ var isOpen=false,pushed=false,savedY=0;
  function accSync(){
-  box.querySelectorAll(".estlaw-card h4").forEach(function(h){
+  cards.forEach(function(c){
+   var h=c.querySelector("h4");if(!h)return;
    if(mq.matches){h.setAttribute("role","button");h.setAttribute("tabindex","0");
-    h.setAttribute("aria-expanded",h.parentNode.classList.contains("open")?"true":"false")}
+    h.setAttribute("aria-expanded",c.classList.contains("open")?"true":"false")}
    else{h.removeAttribute("role");h.removeAttribute("tabindex");h.removeAttribute("aria-expanded")}
   });
  }
  function toggle(h){
-  if(!mq.matches)return;
+  if(!mq.matches||!isOpen)return;
   var open=h.parentNode.classList.toggle("open");
   h.setAttribute("aria-expanded",open?"true":"false");
  }
- box.querySelectorAll(".estlaw-card h4").forEach(function(h){
+ cards.forEach(function(c){
+  var h=c.querySelector("h4");if(!h)return;
   h.addEventListener("click",function(){toggle(h)});
   h.addEventListener("keydown",function(e){
    if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle(h)}});
  });
- if(mq.addEventListener)mq.addEventListener("change",accSync);
+ function openPage(){
+  if(!mq.matches||isOpen)return;
+  isOpen=true;savedY=window.scrollY||0;
+  pageBody.appendChild(grid);if(note)pageBody.appendChild(note);
+  page.classList.add("on");page.setAttribute("aria-hidden","false");
+  page.scrollTop=0;document.body.style.overflow="hidden";
+  try{history.pushState({estlaw:1},"");pushed=true}catch(e){pushed=false}
+ }
+ function closePage(fromPop){
+  if(!isOpen)return;
+  isOpen=false;
+  box.appendChild(grid);if(note)box.appendChild(note);
+  page.classList.remove("on");page.setAttribute("aria-hidden","true");
+  document.body.style.overflow="";
+  if(pushed&&!fromPop){pushed=false;try{history.back()}catch(e){}}
+  else pushed=false;
+  window.scrollTo(0,savedY);
+ }
+ box.addEventListener("click",function(e){
+  if(!mq.matches||isOpen)return;
+  if(e.target.closest("a"))return;
+  openPage();
+ });
+ document.getElementById("est-law-back").addEventListener("click",function(){closePage(false)});
+ window.addEventListener("popstate",function(){if(isOpen)closePage(true)});
+ if(mq.addEventListener)mq.addEventListener("change",function(){
+  if(!mq.matches)closePage(false);accSync()});
  accSync();
 })();
 </script>
