@@ -114,6 +114,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 .menu .mi{padding:5px 4px;font-size:13.5px;cursor:pointer;border-radius:4px}
 .menu .mi:hover{text-decoration:underline}
 .menu .mi.on{color:var(--teal);font-weight:700;background:var(--teal-soft)}
+.mcats,.mact{display:contents}
+.menu .mbtn{width:100%}
+.mnote{color:var(--muted);font-size:12px;margin-top:6px}
 .menu hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .board{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .bhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -151,11 +154,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 .likebtn.on{color:var(--teal);border-color:var(--teal);font-weight:700}
 @media(max-width:820px){
  .cafe{grid-template-columns:1fr}
- .menu{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:10px 12px;align-items:center}
+ .menu{display:flex;flex-direction:column;overflow:visible;white-space:normal;padding:10px}
  .menu h4,.menu hr{display:none}
- .menu .mi{flex:0 0 auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+ .mcats{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+ .mcats::-webkit-scrollbar{display:none}
+ .menu .mi{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px}
  .menu .mi.on{border-color:var(--teal)}
- .menu .mbtn{flex:0 0 auto}
+ .mact{display:block;order:-1;margin:0 0 10px}
+ .menu .mbtn{display:block;width:100%;height:42px;min-height:42px;padding:8px 12px;font-size:15px;border-radius:10px}
+ .mnote{text-align:center;margin-top:6px;font-size:11.5px}
 }
 .ectabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .ectab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px;font-family:inherit}
@@ -616,15 +623,15 @@ function renderMenu(){
  var m=document.getElementById('uMenu');if(!m)return;
  var counts={};
  (userItems||[]).forEach(function(u){var c=catOf(u);counts[c]=(counts[c]||0)+1});
- var h='<h4>지표 분류</h4>';
+ var h='<h4>지표 분류</h4><div class="mcats">';
  h+='<div class="mi'+(filter!=='mine'&&catFilter==='전체글'?' on':'')+'" data-cat="전체글">전체글'+(userItems?' ('+userItems.length+')':'')+'</div>';
  CATS.forEach(function(c){
   h+='<div class="mi'+(filter!=='mine'&&catFilter===c?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+(counts[c]?' ('+counts[c]+')':'')+'</div>';
  });
  h+='<hr><h4>내 활동</h4>';
  h+='<div class="mi'+(filter==='mine'?' on':'')+'" data-cat="__mine">내가 올린 지표</div>';
- h+='<hr><button class="btn primary mbtn" id="uToggle" type="button" style="width:100%">지표 올리기</button>';
- h+='<div style="color:var(--muted);font-size:12px;margin-top:6px">읽기는 누구나 · 올리기는 구글 로그인</div>';
+ h+='</div><div class="mact"><hr><button class="btn primary mbtn" id="uToggle" type="button">지표 올리기</button>';
+ h+='<div class="mnote">읽기는 누구나 · 올리기는 구글 로그인</div></div>';
  m.innerHTML=h;
  m.querySelectorAll('[data-cat]').forEach(function(el){
   el.onclick=function(){
@@ -2630,6 +2637,41 @@ if("MutationObserver" in window&&document.body){
  [class*="grid"],[class*="cols"],.cafe{box-sizing:border-box;width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
  footer{box-sizing:border-box;width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important;padding-left:8px!important;padding-right:8px!important}
  img,canvas,svg,video,iframe,table{max-width:100%}
+}
+</style>
+
+<style id="rtede-user-series-mobile-20261223">
+/* 모바일 커뮤니티 지표 올리기 (2026-12-23): 올리기 버튼이 분류 가로 스크롤에
+   섞여 크게 잘려 보이던 것을 분리하고, 글쓰기 입력칸이 넘치지 않게 한다. */
+@media(max-width:760px){
+ #uPanel{padding:12px 10px!important}
+ .kp2-wrap{max-width:100%;min-width:0}
+ .kp2-title{font-size:19px;padding:4px 2px 9px}
+ .kp2-chips{gap:5px;margin:9px 0 2px}
+ .kp2-chip{padding:5px 10px;font-size:12px;min-height:32px}
+ .kp2-fl{margin:13px 0 5px;font-size:12.5px}
+ .ectabs{gap:5px}
+ .ectab{padding:5px 10px;font-size:12px;min-height:32px}
+ .kp2-chartbox{padding:9px}
+ .kp2-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .kp2-mode{padding:10px 11px;min-width:0}
+ .kp2-mode b{font-size:13px}
+ .kp2-mode span{font-size:11.5px}
+ .kp2-paidopts{gap:9px}
+ .kp2-paidopts>div{flex:1 1 130px;min-width:0}
+ .kp2-paidopts .uin{width:100%}
+ .uin,.uta,.kp2-title{max-width:100%;min-width:0}
+ .ecrow{gap:6px}
+ .ecrow .btn{min-height:36px;padding:6px 11px;font-size:13px}
+ .ecmax input{width:78px!important}
+ .kp2-publishbar{gap:8px;padding:10px;bottom:8px}
+ .kp2-publishbar .grow{flex:1 1 100%;min-width:0;font-size:12.5px}
+ .kp2-saved{font-size:11.5px}
+ .kp2-publishbar .btn{flex:1 1 0;height:42px;min-height:42px;font-size:14.5px;padding:8px 10px}
+}
+@media(max-width:400px){
+ .kp2-modes{grid-template-columns:1fr 1fr}
+ .kp2-mode span{font-size:11px}
 }
 </style>
 </body>
