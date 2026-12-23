@@ -552,7 +552,7 @@ html[data-theme="dark"] #kpPageHeader nav a:hover,html[data-theme="dark"] #kpPag
 @media (prefers-color-scheme:dark){#kpPageHeader nav a:hover,#kpPageHeader nav a.on{color:#2dd4bf}}
 </style>
 <header id="kpPageHeader"><div class="kp-hwrap"><a class="kp-logo" href="/#/"><span style="border-bottom:2.5px solid #0d9488">RTE<b>DE</b></span></a><nav><a href="/#/">홈</a><a href="/#/crypto">암호화폐</a><a href="/#/kr" class="on">국내주식</a><a href="/#/us">미국주식</a><a href="/#/korea">국내지표</a><a href="/#/usa">해외지표</a><a href="/#/bond">채권</a><a href="/#/estate">부동산</a><a href="/#/macro">거시경제지표</a><a href="/series">지표</a></nav></div></header>
-<script>try{if(window.top===window)document.getElementById("kpPageHeader").classList.add("kp-show")}catch(e){}</script>
+<script>try{if(window.top===window){var q=new URLSearchParams(location.search);var lg=q.get("lang");if(lg==="en"||lg==="ko")localStorage.setItem("hlkrx_lang",lg);var th=q.get("theme");if(th==="dark"||th==="light")localStorage.setItem("hlkrx_theme",th);location.replace("/#/kr");}}catch(e){}</script>
 
 <header class="top"><div class="session" id="sessionBox">국내 증시 시간 확인 중…</div>
 </header>
@@ -5003,6 +5003,9 @@ var els=node.querySelectorAll?node.querySelectorAll("[placeholder],[title],[aria
 for(var i=0;i<els.length;i++)if(!excluded(els[i]))procAttrs(els[i])}
 function restoreAll(){var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return excluded(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
 var t;while(t=tw.nextNode()){var rec=TM.get(t);if(rec&&t.nodeValue===rec.en)t.nodeValue=rec.ko}
+/* 영어에서 한국어로 바꿀 때 오른쪽 급상승·급하락 칸 제목이 영어로 남는 경우 복원 기록이 없어도 한국어로 되돌린다 */
+var railKo={"Biggest gainers":"가장 많이 상승한 종목","Biggest losers":"가장 많이 하락한 종목","Latest trading day · Among all common stocks":"최근 거래일 · 전체 보통주 중","Latest trading day · Among all listed stocks":"최근 거래일 · 전체 상장 종목 중","Symbol":"종목","Price (KRW)":"현재가 (원)","Price ($)":"현재가 ($)","Change %":"등락률"};
+document.querySelectorAll("#gainRail h2,#gainRail .sb-desc,#gainRail th").forEach(function(el){var v=(el.textContent||"").trim();if(railKo[v])el.textContent=railKo[v]});
 document.querySelectorAll("[placeholder],[title],[aria-label],[alt]").forEach(function(el){var rec=AM.get(el);if(!rec)return;for(var a in rec){if(el.getAttribute(a)===rec[a].en)el.setAttribute(a,rec[a].ko)}})}
 var titleKo=document.title;
 function apply(){document.documentElement.setAttribute("lang",LANG==="en"?"en":"ko");
