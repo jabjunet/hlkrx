@@ -1014,11 +1014,12 @@ function easyChartHtml(){
   +'</div>'
    +'<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:12px;margin:0 0 12px">'
  +'<div style="font-weight:800;margin-bottom:2px">AI로 만들기</div>'
- +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 아래 미리보기에 바로 적용하고 계정에 저장해요. 예: 소비자물가의 최근 3개월 평균</p>'
+ +'<p class="ecguide" style="margin:0 0 8px">만들고 싶은 지표를 말로 적으면 재료와 한 줄 식으로 바꿔 이 칸 안에 차트를 바로 그려 보여 주고 계정에 저장해요. 예: 소비자물가의 최근 3개월 평균</p>'
  +'<textarea class="uta" id="ecMakerAi" rows="2" maxlength="200" placeholder="예: 실업률이 1년 전보다 얼마나 변했는지"></textarea>'
  +'<div class="ecrow" style="margin-top:8px"><button type="button" class="btn primary" id="ecMakerAiGo">AI로 만들기</button>'
 +'<button type="button" class="btn" id="ecMakerManual">설명서 복사</button>'
 +'<button type="button" class="btn" id="ecMakerErrCopy" hidden>오류를 AI에게 복사</button><span class="ecvals" id="ecMakerAiMsg"></span></div>'
++'<div id="ecMakerAiChart" style="margin-top:10px"></div>'
 +'</div>'
  +'<div class="urow"><div class="ufield" style="margin:0"><label for="ecMakerA">재료 a</label><input class="uin" id="ecMakerA" readonly placeholder="눌러서 지표 고르기"></div>'
   +'<div class="ufield" style="margin:0"><label for="ecMakerB">재료 b (비율·차이 때)</label><input class="uin" id="ecMakerB" readonly placeholder="눌러서 지표 고르기"></div></div>'
@@ -1177,14 +1178,51 @@ function chartDataFromForm(){
  }
  return easyChartData();
 }
+
+/* AI로 만들기 칸 안 작은 차트: 재료·식이 바뀌면 그 자리에서 바로 다시 그린다 */
+function ecRenderAiMini(r){
+ var box=document.getElementById('ecMakerAiChart');if(!box)return;
+ if(typeof ecMode!=='undefined'&&ecMode!=='maker'){box.innerHTML='';return}
+ var guide='<div style="border:1px dashed var(--line,#ddd);border-radius:10px;padding:14px 10px;text-align:center;color:var(--muted,#667085);font-size:12.5px">재료를 고르면 여기에 차트가 바로 보여요.</div>';
+ if(!r||r.err||!r.data||r.data.length<2){box.innerHTML=guide;return}
+ var data=r.data,vals=data.map(function(p){return p[1]});
+ var W=640,H=150,P={l:12,r:54,t:20,b:20};
+ var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+ if(mx===mn){mx+=1;mn-=1}
+ var pad=(mx-mn)*0.12;mx+=pad;mn-=pad;
+ function X(i){return P.l+(W-P.l-P.r)*i/(vals.length-1)}
+ function Y(v){return P.t+(H-P.t-P.b)*(1-(v-mn)/(mx-mn))}
+ var pts=vals.map(function(v,i){return[X(i),Y(v)]});
+ var d='M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);
+ for(var i=1;i<pts.length;i++){var q=pts[i-1],c=pts[i],mxp=(q[0]+c[0])/2;
+  d+=' C'+mxp.toFixed(1)+','+q[1].toFixed(1)+' '+mxp.toFixed(1)+','+c[1].toFixed(1)+' '+c[0].toFixed(1)+','+c[1].toFixed(1)}
+ var area=d+' L'+pts[pts.length-1][0].toFixed(1)+','+(H-P.b)+' L'+pts[0][0].toFixed(1)+','+(H-P.b)+' Z';
+ var iMax=vals.indexOf(Math.max.apply(null,vals)),iMin=vals.indexOf(Math.min.apply(null,vals));
+ var last=pts[pts.length-1],gid='ecai'+(++uchSeq);
+ var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="AI로 만든 지표 차트" style="width:100%;height:auto;display:block">'
+  +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4DC" stop-opacity=".28"/><stop offset="1" stop-color="#56B4DC" stop-opacity="0"/></linearGradient></defs>'
+  +'<path d="'+area+'" fill="url(#'+gid+')"/>'
+  +'<path d="'+d+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linecap="round"/>'
+  +'<circle cx="'+pts[iMax][0].toFixed(1)+'" cy="'+pts[iMax][1].toFixed(1)+'" r="3" fill="#56B4DC"/>'
+  +'<text x="'+Math.max(36,Math.min(W-64,pts[iMax][0])).toFixed(1)+'" y="'+(pts[iMax][1]-7).toFixed(1)+'" fill="currentColor" font-size="12" text-anchor="middle">최고 '+fmt(vals[iMax])+'</text>'
+  +'<circle cx="'+pts[iMin][0].toFixed(1)+'" cy="'+pts[iMin][1].toFixed(1)+'" r="3" fill="#56B4DC"/>'
+  +'<text x="'+Math.max(36,Math.min(W-64,pts[iMin][0])).toFixed(1)+'" y="'+(pts[iMin][1]+15).toFixed(1)+'" fill="currentColor" fill-opacity=".6" font-size="12" text-anchor="middle">최저 '+fmt(vals[iMin])+'</text>'
+  +'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.5" fill="#56B4DC"/>'
+  +'<text x="'+(last[0]+8).toFixed(1)+'" y="'+(last[1]+4).toFixed(1)+'" fill="currentColor" font-size="13" font-weight="700">'+fmt(vals[vals.length-1])+'</text>'
+  +'<text x="'+P.l+'" y="'+(H-5)+'" fill="currentColor" fill-opacity=".55" font-size="11.5">'+esc(String(data[0][0]).slice(0,7))+'</text>'
+  +'<text x="'+(W-P.r)+'" y="'+(H-5)+'" fill="currentColor" fill-opacity=".55" font-size="11.5" text-anchor="end">'+esc(String(data[data.length-1][0]).slice(0,7))+'</text>'
+  +'</svg>';
+ box.innerHTML='<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px 2px">'+svg+'</div>'
+  +'<p style="color:var(--muted,#667085);font-size:12px;margin:6px 2px 0">최신 값 '+esc(fmt(vals[vals.length-1]))+' · '+esc(String(data[0][0]))+' ~ '+esc(String(data[data.length-1][0]))+'</p>';
+}
 function ecUpdatePreview(){
  var prev=document.getElementById('ecPreview');if(!prev)return;
  var r;
- try{r=chartDataFromForm()}catch(e){prev.innerHTML='';return}
- if(r.err){prev.innerHTML='<p class="kp2-chartmsg">'+esc(r.err)+'</p>';return}
+ try{r=chartDataFromForm()}catch(e){prev.innerHTML='';ecRenderAiMini(null);return}
+ if(r.err){prev.innerHTML='<p class="kp2-chartmsg">'+esc(r.err)+'</p>';ecRenderAiMini(r);return}
  var data=r.data||[];
- if(!data.length){prev.innerHTML='<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">숫자를 2개 이상 적으면 차트가 그려져요. 안 넣으면 글만 올라가요.</p></div>';return}
- if(data.length===1){prev.innerHTML='<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">숫자 1개('+esc(data[0][0])+' · '+fmt(data[0][1])+')예요. 다음에 또 추가하면 차트가 쌓여요.</p></div>';return}
+ if(!data.length){prev.innerHTML='<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">숫자를 2개 이상 적으면 차트가 그려져요. 안 넣으면 글만 올라가요.</p></div>';ecRenderAiMini(r);return}
+ if(data.length===1){prev.innerHTML='<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">숫자 1개('+esc(data[0][0])+' · '+fmt(data[0][1])+')예요. 다음에 또 추가하면 차트가 쌓여요.</p></div>';ecRenderAiMini(r);return}
  var vals=data.map(function(p){return p[1]});
  var st=(typeof kp2State==='function')?kp2State():{mode:'free',lockN:3,price:'0'};
  var paidCount=st.mode==='latest'?Math.min(st.lockN,vals.length-1):0;
@@ -1229,6 +1267,7 @@ function ecUpdatePreview(){
    :(st.mode==='latest'?'과거 차트는 무료, 최신 '+paidCount+'개는 유료예요':'차트 전체가 유료예요'))
   +((ecMode==='formula'||ecMode==='maker')?' · 공식 지표가 갱신되면 같이 다시 계산돼요':'');
  prev.innerHTML='<div class="kp2-chartbox">'+svg+'</div><p class="kp2-chartmsg">'+esc(msg)+'</p>';
+ ecRenderAiMini(r);
 }
 
 function ecSyncStart(){
@@ -1535,12 +1574,145 @@ function ecComputeMaker(ids,recipe){
  return{data:data,maker:{ids:ids,recipe:r}};
 }
 
+var EC_AI_ALIAS={
+ DFEDTARU:['미국 기준금리','기준금리','연준 금리','정책금리','federal funds target','fed funds target'],
+ DGS10:['미국 국채 10년','국채 10년물','10년물 금리','10년 금리','us10y','10y yield'],
+ DGS2:['미국 국채 2년','국채 2년물','2년물 금리','2년 금리','us2y'],
+ DGS30:['미국 국채 30년','국채 30년물','30년물 금리','30년 금리','us30y'],
+ DGS5:['미국 국채 5년','국채 5년물','5년물 금리','5년 금리','us5y'],
+ DGS3MO:['미국 국채 3개월','국채 3개월물','3개월물 금리','3개월 금리'],
+ DGS1:['미국 국채 1년','국채 1년물','1년물 금리','1년 금리'],
+ DGS7:['미국 국채 7년','국채 7년물','7년물 금리'],
+ DGS20:['미국 국채 20년','국채 20년물','20년물 금리'],
+ T10Y2Y:['장단기 금리차','10년 2년 금리차','10년-2년','일드커브','yield curve'],
+ T10Y3M:['10년 3개월 금리차','10년-3개월'],
+ FEDFUNDS:['실효 연방기금금리','연방기금금리','fed funds','effr'],
+ MORTGAGE30US:['30년 모기지','모기지 금리','mortgage rate'],
+ MORTGAGE15US:['15년 모기지'],
+ DFII10:['실질금리','tips','팁스'],
+ T10YIE:['기대인플레이션','breakeven','손익분기 인플레이션'],
+ SOFR:['sofr','소프'],
+ IORB:['iorb','지급준비금 이자율','준비금 이자율'],
+ BAMLH0A0HYM2:['하이일드 스프레드','하이일드','hy oas','high yield spread'],
+ BAMLC0A0CM:['투자등급 회사채','투자등급 스프레드','ig oas'],
+ BAMLC0A4CBBB:['bbb 스프레드','bbb 회사채'],
+ BAMLH0A3HYC:['ccc 스프레드','ccc 회사채'],
+ BAMLC0A1CAAA:['aaa 스프레드','aaa 회사채'],
+ BAMLC0A2CAA:['aa 스프레드','aa 회사채'],
+ BAMLH0A1HYBB:['bb 스프레드','bb 회사채'],
+ BAMLH0A2HYB:['b등급 스프레드'],
+ BAA10Y:['무디스','baa'],
+ DRALACBS:['대출 연체율','연체율'],
+ CPIAUCSL:['소비자물가지수','소비자물가','cpi'],
+ CPILFESL:['근원 소비자물가','근원 cpi','core cpi'],
+ PCEPI:['pce 물가지수','pce 물가','pce'],
+ PCEPILFE:['근원 pce','core pce'],
+ PPIACO:['생산자물가지수','생산자물가','ppi'],
+ CPIENGSL:['에너지 소비자물가','에너지 물가','에너지 cpi'],
+ CPIFABSL:['식품 소비자물가','식품 물가','식료품 물가'],
+ MICH:['미시간대 기대인플레이션','미시간 기대인플레이션','미시간대 물가'],
+ UNRATE:['실업률','unemployment'],
+ PAYEMS:['비농업 고용','고용자 수','nfp','nonfarm'],
+ ICSA:['신규 실업수당','실업수당 청구','initial claims'],
+ JTSJOL:['구인 건수','구인','jolts'],
+ CIVPART:['경제활동참가율','참가율'],
+ U6RATE:['확장 실업률','u-6','u6'],
+ EMRATIO:['고용률'],
+ AHETPI:['시간당 평균 임금','시간당 임금','평균 임금','임금'],
+ JTSQUR:['자발적 이직률','이직률'],
+ CCSA:['계속 실업수당'],
+ GDPC1:['실질 gdp','real gdp'],
+ GDP:['명목 gdp','gdp'],
+ INDPRO:['산업생산지수','산업생산'],
+ RSAFS:['소매판매','retail sales'],
+ HOUST:['주택착공'],
+ PCEC96:['실질 개인소비지출','실질 개인소비','개인소비지출'],
+ DGORDER:['내구재 주문','내구재'],
+ BOPGSTB:['무역수지'],
+ TCU:['설비가동률'],
+ UMCSENT:['미시간대 소비자심리','소비자심리지수','소비자심리','consumer sentiment'],
+ NFCI:['금융여건지수','금융여건','nfci'],
+ STLFSI4:['금융스트레스지수','금융스트레스'],
+ ANFCI:['조정 금융여건'],
+ USEPUINDXD:['경제정책 불확실성','불확실성지수','epu'],
+ DEXKOUS:['달러/원','달러원','원달러','usdkrw','환율'],
+ DTWEXBGS:['달러 인덱스','달러인덱스','dxy'],
+ DEXJPUS:['엔/달러','달러엔','엔달러','usdjpy'],
+ DEXUSEU:['유로/달러','유로달러','eurusd'],
+ DEXCHUS:['위안/달러','위안','usdcny'],
+ DEXUSUK:['파운드/달러','파운드','gbpusd'],
+ DEXCAUS:['캐나다달러','usdcad'],
+ DEXSZUS:['스위스프랑','usdchf'],
+ DEXTAUS:['대만달러'],
+ DEXINUS:['루피'],
+ WALCL:['연준 총자산','연준 자산','연준 대차대조표'],
+ M2SL:['m2 통화량','통화량','m2'],
+ M1SL:['m1 통화량','m1'],
+ RRPONTSYD:['역레포','on rrp','rrp'],
+ WTREGEN:['재무부 일반계정','재무부 계정','tga'],
+ WRESBAL:['은행 준비금','준비금 잔액'],
+ BOGMBASE:['본원통화'],
+ TOTRESNS:['총준비금','은행 총준비금'],
+ ECBASSETSW:['유럽중앙은행 총자산','ecb 총자산','ecb 자산'],
+ SP500:['s&p 500','s&p500','sp500','에스앤피'],
+ VIXCLS:['vix','변동성지수','공포지수'],
+ NASDAQCOM:['나스닥 종합지수','나스닥 종합','nasdaq composite','나스닥'],
+ NASDAQ100:['나스닥 100','나스닥100','nasdaq 100','ndx'],
+ DJIA:['다우존스','다우','dow'],
+ NIKKEI225:['닛케이','nikkei'],
+ DCOILWTICO:['wti','원유 가격','유가'],
+ DCOILBRENTEU:['브렌트유','브렌트','brent'],
+ PCOPPUSDM:['구리'],
+ DHHNGSP:['천연가스'],
+ PWHEAMTUSDM:['밀 가격'],
+ PALUMUSDM:['알루미늄'],
+ CSUSHPISA:['케이스실러','주택가격지수','case-shiller'],
+ MSPUS:['기존주택 중간가격','주택 중간가격'],
+ EXHOSLUSM495S:['기존주택판매'],
+ PERMIT:['건축허가'],
+ ASPUS:['신규주택 평균가격'],
+ CBBTCUSD:['비트코인','bitcoin','btc'],
+ CBETHUSD:['이더리움','ethereum','eth'],
+ CBLTCUSD:['라이트코인','litecoin','ltc']
+};
+function ecAiFindSeries(t){
+ if(!ecOfficial)return[];
+ var tn=t.toLowerCase().replace(/\s+/g,'');
+ var cands=[];
+ ecOfficial.forEach(function(s){
+  var names=[s.name,s.id].concat(EC_AI_ALIAS[s.id]||[]);
+  names.forEach(function(nm){
+   if(!nm)return;
+   var key=String(nm).toLowerCase().replace(/\s+/g,'');
+   if(key.length<2)return;
+   var latin=/^[a-z0-9&.\-]+$/.test(key);
+   var from=0;
+   while(true){
+    var i=tn.indexOf(key,from);if(i<0)break;
+    var before=i>0?tn[i-1]:'',after=tn[i+key.length]||'';
+    if(!latin||(!/[a-z0-9]/.test(before)&&!/[a-z0-9]/.test(after)))
+     cands.push({s:s,i:i,len:key.length});
+    from=i+1;
+   }
+  });
+ });
+ cands.sort(function(x,y){return y.len-x.len||x.i-y.i});
+ var taken=[],picked=[];
+ cands.forEach(function(c){
+  for(var k=0;k<taken.length;k++)if(c.i<taken[k][1]&&c.i+c.len>taken[k][0])return;
+  taken.push([c.i,c.i+c.len]);
+  if(picked.indexOf(c.s)<0)picked.push(c.s);
+ });
+ picked.sort(function(x,y){
+  var xi=Math.min.apply(null,cands.filter(function(c){return c.s===x}).map(function(c){return c.i}));
+  var yi=Math.min.apply(null,cands.filter(function(c){return c.s===y}).map(function(c){return c.i}));
+  return xi-yi;
+ });
+ return picked.slice(0,2);
+}
 function ecAiParseMaker(text){
  var t=String(text||'').trim();if(!t)return null;
- var found=[];
- if(ecOfficial){var sorted=ecOfficial.slice().sort(function(x,y){return (y.name||'').length-(x.name||'').length});
-  sorted.forEach(function(s){if(s.name&&t.indexOf(s.name)>=0&&found.indexOf(s)<0)found.push(s);
-   else if(s.id&&new RegExp('\\b'+s.id+'\\b','i').test(t)&&found.indexOf(s)<0)found.push(s)});}
+ var found=ecAiFindSeries(t);
  var n=3;var ym=t.match(/(\d{1,2})\s*년/);var mm=t.match(/(\d{1,3})\s*(개월|달|개)/);
  if(ym)n=Math.min(120,+ym[1]*12);else if(mm)n=Math.min(120,Math.max(1,+mm[1]));
  var expr=null,desc='';
@@ -1548,7 +1720,8 @@ function ecAiParseMaker(text){
  else if(/차이|격차|빼|스프레드/.test(t)&&found.length>=2){expr='a-b';desc='두 지표의 차이'}
  else if(/고점|최고.*대비|고점대비/.test(t)){expr='고점대비(a, '+Math.max(n,12)+')';desc='최근 고점 대비'}
  else if(/변화율|증가율|상승률|하락률|얼마나 변|얼마나 올|얼마나 내|전년|1년 전/.test(t)){expr='변화율(a, '+(ym?n:12)+')';desc='변화율 %'}
- else if(/차이|지난달|전월/.test(t)){expr='차이(a, '+Math.max(1,mm?n:1)+')';desc='기간 전과 차이'}
+ else if(/(저번|지난번|지난달|전월).*(저저번|전전|그 ?전)/.test(t)){expr='차이(a, 1)';desc='저번 결과와 그 전 결과의 차이'}
+ else if(/차이|지난달|전월|저번|지난번/.test(t)){expr='차이(a, '+Math.max(1,mm?n:1)+')';desc='기간 전과 차이'}
  else{expr='평균(a, '+n+')';desc='최근 '+n+'개 평균'}
  return{found:found,expr:expr,desc:desc};}
 function ecMakerFromForm(){
@@ -1679,9 +1852,9 @@ function bindEasyChart(){
    if(!made.err&&r.found.length){
     ecMakerSaveAcct(made.maker);
     if(window.__setMakerError)window.__setMakerError('');
-    if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+r.found.map(function(x){return x.name}).join(' · ')+' 재료로 '+r.desc+' 식 '+r.expr+' 로 만들었어요. 아래 미리보기에 적용됐고 계정에 저장됐어요. 공개 방법을 고르고 지표를 올리면 모두에게 공개돼요.';
+    if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+r.found.map(function(x){return x.name}).join(' · ')+' 재료로 '+r.desc+' 식 '+r.expr+' 로 만들었어요. 위 칸 안에 차트로 그려졌고 계정에 저장됐어요. 공개 방법을 고르고 지표를 올리면 모두에게 공개돼요.';
    }else{
-    if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+(r.found.length?r.found.map(function(x){return x.name}).join(' · ')+' 재료로 ':'')+r.desc+' 식 '+r.expr+' 로 만들었어요. 아래 미리보기를 확인해 주세요.'+(r.found.length?'':' 재료 지표 이름이 문장에 없어서 재료 a는 직접 골라 주세요. 고른 뒤 저장·적용을 누르면 계정에 저장돼요.');
+    if(msg)msg.textContent='"'+(ta.value.trim())+'" → '+(r.found.length?r.found.map(function(x){return x.name}).join(' · ')+' 재료로 ':'')+r.desc+' 식 '+r.expr+' 로 만들었어요. 위 칸 안 차트를 확인해 주세요.'+(r.found.length?'':' 재료 지표 이름을 못 알아들어서 재료 a는 직접 골라 주세요. 고르면 칸 안에 차트가 바로 보여요. 고른 뒤 저장·적용을 누르면 계정에 저장돼요.');
    }
   }
   if(!ecOfficial){if(msg)msg.textContent='공식 지표 목록을 불러오는 중이에요…';ecLoadOfficial(run)}else run();
