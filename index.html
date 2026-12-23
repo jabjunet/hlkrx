@@ -13824,10 +13824,15 @@ onSelected:function(ev){try{var i2=ev&&ev.overlay?ev.overlay.id:null;if(i2)selec
 onRemoved:function(){if(oid){var ix=ovIds.indexOf(oid);if(ix>=0)ovIds.splice(ix,1);delete ovStyles[oid]}if(selOverlay===oid)selOverlay=null;syncOvBar()}})}catch(e){}
 if(oid){ovIds.push(oid);ovStyles[oid]=d.style||{color:OVDEF.color,size:OVDEF.size,style:OVDEF.style};applyOvStyle(oid)}});
 syncOvBar();saveDrawings()}
-function undoDraw(){if(!undoStack.length)return;redoStack.push(JSON.stringify(snapshotDrawings()));
-restoreSnapshot(undoStack.pop());syncUndoBtns()}
-function redoDraw(){if(!redoStack.length)return;undoStack.push(JSON.stringify(snapshotDrawings()));
-restoreSnapshot(redoStack.pop());syncUndoBtns()}
+function undoDraw(){var cur=JSON.stringify(snapshotDrawings());
+while(undoStack.length&&undoStack[undoStack.length-1]===cur)undoStack.pop();
+if(!undoStack.length){var list=snapshotDrawings();if(!list.length){syncUndoBtns();return}
+redoStack.push(cur);restoreSnapshot(JSON.stringify(list.slice(0,-1)));syncUndoBtns();return}
+redoStack.push(cur);restoreSnapshot(undoStack.pop());syncUndoBtns()}
+function redoDraw(){var cur=JSON.stringify(snapshotDrawings());
+while(redoStack.length&&redoStack[redoStack.length-1]===cur)redoStack.pop();
+if(!redoStack.length){syncUndoBtns();return}
+undoStack.push(cur);restoreSnapshot(redoStack.pop());syncUndoBtns()}
 function restoreSavedDrawings(){
 if(!chart||restoredSym===S.sym)return;restoredSym=S.sym;
 var raw=null;try{raw=localStorage.getItem("kwDraw_"+S.sym)}catch(e){}
@@ -13997,13 +14002,13 @@ indCache[key]={ck:ck,v:out};return out}
 function indPaneTop(key){var top=mainPaneH()+6,seen=0;
 for(var i=0;i<SUBKEYS.length;i++){if(!S.ind[SUBKEYS[i]])continue;
 if(SUBKEYS[i]===key)return top+seen*(paneH()+6);seen++}return top}
-function indHitTest(xy){
+function indHitTest(xy,tolIn){
 if(!chart||!disp.length)return null;
 var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:Math.min(xy.y,mainPaneH()-1)},{paneId:MAINP});
 var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
 if(idx==null||!isFinite(idx))return null;
 idx=Math.max(0,Math.min(disp.length-1,Math.round(idx)));
-var tol=window.__kwTouch?12:6,best=null,bestD=tol+1;
+var tol=tolIn||(window.__kwTouch?12:6),best=null,bestD=tol+1;
 var all={};Object.keys(MAIN_IND).forEach(function(k){all[k]=MAIN_IND[k]});
 Object.keys(SUB_IND).forEach(function(k){all[k]=SUB_IND[k]});
 Object.keys(all).forEach(function(key){
@@ -14011,8 +14016,13 @@ if(!indOn(key))return;
 var pid=MAIN_IND[key]?MAINP:paneIds[key];if(!pid)return;
 var vals=[];
 try{var ind=chart.getIndicatorByPaneId(pid,all[key]);
-var r=ind&&ind.result?ind.result[idx]:null;
-if(r)Object.keys(r).forEach(function(f){if(isFinite(r[f]))vals.push(r[f])})}catch(e){}
+var rr=ind&&ind.result?ind.result:null;
+if(rr){var span=tolIn?[idx-1,idx,idx+1]:[idx];
+span.forEach(function(ii){var r=rr[ii];if(r==null)return;
+if(isFinite(r)){vals.push(r);return}
+Object.keys(r).forEach(function(f){var v=r[f];
+if(isFinite(v))vals.push(v);
+else if(v&&typeof v==="object")Object.keys(v).forEach(function(g){if(isFinite(v[g]))vals.push(v[g])})})})}}catch(e){}
 if(!vals.length){var series=indSeries(key);
 if(series)series.forEach(function(a){if(a&&isFinite(a[idx]))vals.push(a[idx])})}
 vals.forEach(function(v){
@@ -14210,16 +14220,24 @@ try{var hit=ovHitTest(curXY);
 if(hit){setCur(hit.mode==="point"?"pointer":"grab");return}
 setCur((indHitTest(curXY)||candleHitTest(curXY))?"pointer":"")}catch(err){setCur("")}})});
 chartEl.addEventListener("pointerleave",function(){curXY=null;if(!ovDrag&&!S.drawKey)setCur("")});
-/* 이미 있는 텍스트 더블클릭 → 그 자리에서 바로 다시 적기 */
+/* 더블클릭 → 설정 열기: 지표선은 그 지표 설정, 캔들은 차트 설정,
+   그은 선은 선택해 설정 막대를 띄우고, 텍스트는 그 자리에서 다시 적기.
+   가격축 자리(오른쪽 90px)는 기존 가격축 자동 맞춤에 양보한다 */
 chartEl.addEventListener("dblclick",function(e){
 if(!chart||S.drawKey)return;
-var hit=ovHitTest(ovEventXY(e));if(!hit)return;
-var inst=null;try{inst=chart.getOverlayById(hit.id)}catch(err){}
-if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){e.preventDefault();e.stopPropagation();editTextInline(hit.id,false)}},true);
+var xy=ovEventXY(e);
+if(chartEl.clientWidth&&xy.x>chartEl.clientWidth-90)return;
+var hit=ovHitTest(xy);
+var inst=null;if(hit)try{inst=chart.getOverlayById(hit.id)}catch(err){}
+if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){e.preventDefault();e.stopPropagation();editTextInline(hit.id,false);return}
+try{var k=indHitTest(xy,window.__kwTouch?16:12);
+if(k){e.preventDefault();e.stopPropagation();indDown=null;openIndSet(k);return}}catch(err){}
+if(hit){e.preventDefault();e.stopPropagation();selectOv(hit.id);return}
+try{if(candleHitTest(xy)){e.preventDefault();e.stopPropagation();indDown=null;openCandleSet()}}catch(err){}},true);
 /* 지표선·캔들 클릭(짧게, 이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
 chartEl.addEventListener("pointerdown",function(e){
 indDown=null;if(S.drawKey||ovDrag||e.button)return;
-try{var xy=ovEventXY(e),k=indHitTest(xy);
+try{var xy=ovEventXY(e),k=indHitTest(xy,window.__kwTouch?14:10);
 if(k)indDown={key:k,x:e.clientX,y:e.clientY,t:Date.now()};
 else if(candleHitTest(xy))indDown={key:"__candle",x:e.clientX,y:e.clientY,t:Date.now()}}catch(err){}},true);
 window.addEventListener("pointerup",function(e){
@@ -15038,11 +15056,20 @@ lockBtn.setAttribute("aria-pressed",String(S.drawLocked));
 ovIds.forEach(function(id){try{chart.overrideOverlay({id:id,lock:S.drawLocked})}catch(e){}});syncOvBar()});
 document.addEventListener("keydown",function(e){
 if(sec.hidden||!chart)return;
+if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+var kk=(e.key||"").toLowerCase(),code=e.code||"";
+var isZ=kk==="z"||code==="KeyZ",isY=kk==="y"||code==="KeyY";
+if(!isZ&&!isY)return;
+var t=e.target;
+if(t&&(t.isContentEditable||t.tagName==="TEXTAREA"||(t.classList&&t.classList.contains("tv-textedit"))))return;
+if(t&&t.tagName==="INPUT"&&(t.type==="search"||t.id==="vt-pk-q"||(t.closest&&t.closest(".tv-ind-search"))))return;
+e.preventDefault();e.stopPropagation();
+if(isY||e.shiftKey)redoDraw();else undoDraw()},true);
+document.addEventListener("keydown",function(e){
+if(sec.hidden||!chart)return;
 var tag=(e.target&&e.target.tagName)||"";
 if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
-if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)redoDraw();else undoDraw()}
-else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redoDraw()}
-else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c"&&selOverlay){e.preventDefault();ovClip=snapOf(selOverlay);ovPasteN=0}
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c"&&selOverlay){e.preventDefault();ovClip=snapOf(selOverlay);ovPasteN=0}
 else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="v"&&ovClip){e.preventDefault();pushUndo();ovPasteN++;pasteSnap(ovClip,3*ovPasteN)}
 else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"&&selOverlay){e.preventDefault();duplicateSel()}
 else if((e.key==="Delete"||e.key==="Backspace")&&selOverlay){e.preventDefault();pushUndo();
