@@ -36856,5 +36856,698 @@ function enhanceCal(){
 setInterval(enhanceCal,900);
 })();
 </script>
+<!-- RTEDE 도구방 (#/tools) : 기존 화면 위에 얹는 전용 화면. 기능 개념만 새로 구현, 구성·문구·색은 RTEDE 방식(연한 파랑 #56B4DC, 작은 칸) -->
+<style>
+#rtt{max-width:1180px;margin:0 auto;padding:10px 10px 40px;color:var(--tx)}
+#rtt *{box-sizing:border-box}
+#rtt .rtt-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+#rtt .rtt-top h2{font-size:19px;margin:0;letter-spacing:-.02em}
+#rtt .rtt-top p{margin:0;color:var(--mut);font-size:12px;flex:1 1 220px;line-height:1.45}
+#rtt .rtt-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){#rtt .rtt-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1080px){#rtt .rtt-grid{grid-template-columns:1fr 1fr 1fr}#rtt .rtt-wide{grid-column:span 2}}
+#rtt .rtt-box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;min-width:0}
+#rtt .rtt-box h3{font-size:14px;margin:0 0 3px}
+#rtt .rtt-sub{color:var(--mut);font-size:11.5px;line-height:1.5;margin:0 0 8px}
+#rtt .rtt-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#rtt .rtt-chip{border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+#rtt .rtt-chip[aria-pressed="true"]{background:#56B4DC;border-color:#56B4DC;color:#fff;font-weight:700}
+#rtt .rtt-btn{border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer}
+#rtt .rtt-btn.pri{background:#56B4DC;border-color:#56B4DC;color:#fff;font-weight:700}
+#rtt .rtt-row{display:flex;align-items:center;gap:7px;padding:6px 2px;border-top:1px solid var(--bd);font-size:12.5px;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--tx);text-align:left;cursor:pointer}
+#rtt .rtt-row:first-of-type{border-top:0}
+#rtt .rtt-row b{font-size:12.5px}
+#rtt .rtt-row .sym{color:var(--mut);font-size:11px}
+#rtt .rtt-row .sp{flex:1}
+#rtt .rtt-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#rtt .up{color:var(--up)} #rtt .dn{color:var(--dn)}
+#rtt .rtt-note{color:var(--mut);font-size:11.5px;line-height:1.55;margin-top:7px}
+#rtt .rtt-ready{color:var(--mut);font-size:12px;background:var(--sf2);border:1px dashed var(--bd);border-radius:8px;padding:8px 10px;line-height:1.55}
+#rtt input[type=text],#rtt input[type=date],#rtt input[type=number]{background:var(--sf2);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:6px 8px;font-size:12.5px;min-width:0}
+#rtt canvas{width:100%;display:block}
+#rtt .rtt-grade{display:flex;align-items:center;gap:12px}
+#rtt .rtt-letter{font-size:40px;font-weight:800;color:#56B4DC;line-height:1;min-width:44px;text-align:center}
+#rtt .rtt-bar{height:7px;background:var(--sf2);border-radius:99px;overflow:hidden;margin:7px 0 3px}
+#rtt .rtt-bar i{display:block;height:100%;background:#56B4DC;border-radius:99px}
+#rtt details{border-top:1px solid var(--bd);padding:6px 0;font-size:12.5px}
+#rtt summary{cursor:pointer;font-weight:600}
+#rtt details p{color:var(--mut);line-height:1.6;margin:5px 0 2px;font-size:12px}
+#rtt .rtt-star{color:#56B4DC;letter-spacing:1px;white-space:nowrap}
+#rtt .rtt-tag{font-size:10.5px;border:1px solid var(--bd);border-radius:99px;padding:1px 7px;color:var(--mut);white-space:nowrap}
+#rtt .rtt-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#rtt .rtt-form label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+#rtt .rtt-kv{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--bd);font-size:12.5px}
+#rtt .rtt-kv:first-of-type{border-top:0}
+#rtt a{color:#2f8fc0}
+</style>
+<script>
+(function(){
+if(window.__rttTools)return;window.__rttTools=1;
+var BLUE="#56B4DC";
+/* 미국 대표 종목 24개 고정 목록 + RTEDE 자체 묶음 분류 */
+var STOCKS=[
+["AAPL","애플","기기·플랫폼"],["MSFT","마이크로소프트","기기·플랫폼"],["GOOGL","알파벳","기기·플랫폼"],["META","메타","기기·플랫폼"],["AMZN","아마존","기기·플랫폼"],
+["NVDA","엔비디아","반도체·AI"],["AMD","AMD","반도체·AI"],["AVGO","브로드컴","반도체·AI"],["TSM","TSMC","반도체·AI"],["MU","마이크론","반도체·AI"],
+["COST","코스트코","소비·생활"],["WMT","월마트","소비·생활"],["HD","홈디포","소비·생활"],["MCD","맥도날드","소비·생활"],["NKE","나이키","소비·생활"],["SBUX","스타벅스","소비·생활"],
+["UNH","유나이티드헬스","건강·약"],["LLY","일라이릴리","건강·약"],["JNJ","존슨앤드존슨","건강·약"],
+["JPM","JP모건","돈·에너지·차"],["V","비자","돈·에너지·차"],["XOM","엑슨모빌","돈·에너지·차"],["TSLA","테슬라","돈·에너지·차"],["BRK-B","버크셔 해서웨이","돈·에너지·차"]];
+var NAME={},GROUP={};STOCKS.forEach(function(s){NAME[s[0]]=s[1];GROUP[s[0]]=s[2]});
+/* 프리셋: 이름과 기준은 자체 정의. 점수는 실제 계산값(1년 수익률·52주 위치·변동성·고점 대비 하락·최근 3개월)으로만 매긴다 */
+var PRESETS=[
+{id:"value",name:"알뜰 우량",desc:"고점에서 한참 내려와 있고 흔들림이 작은데 1년 흐름은 무너지지 않은 종목부터 봐요.",
+ score:function(d){return (100-d.pos)*0.9+(d.ret1y>=-5?25:0)-d.vol*0.5}},
+{id:"growth",name:"성장 질주",desc:"지난 1년 가장 많이 오른 종목부터 봐요. 많이 오른 만큼 되돌림도 클 수 있어요.",
+ score:function(d){return d.ret1y}},
+{id:"steady",name:"차곡차곡 배당",desc:"흔들림이 작고 꾸준한 흐름부터 봐요. 배당수익률은 아직 자료 연결 준비 중이라 점수에 넣지 않았어요.",
+ score:function(d){return -d.vol*1.4+Math.min(d.ret1y,30)*0.4}},
+{id:"cheapgrowth",name:"몸값 낮은 성장",desc:"1년 흐름은 오르는데 아직 52주 고점과는 거리가 있는 종목부터 봐요.",
+ score:function(d){return d.ret1y-(d.pos-40)*0.7-d.vol*0.2}},
+{id:"turn",name:"돌아서는 회사",desc:"1년으로는 눌려 있지만 최근 3개월 방향이 위로 돌아선 종목부터 봐요.",
+ score:function(d){return d.ret3m*1.6-Math.max(d.ret1y,0)*0.4+(100-d.pos)*0.3}},
+{id:"cash",name:"현금 넉넉",desc:"시장이 흔들릴 때도 고점 대비 하락이 작았던 종목부터 봐요. 실제 현금 보유량은 자료 연결 준비 중이라 하락폭으로 대신 봐요.",
+ score:function(d){return d.dd*1.2-d.vol*0.6}}];
+var data={},sel="AAPL",preset="value",loaded=0,failed=0,started=false;
+var seasonCache={},finCache={};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function pct(v){return (v>=0?"+":"")+v.toFixed(1)+"%"}
+function cls(v){return v>=0?"up":"dn"}
+function fetchJson(url,ms){
+ return new Promise(function(res,rej){
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var t=setTimeout(function(){if(ctl)ctl.abort();rej(new Error("timeout"))},ms||9000);
+  fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){
+   clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.json();
+  }).then(res).catch(function(e){clearTimeout(t);rej(e)});
+ });
+}
+function yahoo(sym,range,iv){
+ return fetchJson("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(sym)+"?range="+range+"&interval="+iv,10000);
+}
+function closesOf(j){
+ var r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r)return null;
+ var q=r.indicators&&r.indicators.quote&&r.indicators.quote[0];
+ if(!q||!q.close)return null;
+ var ts=r.timestamp||[],out=[];
+ for(var i=0;i<q.close.length;i++){if(q.close[i]!=null&&isFinite(q.close[i]))out.push({t:ts[i],c:q.close[i]})}
+ return out.length>20?out:null;
+}
+function metrics(rows){
+ var cs=rows.map(function(r){return r.c}),last=cs[cs.length-1];
+ var hi=Math.max.apply(null,cs),lo=Math.min.apply(null,cs);
+ var rets=[];for(var i=1;i<cs.length;i++)rets.push(Math.log(cs[i]/cs[i-1]));
+ var mean=rets.reduce(function(a,b){return a+b},0)/rets.length;
+ var sd=Math.sqrt(rets.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/rets.length);
+ var back3=cs[Math.max(0,cs.length-64)];
+ return{last:last,ret1y:(last/cs[0]-1)*100,ret3m:(last/back3-1)*100,
+  pos:hi>lo?(last-lo)/(hi-lo)*100:50,vol:sd*Math.sqrt(252)*100,dd:(last/hi-1)*100,hi:hi,lo:lo};
+}
+/* ---------- 화면 틀 ---------- */
+var sec=document.createElement("section");sec.id="rtt";sec.hidden=true;
+sec.innerHTML=
+'<div class="rtt-top"><button type="button" class="rtt-btn" id="rtt-back">← 돌아가기</button>'
++'<h2>RTEDE 도구방</h2><p>종목을 고르고, 체온을 재고, 계절 흐름과 일정을 한곳에서 봐요. 숫자는 실제 자료만 쓰고, 못 가져온 칸은 준비 중이라고 그대로 적어요.</p></div>'
++'<div class="rtt-grid">'
+
++'<div class="rtt-box rtt-wide"><h3>종목 고르기</h3><p class="rtt-sub">미국 대표 종목 24개를 지난 1년 가격으로 줄 세워요. 마음에 드는 방식을 눌러 보세요. 종목을 누르면 아래 체온·계절 칸이 그 종목으로 바뀌어요.</p>'
++'<div class="rtt-chips" id="rtt-presets"></div><p class="rtt-sub" id="rtt-preset-desc"></p>'
++'<div id="rtt-preset-list"><div class="rtt-ready">가격 자료를 불러오는 중이에요.</div></div>'
++'<div class="rtt-note" id="rtt-preset-note"></div>'
++'<div style="margin-top:8px"><button type="button" class="rtt-btn" id="rtt-csv">이 표 CSV로 내려받기</button></div></div>'
+
++'<div class="rtt-box"><h3>종목 체온</h3><p class="rtt-sub" id="rtt-temp-name"></p><div id="rtt-temp"></div></div>'
+
++'<div class="rtt-box"><h3>계절 흐름</h3><p class="rtt-sub" id="rtt-season-name"></p><div id="rtt-season"><div class="rtt-ready">종목을 고르면 최근 10년 월별 평균을 그려요.</div></div></div>'
+
++'<div class="rtt-box"><h3>같이 보는 종목</h3><p class="rtt-sub" id="rtt-peer-sub"></p><div class="rtt-chips" id="rtt-peers"></div>'
++'<p class="rtt-note">같은 묶음으로 분류한 종목이에요. 누르면 체온과 계절 흐름이 그 종목으로 바뀌어요.</p></div>'
+
++'<div class="rtt-box rtt-wide"><h3>재무 표와 차트</h3><p class="rtt-sub">종목 기호를 넣고 불러오면 매출·영업이익·순이익을 골라 겹쳐 볼 수 있어요.</p>'
++'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="text" id="rtt-fin-sym" value="AAPL" size="8" aria-label="종목 기호">'
++'<button type="button" class="rtt-btn pri" id="rtt-fin-go">불러오기</button>'
++'<span class="rtt-chips" style="margin:0"><button type="button" class="rtt-chip" id="rtt-fin-q" aria-pressed="true">분기</button>'
++'<button type="button" class="rtt-chip" id="rtt-fin-y" aria-pressed="false">연간</button></span></div>'
++'<div class="rtt-chips" id="rtt-fin-checks"></div><div id="rtt-fin-body"><div class="rtt-ready">아직 불러오지 않았어요. 불러오기를 눌러 주세요.</div></div>'
++'<div class="rtt-kv"><span>애널리스트 목표가</span><span class="rtt-tag">자료 연결 준비 중</span></div>'
++'<div class="rtt-kv"><span>실적 예상 대비 실제(서프라이즈)</span><span class="rtt-tag">자료 연결 준비 중</span></div>'
++'<p class="rtt-note">목표가와 서프라이즈는 믿을 수 있는 자료가 연결되기 전에는 숫자를 지어내지 않아요.</p></div>'
+
++'<div class="rtt-box"><h3>수급과 공시</h3><p class="rtt-sub" id="rtt-flow-sub"></p><div id="rtt-flow"></div>'
++'<p class="rtt-sub" style="margin-top:9px">새로 상장하는 회사(IPO)는 상태를 이렇게 나눠 봐요.</p>'
++'<div class="rtt-chips"><span class="rtt-tag">신고</span><span class="rtt-tag">예정</span><span class="rtt-tag">가격 결정</span><span class="rtt-tag">철회</span></div>'
++'<p class="rtt-note">IPO 목록 자료는 연결 준비 중이에요. 상태 구분 틀만 먼저 마련해 뒀어요.</p></div>'
+
++'<div class="rtt-box rtt-wide"><h3>일정</h3><p class="rtt-sub">사이트 일정 자료를 그대로 가져와 중요도와 남은 시간을 붙였어요. 종류를 눌러 골라 볼 수 있어요.</p>'
++'<div class="rtt-chips" id="rtt-cal-kinds"></div><div id="rtt-cal"></div>'
++'<p class="rtt-note"><a href="/tax">기존 일정 캘린더에서 보기</a> · 알림은 이 기기에만 저장돼요.</p>'
++'<details><summary>별은 무슨 뜻인가요?</summary><p>별이 많을수록 시장에 영향이 큰 발표예요. FOMC·CPI·고용처럼 큰 지표가 별 3개, 그다음 지표가 별 2개, 나머지는 별 1개예요.</p></details>'
++'<details><summary>예상과 실제 색은 어떻게 보나요?</summary><p>실제가 예상보다 높으면 빨강, 낮으면 파랑으로 적어요. 좋고 나쁨은 지표마다 다르니 색만으로 판단하지 마세요.</p></details>'
++'<details><summary>알림은 언제 오나요?</summary><p>행마다 알림을 켜 두면 발표 시각이 가까워졌을 때 이 기기 브라우저로 알려요. 브라우저 알림 권한을 허용해야 해요.</p></details></div>'
+
++'<div class="rtt-box"><h3>실적 당일 리뷰</h3><p class="rtt-sub">발표 날 본 것을 짧게 남겨 두는 칸이에요. 이 기기에만 저장돼요.</p>'
++'<div class="rtt-form"><label>종목<input type="text" id="rtt-rv-sym" placeholder="예: AAPL"></label>'
++'<label>발표일<input type="date" id="rtt-rv-date"></label>'
++'<label>예상 EPS<input type="number" step="any" id="rtt-rv-exp" placeholder="예: 1.50"></label>'
++'<label>실제 EPS<input type="number" step="any" id="rtt-rv-act" placeholder="예: 1.64"></label>'
++'<label>그날 주가 반응 %<input type="number" step="any" id="rtt-rv-move" placeholder="예: 3.2"></label></div>'
++'<button type="button" class="rtt-btn pri" id="rtt-rv-add">리뷰 남기기</button>'
++'<div id="rtt-rv-list" style="margin-top:8px"></div></div>'
+
++'<div class="rtt-box"><h3>내 마음 점검</h3><p class="rtt-sub">사기 전에 시장 분위기와 내 기준을 한 번 확인해요.</p><div id="rtt-mind"></div>'
++'<div id="rtt-mind-checks" style="margin-top:6px"></div>'
++'<div style="margin-top:9px"><button type="button" class="rtt-btn" id="rtt-csv2">종목 고르기 표 CSV로 내려받기</button></div></div>'
+
++'</div>'
++'<p class="rtt-note">가격 자료: Yahoo Finance 차트 자료(사이트가 이미 쓰는 출처). 체온 등급과 프리셋 순서는 가격 흐름만으로 매긴 참고용이에요. 재무 상태나 앞으로의 수익을 보장하지 않아요.</p>';
+
+var main=document.querySelector("main");
+if(main)main.appendChild(sec);else document.body.appendChild(sec);
+
+/* 진입 링크: 상단 가이드 링크 줄 */
+function addEntry(){
+ var nav=document.querySelector(".hd2-links");
+ if(!nav||nav.querySelector('a[href="#/tools"]'))return;
+ var a=document.createElement("a");a.href="#/tools";a.textContent="도구방";
+ nav.appendChild(a);
+}
+addEntry();var entryT=setInterval(function(){addEntry();if(document.querySelector('.hd2-links a[href="#/tools"]'))clearInterval(entryT)},800);
+setTimeout(function(){clearInterval(entryT)},15000);
+
+/* ---------- 열기/닫기 (뒤로 가기 복원) ---------- */
+var open=false,prevHidden=null,prevScroll=0;
+function isTools(){return (location.hash||"")==="#/tools"}
+function show(){
+ if(open)return;open=true;prevScroll=window.scrollY||0;
+ prevHidden=[];
+ if(main)Array.prototype.forEach.call(main.children,function(el){
+  if(el===sec)return;prevHidden.push([el,el.hidden]);el.hidden=true;});
+ var foot=document.querySelector("footer.sitefoot");
+ if(foot){prevHidden.push([foot,foot.hidden]);foot.hidden=true;}
+ sec.hidden=false;window.scrollTo(0,0);
+ if(!started){started=true;startLoad();}
+ renderMind();renderCal();renderReviews();
+}
+function hide(){
+ if(!open)return;open=false;sec.hidden=true;
+ (prevHidden||[]).forEach(function(p){p[0].hidden=p[1]});
+ prevHidden=null;window.scrollTo(0,prevScroll);
+}
+function sync(){if(isTools())show();else hide()}
+window.addEventListener("hashchange",sync);
+window.addEventListener("popstate",sync);
+setInterval(sync,500);
+$("rtt-back").addEventListener("click",function(){
+ if(history.length>1)history.back();
+ else location.hash="#/";
+ setTimeout(function(){if(isTools())location.hash="#/"},350);
+});
+
+/* ---------- 종목 고르기 ---------- */
+var presetBox=$("rtt-presets");
+PRESETS.forEach(function(p){
+ var b=document.createElement("button");b.type="button";b.className="rtt-chip";
+ b.textContent=p.name;b.setAttribute("aria-pressed",p.id===preset?"true":"false");
+ b.addEventListener("click",function(){preset=p.id;renderPresets()});
+ presetBox.appendChild(b);
+});
+function sortedRows(){
+ var p=PRESETS.filter(function(x){return x.id===preset})[0];
+ return Object.keys(data).map(function(sym){
+  var d=data[sym];return{sym:sym,d:d,score:p.score(d)};
+ }).sort(function(a,b){return b.score-a.score});
+}
+function renderPresets(){
+ Array.prototype.forEach.call(presetBox.children,function(b,i){
+  b.setAttribute("aria-pressed",PRESETS[i].id===preset?"true":"false")});
+ var p=PRESETS.filter(function(x){return x.id===preset})[0];
+ $("rtt-preset-desc").textContent=p.desc;
+ var rows=sortedRows(),box=$("rtt-preset-list");
+ if(!rows.length){
+  box.innerHTML='<div class="rtt-ready">'+(loaded+failed>=STOCKS.length
+   ?"자료 연결 준비 중이에요. 가격 자료를 가져오지 못했어요. 잠시 뒤 다시 열어 주세요."
+   :"가격 자료를 불러오는 중이에요. ("+loaded+"/"+STOCKS.length+")")+'</div>';
+ }else{
+  box.innerHTML=rows.slice(0,8).map(function(r,i){
+   return '<button type="button" class="rtt-row" data-sym="'+r.sym+'"><span class="sym">'+(i+1)+'</span>'
+   +'<b>'+esc(NAME[r.sym])+'</b><span class="sym">'+r.sym+'</span><span class="sp"></span>'
+   +'<span class="rtt-num '+cls(r.d.ret1y)+'">1년 '+pct(r.d.ret1y)+'</span>'
+   +'<span class="rtt-num sym">52주 위치 '+r.d.pos.toFixed(0)+'%</span>'
+   +'<span class="rtt-num sym">흔들림 '+r.d.vol.toFixed(0)+'%</span></button>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("[data-sym]"),function(el){
+   el.addEventListener("click",function(){select(el.getAttribute("data-sym"))})});
+ }
+ $("rtt-preset-note").textContent="기준: 지난 1년 수익률, 52주 고점·저점 사이 위치, 하루 등락으로 계산한 흔들림(연 단위). "
+  +(failed?("24개 중 "+failed+"개는 자료를 못 가져와 뺐어요."):"24개 모두 실제 가격으로 계산했어요.");
+}
+function startLoad(){
+ renderPresets();renderTemp();renderPeers();
+ var queue=STOCKS.map(function(s){return s[0]}),running=0;
+ function one(sym){
+  yahoo(sym,"1y","1d").then(function(j){
+   var rows=closesOf(j);
+   if(rows){data[sym]=metrics(rows);loaded++}else failed++;
+  }).catch(function(){failed++}).then(function(){
+   running--;renderPresets();
+   if(sym===sel){renderTemp();renderMind()}
+   next();
+  });
+ }
+ function next(){
+  while(running<6&&queue.length){running++;one(queue.shift())}
+ }
+ next();
+ select(sel,true);
+}
+
+/* ---------- 체온 등급 ---------- */
+function gradeOf(d){
+ var s=50;
+ s+=Math.max(-25,Math.min(25,d.ret1y*0.45));          /* 1년 흐름 */
+ s+=(d.pos>=35&&d.pos<=85)?10:(d.pos>92?-8:0);        /* 고점 너무 가까우면 감점 */
+ s-=Math.max(0,(d.vol-22)*0.55);                       /* 흔들림 */
+ s+=Math.max(-12,Math.min(10,d.ret3m*0.5));            /* 최근 방향 */
+ s+=Math.max(-10,d.dd*0.35);                           /* 고점 대비 하락 */
+ s=Math.max(0,Math.min(100,Math.round(s)));
+ var g=s>=75?"A":s>=60?"B":s>=45?"C":s>=30?"D":"E";
+ var line={A:"흐름이 단단하고 무리한 자리는 아니에요.",B:"흐름은 괜찮은 편이에요. 가격 자리만 한 번 더 보세요.",
+  C:"좋지도 나쁘지도 않은 중간 자리예요.",D:"흐름이 약한 편이라 서두르지 않는 게 좋아요.",
+  E:"많이 눌린 자리예요. 이유를 먼저 확인하세요."}[g];
+ var warn=[];
+ if(d.pos>=90)warn.push("52주 고점에 바짝 붙어 있어요(위치 "+d.pos.toFixed(0)+"%). 작은 악재에도 되돌림이 클 수 있어요.");
+ if(d.vol>=38)warn.push("하루 흔들림이 큰 종목이에요(연 단위 "+d.vol.toFixed(0)+"%). 금액을 나눠 보는 게 좋아요.");
+ if(d.dd<=-25)warn.push("고점에서 "+Math.abs(d.dd).toFixed(0)+"% 내려와 있어요. 싸 보이는 이유가 있는지 확인하세요.");
+ if(d.ret3m<=-10)warn.push("최근 3개월 방향이 아래예요("+pct(d.ret3m)+"). 돌아서는 신호를 기다리는 편이 나아요.");
+ if(!warn.length)warn.push("가격 흐름만으로는 특별히 조심할 신호가 없어요. 그래도 실적·뉴스는 따로 확인하세요.");
+ return{score:s,grade:g,line:line,warn:warn};
+}
+function renderTemp(){
+ $("rtt-temp-name").textContent=NAME[sel]+" ("+sel+") · "+GROUP[sel];
+ var d=data[sel],box=$("rtt-temp");
+ if(!d){box.innerHTML='<div class="rtt-ready">'+(loaded+failed>=STOCKS.length
+  ?"자료 연결 준비 중이에요. 이 종목 가격을 가져오지 못했어요.":"가격 자료를 불러오는 중이에요.")+'</div>';return}
+ var g=gradeOf(d);
+ box.innerHTML='<div class="rtt-grade"><div class="rtt-letter">'+g.grade+'</div><div style="flex:1;min-width:0">'
+  +'<b style="font-size:13.5px">'+esc(g.line)+'</b>'
+  +'<div class="rtt-bar"><i style="width:'+g.score+'%"></i></div>'
+  +'<span class="rtt-sub">체온 점수 '+g.score+' / 100 · 가격 흐름만으로 매겼어요</span></div></div>'
+  +'<div class="rtt-kv"><span>지난 1년</span><b class="rtt-num '+cls(d.ret1y)+'">'+pct(d.ret1y)+'</b></div>'
+  +'<div class="rtt-kv"><span>최근 3개월</span><b class="rtt-num '+cls(d.ret3m)+'">'+pct(d.ret3m)+'</b></div>'
+  +'<div class="rtt-kv"><span>52주 위치 (저점 0 · 고점 100)</span><b class="rtt-num">'+d.pos.toFixed(0)+'%</b></div>'
+  +'<div class="rtt-kv"><span>고점 대비</span><b class="rtt-num '+cls(d.dd)+'">'+pct(d.dd)+'</b></div>'
+  +'<div class="rtt-kv"><span>흔들림 (연 단위)</span><b class="rtt-num">'+d.vol.toFixed(0)+'%</b></div>'
+  +'<p class="rtt-note"><b>조심할 점</b><br>'+g.warn.map(esc).join("<br>")+'</p>';
+}
+
+/* ---------- 계절 흐름 ---------- */
+function renderSeason(){
+ $("rtt-season-name").textContent=NAME[sel]+" ("+sel+") · 최근 10년, 달마다 평균 몇 % 움직였는지예요.";
+ var box=$("rtt-season"),sym=sel;
+ if(seasonCache[sym]){drawSeason(box,seasonCache[sym]);return}
+ box.innerHTML='<div class="rtt-ready">10년치 월별 가격을 불러오는 중이에요.</div>';
+ yahoo(sym,"10y","1mo").then(function(j){
+  var rows=closesOf(j);if(!rows)throw new Error("empty");
+  var sum=new Array(12).fill(0),cnt=new Array(12).fill(0);
+  for(var i=1;i<rows.length;i++){
+   if(!rows[i].t)continue;
+   var m=new Date(rows[i].t*1000).getUTCMonth();
+   sum[m]+=(rows[i].c/rows[i-1].c-1)*100;cnt[m]++;
+  }
+  var avg=sum.map(function(v,i){return cnt[i]?v/cnt[i]:null});
+  seasonCache[sym]={avg:avg,cnt:cnt};
+  if(sel===sym)drawSeason(box,seasonCache[sym]);
+ }).catch(function(){
+  if(sel===sym)box.innerHTML='<div class="rtt-ready">자료 연결 준비 중이에요. 10년치 가격을 가져오지 못했어요.</div>';
+ });
+}
+function drawSeason(box,s){
+ var vals=s.avg.filter(function(v){return v!=null});
+ if(!vals.length){box.innerHTML='<div class="rtt-ready">자료 연결 준비 중이에요.</div>';return}
+ box.innerHTML='<canvas id="rtt-season-cv" height="150" aria-label="월별 평균 수익률 막대"></canvas><p class="rtt-note" id="rtt-season-note"></p>';
+ var cv=$("rtt-season-cv"),dpr=window.devicePixelRatio||1;
+ var W=cv.clientWidth||300,H=150;cv.width=W*dpr;cv.height=H*dpr;
+ var ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+ var max=Math.max.apply(null,vals.concat([0])),min=Math.min.apply(null,vals.concat([0]));
+ var pad=16,base=H-24,top=10,span=(max-min)||1;
+ var y=function(v){return top+(max-v)/span*(base-top)};
+ ctx.strokeStyle="rgba(128,140,155,.45)";ctx.beginPath();ctx.moveTo(0,y(0));ctx.lineTo(W,y(0));ctx.stroke();
+ var bw=W/12;
+ ctx.font="10px sans-serif";ctx.textAlign="center";
+ s.avg.forEach(function(v,i){
+  var x=i*bw+bw*0.18,w=bw*0.64;
+  if(v!=null){
+   ctx.fillStyle=v>=0?BLUE:"rgba(128,140,155,.55)";
+   var yy=y(Math.max(v,0)),hh=Math.max(2,Math.abs(y(v)-y(0)));
+   ctx.fillRect(x,v>=0?yy:y(0),w,hh);
+   ctx.fillStyle="#8f99a6";ctx.fillText((v>=0?"+":"")+v.toFixed(1),i*bw+bw/2,v>=0?yy-3:y(0)+hh+10);
+  }
+  ctx.fillStyle="#8f99a6";ctx.fillText((i+1)+"월",i*bw+bw/2,H-6);
+ });
+ var best=s.avg.indexOf(max),worst=s.avg.indexOf(min);
+ $("rtt-season-note").textContent="가장 좋았던 달은 "+(best+1)+"월(평균 "+pct(max)+", "+s.cnt[best]+"번), 가장 약했던 달은 "
+  +(worst+1)+"월(평균 "+pct(min)+", "+s.cnt[worst]+"번)이에요. 과거 평균이라 올해도 같다는 보장은 없어요.";
+}
+
+/* ---------- 같이 보는 종목 / 선택 ---------- */
+function renderPeers(){
+ $("rtt-peer-sub").textContent=NAME[sel]+"와 같은 '"+GROUP[sel]+"' 묶음이에요.";
+ var box=$("rtt-peers");box.innerHTML="";
+ STOCKS.filter(function(s){return s[2]===GROUP[sel]}).forEach(function(s){
+  var b=document.createElement("button");b.type="button";b.className="rtt-chip";
+  b.textContent=s[1]+" "+s[0];b.setAttribute("aria-pressed",s[0]===sel?"true":"false");
+  b.addEventListener("click",function(){select(s[0])});
+  box.appendChild(b);
+ });
+}
+function select(sym,skipScroll){
+ sel=sym;renderTemp();renderPeers();renderSeason();renderFlow();renderMind();
+ var fi=$("rtt-fin-sym");if(fi)fi.value=sym;
+}
+
+/* ---------- 재무 표-차트 ---------- */
+var finPeriod="quarterly",finOn={rev:true,op:true,net:true};
+var FIN_LABEL={rev:"매출",op:"영업이익",net:"순이익"};
+var FIN_COLOR={rev:BLUE,op:"#2a9d8f",net:"#8f99a6"};
+(function(){
+ var box=$("rtt-fin-checks");
+ Object.keys(FIN_LABEL).forEach(function(k){
+  var b=document.createElement("button");b.type="button";b.className="rtt-chip";
+  b.textContent=FIN_LABEL[k];b.setAttribute("aria-pressed","true");
+  b.addEventListener("click",function(){
+   finOn[k]=!finOn[k];b.setAttribute("aria-pressed",finOn[k]?"true":"false");drawFin();
+  });
+  box.appendChild(b);
+ });
+ $("rtt-fin-q").addEventListener("click",function(){setFinPeriod("quarterly")});
+ $("rtt-fin-y").addEventListener("click",function(){setFinPeriod("annual")});
+ $("rtt-fin-go").addEventListener("click",loadFin);
+})();
+function setFinPeriod(p){
+ finPeriod=p;
+ $("rtt-fin-q").setAttribute("aria-pressed",p==="quarterly"?"true":"false");
+ $("rtt-fin-y").setAttribute("aria-pressed",p==="annual"?"true":"false");
+ loadFin();
+}
+function pickSeries(obj,keys){
+ /* 응답 모양이 달라도 항목 이름으로 찾아본다. 못 찾으면 null(준비 중 표기) */
+ var found=null;
+ (function walk(o,depth){
+  if(found||!o||typeof o!=="object"||depth>6)return;
+  Object.keys(o).forEach(function(k){
+   if(found)return;
+   var lk=k.toLowerCase();
+   if(keys.some(function(x){return lk.indexOf(x)>=0})&&Array.isArray(o[k])){
+    var vals=o[k].map(function(v){
+     if(typeof v==="number")return v;
+     if(v&&v.reportedValue&&typeof v.reportedValue.raw==="number")return v.reportedValue.raw;
+     if(v&&typeof v.raw==="number")return v.raw;
+     return null;
+    }).filter(function(v){return v!=null});
+    if(vals.length>=2){found=vals;return}
+   }
+   walk(o[k],depth+1);
+  });
+ })(obj,0);
+ return found;
+}
+var finData=null;
+function loadFin(){
+ var sym=($("rtt-fin-sym").value||"").trim().toUpperCase();
+ var box=$("rtt-fin-body");
+ if(!sym){box.innerHTML='<div class="rtt-ready">종목 기호를 넣어 주세요. 예: AAPL</div>';return}
+ box.innerHTML='<div class="rtt-ready">'+esc(sym)+' 재무 자료를 불러오는 중이에요.</div>';
+ fetchJson("https://query1.finance.yahoo.com/ws/fundamental/v1/financials/"+encodeURIComponent(sym)+"?type="+finPeriod,10000)
+ .then(function(j){
+  var rev=pickSeries(j,["totalrevenue","total revenue"]);
+  var op=pickSeries(j,["operatingincome","operating income"]);
+  var net=pickSeries(j,["netincome","net income"]);
+  if(!rev&&!op&&!net)throw new Error("empty");
+  finData={sym:sym,rev:rev,op:op,net:net};
+  drawFin();
+ }).catch(function(){
+  finData=null;
+  box.innerHTML='<div class="rtt-ready">자료 연결 준비 중이에요. '+esc(sym)+' 재무 자료를 가져오지 못했어요. '
+   +'숫자를 지어내지 않으려고 빈칸으로 둬요. 회사 공시나 실적 발표 자료에서 먼저 확인해 주세요.</div>';
+ });
+}
+function drawFin(){
+ var box=$("rtt-fin-body");if(!finData)return;
+ var keys=Object.keys(FIN_LABEL).filter(function(k){return finOn[k]&&finData[k]});
+ if(!keys.length){box.innerHTML='<div class="rtt-ready">보고 싶은 항목을 하나 이상 골라 주세요.</div>';return}
+ box.innerHTML='<canvas id="rtt-fin-cv" height="170" aria-label="재무 항목 겹침 차트"></canvas><div id="rtt-fin-table"></div>';
+ var cv=$("rtt-fin-cv"),dpr=window.devicePixelRatio||1,W=cv.clientWidth||300,H=170;
+ cv.width=W*dpr;cv.height=H*dpr;var ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+ var all=[];keys.forEach(function(k){all=all.concat(finData[k])});
+ var max=Math.max.apply(null,all),min=Math.min.apply(null,all.concat([0]));
+ var n=Math.max.apply(null,keys.map(function(k){return finData[k].length}));
+ var X=function(i){return 8+i/(Math.max(n-1,1))*(W-16)};
+ var Y=function(v){return 12+(max-v)/((max-min)||1)*(H-34)};
+ ctx.strokeStyle="rgba(128,140,155,.45)";ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(W,Y(0));ctx.stroke();
+ keys.forEach(function(k){
+  var vals=finData[k].slice(-n);
+  ctx.strokeStyle=FIN_COLOR[k];ctx.lineWidth=1.6;ctx.beginPath();
+  vals.forEach(function(v,i){var x=X(i+(n-vals.length)),y=Y(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.stroke();
+ });
+ $("rtt-fin-table").innerHTML=keys.map(function(k){
+  var vals=finData[k],last=vals[vals.length-1];
+  return '<div class="rtt-kv"><span><span style="color:'+FIN_COLOR[k]+'">●</span> '+FIN_LABEL[k]
+   +' ('+(finPeriod==="quarterly"?"분기":"연간")+' '+vals.length+'개)</span><b class="rtt-num">최근 '
+   +(Math.abs(last)>=1e9?(last/1e9).toFixed(1)+"B":last.toLocaleString())+'</b></div>';
+ }).join("")+'<p class="rtt-note">단위는 달러(B = 10억 달러)예요. 출처: Yahoo Finance 재무 자료.</p>';
+}
+
+/* ---------- 수급·공시 ---------- */
+function renderFlow(){
+ $("rtt-flow-sub").textContent=NAME[sel]+" ("+sel+") 기준으로 봐요.";
+ var sym=sel;
+ var rows=[
+  ["공매도 잔고","거래소 공매도 공시에서 확인할 수 있어요."],
+  ["내부자 거래","SEC 내부자 신고(Form 4)에서 확인할 수 있어요."],
+  ["기관 보유","분기 공시(13F)에서 확인할 수 있어요. 한 분기 늦게 나와요."],
+  ["SEC 공시","SEC EDGAR에서 회사 이름으로 검색하면 바로 볼 수 있어요."]];
+ $("rtt-flow").innerHTML=rows.map(function(r,i){
+  return '<div class="rtt-kv"><span>'+r[0]+'<br><span class="rtt-sub">'+r[1]+'</span></span>'
+   +'<span class="rtt-tag" id="rtt-flow-'+i+'">자료 연결 준비 중</span></div>';
+ }).join("");
+ /* Nasdaq 공개 자료를 실제로 시도해 보고, 값이 오면 그때만 숫자로 바꾼다 */
+ fetchJson("https://api.nasdaq.com/api/company/"+encodeURIComponent(sym)+"/short-interest?assetClass=stocks",8000)
+ .then(function(j){
+  var t=j&&j.data&&j.data.shortInterestTable;
+  var row=t&&t.rows&&t.rows[0];
+  var el=$("rtt-flow-0");
+  if(el&&row&&(row.interest||row.shortInterest)){
+   el.textContent="잔고 "+(row.interest||row.shortInterest);
+   el.removeAttribute("class");
+  }
+ }).catch(function(){});
+}
+
+/* ---------- 일정 고도화 ---------- */
+var calKind="전체",CAL_KINDS=["전체","지표","실적","배당","분할","IPO","휴일"];
+(function(){
+ var box=$("rtt-cal-kinds");
+ CAL_KINDS.forEach(function(k){
+  var b=document.createElement("button");b.type="button";b.className="rtt-chip";b.textContent=k;
+  b.setAttribute("aria-pressed",k===calKind?"true":"false");
+  b.addEventListener("click",function(){
+   calKind=k;
+   Array.prototype.forEach.call(box.children,function(c){c.setAttribute("aria-pressed",c.textContent===k?"true":"false")});
+   renderCal();
+  });
+  box.appendChild(b);
+ });
+})();
+function kindOf(name){
+ if(/실적|어닝|EPS/.test(name))return"실적";
+ if(/배당/.test(name))return"배당";
+ if(/분할/.test(name))return"분할";
+ if(/IPO|상장/.test(name))return"IPO";
+ if(/휴일|휴장/.test(name))return"휴일";
+ return"지표";
+}
+function starsOf(name){
+ var rank=2;
+ try{if(window.__calRank&&window.__calShort)rank=window.__calRank(window.__calShort(name))}catch(e){}
+ if(rank===0)return"★★★";if(rank===1)return"★★";if(rank===3)return"★";return"★";
+}
+function parseCal(){
+ var list=$("hec-list"),up=[],done=[],mode="";
+ if(!list)return{up:up,done:done};
+ Array.prototype.forEach.call(list.children,function(el){
+  var cls=el.className||"";
+  if(cls.indexOf("heghd")>=0){mode=(el.textContent||"").indexOf("발표 예정")>=0?"up":"done";return}
+  if(cls.indexOf("herow")<0)return;
+  var b=el.querySelector(".he1 b"),dt=el.querySelector(".hedt"),tm=el.querySelector(".hetm"),s2=el.querySelector(".he2");
+  if(!b||!dt)return;
+  var row={name:(b.textContent||"").trim(),date:(dt.textContent||"").trim(),
+   time:tm?(tm.textContent||"").trim():"",
+   sub:s2?(s2.textContent||"").trim().replace(/\s+/g,""):""};
+  (mode==="up"?up:done).push(row);
+ });
+ return{up:up,done:done};
+}
+function whenOf(row){
+ var m=/(\d+)월\s*(\d+)일/.exec(row.date);if(!m)return null;
+ var now=new Date(),y=now.getFullYear();
+ var tm=/(\d{1,2}):(\d{2})/.exec(row.time||"");
+ var d=new Date(y,+m[1]-1,+m[2],tm?+tm[1]:9,tm?+tm[2]:0);
+ if(d.getTime()<now.getTime()-86400000)d=new Date(y+1,+m[1]-1,+m[2],tm?+tm[1]:9,tm?+tm[2]:0);
+ return d;
+}
+function alarms(){try{return JSON.parse(localStorage.getItem("rtt_alarms")||"[]")}catch(e){return[]}}
+function saveAlarms(a){try{localStorage.setItem("rtt_alarms",JSON.stringify(a))}catch(e){}}
+function surpriseHtml(sub){
+ var m=/예상\s*([-\d.,]+)[^\d-]*실제\s*([-\d.,]+)/.exec(sub||"");
+ if(!m)return esc(sub);
+ var exp=parseFloat(m[1].replace(/,/g,"")),act=parseFloat(m[2].replace(/,/g,""));
+ if(!isFinite(exp)||!isFinite(act))return esc(sub);
+ var c=act>exp?"up":act<exp?"dn":"";
+ return esc(sub)+' <b class="'+c+'">(실제가 예상보다 '+(act>exp?"높음":act<exp?"낮음":"같음")+')</b>';
+}
+function renderCal(){
+ var box=$("rtt-cal");if(!box)return;
+ var cal=parseCal(),now=Date.now(),on=alarms();
+ var up=cal.up.filter(function(r){return calKind==="전체"||kindOf(r.name)===calKind}).slice(0,10);
+ var done=cal.done.filter(function(r){return calKind==="전체"||kindOf(r.name)===calKind}).slice(0,5);
+ if(!cal.up.length&&!cal.done.length){
+  box.innerHTML='<div class="rtt-ready">자료 연결 준비 중이에요. 일정 자료를 아직 읽지 못했어요. '
+   +'<a href="/tax">기존 일정 캘린더에서 보기</a></div>';return;
+ }
+ var html='<p class="rtt-sub" style="margin-top:4px"><b>다가오는 발표</b></p>';
+ if(!up.length)html+='<div class="rtt-ready">이 종류로 다가오는 일정이 없어요.</div>';
+ html+=up.map(function(r){
+  var d=whenOf(r),left="";
+  if(d){var ms=d.getTime()-now;
+   left=ms<0?"발표 지남":ms<3600000?Math.max(1,Math.round(ms/60000))+"분 뒤"
+    :ms<86400000?Math.round(ms/3600000)+"시간 뒤":Math.round(ms/86400000)+"일 뒤";}
+  var key=r.date+"|"+r.name,isOn=on.indexOf(key)>=0;
+  return '<div class="rtt-row" style="cursor:default"><span class="rtt-star">'+starsOf(r.name)+'</span>'
+   +'<span style="min-width:0"><b>'+esc(r.name)+'</b> <span class="rtt-tag">'+kindOf(r.name)+'</span><br>'
+   +'<span class="sym">'+esc(r.date)+' '+esc(r.time)+' · '+esc(r.sub)+'</span></span><span class="sp"></span>'
+   +'<span class="rtt-num sym">'+left+'</span>'
+   +'<button type="button" class="rtt-btn" data-alarm="'+esc(key)+'" aria-pressed="'+isOn+'">'+(isOn?"알림 켜짐":"알림")+'</button></div>';
+ }).join("");
+ if(done.length){
+  html+='<p class="rtt-sub" style="margin-top:10px"><b>최근 발표</b></p>'+done.map(function(r){
+   return '<div class="rtt-row" style="cursor:default"><span class="rtt-star">'+starsOf(r.name)+'</span>'
+    +'<span style="min-width:0"><b>'+esc(r.name)+'</b> <span class="rtt-tag">'+kindOf(r.name)+'</span><br>'
+    +'<span class="sym">'+esc(r.date)+' · '+surpriseHtml(r.sub)+'</span></span></div>';
+  }).join("");
+ }
+ box.innerHTML=html;
+ Array.prototype.forEach.call(box.querySelectorAll("[data-alarm]"),function(btn){
+  btn.addEventListener("click",function(){
+   var key=btn.getAttribute("data-alarm"),a=alarms(),i=a.indexOf(key);
+   if(i>=0){a.splice(i,1);saveAlarms(a);renderCal();return}
+   a.push(key);saveAlarms(a);
+   if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
+   renderCal();
+  });
+ });
+}
+setInterval(function(){
+ if(!open||!("Notification" in window)||Notification.permission!=="granted")return;
+ var on=alarms();if(!on.length)return;
+ var fired=[];try{fired=JSON.parse(localStorage.getItem("rtt_fired")||"[]")}catch(e){}
+ parseCal().up.forEach(function(r){
+  var key=r.date+"|"+r.name;if(on.indexOf(key)<0||fired.indexOf(key)>=0)return;
+  var d=whenOf(r);if(!d)return;
+  var ms=d.getTime()-Date.now();
+  if(ms>0&&ms<30*60000){
+   new Notification("RTEDE 도구방 일정",{body:r.name+" 발표가 "+Math.round(ms/60000)+"분 뒤예요."});
+   fired.push(key);
+   try{localStorage.setItem("rtt_fired",JSON.stringify(fired))}catch(e){}
+  }
+ });
+},60000);
+
+/* ---------- 실적 당일 리뷰 ---------- */
+function reviews(){try{return JSON.parse(localStorage.getItem("rtt_reviews")||"[]")}catch(e){return[]}}
+function renderReviews(){
+ var box=$("rtt-rv-list"),list=reviews();
+ if(!list.length){box.innerHTML='<div class="rtt-ready">아직 리뷰가 없어요. 발표 날 본 것을 위에 남겨 보세요.</div>';return}
+ box.innerHTML=list.map(function(r,i){
+  var sur="";
+  if(r.exp!=null&&r.act!=null&&r.exp!==0){
+   var v=(r.act-r.exp)/Math.abs(r.exp)*100;
+   sur=' · 예상 대비 <b class="'+cls(v)+'">'+pct(v)+'</b>';
+  }
+  return '<div class="rtt-row" style="cursor:default"><span style="min-width:0"><b>'+esc(r.sym)+'</b> '
+   +'<span class="sym">'+esc(r.date||"")+'</span><br><span class="sym">예상 '+(r.exp==null?"—":r.exp)
+   +' · 실제 '+(r.act==null?"—":r.act)+sur
+   +(r.move==null?"":' · 주가 <b class="'+cls(r.move)+'">'+pct(r.move)+'</b>')+'</span></span>'
+   +'<span class="sp"></span><button type="button" class="rtt-btn" data-rv-del="'+i+'">지우기</button></div>';
+ }).join("");
+ Array.prototype.forEach.call(box.querySelectorAll("[data-rv-del]"),function(btn){
+  btn.addEventListener("click",function(){
+   var list2=reviews();list2.splice(+btn.getAttribute("data-rv-del"),1);
+   try{localStorage.setItem("rtt_reviews",JSON.stringify(list2))}catch(e){}
+   renderReviews();
+  });
+ });
+}
+$("rtt-rv-add").addEventListener("click",function(){
+ var sym=($("rtt-rv-sym").value||"").trim().toUpperCase();
+ if(!sym){$("rtt-rv-sym").focus();return}
+ var num=function(id){var v=parseFloat($(id).value);return isFinite(v)?v:null};
+ var list=reviews();
+ list.unshift({sym:sym,date:$("rtt-rv-date").value||"",exp:num("rtt-rv-exp"),
+  act:num("rtt-rv-act"),move:num("rtt-rv-move")});
+ try{localStorage.setItem("rtt_reviews",JSON.stringify(list.slice(0,50)))}catch(e){}
+ renderReviews();
+});
+
+/* ---------- 내 마음 점검 + CSV ---------- */
+var CHECKS=["왜 사는지 한 줄로 적을 수 있어요","틀렸을 때 어디서 멈출지 정했어요","한 번에 다 사지 않고 나눠 살 계획이에요"];
+function renderMind(){
+ var box=$("rtt-mind");if(!box)return;
+ var vEl=$("hdt-fg-v"),wEl=$("hdt-fg-w");
+ var v=vEl?parseFloat((vEl.textContent||"").replace(/[^\d.]/g,"")):NaN;
+ var html="";
+ if(isFinite(v)){
+  html+='<div class="rtt-kv"><span>시장 공포·탐욕 (사이트 값)</span><b class="rtt-num">'+v
+   +(wEl&&wEl.textContent?" · "+esc(wEl.textContent.trim()):"")+'</b></div>'
+   +'<div class="rtt-bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>'
+   +'<p class="rtt-note">0에 가까울수록 겁먹은 시장, 100에 가까울수록 들뜬 시장이에요.</p>';
+ }else{
+  html+='<div class="rtt-ready">자료 연결 준비 중이에요. 공포·탐욕 값을 아직 읽지 못했어요.</div>';
+ }
+ var d=data[sel];
+ if(d)html+='<div class="rtt-kv"><span>'+esc(NAME[sel])+' 흔들림 (연 단위)</span><b class="rtt-num">'+d.vol.toFixed(0)+'%</b></div>';
+ box.innerHTML=html;
+ var saved=[];try{saved=JSON.parse(localStorage.getItem("rtt_checks")||"[]")}catch(e){}
+ $("rtt-mind-checks").innerHTML=CHECKS.map(function(c,i){
+  return '<label style="display:flex;gap:7px;align-items:flex-start;font-size:12.5px;padding:4px 0;cursor:pointer">'
+   +'<input type="checkbox" data-check="'+i+'" '+(saved[i]?"checked":"")+'> <span>'+esc(c)+'</span></label>';
+ }).join("");
+ Array.prototype.forEach.call($("rtt-mind-checks").querySelectorAll("[data-check]"),function(cb){
+  cb.addEventListener("change",function(){
+   var s=[];try{s=JSON.parse(localStorage.getItem("rtt_checks")||"[]")}catch(e){}
+   s[+cb.getAttribute("data-check")]=cb.checked;
+   try{localStorage.setItem("rtt_checks",JSON.stringify(s))}catch(e){}
+  });
+ });
+}
+function downloadCsv(){
+ var p=PRESETS.filter(function(x){return x.id===preset})[0];
+ var rows=sortedRows();
+ var lines=["프리셋,순위,종목,기호,묶음,1년수익률%,최근3개월%,52주위치%,고점대비%,흔들림%"];
+ rows.forEach(function(r,i){
+  lines.push([p.name,i+1,NAME[r.sym],r.sym,GROUP[r.sym],
+   r.d.ret1y.toFixed(2),r.d.ret3m.toFixed(2),r.d.pos.toFixed(1),
+   r.d.dd.toFixed(2),r.d.vol.toFixed(2)].join(","));
+ });
+ var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="rtede-tools-"+preset+".csv";document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},400);
+}
+$("rtt-csv").addEventListener("click",downloadCsv);
+$("rtt-csv2").addEventListener("click",downloadCsv);
+
+sync();
+})();
+</script>
 </body>
 </html>
