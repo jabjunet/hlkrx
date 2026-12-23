@@ -14058,7 +14058,7 @@ if(!mi||!mi.on)return;
 var pid=mi.type==="series"?(typeof MY_PANES!=="undefined"?MY_PANES[mi.id]:null):MAINP;
 testInd("my:"+mi.id,pid,"RTMY_"+mi.id)})}catch(e){}
 return best}
-function candleHitTest(xy){
+function candleHitTest(xy,extra){extra=extra||0;
 if(!chart||!disp.length||xy.y>mainPaneH())return false;
 var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:xy.y},{paneId:MAINP});
 var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
@@ -14069,14 +14069,15 @@ try{
 var px=chart.convertToPixel({dataIndex:idx,value:b.close},{paneId:MAINP,absolute:true});
 var po=Array.isArray(px)?px[0]:px;if(!po||!isFinite(po.x))return false;
 var bs=6;try{bs=chart.getBarSpace()||6}catch(e){}
-if(Math.abs(xy.x-po.x)>Math.max(7,bs/2+3))return false;
+if(Math.abs(xy.x-po.x)>Math.max(7+extra,bs/2+3+extra))return false;
 var hy=chart.convertToPixel({dataIndex:idx,value:b.high},{paneId:MAINP,absolute:true});
 var ly=chart.convertToPixel({dataIndex:idx,value:b.low},{paneId:MAINP,absolute:true});
 var h1=Array.isArray(hy)?hy[0]:hy,l1=Array.isArray(ly)?ly[0]:ly;
 if(!h1||!l1)return false;
-var pad=window.__kwTouch?12:8;
+var pad=(window.__kwTouch?12:8)+extra;
 return xy.y>=Math.min(h1.y,l1.y)-pad&&xy.y<=Math.max(h1.y,l1.y)+pad}catch(e){return false}}
 function openCandleSet(){
+window.__kwSetOpenAt=Date.now();
 var p=gel("tv-set-panel");if(!p)return;
 closePanels(p);p.hidden=false;
 var b=gel("tv-set-btn");if(b)b.setAttribute("aria-expanded","true")}
@@ -14267,6 +14268,13 @@ if(chartEl.clientWidth&&xy.x>chartEl.clientWidth-90)return false;
 var hit=null;try{hit=ovHitTest(xy)}catch(err){}
 var inst=null;if(hit)try{inst=chart.getOverlayById(hit.id)}catch(err){}
 if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){indDown=null;editTextInline(hit.id,false);return true}
+/* 캔들 몸통·꼬리를 직접 더블클릭하면 캔들(차트) 설정 먼저.
+   지표선이 캔들을 지나가도 근처(28px)라는 이유만으로 가로채지 않고,
+   지표선 바로 위(3px 안)를 눌렀을 때만 그 지표 설정을 연다 */
+try{if(candleHitTest(xy,window.__kwTouch?8:6)){
+var kC=indHitTest(xy,window.__kwTouch?5:3);
+if(kC)return openIndKey(kC);
+indDown=null;openCandleSet();return true}}catch(err){}
 /* 모든 지표 공통: 그은 선이 깔려 있어도 지표선 근처(28px)면 지표 설정 먼저 */
 try{var k=indHitTest(xy,window.__kwTouch?36:28);
 if(k)return openIndKey(k)}catch(err){}
@@ -14321,9 +14329,10 @@ setTimeout(function(){document.removeEventListener("click",killClick,true)},500)
 /* 지표선·캔들 클릭(짧게, 이동 없이) → 설정 패널. 끌어서 차트 이동한 경우는 제외 */
 chartEl.addEventListener("pointerdown",function(e){
 indDown=null;if(S.drawKey||ovDrag||e.button)return;
-try{var xy=ovEventXY(e),k=indHitTest(xy,window.__kwTouch?14:10);
+try{var xy=ovEventXY(e),onC=false;try{onC=candleHitTest(xy)}catch(err2){}
+var k=indHitTest(xy,onC?(window.__kwTouch?5:3):(window.__kwTouch?14:10));
 if(k)indDown={key:k,x:e.clientX,y:e.clientY,t:Date.now()};
-else if(candleHitTest(xy))indDown={key:"__candle",x:e.clientX,y:e.clientY,t:Date.now()}}catch(err){}},true);
+else if(onC)indDown={key:"__candle",x:e.clientX,y:e.clientY,t:Date.now()}}catch(err){}},true);
 window.addEventListener("pointerup",function(e){
 if(!indDown)return;var d=indDown;indDown=null;
 if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<=4&&Date.now()-d.t<=800){
