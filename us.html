@@ -1053,25 +1053,23 @@ window.__vpm2AfterLoad=function(isDefault){
 })();
 
 </script>
-<div class="sb-sec"><h2>공식 원문</h2><p>공식 자료로 가는 길</p></div>
 <div class="d1-rest">
 <div class="d1-info">
-
-      <p class="note" style="margin:0 0 12px">공식 원문 보고서는 더보기 화면 아래쪽에 작게 모아 두었어요. FOMC 일정에서도 바로 갈 수 있어요.</p>
-      <div class="card" style="margin-top:12px">
+      <div class="card">
         <h2>지표</h2>
         <h4>금융스트레스</h4>
         <div id="indStress"><p class="note">불러오는 중…</p></div>
         <h4>신용스프레드 (등급별 OAS, bp)</h4>
         <div id="indSpread"><p class="note">불러오는 중…</p></div>
+        <p class="note" style="margin:12px 0 0">공식 원문 보고서는 더보기 화면 아래쪽에 작게 모아 두었어요. FOMC 일정에서도 바로 갈 수 있어요.</p>
       </div>
-</div>
-</div>
   <div class="card cmpcard">
     <h2>경제지표 비교 <button class="fbtn" id="cmpBtn" type="button" style="margin-left:8px">표 보기 (2000~현재)</button></h2>
     <div class="cmpwrap" id="cmpWrap"><table class="cmp" id="cmpTable"></table>
     <p class="note">전 항목 연평균 기준 (GDP는 연간 명목, 세계 GDP는 월드뱅크). 출처: FRED. 제공 정책 변경으로 S&amp;P500은 2017년부터, 하이일드 스프레드는 ICE 정책으로 FRED에 2024년부터만 공개돼요. 금은 Stooq 금 현물 월말 종가의 연평균이에요.</p></div>
   </div>
+</div>
+</div>
 </div>
 <footer>
   데이터 출처: TradingView, Yahoo Finance, FRED (St. Louis Fed). 본 페이지는 정보 제공용이며 투자 권유가 아니에요.
@@ -1520,8 +1518,8 @@ function ofrLast(){
   }
   return next();
 }
-function indSave(){try{var o=JSON.parse(localStorage.getItem('kp_us_ind1')||'{}');o.t=Date.now();var s=document.getElementById('indStress'),p=document.getElementById('indSpread');if(s&&s.innerHTML.indexOf('불러오는 중')<0)o.s=s.innerHTML;if(p&&p.innerHTML.indexOf('불러오는 중')<0)o.p=p.innerHTML;localStorage.setItem('kp_us_ind1',JSON.stringify(o))}catch(e){}}
-try{var _in=JSON.parse(localStorage.getItem('kp_us_ind1')||'null');if(_in&&Date.now()-_in.t<86400000){var _s=document.getElementById('indStress'),_p=document.getElementById('indSpread');if(_s&&_in.s&&_s.innerHTML.indexOf('불러오는 중')>-1)_s.innerHTML=_in.s;if(_p&&_in.p&&_p.innerHTML.indexOf('불러오는 중')>-1)_p.innerHTML=_in.p}}catch(e){}
+function indSave(){try{var o=JSON.parse(localStorage.getItem('kp_us_ind2')||'{}');o.t=Date.now();var s=document.getElementById('indStress'),p=document.getElementById('indSpread');if(s&&s.innerHTML.indexOf('불러오는 중')<0)o.s=s.innerHTML;if(p&&p.innerHTML.indexOf('불러오는 중')<0)o.p=p.innerHTML;localStorage.setItem('kp_us_ind2',JSON.stringify(o))}catch(e){}}
+try{var _in=JSON.parse(localStorage.getItem('kp_us_ind2')||'null');if(_in&&Date.now()-_in.t<86400000){var _s=document.getElementById('indStress'),_p=document.getElementById('indSpread');if(_s&&_in.s&&_s.innerHTML.indexOf('불러오는 중')>-1)_s.innerHTML=_in.s;if(_p&&_in.p&&_p.innerHTML.indexOf('불러오는 중')>-1)_p.innerHTML=_in.p}}catch(e){}
 (function(){
   var S=[['OFR 금융스트레스','OFR'],['시카고연은 NFCI','NFCI'],['VIX 공포지수','VIXCLS']];
   var sEl=document.getElementById('indStress');
@@ -1529,8 +1527,8 @@ try{var _in=JSON.parse(localStorage.getItem('kp_us_ind1')||'null');if(_in&&Date.
   S.forEach(function(x,i){(x[1]==='OFR'?ofrLast():fredLast(x[1])).then(function(r){if(!r||!sEl)return;var rows=sEl.querySelectorAll('.indrow');indSet(rows[i],r.v.toFixed(2)+' <small>'+r.d+'</small>',indSparkHtml(r.series,x[0]+' 추이'));indSave()})});
   var G=[['하이일드 전체','BAMLH0A0HYM2',0],['AAA','BAMLC0A1CAAA',1],['AA','BAMLC0A2CAA',1],['A','BAMLC0A3CA',1],['BBB','BAMLC0A4CBBB',1],['BB','BAMLH0A1HYBB',1],['B','BAMLH0A2HYB',1],['CCC 이하','BAMLH0A3HYC',1]];
   var gEl=document.getElementById('indSpread');
-  if(gEl&&gEl.innerHTML.indexOf('불러오는 중')>-1){gEl.innerHTML=G.map(function(x){return '<div class="indrow"><span>'+x[0]+(x[2]?'등급':'')+'</span><b>–</b></div>'}).join('')+'<p class="note">ICE BofA 지수 기준 OAS (FRED 제공). 등급이 낮을수록, 수치가 오를수록 신용 위험이 커진 거예요.</p>'}
-  G.forEach(function(x,i){fredLast(x[1]).then(function(r){if(!r||!gEl)return;var rows=gEl.querySelectorAll('.indrow');indSet(rows[i],Math.round(r.v*100)+'bp <small>'+r.d+'</small>',indSparkHtml(r.series,x[0]+(x[2]?'등급':'')+' 신용스프레드 추이'));indSave()})});
+  if(gEl&&gEl.innerHTML.indexOf('불러오는 중')>-1){gEl.innerHTML=G.map(function(x){return '<div class="indrow"><span>'+x[0]+(x[2]?' 등급':'')+'</span><b>–</b></div>'}).join('')+'<p class="note">ICE BofA 지수 기준 OAS (FRED 제공). 등급이 낮을수록, 수치가 오를수록 신용 위험이 커진 거예요.</p>'}
+  G.forEach(function(x,i){fredLast(x[1]).then(function(r){if(!r||!gEl)return;var rows=gEl.querySelectorAll('.indrow');indSet(rows[i],Math.round(r.v*100)+'bp <small>'+r.d+'</small>',indSparkHtml(r.series,x[0]+(x[2]?' 등급':'')+' 신용스프레드 추이'));indSave()})});
 })();
 
 /* ---------- 경제지표 비교표 (내장 데이터) ---------- */
