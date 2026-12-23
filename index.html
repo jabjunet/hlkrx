@@ -37624,7 +37624,7 @@ function draw(){
  if(c)c.textContent=state.user?fmt(state.coin)+"개":"로그인 필요";
  if(s)s.textContent=state.user?fmt(state.streak)+"일":"로그인 필요";
  if(b){b.disabled=!state.user||state.last===today();b.textContent=state.last===today()?"오늘 기록 완료":"오늘 기록 남기기 (+10개)"}
- if(l)l.textContent=state.user?"구글 계정에 장부가 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.":"구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.";
+ if(l)l.textContent=state.user?"계정에 장부가 저장돼요.":"로그인하면 포인트 장부가 계정에 저장돼요.";
 }
 function listen(){
  try{
@@ -37652,23 +37652,19 @@ function listen(){
  }catch(e){setTimeout(listen,1200)}
 }
 function boxHtml(){
- return '<h3>포인트 · 오늘 기록</h3>'
- +'<p id="rt-pt-login-note">구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.</p>'
+ return '<h3>포인트</h3>'
+ +'<p id="rt-pt-login-note">계정에 장부가 저장돼요.</p>'
  +'<div class="rt-pt-grid">'
  +'<div class="rt-pt-cell"><span>포인트 잔액</span><b id="rt-pt-point">—</b></div>'
- +'<div class="rt-pt-cell"><span>오늘 기록 코인 (장부)</span><b id="rt-pt-coin">—</b></div>'
- +'<div class="rt-pt-cell"><span>연속 기록</span><b id="rt-pt-streak">—</b></div></div>'
- +'<div class="rt-pt-row"><button type="button" id="rt-pt-record">오늘 기록 남기기 (+10개)</button>'
- +'<button type="button" data-rt-login="google">Google 로그인</button>'
- +'<button type="button" data-rt-login="kakao">카카오 로그인 · 도입 예정</button>'
- +'<button type="button" data-rt-login="naver">네이버 로그인 · 도입 예정</button></div>'
- +'<div class="rt-pt-row" aria-label="포인트 충전 금액">'
+ +'<div class="rt-pt-cell"><span>보유 코인 (장부)</span><b id="rt-pt-coin">—</b></div>'
+ +'<div class="rt-pt-cell"><span>연속 출석</span><b id="rt-pt-streak">—</b></div></div>'
+ +'<div class="rt-pt-row rt-pt-charge" aria-label="포인트 충전 금액"><span class="rt-pt-amt">'
  +[1000,5000,10000,30000].map(function(n){return '<button type="button" data-rt-charge="'+n+'"'+(n===5000?' class="on"':'')+'>'+n.toLocaleString("ko-KR")+'P</button>'}).join("")
- +'<button type="button" id="rt-pt-charge-btn">포인트 충전</button></div>'
+ +'</span><button type="button" id="rt-pt-charge-btn" class="rt-pt-primary">포인트 충전</button></div>'
  +'<div class="rt-pt-row"><button type="button" data-rt-burn="grade">멤버십 등급 합성 · 코인 100개 소각</button>'
  +'<button type="button" data-rt-burn="limit">한도 확장 · 코인 50개 소각</button>'
  +'<button type="button" data-rt-burn="discount">지표 열람 할인권 · 코인 30개 소각</button></div>'
- +'<p style="margin:0">포인트 충전은 결제 계약이 끝나면 이 화면에서 바로 열려요. 지금은 충전 금액 선택과 장부만 먼저 열어 두었어요. 오늘 기록 코인은 실제 코인 발행 전 장부 기록이에요.</p>'
+ +'<p style="margin:0">포인트 충전은 결제 계약이 끝나면 이 화면에서 바로 열려요. 지금은 충전 금액 선택과 장부만 먼저 열어 두었어요. 보유 코인은 실제 코인 발행 전 장부 기록이에요.</p>'
  +'<div class="rt-pt-msg" id="rt-pt-msg" role="status"></div>';
 }
 function mount(){
@@ -37680,7 +37676,7 @@ function mount(){
  if(nick)pf.insertBefore(d,nick);else pf.appendChild(d);
  d.querySelectorAll("[data-rt-charge]").forEach(function(b){b.addEventListener("click",function(){state.charge=Number(b.getAttribute("data-rt-charge"));d.querySelectorAll("[data-rt-charge]").forEach(function(x){x.classList.toggle("on",x===b)});msg(state.charge.toLocaleString("ko-KR")+"P 충전을 골랐어요.")})});
  document.getElementById("rt-pt-charge-btn").addEventListener("click",charge);
- document.getElementById("rt-pt-record").addEventListener("click",record);
+ var recBtn=document.getElementById("rt-pt-record");if(recBtn)recBtn.addEventListener("click",record);
  d.querySelectorAll("[data-rt-burn]").forEach(function(b){b.addEventListener("click",function(){burn(b.getAttribute("data-rt-burn"),b)})});
  d.querySelectorAll("[data-rt-login]").forEach(function(b){b.addEventListener("click",function(){login(b.getAttribute("data-rt-login"))})});
  draw();return true;
@@ -37867,6 +37863,33 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 })();
 </script>
 
-<style>/* 프로필 카드 가로 넓히기 2026-12-24 */#pf-ov .lgbox{width:min(560px,calc(100vw - 24px))!important;max-width:min(560px,calc(100vw - 24px))!important}</style>
+<style>/* 프로필 시안 1 작게 2026-12-24: 가로 넓은 기본형 모양, 전체 크기 축소 */
+#pf-ov .lgbox{width:min(440px,calc(100vw - 24px))!important;max-width:min(440px,calc(100vw - 24px))!important;border-radius:16px;padding:12px 16px 14px}
+#pf-ov .pfcard::before,#pf-ov .pfcard .pfbgimg,#pf-ov .pf-band-hit{height:82px}
+#pf-ov .pfcard h2{font-size:14px;margin:0 32px 6px 0}
+#pf-ov .pfhero{padding-top:16px;margin-bottom:8px}
+#pf-ov .pfhero .pfav{width:62px;height:62px;font-size:20px;margin:0 auto 7px;box-shadow:0 0 0 3px var(--sf)}
+#pf-ov .pf-dnick{font-size:17px}
+#pf-ov .pf-dbio{font-size:12px;margin-top:2px}
+#pf-ov .pf-badges{margin-top:7px;gap:5px}
+#pf-ov .pf-badge{font-size:11.5px;padding:4px 9px;font-weight:600}
+#pf-ov .pf-hint{font-size:11px;margin-top:6px}
+#pf-ov .pfcard .rt-pt{margin:12px 0 10px;padding:12px;border-radius:14px;text-align:left}
+#pf-ov .pfcard .rt-pt h3{font-size:13.5px;margin:0 0 3px}
+#pf-ov .pfcard .rt-pt p{font-size:11.5px;margin:0 0 8px}
+#pf-ov .rt-pt-grid{gap:6px;margin:0 0 10px}
+#pf-ov .rt-pt-cell{border-radius:11px;padding:8px 9px}
+#pf-ov .rt-pt-cell span{font-size:11px;margin-bottom:2px}
+#pf-ov .rt-pt-cell b{font-size:15px}
+#pf-ov .rt-pt-charge{justify-content:space-between;gap:8px;margin:0}
+#pf-ov .rt-pt-amt{display:flex;gap:5px;flex-wrap:wrap}
+#pf-ov .rt-pt-amt button{border-radius:9px;padding:6px 9px;font-size:12px;font-weight:600;color:var(--mut,#68727e)}
+#pf-ov .rt-pt-amt button.on{background:color-mix(in srgb,var(--ac,#12a594) 22%,transparent);border-color:var(--ac,#12a594);color:var(--tx,#1a1e24)}
+#pf-ov .rt-pt-primary{background:var(--ac,#12a594)!important;border-color:var(--ac,#12a594)!important;color:#fff!important;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700}
+#pf-ov .pfcard .rt-pt button{font-size:11.5px;padding:5px 9px}
+#pf-ov .pfcard .lgf{margin-bottom:8px}
+#pf-ov .pfcard .lgf input{min-height:36px}
+@media(max-width:520px){#pf-ov{padding:12px}#pf-ov .lgbox{width:min(440px,calc(100vw - 24px))!important;max-width:min(440px,calc(100vw - 24px))!important}}
+</style>
 </body>
 </html>
