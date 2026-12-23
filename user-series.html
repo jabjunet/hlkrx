@@ -513,10 +513,6 @@ function kp2RestoreDraft(){
  document.querySelectorAll('[data-kpcat]').forEach(function(b){
   b.classList.toggle('on',cat&&b.getAttribute('data-kpcat')===cat.value);
  });
- if(d.ecMode&&d.ecMode!==ecMode){
-  var tab=document.querySelector('[data-ecmode="'+d.ecMode+'"]');
-  if(tab)tab.click();
- }
  ecSyncStart();
 }
 function kp2BindPanel(){
@@ -978,14 +974,14 @@ function updateEasyPreview(){
   +'숫자 '+nums.length+'개 · '+r.data[0][0]+' ~ '+r.data[r.data.length-1][0]+' · 차트가 그려져요';
 }
 /* ===== 쉬운 차트 만들기: 방법 골라 쓰기 ===== */
-var ecMode='nums',ecDraw=[],ecShape=[];
-var EC_MODES=[['nums','숫자만 적기'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['rows','숫자 칸 추가'],['paste','표 붙여넣기'],['monthly','매달 기록'],['formula','공식 지표 조합'],['maker','내 지표 만들기'],['manual','날짜 직접 적기']];
+var ecMode='maker',ecDraw=[],ecShape=[];
+var EC_MODES=[['maker','내 지표 만들기'],['nums','숫자만 적기'],['rows','숫자 칸 추가'],['draw','클릭해서 그리기'],['shape','모양 고르기'],['paste','표 붙여넣기'],['monthly','매달 기록'],['formula','공식 지표 조합'],['manual','날짜 직접 적기']];
 function easyChartHtml(){
  var h='<label class="kp2-fl">숫자 <span class="hint">붙여넣으면 바로 차트가 돼요. 편한 방법을 골라 주세요 (선택)</span></label>';
- h+='<div class="ecpanel" data-ecp="nums"><textarea class="uta" id="uNums" rows="3" maxlength="20000" placeholder="예: 3.1, 3.4, 3.5, 3.9"></textarea>'
+ h+='<div class="ectabs" id="ecTabs">'+EC_MODES.map(function(m){return '<button type="button" class="ectab'+(m[0]===ecMode?' on':'')+'" data-ecmode="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>';
+ h+='<div class="ecpanel" data-ecp="nums" hidden><textarea class="uta" id="uNums" rows="3" maxlength="20000" placeholder="예: 3.1, 3.4, 3.5, 3.9"></textarea>'
   +'<div class="urow" style="margin-top:8px"><div class="ufield" style="margin:0"><label for="uStep">간격</label><select class="uin" id="uStep"><option value="month" selected>월별</option><option value="week">주별</option><option value="day">일별</option></select></div>'
   +'<div class="ufield" style="margin:0"><label for="uStart">첫 숫자 날짜</label><input class="uin" id="uStart" type="date"></div></div></div>';
- h+='<div class="ectabs" id="ecTabs">'+EC_MODES.map(function(m){return '<button type="button" class="ectab'+(m[0]===ecMode?' on':'')+'" data-ecmode="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>';
  h+='<div class="ecpanel" data-ecp="draw" hidden><p class="ecguide">빈 칸을 누를 때마다 점이 찍히고 선이 이어져요. 한 달에 한 점씩, 마지막 점이 이번 달이에요. 점은 끌어서 고칠 수 있어요.</p>'
   +'<svg class="ecsvg" id="ecDrawSvg" viewBox="0 0 900 300" role="img" aria-label="클릭해서 그리는 차트"></svg>'
   +'<div class="ecrow"><label class="ecmax">맨 위 값 <input class="uin" id="ecMax" type="number" value="100" min="1" style="width:90px;display:inline-block;padding:7px 9px"></label>'
@@ -1008,7 +1004,7 @@ function easyChartHtml(){
   +'<div class="ufield" style="margin:0"><label for="ecFmlB">b 지표 (선택)</label><input class="uin" id="ecFmlB" readonly placeholder="눌러서 지표 고르기"></div>'
   +'<div class="ufield" style="margin:0"><label for="ecFmlC">c 지표 (선택)</label><input class="uin" id="ecFmlC" readonly placeholder="눌러서 지표 고르기"></div></div>'
   +'<div class="ufield" style="margin:8px 0 0"><label for="ecFmlExpr">식</label><input class="uin" id="ecFmlExpr" placeholder="예: a-b" maxlength="80"></div></div>';
- h+='<div class="ecpanel" data-ecp="maker" hidden>'
+ h+='<div class="ecpanel" data-ecp="maker">'
   +'<div class="ecrow" style="margin:0 0 10px"><button type="button" class="btn primary" id="ecMakerModeStep" onclick="ecMakerMode(\'step\')">단계로 만들기</button>'
   +'<button type="button" class="btn" id="ecMakerModeCode" onclick="ecMakerMode(\'code\')">코드로 만들기</button></div>'
   /* 시안 2: 단계로 나누기 */
@@ -1250,7 +1246,9 @@ function ecUpdatePreview(){
  var prev=document.getElementById('ecPreview');if(!prev)return;
  var r;
  try{r=chartDataFromForm()}catch(e){prev.innerHTML='';ecRenderAiMini(null);return}
- if(r.err){prev.innerHTML='<p class="kp2-chartmsg">'+esc(r.err)+'</p>';ecRenderAiMini(r);return}
+ if(r.err){prev.innerHTML=(ecMode==='maker'&&/재료 a|불러오는 중/.test(r.err))
+   ?'<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">위에서 말로 적거나 예시를 누르면 여기에 차트가 그려져요.</p></div>'
+   :'<p class="kp2-chartmsg">'+esc(r.err)+'</p>';ecRenderAiMini(r);return}
  var data=r.data||[];
  if(!data.length){prev.innerHTML='<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">숫자를 2개 이상 적으면 차트가 그려져요. 안 넣으면 글만 올라가요.</p></div>';ecRenderAiMini(r);return}
  if(data.length===1){prev.innerHTML='<div class="kp2-chartbox"><p class="kp2-chartmsg" style="margin:8px 2px">숫자 1개('+esc(data[0][0])+' · '+fmt(data[0][1])+')예요. 다음에 또 추가하면 차트가 쌓여요.</p></div>';ecRenderAiMini(r);return}
@@ -2041,7 +2039,7 @@ function ecCodeRun(){
  if(!ecOfficial)ecLoadOfficial(run);else run();
 }
 function bindEasyChart(){
- ecMode='nums';ecDraw=[];ecShape=[];
+ ecMode='maker';ecDraw=[];ecShape=[];
  var tabs=document.getElementById('ecTabs');if(!tabs)return;
  function show(mode){
   ecMode=mode;
@@ -2053,6 +2051,7 @@ function bindEasyChart(){
  tabs.querySelectorAll('[data-ecmode]').forEach(function(b){
   b.onclick=function(){show(b.getAttribute('data-ecmode'))};
  });
+ show('maker');
  var numsEl=document.getElementById('uNums');
  if(numsEl)numsEl.oninput=function(){ecSyncStart();ecUpdatePreview()};
  var stepEl=document.getElementById('uStep');if(stepEl)stepEl.onchange=function(){ecSyncStart();ecUpdatePreview()};
@@ -3112,6 +3111,53 @@ if("MutationObserver" in window&&document.body){
 .uws-body .kp2-publishbar .grow{flex:1 1 100%;min-width:0;font-size:12px}
 .uws-body .kp2-publishbar .btn{flex:1 1 0;height:40px;min-height:40px;font-size:14px;padding:7px 10px}
 @media(min-width:761px){#uWriteScreen{display:none!important}}
+</style>
+
+<style id="rtede-user-write-compact-20261223">
+/* 지표 올리기 전용 화면 안 다듬기 (2026-12-23): 칸·글자·간격·배치를
+   한눈에 들어오게 줄인다. 숫자 칸 추가 줄은 날짜·숫자·작은 지우기를 한 줄에. */
+.ecrowline{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) auto;gap:6px;margin-bottom:6px;align-items:center}
+.ecrowline .uin{padding:7px 9px;font-size:14px;min-height:38px;height:38px;border-radius:8px}
+.ecrowline .ecrowdel{grid-column:auto;padding:5px 10px;font-size:12.5px;min-height:38px;height:38px;border-radius:8px;white-space:nowrap}
+@media(max-width:760px){
+ .uws-body{padding:8px 8px 12px}
+ .uws-body #uPanel{padding:10px 10px 12px!important;border-radius:12px}
+ .uws-head{padding:8px 10px}
+ .uws-title{font-size:15px}
+ .uws-back{padding:6px 11px;font-size:12.5px}
+ .uws-body .kp2-wrap>h2{font-size:15px!important;margin:0 0 2px!important}
+ .uws-body .kp2-wrap>.info{font-size:11.5px;line-height:1.45;margin:2px 0 6px!important}
+ .uws-body .kp2-title{font-size:16px;padding:3px 2px 7px}
+ .uws-body .kp2-chips{gap:4px;margin:7px 0 0}
+ .uws-body .kp2-chip{padding:3px 8px;font-size:11px;min-height:26px}
+ .uws-body .kp2-fl{margin:10px 0 4px;font-size:12px}
+ .uws-body .kp2-fl .hint{font-size:11px}
+ .uws-body .ectabs{gap:4px;margin-bottom:8px}
+ .uws-body .ectab{padding:3px 8px;font-size:11px;min-height:26px;line-height:1.35}
+ .uws-body .ecguide{font-size:11.5px;line-height:1.5;margin:0 0 7px}
+ .uws-body .ecpanel .btn,.uws-body .ecrow .btn{min-height:32px;padding:5px 10px;font-size:12px;border-radius:8px}
+ .uws-body .ecrow{gap:5px;margin-top:7px}
+ .uws-body .ecpanel .uta{padding:8px 10px;font-size:14px;line-height:1.5;border-radius:9px}
+ .uws-body #uNums{height:62px}
+ .uws-body #ecPaste,.uws-body #uData{height:92px}
+ .uws-body #ecMakerAi{height:54px}
+ .uws-body #ecMakerCode{height:54px}
+ .uws-body .ecpanel .uin{padding:7px 9px;font-size:14px;min-height:38px;height:38px;border-radius:8px}
+ .uws-body .ecrowline{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) auto;gap:5px;margin-bottom:5px}
+ .uws-body .ecrowline .uin{min-height:36px;height:36px;padding:6px 8px}
+ .uws-body .ecrowline .ecrowdel{min-height:36px;height:36px;padding:4px 9px;font-size:12px}
+ .uws-body .ecpanel .urow{grid-template-columns:1fr 1fr;gap:6px}
+ .uws-body .ecpanel .ufield label{font-size:11.5px;margin-bottom:4px}
+ .uws-body .ecsvg{border-radius:9px}
+ .uws-body .ecvals{font-size:11.5px}
+ .uws-body .kp2-chartbox{padding:8px;margin-top:7px;border-radius:10px}
+ .uws-body .kp2-modes{gap:5px;margin:6px 0}
+ .uws-body .kp2-mode{padding:7px 9px;border-radius:10px}
+ .uws-body .kp2-mode b{font-size:12px}
+ .uws-body .kp2-mode span{font-size:10.5px;line-height:1.35}
+ .uws-body .kp2-publishbar{padding:8px 9px;margin-top:11px;border-radius:12px}
+ .uws-body .kp2-publishbar .btn{height:38px;min-height:38px;font-size:13.5px}
+}
 </style>
 <script>
 (function(){
