@@ -3260,7 +3260,7 @@ else{var main=document.querySelector('main');if(main)main.insertBefore(sec,main.
 }catch(e){try{console.warn('판매자 성적 공개 틀',e)}catch(_){}}
 })();
 </script>
-<!-- 포인트·로그인·오늘 기록 (2026-12-24, 프로필로 이동): 포인트 수량·코인 수량 칸은 프로필 설정 카드(#pf-ov) 안에만 넣는다. 더보기와 커뮤니티 지표 공지 아래에는 넣지 않는다. 첫 달은 장부 기준. 실제 결제와 코인 발행은 아직 붙이지 않는다.
+<!-- 포인트·로그인·오늘 기록 (2026-12-24, 프로필로 이동): 포인트 수량·코인 수량 칸은 프로필 설정 카드(#pf-ov) 안에만 넣는다. 더보기와 커뮤니티 지표 공지 아래에는 넣지 않는다. 첫 달은 장부 기준. 포인트 결제는 토스페이먼츠 구조로 완성해 두되, PG 계약·사업자 등록 후 클라이언트 키를 넣어야 실제 결제가 열린다. 코인 발행은 아직 붙이지 않는다.
      잔액은 Firebase profiles/{uid}의 pointBalance·ledgerCoin·streakDays·lastRecordDate에만 저장하고 기존 프로필 필드는 건드리지 않는다. -->
 <style id="rt-points-style">
 .rt-pt{margin:14px 0;padding:12px 14px;border:1px solid var(--bd,#e4e7eb);border-radius:14px;background:var(--sf,#fff);color:var(--tx,#1a1e24);box-sizing:border-box;width:100%}
@@ -3281,6 +3281,13 @@ else{var main=document.querySelector('main');if(main)main.insertBefore(sec,main.
 (function(){
 "use strict";
 var state={user:null,point:null,coin:null,streak:null,last:"",unlocked:{},charge:5000,ready:false};
+/* ===== PG 연동 키 자리 (토스페이먼츠) =====
+   PG 계약과 사업자 등록이 끝나면 아래 빈 문자열에 토스페이먼츠 클라이언트 키를 넣으세요.
+   키가 비어 있으면 결제 도입 예정 안내만 뜨고 실제 결제는 열리지 않습니다. 키를 임의로 만들지 마세요.
+   결제 승인(시크릿 키 사용)은 반드시 서버에서 해야 합니다. 서버 승인 주소가 생기면
+   RTEDE_PAY_CONFIRM_URL에 넣으세요. 승인 확인 전에는 포인트를 적립하지 않습니다. */
+var RTEDE_TOSS_CLIENT_KEY="";
+var RTEDE_PAY_CONFIRM_URL="";
 function fmt(n){return n===null||n===undefined?"—":Number(n).toLocaleString("ko-KR")}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function yesterday(){var d=new Date(Date.now()-864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -3315,7 +3322,7 @@ function listen(){
     state.streak=typeof v.streakDays==="number"?v.streakDays:0;
     state.last=String(v.lastRecordDate||"");
     state.unlocked=(v.unlockedSeries&&typeof v.unlockedSeries==="object")?v.unlockedSeries:{};
-    state.ready=true;draw();wrapFree();addSpendButtons();
+    state.ready=true;draw();wrapFree();addSpendButtons();if(!state.__payHandled){state.__payHandled=true;handlePayReturn()}
    },function(){msg("장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.")});
   });
  }catch(e){setTimeout(listen,1200)}
@@ -3337,7 +3344,7 @@ function boxHtml(){
  +'<div class="rt-pt-row"><button type="button" data-rt-burn="grade">멤버십 등급 합성 · 코인 100개 소각</button>'
  +'<button type="button" data-rt-burn="limit">한도 확장 · 코인 50개 소각</button>'
  +'<button type="button" data-rt-burn="discount">지표 열람 할인권 · 코인 30개 소각</button></div>'
- +'<p style="margin:0">실제 결제는 도입 예정이에요. 지금은 충전 화면과 장부만 먼저 열어 두었어요. 오늘 기록 코인은 실제 코인 발행 전 장부 기록이에요.</p>'
+ +'<p style="margin:0">포인트 충전은 결제 계약이 끝나면 이 화면에서 바로 열려요. 지금은 충전 금액 선택과 장부만 먼저 열어 두었어요. 오늘 기록 코인은 실제 코인 발행 전 장부 기록이에요.</p>'
  +'<div class="rt-pt-msg" id="rt-pt-msg" role="status"></div>';
 }
 function mount(){
@@ -3347,12 +3354,70 @@ function mount(){
  if(!pf)return false;
  var nick=pf.querySelector("label.lgf");
  if(nick)pf.insertBefore(d,nick);else pf.appendChild(d);
- d.querySelectorAll("[data-rt-charge]").forEach(function(b){b.addEventListener("click",function(){state.charge=Number(b.getAttribute("data-rt-charge"));d.querySelectorAll("[data-rt-charge]").forEach(function(x){x.classList.toggle("on",x===b)});msg(state.charge.toLocaleString("ko-KR")+"P 충전을 골랐어요. 실제 결제는 도입 예정이라 아직 차감·충전되지 않아요.")})});
- document.getElementById("rt-pt-charge-btn").addEventListener("click",function(){msg(state.charge.toLocaleString("ko-KR")+"P 충전은 결제 도입 예정이에요. 결제가 열리면 이 화면에서 바로 충전할 수 있게 할 예정이에요.")});
+ d.querySelectorAll("[data-rt-charge]").forEach(function(b){b.addEventListener("click",function(){state.charge=Number(b.getAttribute("data-rt-charge"));d.querySelectorAll("[data-rt-charge]").forEach(function(x){x.classList.toggle("on",x===b)});msg(state.charge.toLocaleString("ko-KR")+"P 충전을 골랐어요.")})});
+ document.getElementById("rt-pt-charge-btn").addEventListener("click",charge);
  document.getElementById("rt-pt-record").addEventListener("click",record);
  d.querySelectorAll("[data-rt-burn]").forEach(function(b){b.addEventListener("click",function(){burn(b.getAttribute("data-rt-burn"),b)})});
  d.querySelectorAll("[data-rt-login]").forEach(function(b){b.addEventListener("click",function(){login(b.getAttribute("data-rt-login"))})});
  draw();return true;
+}
+
+function loadToss(cb){
+ if(window.TossPayments){cb();return}
+ var sc=document.createElement("script");sc.src="https://js.tosspayments.com/v2/standard";
+ sc.onload=cb;sc.onerror=function(){msg("결제 화면을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")};
+ document.head.appendChild(sc);
+}
+function charge(){
+ if(!state.user){msg("포인트 충전은 로그인한 뒤 할 수 있어요.");return}
+ if(!RTEDE_TOSS_CLIENT_KEY){msg(state.charge.toLocaleString("ko-KR")+"P 충전은 결제 도입 예정이에요. 결제 계약이 끝나면 이 화면에서 바로 충전할 수 있어요.");return}
+ var amount=state.charge;
+ var orderId="rtede-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
+ loadToss(function(){
+  try{
+   var toss=window.TossPayments(RTEDE_TOSS_CLIENT_KEY);
+   var payment=toss.payment({customerKey:state.user.uid});
+   payment.requestPayment({
+    method:"CARD",
+    amount:{currency:"KRW",value:amount},
+    orderId:orderId,
+    orderName:"RTEDE 포인트 "+amount.toLocaleString("ko-KR")+"P 충전",
+    successUrl:location.origin+location.pathname+"?rtpay=success",
+    failUrl:location.origin+location.pathname+"?rtpay=fail"
+   }).catch(function(e){msg("결제가 취소됐거나 열리지 않았어요.")});
+  }catch(e){msg("결제 화면을 열지 못했어요. 잠시 후 다시 시도해 주세요.")}
+ });
+}
+function creditPoints(amount,orderId,paymentKey){
+ var r=ref();if(!r||!amount||!orderId)return;
+ r.transaction(function(v){
+  v=v||{};
+  v.processedPayments=v.processedPayments||{};
+  if(v.processedPayments[orderId])return;
+  v.processedPayments[orderId]={amount:amount,paymentKey:paymentKey||"",ts:Date.now()};
+  v.pointBalance=(typeof v.pointBalance==="number"?v.pointBalance:0)+amount;
+  return v;
+ },function(err,committed){
+  if(err){msg("포인트 적립을 확인하지 못했어요. 잠시 후 잔액을 확인해 주세요.");return}
+  if(!committed){msg("이미 적립된 결제예요. 잔액을 확인해 주세요.");return}
+  try{r.child("pointLedger").push({type:"charge",amount:amount,orderId:orderId,paymentKey:paymentKey||"",ts:Date.now()})}catch(e){}
+  msg(amount.toLocaleString("ko-KR")+"P가 충전됐어요.");
+ });
+}
+function handlePayReturn(){
+ try{
+  var q=new URLSearchParams(location.search);
+  var st=q.get("rtpay");if(!st)return;
+  if(st==="fail"){msg("결제가 완료되지 않았어요.");return}
+  if(st!=="success")return;
+  var paymentKey=q.get("paymentKey")||"",orderId=q.get("orderId")||"",amount=Number(q.get("amount")||0);
+  if(!paymentKey||!orderId||!amount){msg("결제 정보를 확인하지 못했어요.");return}
+  if(!RTEDE_PAY_CONFIRM_URL){msg("결제 승인 서버가 아직 연결되지 않았어요. 포인트는 승인 확인 뒤 적립돼요.");return}
+  fetch(RTEDE_PAY_CONFIRM_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentKey:paymentKey,orderId:orderId,amount:amount})})
+   .then(function(res){if(!res.ok)throw new Error("confirm");return res.json()})
+   .then(function(){creditPoints(amount,orderId,paymentKey)})
+   .catch(function(){msg("결제 승인을 확인하지 못했어요. 포인트가 적립되지 않았으면 문의해 주세요.")});
+ }catch(e){}
 }
 function login(kind){
  if(kind!=="google"){msg((kind==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.");return}
