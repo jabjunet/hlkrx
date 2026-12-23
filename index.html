@@ -18556,11 +18556,25 @@ try{run();}catch(e){}
 #p-estate .estlaw-card a{display:inline-block;margin-top:9px;color:var(--ac);font-size:12.5px;font-weight:700;text-decoration:none}
 #p-estate .estlaw-card a:hover{text-decoration:underline}
 #p-estate .estlaw .note{color:var(--mut);font-size:12px;line-height:1.6;margin-top:12px}
-@media(max-width:760px){#p-estate .estlaw-grid{grid-template-columns:1fr}}
+#p-estate .estlaw .mhint{display:none}
+@media(max-width:760px){
+#p-estate .estlaw{padding:12px}
+#p-estate .estlaw .mhint{display:inline}
+#p-estate .estlaw-grid{grid-template-columns:1fr;gap:6px;margin-top:10px}
+#p-estate .estlaw-card{padding:0 13px}
+#p-estate .estlaw-card h4{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:12px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#p-estate .estlaw-card h4::after{content:"\25B8";flex:0 0 auto;color:var(--mut);font-size:13px;transition:transform .15s}
+#p-estate .estlaw-card.open{padding-bottom:12px;border-color:var(--ac)}
+#p-estate .estlaw-card.open h4{color:var(--ac)}
+#p-estate .estlaw-card.open h4::after{transform:rotate(90deg);color:var(--ac)}
+#p-estate .estlaw-card .art,#p-estate .estlaw-card ul,#p-estate .estlaw-card a{display:none}
+#p-estate .estlaw-card.open .art,#p-estate .estlaw-card.open ul{display:block}
+#p-estate .estlaw-card.open a{display:inline-block}
+}
 </style>
 <div class="estlaw" id="est-law">
 <h3>부동산 법</h3>
-<div class="sub">집 사고팔고 빌릴 때 걸리는 법만 모았어요. 각 칸의 숫자와 기간은 법 조항 그대로이고, 원문은 국가법령정보센터에서 볼 수 있어요.</div>
+<div class="sub">집 사고팔고 빌릴 때 걸리는 법만 모았어요. 각 칸의 숫자와 기간은 법 조항 그대로이고, 원문은 국가법령정보센터에서 볼 수 있어요. <span class="mhint">제목을 누르면 펼쳐져요.</span></div>
 <div class="estlaw-grid">
 <div class="estlaw-card"><h4>주택 임대차 (전세·월세)</h4><div class="art">주택임대차보호법 제6조의3 · 제7조</div>
 <ul><li>계약갱신요구권은 <b>1회</b>, 갱신 기간은 <b>2년</b>이에요. 만료 <b>6개월 전부터 2개월 전까지</b> 요구해야 해요.</li>
@@ -18669,6 +18683,27 @@ try{run();}catch(e){}
  document.querySelectorAll("#p-estate .est-tab").forEach(function(b){
   b.addEventListener("click",function(){setTimeout(sync,0)})});
  sync();
+ /* 모바일 부동산 법: 제목을 누르면 그 카드만 펼쳐지고 다시 누르면 접힌다 (2026-12-23) */
+ var mq=window.matchMedia?window.matchMedia("(max-width:760px)"):{matches:false};
+ function accSync(){
+  box.querySelectorAll(".estlaw-card h4").forEach(function(h){
+   if(mq.matches){h.setAttribute("role","button");h.setAttribute("tabindex","0");
+    h.setAttribute("aria-expanded",h.parentNode.classList.contains("open")?"true":"false")}
+   else{h.removeAttribute("role");h.removeAttribute("tabindex");h.removeAttribute("aria-expanded")}
+  });
+ }
+ function toggle(h){
+  if(!mq.matches)return;
+  var open=h.parentNode.classList.toggle("open");
+  h.setAttribute("aria-expanded",open?"true":"false");
+ }
+ box.querySelectorAll(".estlaw-card h4").forEach(function(h){
+  h.addEventListener("click",function(){toggle(h)});
+  h.addEventListener("keydown",function(e){
+   if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle(h)}});
+ });
+ if(mq.addEventListener)mq.addEventListener("change",accSync);
+ accSync();
 })();
 </script>
 <style>
