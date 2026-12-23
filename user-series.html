@@ -3105,5 +3105,122 @@ if("MutationObserver" in window&&document.body){
  window.addEventListener('resize',function(){if(open&&!isMobile())closeScreen()});
 })();
 </script>
+
+<style id="rtede-user-series-sian1-20261223">
+/* 시안 1 한눈 목록형 (2026-12-23 사용자 선택): 모바일 목록만 한눈에 들어오게.
+   데스크톱 모습은 유지한다. */
+@media(max-width:760px){
+ .cnotice{padding:7px 10px;margin:0 0 8px;font-size:11.5px;line-height:1.5;border-radius:10px}
+ .cafe{gap:8px}
+ .menu{padding:8px;border-radius:12px}
+ .mact{margin:0 0 7px}
+ .menu .mbtn{height:34px;min-height:34px;font-size:13.5px;border-radius:9px}
+ .mnote{font-size:10.5px;margin-top:3px}
+ .mcats{gap:4px}
+ .menu .mi{padding:3px 8px;font-size:11px}
+ #uPopular{margin-bottom:8px!important;border-radius:12px}
+ .popgrid{grid-template-columns:1fr 1fr}
+ .popsec+.popsec{border-left:1px solid var(--line);border-top:0}
+ .popsec .bhead{padding:7px 9px}
+ .popsec .bhead h2{font-size:12.5px}
+ .popsec .sorts{display:none}
+ .poprow{padding:5px 9px;gap:4px;align-items:flex-start}
+ .poprow .pn{font-size:11.5px;line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .poprow .pm{font-size:10px;white-space:normal;text-align:right;line-height:1.35}
+ .board{border-radius:12px}
+ .bhead{padding:9px 11px}
+ .bhead h2{font-size:15px}
+ .bhead .sub{display:none}
+ .sorts{font-size:12px}
+ .post{padding:9px 11px;position:relative}
+ .post h3{font-size:13.5px;line-height:1.35;padding-right:74px}
+ .post p{font-size:12px;line-height:1.45;-webkit-line-clamp:1;padding-right:74px}
+ .post .pval{position:absolute;top:9px;right:11px;margin:0;font-size:15px;text-align:right}
+ .post .pval small{display:block;font-size:10px}
+ .pmeta{font-size:10.5px;margin-top:4px;gap:8px}
+ /* 지표 만들기 안 세 단계 */
+ .sian1-steps{display:flex;gap:5px;margin:8px 0 10px}
+ .sian1-steps span{flex:1;text-align:center;font-size:11.5px;padding:6px 2px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+ .sian1-steps span.on{color:var(--tealx);background:var(--teal);border-color:var(--teal);font-weight:800}
+ .sian1-off{display:none!important}
+ #ecStepBar{display:none!important}
+ #ecStep2Text{display:none!important}
+ .uws-body .kp2-publishbar .btn{flex:1 1 0}
+}
+</style>
+<script>
+/* 시안 1: 모바일 지표 만들기 안만 세 단계로 (1 이름·분류, 2 만들기·차트 확인, 3 올리기) */
+(function(){
+ function isMobile(){return window.innerWidth<=760}
+ var origStep=window.ecMakerStep;
+ window.ecMakerStep=function(n){
+  if(!isMobile()){if(origStep)origStep(n);return}
+  document.querySelectorAll('[data-ecstep]').forEach(function(el){
+   var k=+el.getAttribute('data-ecstep');el.hidden=(k===3);
+  });
+  if(n===2){var t=document.getElementById('ecMakerAi'),s2=document.getElementById('ecStep2Text');
+   if(t&&s2)s2.value=t.value;}
+ };
+ var origRender=window.renderPanel;
+ window.renderPanel=function(){
+  origRender();
+  if(!isMobile())return;
+  var wrap=document.querySelector('#uPanel .kp2-wrap');if(!wrap)return;
+  /* 만들기 안: 문장 칸과 차트를 한 화면에 */
+  var s1=wrap.querySelector('[data-ecstep="1"]'),s2=wrap.querySelector('[data-ecstep="2"]'),s3=wrap.querySelector('[data-ecstep="3"]');
+  if(s1)s1.hidden=false;if(s2)s2.hidden=false;if(s3)s3.hidden=true;
+  wrap.querySelectorAll('[data-ecstep="2"] .btn').forEach(function(b){
+   var oc=b.getAttribute('onclick')||'';
+   if(/ecMakerStep\(1\)|ecMakerStep\(3\)/.test(oc))b.style.display='none';
+  });
+  var ai=document.getElementById('ecMakerAi');
+  if(ai&&!ai.dataset.sian1){ai.dataset.sian1='1';var tm=null;
+   ai.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(function(){
+    if(typeof ecMakerSentenceRun==='function')ecMakerSentenceRun();},450)});}
+  /* 세 단계 나누기 */
+  var bar=document.createElement('div');bar.className='sian1-steps';
+  bar.innerHTML='<span data-sianbar="1">1 이름·분류</span><span data-sianbar="2">2 만들기·차트</span><span data-sianbar="3">3 올리기</span>';
+  var info=wrap.querySelector('.info');
+  if(info&&info.nextSibling)wrap.insertBefore(bar,info.nextSibling);else wrap.insertBefore(bar,wrap.firstChild);
+  function tag(el,n){if(el)el.setAttribute('data-sianstep',n)}
+  tag(document.getElementById('uName'),1);
+  tag(document.getElementById('kp2Cats'),1);
+  var labels=wrap.querySelectorAll('.kp2-fl');
+  if(labels[0])tag(labels[0],2);
+  tag(document.getElementById('ecTabs'),2);
+  wrap.querySelectorAll('.ecpanel').forEach(function(el){tag(el,2)});
+  tag(document.getElementById('ecPreview'),2);
+  var descLabel=wrap.querySelector('label[for="uDesc"]');
+  var node=descLabel;
+  while(node&&!node.classList.contains('kp2-publishbar')){tag(node,3);node=node.nextElementSibling}
+  var publish=wrap.querySelector('.kp2-publishbar');
+  var submit=document.getElementById('uSubmit');
+  var prev=document.createElement('button');prev.type='button';prev.className='btn';prev.textContent='이전';
+  var next=document.createElement('button');next.type='button';next.className='btn primary';next.textContent='다음';
+  if(publish&&submit){publish.insertBefore(prev,submit);publish.insertBefore(next,submit)}
+  var cur=1;
+  function go(n){
+   cur=Math.max(1,Math.min(3,n));
+   wrap.querySelectorAll('[data-sianstep]').forEach(function(el){
+    el.classList.toggle('sian1-off',+el.getAttribute('data-sianstep')!==cur);
+   });
+   bar.querySelectorAll('[data-sianbar]').forEach(function(el){
+    el.classList.toggle('on',+el.getAttribute('data-sianbar')===cur);
+   });
+   prev.style.display=cur===1?'none':'';
+   next.style.display=cur===3?'none':'';
+   if(submit)submit.style.display=cur===3?'':'none';
+   var body=document.getElementById('uWriteBody');if(body)body.scrollTop=0;
+  }
+  prev.onclick=function(){go(cur-1)};
+  next.onclick=function(){
+   if(cur===1){var nm=document.getElementById('uName');
+    if(nm&&!nm.value.trim()){nm.focus();nm.placeholder='지표 이름을 먼저 적어 주세요';return}}
+   go(cur+1);
+  };
+  go(1);
+ };
+})();
+</script>
 </body>
 </html>
