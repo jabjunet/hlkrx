@@ -12534,7 +12534,7 @@ if(!chart)return;
 applyPrecision()
 chart.loadMore(onLoadMore);
 _building=true;
-["ma","ema","bb","vol","rsi","macd","stoch","sar","vwap","ichimoku","supertrend","donchian","keltner","pivot","cci","atr","adx","obv","wr","mfi","roc","ao","trix","psy","vr","mtm","emv","owntrend","ownhigh","ownbuy","ownvol","ownsr","ownkimp","ownwall","ownvolband"].forEach(function(k){try{syncInd(k)}catch(e){}});try{refreshOwnExt()}catch(e){}
+Object.keys(MAIN_IND).concat(Object.keys(SUB_IND)).forEach(function(k){try{syncInd(k)}catch(e){}});try{refreshOwnExt()}catch(e){}
 _building=false;
 try{chart.createIndicator({name:"RTCANDLE",shortName:"",figures:[],styles:{tooltip:{showRule:"none"}}},true,{id:MAINP})}catch(e){}
 try{applyMyInds()}catch(e){}
@@ -13286,7 +13286,7 @@ var SUBKEYS=["vol","rsi","macd","stoch","cci","atr","adx","obv","wr","mfi","roc"
    하나씩 추가돼 전부 보이게 한다. 지표를 꺼면 그만큼 다시 줄어든다.
    전체화면에서는 상자가 화면을 꽉 채우는 flex 배치라 인라인 높이를
    비우고 기존 전체화면 규칙에 맡긴다 */
-function subCount(){return SUBKEYS.filter(function(k){return indOn(k)}).length+(typeof MYINDS!=="undefined"?MYINDS.filter(function(x){return x.type==="series"&&x.on}).length:0)}
+function subCount(){return SUBKEYS.filter(function(k){return indOn(k)}).length+Object.keys(paneIds).filter(function(k){return SUBKEYS.indexOf(k)<0&&paneIds[k]&&indOn(k)}).length+(typeof MYINDS!=="undefined"?MYINDS.filter(function(x){return x.type==="series"&&x.on}).length:0)}
 function baseChartH(){
 if(window.matchMedia&&matchMedia("(max-width:720px)").matches)return Math.round((window.innerHeight||800)*0.54);
 if((window.innerWidth||1400)>=1449)return Math.round(Math.max(480,Math.min(660,(window.innerHeight||800)*0.6)));
@@ -13297,7 +13297,7 @@ function mainPaneH(){var h=baseChartH()-paneH();return h<200?200:h}
 var splitSubHidden=false;
 function subPaneH(){return splitSubHidden?1:paneH()}
 function applySubPaneHeights(){if(!chart)return;
-SUBKEYS.forEach(function(k){if(paneIds[k])try{chart.setPaneOptions({id:paneIds[k],height:subPaneH(),minHeight:splitSubHidden?0:30,dragEnabled:!splitSubHidden})}catch(e){}})}
+SUBKEYS.concat(Object.keys(paneIds).filter(function(k){return SUBKEYS.indexOf(k)<0})).forEach(function(k){if(paneIds[k])try{chart.setPaneOptions({id:paneIds[k],height:subPaneH(),minHeight:splitSubHidden?0:30,dragEnabled:!splitSubHidden})}catch(e){}})}
 function applySplitLegend(){if(!chart)return;
 try{chart.setStyles({candle:{tooltip:{showRule:splitSubHidden?"none":"always"}},indicator:{tooltip:{showRule:splitSubHidden?"none":"always"}}})}catch(e){}}
 window.__rtedeSetSplitSubHidden=function(on){splitSubHidden=!!on;applySubPaneHeights();applySplitLegend();
@@ -13315,17 +13315,23 @@ try{chart.resize()}catch(e){}
 try{chart.setPaneOptions({id:MAINP,height:mainPaneH()})}catch(e){}
 applySubPaneHeights();
 placeAxBtns()}
+function indGenericSpec(key){var st=ISET[key]||{};
+var nm=MAIN_IND[key]||SUB_IND[key];if(!nm)return null;
+return{name:nm,visible:st.vis!==false,
+styles:{lines:[lineSty(st.c||"#2962ff",st.w,st.ls,st.op)],
+tooltip:{showRule:st.lbl===false?"none":"always"}}}}
 function syncInd(key){
 if(key==="ownkimp"||key==="ownwall"){try{refreshOwnExt()}catch(e){}}
 if(!chart)return;
 if(MAIN_IND[key]){
-if(indOn(key)){try{chart.createIndicator(indSpec(key),true,{id:MAINP})}catch(e){try{chart.removeIndicator(MAINP,MAIN_IND[key])}catch(e2){}chart.createIndicator(indSpec(key),true,{id:MAINP})}}
+if(indOn(key)){try{chart.createIndicator(indSpec(key)||indGenericSpec(key),true,{id:MAINP})}catch(e){try{chart.removeIndicator(MAINP,MAIN_IND[key])}catch(e2){}chart.createIndicator(indSpec(key)||indGenericSpec(key),true,{id:MAINP})}}
 else chart.removeIndicator(MAINP,MAIN_IND[key]);
 return}
 /* 지표를 켜고 끌 때 보던 위치가 튀지 않게 페이지 스크롤과 차트의
    보이는 오른쪽 끝 캔들의 시각을 저장했다가 그대로 되돌린다 */
 var sy=window.pageYOffset||0,edgeTs=viewEdgeTs();
-if(indOn(key)){if(!paneIds[key])paneIds[key]=chart.createIndicator(indSpec(key),false,{height:subPaneH(),minHeight:splitSubHidden?0:30,dragEnabled:!splitSubHidden})}
+if(!SUB_IND[key])return;
+if(indOn(key)){if(!paneIds[key])paneIds[key]=chart.createIndicator(indSpec(key)||indGenericSpec(key),false,{height:subPaneH(),minHeight:splitSubHidden?0:30,dragEnabled:!splitSubHidden})}
 else if(paneIds[key]){chart.removeIndicator(paneIds[key],SUB_IND[key]);paneIds[key]=null}
 if(_building)return;
 layoutChartH();
@@ -13333,10 +13339,11 @@ restoreEdgeTs(edgeTs);
 var keep=function(){if(Math.abs((window.pageYOffset||0)-sy)>2)window.scrollTo(0,sy)};
 keep();if(window.requestAnimationFrame)requestAnimationFrame(keep)}
 function applyIndSpec(key){
-if(!chart)return;
+if(!chart||(!MAIN_IND[key]&&!SUB_IND[key]))return;
 if(!indOn(key)){syncInd(key);return}
 var pid=MAIN_IND[key]?MAINP:paneIds[key];
-if(pid)chart.overrideIndicator(indSpec(key),pid)}
+var spec=indSpec(key)||indGenericSpec(key);
+if(pid&&spec)try{chart.overrideIndicator(spec,pid)}catch(e){}}
 /* ---------- 로딩 ---------- */
 function fullSetData(){
 rebuildDispAll();
@@ -14047,25 +14054,77 @@ for(var i5=0;i5<n;i5++){var hh=-1e18,lo=1e18;for(var j=Math.max(0,i5-p4+1);j<=i5
 var rsv=hh>lo?(c[i5]-lo)/(hh-lo)*100:50;kv=kv*2/3+rsv/3;dv=dv*(1-1/ISET.stoch.d)+kv/ISET.stoch.d;
 K.push(kv);D.push(dv)}out=[K,D]}
 indCache[key]={ck:ck,v:out};return out}
+/* 앞으로 생길 지표까지: 차트 엔진에 실제로 올라간 지표 인스턴스를 전부
+   열거해 판정에 넣는다. 새 지표를 만들 때 이 목록을 따로 고치지 않아도
+   더블클릭 설정이 열린다 (캔들 자리표시 RTCANDLE 제외) */
+var IND_AUTO={},IND_AUTO_PANES=[],IND_AUTO_APPLIED=(typeof WeakSet!=="undefined"?new WeakSet():null);
+function indAutoSaved(){try{return JSON.parse(localStorage.getItem("rtedeAutoIndSet")||"{}")}catch(e){return{}}}
+function indAutoApplySaved(inst,pid){
+if(!inst||!chart)return;
+if(IND_AUTO_APPLIED&&IND_AUTO_APPLIED.has(inst))return;
+var sv=indAutoSaved()[inst.name];if(!sv)return;
+if(IND_AUTO_APPLIED)IND_AUTO_APPLIED.add(inst);
+try{
+var styles=JSON.parse(JSON.stringify(inst.styles||{}));
+if(styles.lines)styles.lines=styles.lines.map(function(l,i){
+return Object.assign({},l,lineSty((sv.colors&&sv.colors[i])||l.color,sv.w||l.size,sv.ls,sv.op))});
+chart.overrideIndicator({name:inst.name,calcParams:sv.calcParams||inst.calcParams,
+visible:sv.vis!==false,styles:Object.assign({},styles,{tooltip:{showRule:sv.lbl===false?"none":"always"}})},pid);
+}catch(e){}}
 function indPaneTop(key){var top=mainPaneH()+6,seen=0;
 for(var i=0;i<SUBKEYS.length;i++){if(!S.ind[SUBKEYS[i]])continue;
 if(SUBKEYS[i]===key)return top+seen*(paneH()+6);seen++}return top}
-function indHitTest(xy,tolIn){
+function indCollectPanes(){
+var tops={},autos=[];
+if(!chart||!chart.getIndicatorByPaneId)return{tops:tops,autos:autos};
+var all=null;try{all=chart.getIndicatorByPaneId()}catch(e){}
+var knownNames={};
+Object.keys(MAIN_IND).forEach(function(k){knownNames[MAIN_IND[k]]=1});
+Object.keys(SUB_IND).forEach(function(k){knownNames[SUB_IND[k]]=1});
+var paneList=[];
+if(all&&typeof all.forEach==="function"&&typeof all.get==="function")
+all.forEach(function(map,pid){paneList.push([pid,map])});
+else if(all&&typeof all==="object")
+Object.keys(all).forEach(function(pid){paneList.push([pid,all[pid]])});
+var subIdx=0;
+paneList.forEach(function(pr){
+var pid=pr[0],map=pr[1];
+if(pid!==MAINP){tops[pid]=mainPaneH()+6+subIdx*(paneH()+6);subIdx++}
+var insts=[];
+if(map&&typeof map.forEach==="function"&&typeof map.get==="function")
+map.forEach(function(inst,name){insts.push([name,inst])});
+else if(map&&typeof map==="object")
+Object.keys(map).forEach(function(name){insts.push([name,map[name]])});
+insts.forEach(function(ni){
+var name=ni[0],inst=ni[1];
+if(!inst||name==="RTCANDLE"||knownNames[name]||name.indexOf("RTMY_")===0)return;
+var key="x:"+pid+":"+name;
+var rec=IND_AUTO[key]||(IND_AUTO[key]={key:key,paneId:pid,name:name});
+rec.inst=inst;rec.shortName=inst.shortName||name;
+rec.top=tops[pid]!=null?tops[pid]:0;
+if(!rec.orig){try{rec.orig={calcParams:JSON.parse(JSON.stringify(inst.calcParams||[])),
+styles:JSON.parse(JSON.stringify(inst.styles||{})),visible:inst.visible!==false}}
+catch(e){rec.orig={calcParams:(inst.calcParams||[]).slice(),styles:{},visible:true}}}
+autos.push(rec);indAutoApplySaved(inst,pid)})});
+IND_AUTO_PANES=autos.filter(function(r){return r.paneId!==MAINP});
+return{tops:tops,autos:autos}}
+function indHitTestD(xy,tolIn){
 if(!chart||!disp.length)return null;
 var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:Math.min(xy.y,mainPaneH()-1)},{paneId:MAINP});
 var one=Array.isArray(fp)?fp[0]:fp;if(one)idx=one.dataIndex}catch(e){}
 if(idx==null||!isFinite(idx))return null;
 idx=Math.max(0,Math.min(disp.length-1,Math.round(idx)));
 var tol=tolIn||(window.__kwTouch?16:10),best=null,bestD=tol+1;
+var collected=indCollectPanes(),paneTops=collected.tops;
 function segD(a,b){var vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy;
 if(l2<1)return Math.hypot(xy.x-a.x,xy.y-a.y);
 var t=((xy.x-a.x)*vx+(xy.y-a.y)*vy)/l2;t=Math.max(0,Math.min(1,t));
 return Math.hypot(xy.x-(a.x+vx*t),xy.y-(a.y+vy*t))}
-/* 지표 하나의 결과값들을 선(figure)별 점 목록으로 바꿔 선분 거리로 잰다.
-   getIndicatorByPaneId 반환이 객체든 배열이든 result를 읽는다 */
-function testInd(key,pid,name){
+function testInd(key,pid,name,topOverride){
 if(!pid)return;
 var byFig={};
+function topOf(){return topOverride!=null?topOverride:
+(paneTops[pid]!=null?paneTops[pid]:indPaneTop(key))}
 try{var ind=chart.getIndicatorByPaneId(pid,name);
 var inds=Array.isArray(ind)?ind:(ind?[ind]:[]);
 inds.forEach(function(one2){
@@ -14076,7 +14135,7 @@ function put(fk,v){if(!isFinite(v))return;
 var px=null;try{px=chart.convertToPixel({dataIndex:ii,value:v},{paneId:pid,absolute:true})}catch(e){}
 var po=Array.isArray(px)?px[0]:px;if(!po||!isFinite(po.x)||!isFinite(po.y))return;
 var py=po.y;
-if(pid!==MAINP&&py<=paneH()+4)py+=indPaneTop(key);
+if(pid!==MAINP&&py<=paneH()+4)py+=topOf();
 (byFig[fk]=byFig[fk]||[]).push({x:po.x,y:py})}
 if(isFinite(r))put("_",r);
 else Object.keys(r).forEach(function(f){var v=r[f];
@@ -14089,7 +14148,7 @@ for(var ii=Math.max(0,idx-2);ii<=Math.min(disp.length-1,idx+2);ii++){
 if(!isFinite(a[ii]))continue;
 var px=null;try{px=chart.convertToPixel({dataIndex:ii,value:a[ii]},{paneId:pid,absolute:true})}catch(e){}
 var po=Array.isArray(px)?px[0]:px;if(!po||!isFinite(po.x)||!isFinite(po.y))continue;
-var py=po.y;if(pid!==MAINP&&py<=paneH()+4)py+=indPaneTop(key);
+var py=po.y;if(pid!==MAINP&&py<=paneH()+4)py+=topOf();
 (byFig["s"+ai]=byFig["s"+ai]||[]).push({x:po.x,y:py})}})}
 Object.keys(byFig).forEach(function(fk){var pts=byFig[fk];
 for(var i=0;i<pts.length;i++){
@@ -14105,7 +14164,10 @@ try{if(typeof MYINDS!=="undefined")MYINDS.forEach(function(mi){
 if(!mi||!mi.on)return;
 var pid=mi.type==="series"?(typeof MY_PANES!=="undefined"?MY_PANES[mi.id]:null):MAINP;
 testInd("my:"+mi.id,pid,"RTMY_"+mi.id)})}catch(e){}
-return best}
+/* 앞으로 생길 지표: 엔진에 올라간 나머지 지표를 전부 같은 판정에 넣는다 */
+collected.autos.forEach(function(rec){testInd(rec.key,rec.paneId,rec.name,rec.top)});
+return best?{key:best,dist:bestD}:null}
+function indHitTest(xy,tolIn){var r=indHitTestD(xy,tolIn);return r?r.key:null}
 function candleHitTest(xy,extra){extra=extra||0;
 if(!chart||!disp.length||xy.y>mainPaneH())return false;
 var idx=null;try{var fp=chart.convertFromPixel({x:xy.x,y:xy.y},{paneId:MAINP});
@@ -14301,8 +14363,15 @@ chartEl.addEventListener("pointerleave",function(){curXY=null;if(!ovDrag&&!S.dra
    브라우저 dblclick이 아예 발생하지 않는다. 그래서 짧은 클릭 두 번을
    직접 세는 길도 함께 둔다 — 선이 있는 자리에서도 설정이 열린다 */
 var dblMark={t:0,x:0,y:0},dblDown=null,dblLastClick=null;
+/* 지표 설정 등록구: 새 지표를 만드는 쪽이
+   window.__rtedeRegisterIndicatorSettings(키,{label,defaults,inputs,colors,
+   onApply,onToggle,dblHit}) 한 번만 부르면 설정 버튼·더블클릭·저장이
+   기존 지표와 똑같이 동작한다. 등록하지 않은 새 지표도 행 설정 버튼과
+   차트 위 더블클릭(자동 발견)으로 기본 설정 창이 열린다 */
+var INDREG={},IND_DBL_HOOKS=[];
 function openIndKey(k){
 indDown=null;window.__kwSetOpenAt=Date.now();
+if(k&&k.indexOf("x:")===0){openAutoIndSet(k);return true}
 if(k&&k.indexOf("my:")===0){
 var id=k.slice(3),mi=null;
 try{mi=(typeof MYINDS!=="undefined"?MYINDS:[]).filter(function(x){return String(x.id)===id})[0]}catch(e){}
@@ -14310,12 +14379,37 @@ var ip=gel("tv-ind-panel");if(ip)ip.hidden=false;
 if(mi&&window.__myLoad)try{window.__myLoad(mi)}catch(e){}
 return true}
 openIndSet(k);return true}
+window.__rtedeOpenIndSet=function(k){return openIndKey(k)};
+window.__rtedeIndSetGet=function(k){
+try{return (typeof ISET!=="undefined"&&ISET[k])||null}catch(e){return null}};
+window.__rtedeIndDblHooks=IND_DBL_HOOKS;
+window.__rtedeRegisterIndicatorSettings=function(key,def){
+def=def||{};INDREG[key]=def;
+try{
+var saved=null;
+try{var allS=JSON.parse(localStorage.getItem("rtedeIndSet")||"null");
+if(allS)saved=allS[key]}catch(e){}
+var base={p:20,c:"#2962ff",dc:"#f23645",w:1,vis:true,range:"all",ls:"solid",op:100,lbl:true};
+ISET[key]=Object.assign({},base,def.defaults||{},saved||{},ISET[key]||{});
+if(def.label)SETLBL[key]=def.label;
+if(def.inputs)SETINPUTS[key]=def.inputs;
+if(def.colors)SETCOLORS2[key]=def.colors;
+}catch(e){}
+if(def.dblHit&&IND_DBL_HOOKS.indexOf(def.dblHit)<0)IND_DBL_HOOKS.push(def.dblHit);
+if(def.onApply)try{def.onApply(ISET[key])}catch(e){}
+return key};
 function openSetAtDbl(xy){
 if(!chart||S.drawKey)return false;
 if(chartEl.clientWidth&&xy.x>chartEl.clientWidth-90)return false;
 var hit=null;try{hit=ovHitTest(xy)}catch(err){}
 var inst=null;if(hit)try{inst=chart.getOverlayById(hit.id)}catch(err){}
 if(inst&&["kwText","kwAnchoredText","kwNote","kwAnchoredNote","kwCallout","kwBalloon","kwPriceNote","kwSignpost"].indexOf(inst.name)>=0&&!ovLocked(hit.id)){indDown=null;editTextInline(hit.id,false);return true}
+/* 지표 자체가 정확한 자리(버블 등)를 알려 주면 그 지표 설정 먼저 */
+try{for(var hi=0;hi<IND_DBL_HOOKS.length;hi++){
+var hk=IND_DBL_HOOKS[hi](xy);if(hk)return openIndKey(hk)}}catch(err){}
+/* 지표선 바로 위를 더블클릭하면 그은 선이 깔려 있어도 그 지표 설정 먼저 */
+try{var exact=indHitTestD(xy,window.__kwTouch?8:4);
+if(exact)return openIndKey(exact.key)}catch(err){}
 /* 그은 선을 더블클릭하면 트레이딩뷰처럼 그 선의 설정 창이 뜬다.
    피보나치 레벨 선이 캔들·지표선 위에 깔려 있어도 그 선이 먼저다 */
 if(hit){indDown=null;selectOv(hit.id);openOvSet(hit.id);return true}
@@ -14333,6 +14427,8 @@ try{var k2=indHitTest(xy,window.__kwTouch?64:56);
 if(k2)return openIndKey(k2)}catch(err){}
 /* 보조 칸 안을 더블클릭하면 선에서 멀어도 그 칸 지표 설정을 연다 */
 try{if(xy.y>mainPaneH()){
+var ap=IND_AUTO_PANES.filter(function(r){return xy.y>=r.top-3&&xy.y<r.top+paneH()+3})[0];
+if(ap)return openIndKey(ap.key);
 var subs=SUBKEYS.filter(function(kk){return indOn(kk)});
 var mys=(typeof MYINDS!=="undefined"?MYINDS:[]).filter(function(x){return x&&x.on&&x.type==="series"});
 var order=subs.map(function(kk){return kk}).concat(mys.map(function(x){return "my:"+x.id}));
@@ -14341,7 +14437,7 @@ if(order.length)return openIndKey(order[Math.max(0,Math.min(order.length-1,si))]
 try{if(candleHitTest(xy)){indDown=null;window.__kwSetOpenAt=Date.now();openCandleSet();return true}}catch(err){}
 /* 메인 칸에서 가장 가까운 지표선이라도 있으면 그 설정을 연다 */
 try{if(xy.y<=mainPaneH()){var k3=indHitTest(xy,100000);
-if(k3&&(MAIN_IND[k3]||k3.indexOf("my:")===0))return openIndKey(k3)}}catch(err){}
+if(k3&&(MAIN_IND[k3]||k3.indexOf("my:")===0||(IND_AUTO[k3]&&IND_AUTO[k3].paneId===MAINP)))return openIndKey(k3)}}catch(err){}
 return false}
 function dblGuardSplit(){try{var sg=sec.querySelector(".tv-splitgrid");
 return !!(sg&&!sg.hidden&&fsOn())}catch(err){return false}}
@@ -14665,7 +14761,8 @@ function toggleIndBtn(b){var k=b.getAttribute("data-ind");if(!k||k==="ownmy")ret
 b.setAttribute("aria-pressed",String(S.ind[k]));
 var e2=b.querySelector(".tv-eye");if(e2)e2.textContent=S.ind[k]?"켜짐":"";
 try{syncInd(k)}catch(e){try{syncInd(k)}catch(e2){}}
-if(OWNKEYS.indexOf(k)>=0)saveOwnInd()}
+if(OWNKEYS.indexOf(k)>=0)saveOwnInd();
+try{if(INDREG[k]&&INDREG[k].onToggle)INDREG[k].onToggle(S.ind[k],ISET[k])}catch(e){}}
 sec.querySelectorAll("[data-ind]").forEach(function(b){b.setAttribute("data-ind-bound","1");b.addEventListener("click",function(e){e.stopPropagation();toggleIndBtn(b)})});
 /* 뒤늦게 붙은 지표 행도 눌리게: 패널 위임 클릭 (이미 묶인 행은 제외해 두 번 토글 방지) */
 (function(){var ip=gel("tv-ind-panel");if(!ip)return;
@@ -15118,16 +15215,25 @@ lab("wr","윌리엄스 %R "+ISET.wr.p);lab("mfi","MFI "+ISET.mfi.p);lab("roc","R
 lab("trix","TRIX "+ISET.trix.p+" · "+ISET.trix.g);lab("psy","PSY "+ISET.psy.p);
 lab("vr","VR "+ISET.vr.p);lab("mtm","MTM 모멘텀 "+ISET.mtm.p);lab("emv","EMV "+ISET.emv.p)}
 function openIndSet(k){
+if(k&&k.indexOf("x:")===0){openAutoIndSet(k);return}
 indsetKey=k;var p=gel("tv-indset-panel");if(!p)return;
+if(!ISET[k])ISET[k]={p:20,c:"#2962ff",dc:"#f23645",w:1,vis:true,range:"all",ls:"solid",op:100,lbl:true};
+else{if(ISET[k].w==null)ISET[k].w=1;if(ISET[k].vis==null)ISET[k].vis=true;
+if(!ISET[k].range)ISET[k].range="all";if(!ISET[k].ls)ISET[k].ls="solid";
+if(ISET[k].op==null)ISET[k].op=100;if(ISET[k].lbl==null)ISET[k].lbl=true;
+if(!ISET[k].c)ISET[k].c="#2962ff"}
 [["tv-iv-panel","tv-iv-btn"],["tv-ctype-panel","tv-ctype-btn"],["tv-set-panel","tv-set-btn"]].forEach(function(pr){var q=gel(pr[0]),bb=gel(pr[1]);if(q)q.hidden=true;if(bb)bb.setAttribute("aria-expanded","false")});
 var st=ISET[k];
-var h='<div class="tv-set-hd"><h3>'+SETLBL[k]+'</h3><button type="button" class="tv-set-help" data-sethelp="'+k+'" aria-label="지표 설명">?</button><button type="button" class="tv-set-x" data-setclose aria-label="설정 닫기">✕</button></div>';
+var h='<div class="tv-set-hd"><h3>'+(SETLBL[k]||k)+'</h3>'
++((typeof INDHELP!=="undefined"&&INDHELP[k])?'<button type="button" class="tv-set-help" data-sethelp="'+k+'" aria-label="지표 설명">?</button>':"")
++'<button type="button" class="tv-set-x" data-setclose aria-label="설정 닫기">✕</button></div>';
 h+='<div class="tv-set-tabs" role="tablist">';
 [["inputs","인풋"],["style","모습"],["vis","보임"]].forEach(function(t){
 h+='<button type="button" class="tv-set-tab" role="tab" data-settab="'+t[0]+'" aria-selected="'+String(indsetTab===t[0])+'">'+t[1]+'</button>'});
 h+='</div><div class="tv-set-body">';
 h+='<div class="tv-set-pane" data-setpane="inputs"'+(indsetTab==="inputs"?"":" hidden")+'>';
 var lastSec=null;
+if(!(SETINPUTS[k]||[]).length)h+='<p class="tv-setnote">이 지표는 바꿀 입력값이 없어요. 모습과 보임에서 바꿀 수 있어요.</p>';
 (SETINPUTS[k]||[]).forEach(function(f){
 if(f[6]&&f[6]!==lastSec){lastSec=f[6];h+='<div class="tv-set-sec">'+lastSec+'</div>'}
 if(f[2]==="n"){
@@ -15141,7 +15247,7 @@ h+='<label class="tv-set-check"><input type="checkbox" data-setchk="'+f[0]+'"'+(
 h+='</div>';
 h+='<div class="tv-set-pane" data-setpane="style"'+(indsetTab==="style"?"":" hidden")+'>';
 h+='<div class="tv-set-sec">색상</div>';
-(SETCOLORS2[k]||SETCOLORS[k]||[]).forEach(function(f){
+(SETCOLORS2[k]||SETCOLORS[k]||[["c","선"]]).forEach(function(f){
 h+='<div class="tv-setrow"><label for="tv-set-'+f[0]+'">'+f[1]+'</label><input type="color" id="tv-set-'+f[0]+'" data-setc="'+f[0]+'" value="'+(st[f[0]]||"#2962ff")+'"></div>'});
 h+='<div class="tv-set-sec">선</div>';
 h+='<div class="tv-setrow"><label>선 굵기</label><span class="tv-set-widths">';
@@ -15168,7 +15274,7 @@ h+='<label class="tv-set-check"><input type="checkbox" data-setlbl2'+(st.lbl!==f
 h+='</div></div>';
 h+='<div class="tv-set-ft"><button type="button" class="tv-set-reset" data-setreset>기본값으로 초기화</button><button type="button" class="tv-set-ok" data-setclose>확인</button></div>';
 p.innerHTML=h;p.hidden=false;
-function apply(){refreshIndLabels();applyIndSpec(k);saveIndSet();if(OWNKEYS.indexOf(k)>=0)saveOwnInd()}
+function apply(){try{refreshIndLabels()}catch(e){}try{applyIndSpec(k)}catch(e){}saveIndSet();if(OWNKEYS.indexOf(k)>=0)saveOwnInd();try{if(INDREG[k]&&INDREG[k].onApply)INDREG[k].onApply(ISET[k])}catch(e){}try{window.dispatchEvent(new CustomEvent("rtede-indset",{detail:{key:k,settings:ISET[k]}}))}catch(e){}}
 p.querySelectorAll("[data-settab]").forEach(function(b){b.addEventListener("click",function(){
 indsetTab=b.getAttribute("data-settab");
 p.querySelectorAll("[data-settab]").forEach(function(x){x.setAttribute("aria-selected",String(x===b))});
@@ -15178,7 +15284,7 @@ p.querySelectorAll("[data-setclose]").forEach(function(b){b.addEventListener("cl
 p.hidden=true;indsetKey=null})});
 var rst=p.querySelector("[data-setreset]");
 if(rst)rst.addEventListener("click",function(){
-ISET[k]=JSON.parse(JSON.stringify(ISET_DEF[k]));apply();syncInd(k);openIndSet(k)});
+ISET[k]=Object.assign({p:20,c:"#2962ff",dc:"#f23645",w:1,vis:true,range:"all",ls:"solid",op:100,lbl:true},JSON.parse(JSON.stringify(ISET_DEF[k]||(INDREG[k]&&INDREG[k].defaults)||{})));apply();syncInd(k);openIndSet(k)});
 p.querySelectorAll("[data-setf]").forEach(function(inp){
 inp.addEventListener("input",function(){
 var v=parseFloat(inp.value);if(!isFinite(v))return;
@@ -15212,11 +15318,186 @@ lb.addEventListener("change",function(){ISET[k].lbl=lb.checked;apply();
 p.querySelectorAll("[data-setlbl],[data-setlbl2]").forEach(function(x){x.checked=lb.checked})})});
 var rg=p.querySelector("[data-setrange]");
 if(rg)rg.addEventListener("change",function(){ISET[k].range=rg.value;syncInd(k);apply()})}
-sec.querySelectorAll("[data-indset]").forEach(function(b){b.addEventListener("click",function(e){
-e.stopPropagation();var k=b.getAttribute("data-indset");
+/* 자동 발견 지표(앞으로 생길 지표 포함)의 기본 설정 창:
+   인풋(매개변수)·모습(색·굵기·선 종류·투명도)·보임 */
+function openAutoIndSet(key){
+var rec=IND_AUTO[key];
+if(!rec){indCollectPanes();rec=IND_AUTO[key]}
+var p=gel("tv-indset-panel");if(!p||!rec)return;
+indsetKey=key;window.__kwSetOpenAt=Date.now();
+[["tv-iv-panel","tv-iv-btn"],["tv-ctype-panel","tv-ctype-btn"],["tv-set-panel","tv-set-btn"]]
+.forEach(function(pr){var q=gel(pr[0]),bb=gel(pr[1]);
+if(q)q.hidden=true;if(bb)bb.setAttribute("aria-expanded","false")});
+var inst=rec.inst||{};
+try{var live=chart&&chart.getIndicatorByPaneId(rec.paneId,rec.name);
+if(live&&!Array.isArray(live)){inst=live;rec.inst=live}}catch(e){}
+var savedAll=indAutoSaved(),cur=savedAll[rec.name]||{};
+var params=(cur.calcParams||inst.calcParams||[]).slice();
+var colors=(cur.colors||[]).slice();
+var stW=cur.w||((inst.styles&&inst.styles.lines&&inst.styles.lines[0]&&inst.styles.lines[0].size)||1);
+var stVis=cur.vis!=null?cur.vis:inst.visible!==false;
+var stLbl=cur.lbl!==false,stLs=cur.ls||"solid",stOp=cur.op==null?100:cur.op;
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){
+return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function hex(c){if(/^#[0-9a-f]{6}$/i.test(c||""))return c;
+var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c||"");
+if(m)return"#"+[m[1],m[2],m[3]].map(function(v){
+return(+v).toString(16).padStart(2,"0")}).join("");
+return"#2962ff"}
+var colorRows=[];
+var sty=inst.styles||{};
+(sty.lines||[]).forEach(function(l,i){
+colorRows.push({kind:"lines",i:i,label:"선 "+(i+1),color:colors[i]||l.color})});
+(sty.bars||[]).forEach(function(b,i){
+colorRows.push({kind:"barsUp",i:i,label:"상승 막대",color:b.upColor});
+colorRows.push({kind:"barsDn",i:i,label:"하락 막대",color:b.downColor})});
+(sty.circles||[]).forEach(function(c,i){
+colorRows.push({kind:"circles",i:i,label:"점 "+(i+1),color:c.color})});
+if(!colorRows.length)colorRows.push({kind:"lines",i:0,label:"선",color:colors[0]||"#2962ff"});
+var h='<div class="tv-set-hd"><h3>'+esc(rec.shortName||rec.name)+'</h3>'
++'<button type="button" class="tv-set-x" data-setclose aria-label="설정 닫기">✕</button></div>';
+h+='<div class="tv-set-tabs" role="tablist">';
+[["inputs","인풋"],["style","모습"],["vis","보임"]].forEach(function(t){
+h+='<button type="button" class="tv-set-tab" role="tab" data-settab="'+t[0]
++'" aria-selected="'+String(indsetTab===t[0])+'">'+t[1]+'</button>'});
+h+='</div><div class="tv-set-body">';
+h+='<div class="tv-set-pane" data-setpane="inputs"'+(indsetTab==="inputs"?"":" hidden")+'>';
+var numParams=params.map(function(v,i){return{v:v,i:i}}).filter(function(x){return isFinite(x.v)});
+if(!numParams.length)h+='<p class="tv-setnote">이 지표는 바꿀 입력값이 없어요. 모습과 보임에서 바꿀 수 있어요.</p>';
+numParams.forEach(function(x){
+h+='<div class="tv-setrow"><label for="tv-auto-p'+x.i+'">매개변수 '+(x.i+1)+'</label>'
++'<input type="number" id="tv-auto-p'+x.i+'" data-autop="'+x.i+'" value="'+x.v
++'" step="any" inputmode="decimal"></div>'});
+h+='</div>';
+h+='<div class="tv-set-pane" data-setpane="style"'+(indsetTab==="style"?"":" hidden")+'>';
+h+='<div class="tv-set-sec">색상</div>';
+colorRows.forEach(function(r,ri){
+h+='<div class="tv-setrow"><label for="tv-auto-c'+ri+'">'+esc(r.label)+'</label>'
++'<input type="color" id="tv-auto-c'+ri+'" data-autoc="'+ri+'" value="'+hex(r.color)+'"></div>'});
+h+='<div class="tv-set-sec">선</div>';
+h+='<div class="tv-setrow"><label>선 굵기</label><span class="tv-set-widths">';
+[1,2,3,4].forEach(function(w){
+h+='<button type="button" class="tv-set-w" data-autow="'+w+'" aria-pressed="'
++String(stW===w)+'" aria-label="선 굵기 '+w+'"><i style="height:'+w+'px"></i></button>'});
+h+='</span></div>';
+h+='<div class="tv-setrow"><label for="tv-auto-ls">선 종류</label><select id="tv-auto-ls" data-autols>';
+[["solid","실선"],["dashed","점선 (긴)"],["dotted","점선 (짧은)"]].forEach(function(o){
+h+='<option value="'+o[0]+'"'+(stLs===o[0]?" selected":"")+'>'+o[1]+'</option>'});
+h+='</select></div>';
+h+='<div class="tv-setrow"><label for="tv-auto-op">투명도</label>'
++'<span class="tv-set-opwrap"><input type="range" id="tv-auto-op" data-autoop min="10" max="100" step="5" value="'
++stOp+'"><b data-autoopv>'+stOp+'%</b></span></div>';
+h+='<label class="tv-set-check"><input type="checkbox" data-autovis'
++(stVis?" checked":"")+'>지표 보이기</label>';
+h+='<label class="tv-set-check"><input type="checkbox" data-autolbl'
++(stLbl?" checked":"")+'>값 라벨 표시</label>';
+h+='</div>';
+h+='<div class="tv-set-pane" data-setpane="vis"'+(indsetTab==="vis"?"":" hidden")+'>';
+h+='<div class="tv-set-sec">보이는 범위</div>';
+h+='<label class="tv-set-check"><input type="checkbox" data-autovis2'
++(stVis?" checked":"")+'>지표 보이기</label>';
+h+='<label class="tv-set-check"><input type="checkbox" data-autolbl2'
++(stLbl?" checked":"")+'>값 라벨 표시</label>';
+h+='</div></div>';
+h+='<div class="tv-set-ft"><button type="button" class="tv-set-reset" data-autoreset>기본값으로 초기화</button>'
++'<button type="button" class="tv-set-ok" data-setclose>확인</button></div>';
+p.innerHTML=h;p.hidden=false;
+function applyAuto(){
+var styles;
+try{styles=JSON.parse(JSON.stringify((rec.orig&&rec.orig.styles)||inst.styles||{}))}
+catch(e){styles={}}
+colorRows.forEach(function(r){
+if(r.kind==="lines"){styles.lines=styles.lines||[];
+styles.lines[r.i]=Object.assign({},styles.lines[r.i],lineSty(r.color,stW,stLs,stOp));
+colors[r.i]=r.color}
+else if(r.kind==="barsUp"){styles.bars=styles.bars||[];styles.bars[r.i]=styles.bars[r.i]||{};
+styles.bars[r.i].upColor=r.color}
+else if(r.kind==="barsDn"){styles.bars=styles.bars||[];styles.bars[r.i]=styles.bars[r.i]||{};
+styles.bars[r.i].downColor=r.color}
+else if(r.kind==="circles"){styles.circles=styles.circles||[];
+styles.circles[r.i]=Object.assign({},styles.circles[r.i],{color:r.color})}});
+styles.tooltip={showRule:stLbl?"always":"none"};
+if(chart)try{chart.overrideIndicator({name:rec.name,calcParams:params.slice(),
+visible:stVis,styles:styles},rec.paneId)}catch(e){}
+savedAll[rec.name]={calcParams:params.slice(),colors:colors.slice(),
+w:stW,vis:stVis,lbl:stLbl,ls:stLs,op:stOp};
+try{localStorage.setItem("rtedeAutoIndSet",JSON.stringify(savedAll))}catch(e){}
+if(IND_AUTO_APPLIED&&rec.inst)IND_AUTO_APPLIED.add(rec.inst);
+try{window.dispatchEvent(new CustomEvent("rtede-indset",
+{detail:{key:key,settings:savedAll[rec.name]}}))}catch(e){}}
+p.querySelectorAll("[data-settab]").forEach(function(b){
+b.addEventListener("click",function(){
+indsetTab=b.getAttribute("data-settab");
+p.querySelectorAll("[data-settab]").forEach(function(x){
+x.setAttribute("aria-selected",String(x===b))});
+p.querySelectorAll("[data-setpane]").forEach(function(x){
+x.hidden=x.getAttribute("data-setpane")!==indsetTab})})});
+p.querySelectorAll("[data-setclose]").forEach(function(b){
+b.addEventListener("click",function(){p.hidden=true;indsetKey=null})});
+var rst=p.querySelector("[data-autoreset]");
+if(rst)rst.addEventListener("click",function(){
+delete savedAll[rec.name];
+try{localStorage.setItem("rtedeAutoIndSet",JSON.stringify(savedAll))}catch(e){}
+if(chart&&rec.orig)try{chart.overrideIndicator({name:rec.name,
+calcParams:rec.orig.calcParams,visible:rec.orig.visible,
+styles:rec.orig.styles},rec.paneId)}catch(e){}
+openAutoIndSet(key)});
+p.querySelectorAll("[data-autop]").forEach(function(inp){
+inp.addEventListener("input",function(){
+var v=parseFloat(inp.value);if(!isFinite(v))return;
+params[+inp.getAttribute("data-autop")]=v;applyAuto()})});
+p.querySelectorAll("[data-autoc]").forEach(function(inp){
+inp.addEventListener("input",function(){
+colorRows[+inp.getAttribute("data-autoc")].color=inp.value;applyAuto()})});
+p.querySelectorAll("[data-autow]").forEach(function(b){
+b.addEventListener("click",function(){stW=+b.getAttribute("data-autow");
+p.querySelectorAll("[data-autow]").forEach(function(x){
+x.setAttribute("aria-pressed",String(x===b))});applyAuto()})});
+var lsEl=p.querySelector("[data-autols]");
+if(lsEl)lsEl.addEventListener("change",function(){stLs=lsEl.value;applyAuto()});
+var opEl=p.querySelector("[data-autoop]");
+if(opEl)opEl.addEventListener("input",function(){stOp=+opEl.value;
+var ov=p.querySelector("[data-autoopv]");if(ov)ov.textContent=opEl.value+"%";applyAuto()});
+p.querySelectorAll("[data-autovis],[data-autovis2]").forEach(function(vis){
+vis.addEventListener("change",function(){stVis=vis.checked;
+p.querySelectorAll("[data-autovis],[data-autovis2]").forEach(function(x){x.checked=stVis});
+applyAuto()})});
+p.querySelectorAll("[data-autolbl],[data-autolbl2]").forEach(function(lb){
+lb.addEventListener("change",function(){stLbl=lb.checked;
+p.querySelectorAll("[data-autolbl],[data-autolbl2]").forEach(function(x){x.checked=stLbl});
+applyAuto()})})}
+function openIndSetBtn(k){
+window.__kwSetOpenAt=Date.now();
 var p=gel("tv-indset-panel");
 if(p&&!p.hidden&&indsetKey===k){p.hidden=true;indsetKey=null;return}
-indsetTab="inputs";openIndSet(k)})});
+indsetTab="inputs";openIndSet(k)}
+sec.querySelectorAll("[data-indset]").forEach(function(b){
+b.setAttribute("data-indset-bound","1");
+b.addEventListener("click",function(e){
+e.stopPropagation();openIndSetBtn(b.getAttribute("data-indset"))})});
+/* 뒤늦게 붙은 지표 행(앞으로 생길 지표 포함)의 설정 버튼도 눌리게 위임 */
+sec.addEventListener("click",function(e){
+var b=e.target&&e.target.closest?e.target.closest("[data-indset]"):null;
+if(!b||b.getAttribute("data-indset-bound"))return;
+e.stopPropagation();openIndSetBtn(b.getAttribute("data-indset"))});
+/* 모든 지표 행에 설정 버튼이 있게 한다: 새로 붙은 행도 자동으로 */
+function ensureIndGears(){
+var panel=gel("tv-ind-panel");if(!panel)return;
+panel.querySelectorAll(".tv-irow").forEach(function(row){
+if(row.classList.contains("tv-splitrow"))return;
+if(row.hasAttribute("data-my-box")||row.hasAttribute("data-my-gate"))return;
+var btn=row.querySelector("[data-ind],[data-xind]");if(!btn)return;
+var k=btn.getAttribute("data-ind")||btn.getAttribute("data-xind");
+if(!k||k==="ownmy")return;
+if(row.querySelector("[data-indset]"))return;
+var g=document.createElement("button");g.type="button";g.className="tv-gear";
+g.setAttribute("data-indset",k);g.setAttribute("aria-label",k+" 설정");
+g.textContent="설정";row.appendChild(g)})}
+ensureIndGears();setTimeout(ensureIndGears,600);setTimeout(ensureIndGears,1800);
+(function(){var ip=gel("tv-ind-panel");if(!ip||!window.MutationObserver)return;
+var t=null;new MutationObserver(function(){
+clearTimeout(t);t=setTimeout(ensureIndGears,120)})
+.observe(ip,{childList:true,subtree:true})})();
 refreshIndLabels();
 function applyScaleMode(){
 if(chart)chart.setStyles({yAxis:{type:axisType()}});
@@ -32442,26 +32723,29 @@ var cs=getComputedStyle(document.documentElement),bd=cs.getPropertyValue("--bd")
 x.strokeStyle=bd;x.lineWidth=1;[0.25,0.5,0.75].forEach(function(f){x.beginPath();x.moveTo(0,h*f);x.lineTo(w,h*f);x.stroke()});
 series.forEach(function(s){var p=s.pts;if(p.length<2)return;
 var mn=Math.min.apply(null,p),mx=Math.max.apply(null,p);if(mx===mn){mx+=1;mn-=1}
-x.strokeStyle=s.color;x.lineWidth=1.4;x.beginPath();
+x.strokeStyle=s.color;x.lineWidth=s.w||1.4;x.beginPath();
 p.forEach(function(v,i){var px=i/(p.length-1)*(w-8)+4,py=h-6-(v-mn)/(mx-mn)*(h-14);i?x.lineTo(px,py):x.moveTo(px,py)});
 x.stroke()})}
 function fmtN(v){if(!isFinite(v))return"—";var a=Math.abs(v);
 if(a>=1e9)return(v/1e9).toFixed(2)+"B";if(a>=1e6)return(v/1e6).toFixed(2)+"M";
 if(a>=1e3)return(v/1e3).toFixed(1)+"K";return v.toFixed(2)}
 var auxOn={oi:false,cvd:false,bubble:false},auxTok=0;
+function auxSet(k){return (window.__rtedeIndSetGet&&window.__rtedeIndSetGet(k))||{}}
+function auxClamp(v,a,b,d){v=parseFloat(v);return isFinite(v)?Math.max(a,Math.min(b,v)):d}
+function auxRgba(hex,a){var m=/^#?([0-9a-f]{6})$/i.exec(hex||"");if(!m)return hex;var n=parseInt(m[1],16);return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")"}
 function loadAux(){var tok=++auxTok,sym=curSym(),iv=curIv(),per=period(iv);
 if(auxOn.oi){Promise.all([
-fj("/futures/data/openInterestHist?symbol="+sym+"&period="+per+"&limit=100"),
-fj("/futures/data/globalLongShortAccountRatio?symbol="+sym+"&period="+per+"&limit=100")
+fj("/futures/data/openInterestHist?symbol="+sym+"&period="+per+"&limit="+Math.round(auxClamp(auxSet("oi").p,20,500,100))),
+fj("/futures/data/globalLongShortAccountRatio?symbol="+sym+"&period="+per+"&limit="+Math.round(auxClamp(auxSet("oi").p,20,500,100)))
 ]).then(function(r){if(tok!==auxTok)return;
 var oi=r[0].map(function(x){return +x.sumOpenInterestValue}),ls=r[1].map(function(x){return +x.longShortRatio});
-draw(auxOi.querySelector("canvas"),[{pts:oi,color:"#56B4DC"},{pts:ls.map(function(v){return v*(oi[oi.length-1]||1)}),color:"#f0a832"}]);
+var stOi=auxSet("oi"),oiSeries=[{pts:oi,color:stOi.c||"#56B4DC",w:stOi.w||1}];if(stOi.showLs!==false)oiSeries.push({pts:ls.map(function(v){return v*(oi[oi.length-1]||1)}),color:stOi.dc||"#f0a832",w:stOi.w||1});draw(auxOi.querySelector("canvas"),oiSeries);
 var lp=r[1][r[1].length-1];
 auxOi.querySelector(".v").textContent="OI $"+fmtN(oi[oi.length-1])+" · 롱 "+(+lp.longAccount*100).toFixed(1)+"% / 숏 "+(+lp.shortAccount*100).toFixed(1)+"% (비율 "+(+lp.longShortRatio).toFixed(2)+") · 바이낸스 선물";
 }).catch(function(){if(tok===auxTok)auxOi.querySelector(".v").textContent="자료를 불러오지 못했어요"})}
-if(auxOn.cvd){fj("/fapi/v1/klines?symbol="+sym+"&interval="+iv+"&limit=500").then(function(k){
+if(auxOn.cvd){fj("/fapi/v1/klines?symbol="+sym+"&interval="+iv+"&limit="+Math.round(auxClamp(auxSet("cvd").p,50,1000,500))).then(function(k){
 if(tok!==auxTok)return;var c=0,pts=k.map(function(x){c+=2*(+x[9])-(+x[5]);return c});
-draw(auxCvd.querySelector("canvas"),[{pts:pts,color:"#8e6cc8"}]);
+draw(auxCvd.querySelector("canvas"),[{pts:pts,color:auxSet("cvd").c||"#8e6cc8",w:auxSet("cvd").w||1}]);
 auxCvd.querySelector(".v").textContent="누적 "+fmtN(c)+" "+sym.replace(/USDT$/,"")+" · 최근 "+k.length+"봉 테이커 체결 기준";
 }).catch(function(){if(tok===auxTok)auxCvd.querySelector(".v").textContent="자료를 불러오지 못했어요"})}}
 
@@ -32479,7 +32763,7 @@ fj("/fapi/v1/aggTrades?symbol="+sym+"&limit=1000").then(function(j){
 if(tok!==bubbleTok||!auxOn.bubble||curSym()!==sym)return;
 var rows=(j||[]).map(function(t){var p=+t.p,q=+t.q;return{ts:+t.T,p:p,q:q,n:p*q,sell:!!t.m}}).filter(function(r){return r.p>0&&r.q>0&&r.ts>0});
 rows.sort(function(a,b){return b.n-a.n});
-bubbleData=rows.slice(0,40);
+bubbleData=rows.slice(0,Math.round(auxClamp(auxSet("bubble").p,5,100,40)));
 bubbleThr=bubbleData.length?bubbleData[bubbleData.length-1].n:0;
 bubbleTag.textContent=bubbleData.length?("대량 체결 "+bubbleFmt(bubbleThr)+" 이상 · 최근 체결 "+bubbleData.length+"건 · 매수 초록 · 매도 빨강 · 바이낸스 선물"):"대량 체결이 없어요";
 drawBubble();
@@ -32496,12 +32780,12 @@ var pts;try{pts=api.chart.convertToPixel(bubbleData.map(function(r){return{times
 if(!Array.isArray(pts))pts=[pts];
 bubbleData.forEach(function(r,i){var pt=pts[i];if(!pt||!isFinite(pt.x)||!isFinite(pt.y))return;
 var px=pt.x+ox,py=pt.y+oy;if(px<-20||px>w+20||py<-20||py>h+20)return;
-var rad=bubbleThr>0?Math.max(4,Math.min(15,4*Math.sqrt(r.n/bubbleThr))):5;
-var col=r.sell?"#f23645":"#089981";
+var rad=(bubbleThr>0?Math.max(4,Math.min(15,4*Math.sqrt(r.n/bubbleThr))):5)*auxClamp(auxSet("bubble").m,0.5,2,1);
+var col=r.sell?(auxSet("bubble").dc||"#f23645"):(auxSet("bubble").c||"#089981");
 x.beginPath();x.arc(px,py,rad,0,Math.PI*2);
-x.fillStyle=r.sell?"rgba(242,54,69,.38)":"rgba(8,153,129,.38)";x.fill();
+x.fillStyle=auxRgba(col,.38);x.fill();
 x.strokeStyle=col;x.lineWidth=1.2;x.stroke();
-if(i<3){x.font="700 10.5px sans-serif";x.textAlign="center";x.textBaseline="bottom";
+if(i<3&&auxSet("bubble").showLbl!==false&&auxSet("bubble").lbl!==false){x.font="700 10.5px sans-serif";x.textAlign="center";x.textBaseline="bottom";
 x.lineWidth=3;x.strokeStyle="rgba(19,23,34,.75)";x.strokeText(bubbleFmt(r.n),px,py-rad-2);
 x.fillStyle=col;x.fillText(bubbleFmt(r.n),px,py-rad-2)}})}
 var bubbleRaf=0;function bubbleRedraw(){if(!auxOn.bubble||bubbleRaf)return;bubbleRaf=requestAnimationFrame(function(){bubbleRaf=0;drawBubble()})}
@@ -32510,22 +32794,75 @@ wrap.addEventListener("wheel",bubbleRedraw,{passive:true});
 wrap.addEventListener("touchmove",bubbleRedraw,{passive:true});
 setInterval(function(){if(!sec.hidden&&auxOn.bubble)drawBubble()},400);
 setInterval(function(){if(!sec.hidden&&auxOn.bubble)loadBubble()},20000);
-function setBubble(on){bubbleCv.hidden=!on;bubbleTag.hidden=!on;
+function setBubble(on){on=on&&auxSet("bubble").vis!==false;bubbleCv.hidden=!on;bubbleTag.hidden=!on;
 if(on){bubbleTag.textContent="대량 체결 불러오는 중…";loadBubble();bubbleRedraw()}
 else{bubbleTok++;bubbleData=[]}}
 
+/* OI·CVD·버블도 다른 지표와 같은 설정 창(인풋·모습·보임)을 쓴다 */
+if(window.__rtedeRegisterIndicatorSettings){
+window.__rtedeRegisterIndicatorSettings("oi",{
+label:"미결제약정 · 롱숏 비율",
+defaults:{p:100,c:"#56B4DC",dc:"#f0a832",showLs:true,w:1},
+inputs:[["p","자료 개수","n",1,20,500,"미결제약정 설정"],
+["showLs","롱숏 비율 선 표시","c",null,0,0,"표시"]],
+colors:[["c","미결제약정"],["dc","롱숏 비율"]],
+onApply:function(st){auxOi.hidden=!auxOn.oi||st.vis===false;
+if(auxOn.oi&&st.vis!==false)loadAux()}});
+window.__rtedeRegisterIndicatorSettings("cvd",{
+label:"CVD 누적 매수-매도",
+defaults:{p:500,c:"#8e6cc8",w:1},
+inputs:[["p","봉 개수","n",1,50,1000,"CVD 설정"]],
+colors:[["c","CVD"]],
+onApply:function(st){auxCvd.hidden=!auxOn.cvd||st.vis===false;
+if(auxOn.cvd&&st.vis!==false)loadAux()}});
+window.__rtedeRegisterIndicatorSettings("bubble",{
+label:"대량 체결 버블",
+defaults:{p:40,m:1,c:"#089981",dc:"#f23645",showLbl:true,w:1},
+inputs:[["p","표시 개수","n",1,5,100,"대량 체결 설정"],
+["m","원 크기 배수","n",0.1,0.5,2,"대량 체결 설정"],
+["showLbl","금액 라벨 표시","c",null,0,0,"표시"]],
+colors:[["c","매수"],["dc","매도"]],
+onApply:function(st){setBubble(auxOn.bubble);
+if(auxOn.bubble&&st.vis!==false)loadBubble()},
+dblHit:function(xy){
+if(!auxOn.bubble||!bubbleData.length)return null;
+var api=window.__tvBubbleApi?window.__tvBubbleApi():null;
+if(!api||!api.chart)return null;
+var pts;try{pts=api.chart.convertToPixel(
+bubbleData.map(function(r){return{timestamp:r.ts,value:r.p}}),
+{paneId:api.mainPane})}catch(e){return null}
+if(!Array.isArray(pts))pts=[pts];
+for(var i=0;i<bubbleData.length;i++){
+var pt=pts[i];if(!pt||!isFinite(pt.x)||!isFinite(pt.y))continue;
+var rad=(bubbleThr>0?Math.max(4,Math.min(15,4*Math.sqrt(bubbleData[i].n/bubbleThr))):5)
+*auxClamp(auxSet("bubble").m,0.5,2,1);
+if(Math.hypot(xy.x-pt.x,xy.y-pt.y)<=rad+6)return"bubble"}
+return null}})}
+/* 보조 칸을 더블클릭(모바일은 두 번 누르기)하면 그 지표 설정이 열린다 */
+function auxDbl(el,key){
+el.addEventListener("dblclick",function(e){e.stopPropagation();
+if(window.__rtedeOpenIndSet)window.__rtedeOpenIndSet(key)});
+var last=0;
+el.addEventListener("pointerup",function(e){
+if(e.pointerType==="mouse")return;
+var now=Date.now();
+if(now-last<400){last=0;
+if(window.__rtedeOpenIndSet)window.__rtedeOpenIndSet(key)}
+else last=now})}
+auxDbl(auxOi,"oi");auxDbl(auxCvd,"cvd");
 /* 지표 패널에 토글 행 추가 */
 var panel=gel("tv-ind-panel");
 if(panel){[["oi","미결제약정 · 롱숏 비율","새 돈이 들어오는지, 한쪽으로 쏠렸는지"],
 ["cvd","CVD 누적 매수-매도","공격적 매수와 매도의 힘 차이 누적"],
 ["bubble","대량 체결 버블","큰 체결을 차트 위에 원으로 표시"]].forEach(function(it){
 var row=document.createElement("div");row.className="tv-irow";
-row.innerHTML='<button type="button" class="tv-prow" data-xind="'+it[0]+'" aria-pressed="false"><span>'+it[1]+'</span><small class="tv-ind-desc">'+it[2]+'</small><span class="tv-eye"></span></button>';
+row.innerHTML='<button type="button" class="tv-prow" data-xind="'+it[0]+'" aria-pressed="false"><span>'+it[1]+'</span><small class="tv-ind-desc">'+it[2]+'</small><span class="tv-eye"></span></button>'
++'<button type="button" class="tv-gear" data-indset="'+it[0]+'" aria-label="'+it[1]+' 설정">설정</button>';
 panel.appendChild(row);
 row.querySelector("button").addEventListener("click",function(){
 auxOn[it[0]]=!auxOn[it[0]];this.setAttribute("aria-pressed",String(auxOn[it[0]]));
 this.querySelector(".tv-eye").textContent=auxOn[it[0]]?"표시":"";
-if(it[0]==="bubble")setBubble(auxOn.bubble);else{(it[0]==="oi"?auxOi:auxCvd).hidden=!auxOn[it[0]];if(auxOn[it[0]])loadAux()}})})}
+if(it[0]==="bubble")setBubble(auxOn.bubble);else{(it[0]==="oi"?auxOi:auxCvd).hidden=!auxOn[it[0]]||auxSet(it[0]).vis===false;if(auxOn[it[0]]&&auxSet(it[0]).vis!==false)loadAux()}})})}
 /* 종목·봉이 바뀌면 다시 불러오기 + 1분마다 갱신 */
 var lastKey="";
 setInterval(function(){if(sec.hidden)return;var k=curSym()+"|"+curIv();
