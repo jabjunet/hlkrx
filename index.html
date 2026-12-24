@@ -19435,8 +19435,8 @@ function histCsvBtn(label){return '<div class="estx-sec"><button type="button" c
 function bindCsv(scope,pts,label){
 var b=scope.querySelector("[data-estx-csv]");if(!b||!pts)return;
 b.addEventListener("click",function(e){e.stopPropagation();
-var gw=scope.querySelector(".rt-histwrap .rt-gate");
-if(gw&&gw.style.display!=="none"){gw.scrollIntoView({behavior:"smooth",block:"center"});return}
+var gw=scope.querySelector(".rt-histwrap .rt-gate"); var locked=scope.querySelector("[data-rt-locked=\"1\"]");
+if(locked||(gw&&gw.style.display!=="none")){(locked||gw).scrollIntoView({behavior:"smooth",block:"center"});return}
 var csv="시점,값\n"+pts.map(function(p){return p[0]+","+p[1];}).join("\n");
 var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
 a.download=label+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);});
@@ -38085,7 +38085,7 @@ window.__rtMonthly=function(pts,fmt){
 <script id="rt-main-gate-js">
 (function(){
 "use strict";
-var PRICE=100,FREE=12;
+var PRICE=100,FREE=12,FREE_MAX=36;
 var user=null,balance=null,unlocked={},authReady=false;
 function isOp(){try{var oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();return !!oe&&!!user&&String(user.email||"").trim().toLowerCase()===oe}catch(e){return false}}
 function hash(s){var h=5381;s=String(s||"");for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "main_"+Math.abs(h).toString(36)}
@@ -38109,7 +38109,7 @@ function titleFor(wrap){
 function keyFor(wrap){return hash(titleFor(wrap).replace(/\s*기간별 데이터\s*$/,""))}
 function excluded(wrap){return false} /* 2026-12-25: 김프 추이도 같은 방식으로 게이트 적용 */
 function gateEl(wrap){
- var g=wrap.querySelector(":scope > .rt-gate");
+ var g=wrap.querySelector(".rt-gate");
  if(g){
   var b0=g.querySelector(".rt-gate-btn");
   if(b0&&!b0.__rtBound){b0.__rtBound=true;b0.addEventListener("click",function(){unlock(wrap)})}
@@ -38122,32 +38122,63 @@ function gateEl(wrap){
  var gb=g.querySelector(".rt-gate-btn");gb.__rtBound=true;gb.addEventListener("click",function(){unlock(wrap)});
  return g;
 }
+function moreEl(wrap){
+ var b=wrap.querySelector(".kpc-more");
+ if(!b){b=document.createElement("button");b.type="button";b.className="kpc-more rt-more";wrap.appendChild(b)}
+ return b;
+}
+function setText(el,t){if(el&&el.textContent!==t)el.textContent=t}
+function setDisp(el,d){if(el&&el.style.display!==d)el.style.display=d}
 function apply(wrap){
  try{
   if(!wrap||excluded(wrap))return;
   var rows=wrap.querySelectorAll("tbody tr");
   if(!rows.length)return;
-  var more=wrap.querySelector(".kpc-more");
-  var hasRest=rows.length>FREE||(more&&more.style.display!=="none"&&/남은/.test(more.textContent||""));
+  var more=moreEl(wrap);
+  var sig=titleFor(wrap)+"|"+(rows[0]?rows[0].textContent:"");
+  if(wrap.__rtSig!==sig){wrap.__rtSig=sig;wrap.__rtShown=FREE;wrap.__rtTotal=0}
+  if(!wrap.__rtShown)wrap.__rtShown=FREE;
+  var m=/남은\s*([0-9,]+)개/.exec(more.textContent||"");
+  if(m)wrap.__rtTotal=rows.length+parseInt(m[1].replace(/,/g,""),10);
+  var total=Math.max(rows.length,wrap.__rtTotal||0);
   var open=isOp()||!!unlocked[keyFor(wrap)];
-  var g=wrap.querySelector(":scope > .rt-gate");
-  if(open||!hasRest){
-    rows.forEach(function(r){r.style.display=""});
-    if(g)g.style.display="none";
-    return;
+  var g=wrap.querySelector(".rt-gate");
+  var hasPaid=total>FREE_MAX;
+  wrap.dataset.rtLocked=(!open&&hasPaid)?"1":"";
+  if(open||total<=FREE){
+   rows.forEach(function(r){r.style.display=""});
+   setDisp(g,"none");
+   var rest=total-rows.length;
+   if(rest>0){setDisp(more,"");setText(more,"더 보기 · 남은 "+rest+"개")}
+   else setDisp(more,"none");
+   return;
   }
-  rows.forEach(function(r,i){r.style.display=i<FREE?"":"none"});
-  if(more)more.style.display="none";
-  g=gateEl(wrap);g.style.display="";
+  var shown=Math.min(wrap.__rtShown,FREE_MAX,total);
+  rows.forEach(function(r,i){r.style.display=i<shown?"":"none"});
+  if(shown<FREE_MAX&&total>shown){
+   setDisp(more,"");setText(more,"더 보기 · 무료로 "+Math.min(FREE_MAX,total)+"개까지 보기");
+   setDisp(g,"none");
+   return;
+  }
+  setDisp(more,"none");
+  if(!hasPaid){setDisp(g,"none");return}
+  g=gateEl(wrap);setDisp(g,"");
   var btn=g.querySelector(".rt-gate-btn"),msg=g.querySelector(".rt-gate-msg");
-  if(!authReady){btn.textContent="전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 전체 역대 수치는 지표당 100포인트로 열 수 있고, 한 번 연 지표는 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요."}
-  else if(!user){btn.textContent="로그인하고 전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 로그인 후 포인트로 전체를 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요."}
-  else{btn.textContent="전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 보유 포인트 "+(balance==null?"—":balance.toLocaleString("ko-KR"))+"P예요. 열면 100포인트가 차감되고, 이 지표는 다음부터 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요."}
+  if(!authReady){setText(btn,"전체 역대 수치 열기 · 100포인트");setText(msg,"최근 "+FREE_MAX+"개까지는 무료예요. 그 이전 전체 역대 수치는 지표당 100포인트로 열 수 있고, 한 번 연 지표는 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요.")}
+  else if(!user){setText(btn,"로그인하고 전체 역대 수치 열기 · 100포인트");setText(msg,"최근 "+FREE_MAX+"개까지는 무료예요. 로그인 후 포인트로 그 이전 전체를 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요.")}
+  else{setText(btn,"전체 역대 수치 열기 · 100포인트");setText(msg,"최근 "+FREE_MAX+"개까지는 무료예요. 보유 포인트 "+(balance==null?"—":balance.toLocaleString("ko-KR"))+"P예요. 열면 100포인트가 차감되고, 이 지표는 다음부터 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요.")}
  }catch(e){}
 }
 function applyAll(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap,.rt-histwrap").forEach(apply)}
 function watch(wrap){
  if(wrap.__rtGate)return;wrap.__rtGate=true;
+ wrap.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest(".kpc-more"):null;
+  if(!b||!wrap.contains(b))return;
+  var open=isOp()||!!unlocked[keyFor(wrap)];
+  if(open)return;
+  if((wrap.__rtShown||FREE)<FREE_MAX){wrap.__rtShown=FREE_MAX;setTimeout(function(){apply(wrap)},0)}
+ },true);
  try{
   var t=0;
   new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;apply(wrap)},60)})

@@ -1058,9 +1058,10 @@ function renderDetail(s){
   +'<div class="stat"><div class="k">이용 조건</div><div class="v" style="font-size:15px">출처 밝히고 인용</div></div></div>';
  h+='<p class="info" id="citeText" style="border:1px dashed var(--bd,#2a3342);border-radius:8px;padding:8px 10px">인용: RTEDE, '+esc(s.name)+'('+esc(s.id)+'), '+l[0]+' '+fmt(l[1])+' '+esc(s.unit)+', 출처 '+esc(s.src)+' (FRED 경유), 조회 '+kpToday()+', rtede.com/series#'+esc(s.id)+'</p>';
  var rows=s.data.slice(-12).reverse();
- h+='<h3>역대 수치</h3><p class="info" style="margin:0 0 8px">'+esc(s.data[0][0])+'부터 '+esc(l[0])+'까지 전체 '+s.data.length.toLocaleString('ko-KR')+'개예요. 최근 '+rows.length+'개는 무료로 보이고, 전체 역대 수치는 지표당 100포인트로 열 수 있어요. 한 번 연 지표는 다시 차감하지 않아요.</p>';
+ h+='<h3>역대 수치</h3><p class="info" style="margin:0 0 8px">'+esc(s.data[0][0])+'부터 '+esc(l[0])+'까지 전체 '+s.data.length.toLocaleString('ko-KR')+'개예요. 최근 '+rows.length+'개는 무료로 보이고, 더보기로 최근 36개까지 무료로 볼 수 있어요. 그 이전 전체 역대 수치는 지표당 100포인트로 열 수 있어요. 한 번 연 지표는 다시 차감하지 않아요.</p>';
  h+='<div id="histBox"><table><tr><th>날짜</th><th>값 ('+esc(s.unit)+')</th></tr>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>'
-  +'<div id="histGate" style="margin-top:10px"><button class="btn primary" id="histUnlock" type="button">전체 역대 수치 열기 · 100포인트</button>'
+  +'<button class="btn" id="histMore" type="button" style="margin-top:10px;width:100%">더 보기 · 무료로 최근 36개까지 보기</button>'
+  +'<div id="histGate" style="margin-top:10px;display:none"><button class="btn primary" id="histUnlock" type="button">전체 역대 수치 열기 · 100포인트</button>'
   +'<p class="info" id="histMsg" style="margin:8px 0 0">로그인 후 포인트로 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요.</p></div></div>';
  h+='</div>';
  app.innerHTML=h;
@@ -1101,6 +1102,18 @@ function kpHistInit(s){
  /* 운영자 본인 계정은 게이트 없이 전부 본다 (기존 OPERATOR_EMAIL 판별 재사용) */
  try{var _oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();
   if(_oe&&typeof fbUser!=="undefined"&&fbUser&&String(fbUser.email||"").trim().toLowerCase()===_oe){box.innerHTML=kpHistFullHtml(s);return}}catch(e){}
+ var more=document.getElementById('histMore');
+ if(more){
+  if(s.data.length<=12){more.style.display='none';var g0=document.getElementById('histGate');if(g0)g0.remove()}
+  else more.onclick=function(){
+   var rows2=s.data.slice(-36).reverse();
+   var tbl=box.querySelector('table');
+   if(tbl)tbl.innerHTML='<tr><th>날짜</th><th>값 ('+esc(s.unit)+')</th></tr>'+rows2.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('');
+   more.style.display='none';
+   var g=document.getElementById('histGate');
+   if(s.data.length>36){if(g)g.style.display=''}else if(g)g.remove();
+  };
+ }
  var btn=document.getElementById('histUnlock'),msg=document.getElementById('histMsg');
  if(!btn)return;
  function say(t){if(msg)msg.textContent=t}
