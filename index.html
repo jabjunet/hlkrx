@@ -16539,7 +16539,7 @@ chartEl.appendChild(tip);
 /* --- 기간별 데이터 표: 차트 아래에 전체 시계열을 날짜·값·전기 대비 표로 --- */
 var tblWrap=document.createElement("div");
 tblWrap.className="kpc-tblwrap";
-tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span><button type="button" class="kpc-tblclose">접기</button></div>'
+tblWrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span></div>'
 +'<div class="kpc-tctl" role="group" aria-label="표 기간 선택">'
 +'<button type="button" data-trg="y1" aria-pressed="false">1년</button><button type="button" data-trg="y3" aria-pressed="false">3년</button><button type="button" data-trg="y5" aria-pressed="false">5년</button><button type="button" data-trg="y10" aria-pressed="false">10년</button><button type="button" data-trg="all" aria-pressed="true">전체</button>'
 +'<button type="button" class="kpc-tcbtn" aria-pressed="false" aria-expanded="false">직접 설정</button></div>'
@@ -16660,14 +16660,12 @@ function tblTitle(){
   return "기간별 데이터";
 }
 function setTblOpen(o){
-  tblOpen=!!o;
-  tblWrap.style.display=tblOpen?"":"none";
-  var cb=tblWrap.querySelector(".kpc-tblclose");
-  if(cb)cb.textContent=tblOpen?"접기":"펼치기";
-  if(tblOpen&&tblWrap.scrollIntoView)tblWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+  /* 접기 기능 제거 (2026-12-25 사용자 지시): 표는 항상 보인다 */
+  tblOpen=true;
+  tblWrap.style.display="";
+  if(o&&tblWrap.scrollIntoView)tblWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 chartEl.title="";
-tblWrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setTblOpen(!tblOpen)});
 var tblBtn=rangebar.querySelector(".kpc-tblbtn");if(tblBtn)tblBtn.addEventListener("click",function(e){e.stopPropagation();setTblOpen(true)});
 var tblBody=tblWrap.querySelector("tbody"),tblRangeEl=tblWrap.querySelector(".kpc-tblrange"),
     tblNoteEl=tblWrap.querySelector(".kpc-tblnote"),moreBtn=tblWrap.querySelector(".kpc-more");
@@ -28816,7 +28814,7 @@ function makeTable(host,cfg){
   if(!host||host.__dvt)return null;host.__dvt=true;
   var wrap=document.createElement("div");
   wrap.className="dvt-tblwrap";
-  wrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span><button type="button" class="kpc-tblclose">접기</button></div>'
+  wrap.innerHTML='<div class="kpc-tblhd"><b>기간별 데이터</b><span class="kpc-tblrange"></span></div>'
    +'<div class="kpc-tctl" role="group" aria-label="표 기간 선택">'
    +cfg.periods.map(function(p){return '<button type="button" data-trg="'+p[0]+'" aria-pressed="'+String(p[0]===cfg.defPeriod)+'">'+esc(p[1])+'</button>'}).join("")
    +'</div><p class="kpc-tblnote">'+esc(cfg.note||"")+'</p>'
@@ -28828,14 +28826,12 @@ function makeTable(host,cfg){
      최근 12개 무료·전체 100포인트 게이트는 그대로 적용된다. */
   var tblOpen=true;
   function setOpen(o){
-    tblOpen=!!o;
-    wrap.style.display=tblOpen?"":"none";
-    var cb=wrap.querySelector(".kpc-tblclose");
-    if(cb)cb.textContent=tblOpen?"접기":"펼치기";
-    if(cfg.onToggle)cfg.onToggle(tblOpen);
-    if(tblOpen&&wrap.scrollIntoView)wrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+    /* 접기 기능 제거 (2026-12-25 사용자 지시): 표는 항상 보인다 */
+    tblOpen=true;
+    wrap.style.display="";
+    if(cfg.onToggle)cfg.onToggle(true);
+    if(o&&wrap.scrollIntoView)wrap.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
-  wrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setOpen(!tblOpen)});
   function bindChart(chartEl){
     if(!chartEl||chartEl.__tblBound)return;chartEl.__tblBound=true;
     chartEl.title="";
@@ -38366,5 +38362,45 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- GLOBAL-COMPARE-END -->
+
+<style>/* 접기 기능 제거 (2026-12-25 사용자 지시) */
+.pabox-tg,.aifoldbtn,.aib-btn,#cal-chev,.kpc-tblclose{display:none!important}
+#pa .pabox-closed>:not(.pabox-keep){display:revert!important}
+#pa .pabox-closed{align-self:auto;height:auto}
+.aifold .aifull[hidden]{display:block!important}
+#cal-body[hidden]{display:block!important}
+</style>
+<script>
+(function(){
+function unfold(root){
+  try{
+    (root||document).querySelectorAll('.pabox-tg,.aifoldbtn,.aib-btn,#cal-chev,.kpc-tblclose').forEach(function(b){b.remove()});
+    document.querySelectorAll('.pabox-closed').forEach(function(b){b.classList.remove('pabox-closed')});
+    document.querySelectorAll('[data-aifold]').forEach(function(box){
+      var sh=box.querySelector('[data-aishort]'),fu=box.querySelector('[data-aifull]');
+      if(fu)fu.hidden=false; if(sh&&fu)sh.hidden=true;
+    });
+    document.querySelectorAll('.aib-panel').forEach(function(p){p.classList.add('open')});
+    var cb=document.getElementById('cal-body'); if(cb)cb.hidden=false;
+    var ch=document.getElementById('cal-hd');
+    if(ch){ch.removeAttribute('role');ch.removeAttribute('tabindex');ch.removeAttribute('aria-expanded');ch.removeAttribute('aria-label')}
+    document.querySelectorAll('.kpc-tblwrap,.dvt-tblwrap').forEach(function(w){if(w.style.display==='none')w.style.display=''});
+  }catch(e){}
+}
+function init(){
+  unfold();
+  if(window.MutationObserver){
+    var t=0;
+    new MutationObserver(function(){clearTimeout(t);t=setTimeout(unfold,60)}).observe(document.body,{childList:true,subtree:true});
+  }
+  /* 캘린더 제목 클릭으로 접히지 않게 막는다 (달 이동 버튼은 그대로) */
+  document.addEventListener('click',function(e){
+    var hd=e.target&&e.target.closest?e.target.closest('#cal-hd'):null;
+    if(hd&&!(e.target.closest&&e.target.closest('.calnav'))){e.stopPropagation()}
+  },true);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </body>
 </html>
