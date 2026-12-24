@@ -1278,12 +1278,19 @@ function renderDetail(s){
   +'<div class="stat"><div class="k">이용 조건</div><div class="v" style="font-size:15px">출처 밝히고 인용</div></div></div>';
  h+='<p class="info" id="citeText" style="border:1px dashed var(--bd,#2a3342);border-radius:8px;padding:8px 10px">인용: RTEDE, '+esc(s.name)+'('+esc(s.id)+'), '+l[0]+' '+fmt(l[1])+' '+esc(s.unit)+', 출처 '+esc(s.src)+' (FRED 경유), 조회 '+kpToday()+', rtede.com/series#'+esc(s.id)+'</p>';
  var rows=s.data.slice(-12).reverse();
- h+='<h3>최근 데이터</h3><table><tr><th>날짜</th><th>값 ('+esc(s.unit)+')</th></tr>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>';
+ h+='<h3>역대 수치</h3><p class="info" style="margin:0 0 8px">'+esc(s.data[0][0])+'부터 '+esc(l[0])+'까지 전체 '+s.data.length.toLocaleString('ko-KR')+'개예요. 최근 '+rows.length+'개는 무료로 보이고, 전체 역대 수치는 지표당 100포인트로 열 수 있어요. 한 번 연 지표는 다시 차감하지 않아요.</p>';
+ h+='<div id="histBox"><table><tr><th>날짜</th><th>값 ('+esc(s.unit)+')</th></tr>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')+'</table>'
+  +'<div id="histGate" style="margin-top:10px"><button class="btn primary" id="histUnlock" type="button">전체 역대 수치 열기 · 100포인트</button>'
+  +'<p class="info" id="histMsg" style="margin:8px 0 0">로그인 후 포인트로 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요.</p></div></div>';
  h+='</div>';
  app.innerHTML=h;
  document.getElementById('back').onclick=function(){location.hash=''};
  function downloadCsv(s){try{var rows=[['date','value']];(s.data||[]).forEach(function(p){rows.push([p[0],p[1]])});var csv=rows.map(function(r){return r.join(',')}).join('\n');var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(s.id||'series')+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);}catch(e){}}
-document.getElementById('csv').onclick=function(){downloadCsv(s)};
+document.getElementById('csv').onclick=function(){
+ var gate=document.getElementById('histGate');
+ if(gate){var m=document.getElementById('histMsg');if(m)m.textContent='전체 데이터 CSV도 역대 수치 전체 열람(100포인트)을 연 뒤 내려받을 수 있어요.';
+  var hb=document.getElementById('histBox');if(hb)hb.scrollIntoView({behavior:'smooth',block:'center'});return}
+ downloadCsv(s)};
  var citeBtn=document.getElementById('citeBtn');
  if(citeBtn)citeBtn.onclick=function(){var el=document.getElementById('citeText');kpCopyText(el?el.textContent.replace(/^인용: /,''):'',citeBtn)};
  var shareBtn=document.getElementById('shareBtn');
@@ -1295,6 +1302,72 @@ document.getElementById('csv').onclick=function(){downloadCsv(s)};
   if(cv._kpPaint)cv._kpPaint(null);
  });
  drawChart(s);
+ kpHistInit(s);
+}
+/* 역대 수치 전체 열람 (2026-12-24): 최근 12개 무료, 전체는 지표당 100포인트.
+   기존 포인트 장부(profiles/{uid}.pointBalance·pointLedger·unlockedSeries) 재사용.
+   한 번 연 지표는 unlockedSeries에 남아 다시 차감하지 않는다. */
+var KP_HIST_PRICE=100;
+function kpHistKey(s){return 'hist_'+String(s.id||'').replace(/[^A-Za-z0-9_-]/g,'_')}
+function kpHistFullHtml(s){
+ var all=s.data.slice().reverse();
+ return '<div style="max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:10px">'
+  +'<table style="margin:0"><tr><th>날짜</th><th>값 ('+esc(s.unit)+')</th></tr>'
+  +all.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+fmt(r[1])+'</td></tr>'}).join('')
+  +'</table></div><p class="info" style="margin:8px 0 0">전체 '+all.length.toLocaleString('ko-KR')+'개 · '+esc(s.data[0][0])+' ~ '+esc(s.data[s.data.length-1][0])+' · 출처 '+esc(s.src)+' (FRED 경유)</p>';
+}
+function kpHistInit(s){
+ var box=document.getElementById('histBox');if(!box)return;
+ var btn=document.getElementById('histUnlock'),msg=document.getElementById('histMsg');
+ if(!btn)return;
+ function say(t){if(msg)msg.textContent=t}
+ if(typeof fbUser==='undefined'||!fbUser){
+  btn.textContent='로그인하고 전체 역대 수치 열기 · 100포인트';
+  say('로그인 후 포인트로 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요.');
+  btn.onclick=function(){
+   try{
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    var prov=new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(prov).catch(function(){firebase.auth().signInWithRedirect(prov)});
+   }catch(e){say('로그인을 열지 못했어요. 잠시 후 다시 시도해 주세요.')}
+  };
+  return;
+ }
+ var ref;
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  ref=firebase.database().ref('profiles/'+fbUser.uid);
+ }catch(e){say('포인트 장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.');return}
+ btn.disabled=true;say('열람 상태를 확인하고 있어요.');
+ ref.once('value').then(function(snap){
+  var v=snap.val()||{};
+  var bal=typeof v.pointBalance==='number'?v.pointBalance:0;
+  var unlocked=v.unlockedSeries&&v.unlockedSeries[kpHistKey(s)];
+  if(unlocked){box.innerHTML=kpHistFullHtml(s);return}
+  btn.disabled=false;
+  btn.textContent='전체 역대 수치 열기 · 100포인트';
+  say('보유 포인트 '+bal.toLocaleString('ko-KR')+'P예요. 열면 100포인트가 차감되고, 이 지표는 다음부터 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요.');
+  btn.onclick=function(){
+   if(!confirm(s.name+' 전체 역대 수치를 100포인트로 열까요?\n보유 '+bal.toLocaleString('ko-KR')+'P → '+(bal-KP_HIST_PRICE).toLocaleString('ko-KR')+'P'))return;
+   btn.disabled=true;
+   ref.transaction(function(cur){
+    cur=cur||{};
+    cur.unlockedSeries=cur.unlockedSeries||{};
+    if(cur.unlockedSeries[kpHistKey(s)])return cur;
+    var b=typeof cur.pointBalance==='number'?cur.pointBalance:0;
+    if(b<KP_HIST_PRICE)return;
+    cur.pointBalance=b-KP_HIST_PRICE;
+    cur.unlockedSeries[kpHistKey(s)]=true;
+    return cur;
+   },function(err,committed){
+    btn.disabled=false;
+    if(err){say('차감하지 못했어요. 잠시 후 다시 시도해 주세요.');return}
+    if(!committed){say('포인트가 부족해요. 프로필에서 포인트 수량과 충전 화면을 확인해 주세요. 실제 현금 결제는 아직 도입 예정이에요.');return}
+    try{ref.child('pointLedger').push({type:'history-unlock',series:s.id,title:s.name,amount:-KP_HIST_PRICE,ts:Date.now()})}catch(e){}
+    box.innerHTML=kpHistFullHtml(s);
+   });
+  };
+ }).catch(function(){btn.disabled=false;say('포인트 장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.')});
 }
 function route(){
  var id=location.hash.replace('#','');
@@ -2179,6 +2252,7 @@ function initUserSeries(){
     if(p&&!p.hidden)renderUserPanel();
     var id=location.hash.replace('#','');
     if(id.indexOf('user/')===0)renderUserDetail(id.slice(5));
+    else if(id&&document.getElementById('histBox')){var hs=SERIES.filter(function(x){return x.id===id})[0];if(hs)kpHistInit(hs)}
    });
   }else authKnown=true;
  }catch(e){authKnown=true}
