@@ -37959,5 +37959,136 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 #pf-ov .pfcard .lgf input{min-height:36px}
 @media(max-width:520px){#pf-ov{padding:12px}#pf-ov .lgbox{width:min(440px,calc(100vw - 24px))!important;max-width:min(440px,calc(100vw - 24px))!important}}
 </style>
+
+<!-- 메인 기간별 데이터 표 100포인트 게이트 (2026-12-24): 최근 12행 무료, 전체는 지표당 100포인트.
+     기존 포인트 장부(profiles/{uid}.pointBalance·pointLedger·unlockedSeries) 재사용, 한 번 연 지표는 재차감 없음.
+     운영자(OPERATOR_EMAIL 일치 계정)는 게이트 없이 전부 본다. 게이트가 실패해도 차트·최신 값은 그대로 보인다. -->
+<style id="rt-main-gate-style">
+.rt-gate{margin:10px 0;padding:12px 14px;border:1px solid var(--bd,#2a3342);border-radius:12px;background:var(--sf2,rgba(127,140,160,.08))}
+.rt-gate button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#14b8a6;color:#04211d}
+.rt-gate button:disabled{opacity:.55;cursor:default}
+.rt-gate p{font-size:12px;color:var(--mut,#8a94a6);margin:8px 0 0;line-height:1.55}
+</style>
+<script id="rt-main-gate-js">
+(function(){
+"use strict";
+var PRICE=100,FREE=12;
+var user=null,balance=null,unlocked={},authReady=false;
+function isOp(){try{var oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();return !!oe&&!!user&&String(user.email||"").trim().toLowerCase()===oe}catch(e){return false}}
+function hash(s){var h=5381;s=String(s||"");for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "main_"+Math.abs(h).toString(36)}
+function titleFor(wrap){
+ try{
+  var pp=wrap.closest?wrap.closest("#period-page"):null;
+  if(pp){var t=pp.querySelector(".pp-title");if(t&&t.textContent.trim())return t.textContent.trim()}
+  var bx=wrap.closest?wrap.closest("#bxdv"):null;
+  if(bx){var bt=document.getElementById("bxdv-title");if(bt&&bt.textContent.trim())return bt.textContent.trim()}
+  var n=wrap;
+  for(var i=0;i<8&&n;i++){
+    var h=n.querySelector?n.querySelector("h1,h2,h3,.estc-ti,.tt"):null;
+    if(h&&h.textContent.trim()&&h.textContent.trim()!=="기간별 데이터")return h.textContent.trim();
+    n=n.parentElement;
+  }
+  var host=wrap.parentElement;
+  if(host&&host.id)return host.id;
+ }catch(e){}
+ return "기간별 데이터";
+}
+function keyFor(wrap){return hash(titleFor(wrap).replace(/\s*기간별 데이터\s*$/,""))}
+function excluded(wrap){var t=titleFor(wrap);return t.indexOf("김프 추이")>=0}
+function gateEl(wrap){
+ var g=wrap.querySelector(":scope > .rt-gate");
+ if(g)return g;
+ g=document.createElement("div");g.className="rt-gate";
+ g.innerHTML='<button type="button" class="rt-gate-btn">전체 역대 수치 열기 · 100포인트</button><p class="rt-gate-msg" role="status"></p>';
+ var tbl=wrap.querySelector("table");
+ if(tbl&&tbl.parentNode)tbl.parentNode.insertBefore(g,tbl.nextSibling);else wrap.appendChild(g);
+ g.querySelector(".rt-gate-btn").addEventListener("click",function(){unlock(wrap)});
+ return g;
+}
+function apply(wrap){
+ try{
+  if(!wrap||excluded(wrap))return;
+  var rows=wrap.querySelectorAll("tbody tr");
+  if(!rows.length)return;
+  var more=wrap.querySelector(".kpc-more");
+  var hasRest=rows.length>FREE||(more&&more.style.display!=="none"&&/남은/.test(more.textContent||""));
+  var open=isOp()||!!unlocked[keyFor(wrap)];
+  var g=wrap.querySelector(":scope > .rt-gate");
+  if(open||!hasRest){
+    rows.forEach(function(r){r.style.display=""});
+    if(g)g.style.display="none";
+    return;
+  }
+  rows.forEach(function(r,i){r.style.display=i<FREE?"":"none"});
+  if(more)more.style.display="none";
+  g=gateEl(wrap);g.style.display="";
+  var btn=g.querySelector(".rt-gate-btn"),msg=g.querySelector(".rt-gate-msg");
+  if(!authReady){btn.textContent="전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 전체 역대 수치는 지표당 100포인트로 열 수 있고, 한 번 연 지표는 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요."}
+  else if(!user){btn.textContent="로그인하고 전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 로그인 후 포인트로 전체를 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요."}
+  else{btn.textContent="전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 보유 포인트 "+(balance==null?"—":balance.toLocaleString("ko-KR"))+"P예요. 열면 100포인트가 차감되고, 이 지표는 다음부터 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요."}
+ }catch(e){}
+}
+function applyAll(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap").forEach(apply)}
+function watch(wrap){
+ if(wrap.__rtGate)return;wrap.__rtGate=true;
+ try{
+  var t=0;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;apply(wrap)},60)})
+   .observe(wrap,{childList:true,subtree:true});
+ }catch(e){}
+ apply(wrap);
+}
+function scan(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap").forEach(watch)}
+function ref(){try{if(!user||typeof firebase==="undefined"||!firebase.database)return null;if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);return firebase.database().ref("profiles/"+user.uid)}catch(e){return null}}
+function unlock(wrap){
+ var title=titleFor(wrap).replace(/\s*기간별 데이터\s*$/,""),key=keyFor(wrap);
+ var g=gateEl(wrap),btn=g.querySelector(".rt-gate-btn"),msg=g.querySelector(".rt-gate-msg");
+ if(isOp()||unlocked[key]){apply(wrap);return}
+ if(!user){
+  try{
+   if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+   var prov=new firebase.auth.GoogleAuthProvider();
+   firebase.auth().signInWithPopup(prov).catch(function(){firebase.auth().signInWithRedirect(prov)});
+  }catch(e){msg.textContent="로그인을 열지 못했어요. 잠시 후 다시 시도해 주세요."}
+  return;
+ }
+ var r=ref();if(!r){msg.textContent="포인트 장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.";return}
+ if(!confirm(title+" 전체 역대 수치를 100포인트로 열까요?"+(balance==null?"":"\n보유 "+balance.toLocaleString("ko-KR")+"P → "+(balance-PRICE).toLocaleString("ko-KR")+"P")))return;
+ btn.disabled=true;
+ r.transaction(function(cur){
+  cur=cur||{};cur.unlockedSeries=cur.unlockedSeries||{};
+  if(cur.unlockedSeries[key])return cur;
+  var b=typeof cur.pointBalance==="number"?cur.pointBalance:0;
+  if(b<PRICE)return;
+  cur.pointBalance=b-PRICE;cur.unlockedSeries[key]=true;return cur;
+ },function(err,committed){
+  btn.disabled=false;
+  if(err){msg.textContent="차감하지 못했어요. 잠시 후 다시 시도해 주세요.";return}
+  if(!committed){msg.textContent="포인트가 부족해요. 프로필에서 포인트 수량과 충전 화면을 확인해 주세요. 실제 현금 결제는 아직 도입 예정이에요.";return}
+  try{r.child("pointLedger").push({type:"history-unlock-main",series:key,title:title,amount:-PRICE,ts:Date.now()})}catch(e){}
+  unlocked[key]=true;applyAll();
+ });
+}
+function listen(){
+ try{
+  if(typeof firebase==="undefined"||!firebase.auth){setTimeout(listen,800);return}
+  if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(function(u){
+   user=u||null;authReady=true;balance=null;unlocked={};applyAll();
+   if(!u)return;
+   var r=ref();if(!r)return;
+   r.on("value",function(snap){
+    var v=snap.val()||{};
+    balance=typeof v.pointBalance==="number"?v.pointBalance:0;
+    unlocked=(v.unlockedSeries&&typeof v.unlockedSeries==="object")?v.unlockedSeries:{};
+    applyAll();
+   },function(){});
+  });
+ }catch(e){setTimeout(listen,1200)}
+}
+scan();listen();
+setInterval(scan,1000);
+})();
+</script>
 </body>
 </html>

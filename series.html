@@ -1318,6 +1318,9 @@ function kpHistFullHtml(s){
 }
 function kpHistInit(s){
  var box=document.getElementById('histBox');if(!box)return;
+ /* 운영자 본인 계정은 게이트 없이 전부 본다 (기존 OPERATOR_EMAIL 판별 재사용) */
+ try{var _oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();
+  if(_oe&&typeof fbUser!=="undefined"&&fbUser&&String(fbUser.email||"").trim().toLowerCase()===_oe){box.innerHTML=kpHistFullHtml(s);return}}catch(e){}
  var btn=document.getElementById('histUnlock'),msg=document.getElementById('histMsg');
  if(!btn)return;
  function say(t){if(msg)msg.textContent=t}
