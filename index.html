@@ -142,15 +142,15 @@ var ot=document.querySelector('meta[property="og:title"]');if(ot)ot.setAttribute
 <style>
 /* ===== 통합 디자인: 김프가식 표 중심 · 중립 배경 · 얇은 구분선 · 색+부호 등락 ===== */
 :root{box-sizing:border-box;padding-top:0;padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f7f8fa;--sf:#fff;--sf2:#f1f3f5;--tx:#1a1e24;--mut:#68727e;--bd:#e4e7eb;
+--bg:#f4f6f8;--sf:#fff;--sf2:#f1f3f5;--tx:#1a1e24;--mut:#68727e;--bd:#e4e7eb;
 --up:#d02a38;--dn:#1668c4;--upbg:rgba(208,42,56,.09);--dnbg:rgba(22,104,196,.09);
 --ac:#1a1e24;--acx:#fff;--ok:#1d9e57;--warn:#d98a16;--adsh:rgba(26,30,36,.22);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
---bg:#0b0d10;--sf:#14171b;--sf2:#1d2126;--tx:#eceff3;--mut:#8f99a6;--bd:#262b31;
+--bg:#0c1220;--sf:#14171b;--sf2:#1d2126;--tx:#eceff3;--mut:#8f99a6;--bd:#262b31;
 --up:#ff5f6b;--dn:#5ea0ff;--upbg:rgba(255,95,107,.13);--dnbg:rgba(94,160,255,.13);
 --ac:#eceff3;--acx:#0b0d10;--adsh:rgba(0,0,0,.65);color-scheme:dark}}
 :root[data-theme="dark"]{
---bg:#0b0d10;--sf:#14171b;--sf2:#1d2126;--tx:#eceff3;--mut:#8f99a6;--bd:#262b31;
+--bg:#0c1220;--sf:#14171b;--sf2:#1d2126;--tx:#eceff3;--mut:#8f99a6;--bd:#262b31;
 --up:#ff5f6b;--dn:#5ea0ff;--upbg:rgba(255,95,107,.13);--dnbg:rgba(94,160,255,.13);
 --ac:#eceff3;--acx:#0b0d10;--adsh:rgba(0,0,0,.65);color-scheme:dark}
 /* 헤더 다크/라이트·언어 전환 버튼: 라이트에서는 달(눌러 다크), 다크에서는 해(눌러 라이트) 아이콘 표시 */
@@ -16522,7 +16522,7 @@ panel.innerHTML='<div class="kpc-row">'
 +'<p class="kpc-msg"></p>';
 var rangebar=document.createElement("div");
 rangebar.className="kpc-rangebar";
-rangebar.innerHTML='<span class="kpc-range"></span><button type="button" class="kpc-tblbtn">기간별 데이터</button><span class="kpc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화 · 차트 누르면 기간별 데이터 화면</span>';
+rangebar.innerHTML='<span class="kpc-range"></span><button type="button" class="kpc-tblbtn">기간별 데이터</button><span class="kpc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화</span>';
 /* 확대·축소는 차트 직접 조작 (휠·핀치·드래그) */
 if(window.__kpZoom)rangebar.appendChild(window.__kpZoom.btns(function(f){
   if(!S||!geom)return;zoomAt(f,geom.PL+geom.pw/2);
@@ -16647,9 +16647,9 @@ function renderSurge(){
   surgeEl.style.display="";
 }
 
-/* 기간별 데이터는 전용 화면으로 — 차트를 누르면 새 화면, 뒤로 가면 복귀 */
-tblWrap.style.display="none";
-var tblOpen=false;
+/* 기간별 데이터 표는 차트 아래에 처음부터 보인다 (2026-12-25 사용자 지시).
+   차트 클릭은 확대·이동·툴팁 조작에만 쓴다. 최근 12개 무료·전체 100포인트 게이트는 그대로 적용된다. */
+var tblOpen=true;
 function tblTitle(){
   var n=chartEl;
   for(var i=0;i<7&&n;i++){
@@ -16660,35 +16660,15 @@ function tblTitle(){
   return "기간별 데이터";
 }
 function setTblOpen(o){
-  var inBx=chartEl.closest&&chartEl.closest("#bxdv");
-  if(o&&inBx){
-    tblOpen=true;chartEl.setAttribute("aria-expanded","true");
-    tblWrap.style.display="";
-    if(tblWrap.scrollIntoView)tblWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
-  }else if(o){
-    tblOpen=true;chartEl.setAttribute("aria-expanded","true");
-    window.__periodPage.open(tblWrap,tblTitle(),function(){tblOpen=false;chartEl.setAttribute("aria-expanded","false")});
-  }else{
-    tblOpen=false;chartEl.setAttribute("aria-expanded","false");
-    if(window.__periodPage.isOpen())window.__periodPage.close(true);
-    else tblWrap.style.display="none";
-  }
+  tblOpen=!!o;
+  tblWrap.style.display=tblOpen?"":"none";
+  var cb=tblWrap.querySelector(".kpc-tblclose");
+  if(cb)cb.textContent=tblOpen?"접기":"펼치기";
+  if(tblOpen&&tblWrap.scrollIntoView)tblWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-chartEl.setAttribute("aria-expanded","false");
-chartEl.title=(chartEl.closest&&chartEl.closest("#bxdv"))?"":"눌러서 기간별 데이터 화면 보기";
-if(chartEl.closest&&chartEl.closest("#bxdv")){var _h=rangebar.querySelector(".kpc-hint");if(_h)_h.textContent="휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화"}
-tblWrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setTblOpen(false)});
+chartEl.title="";
+tblWrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setTblOpen(!tblOpen)});
 var tblBtn=rangebar.querySelector(".kpc-tblbtn");if(tblBtn)tblBtn.addEventListener("click",function(e){e.stopPropagation();setTblOpen(true)});
-var tblDown=null;
-chartEl.addEventListener("pointerdown",function(e){tblDown={x:e.clientX,y:e.clientY,t:Date.now()}});
-chartEl.addEventListener("click",function(e){
-  e.stopPropagation();
-  if(window.matchMedia&&window.matchMedia("(max-width:760px)").matches)return; /* 모바일: 차트 클릭 이동 없음, 위 작은 버튼으로 */
-  if(chartEl.closest&&chartEl.closest("#bxdv"))return; /* 상세 안에서는 기간표가 이미 펼쳐져 있다 */
-  if(e.target&&e.target.closest&&e.target.closest("button,select,a,input,textarea,label"))return;
-  if(tblDown&&(Math.hypot(e.clientX-tblDown.x,e.clientY-tblDown.y)>7||Date.now()-tblDown.t>600))return;
-  setTblOpen(true);
-});
 var tblBody=tblWrap.querySelector("tbody"),tblRangeEl=tblWrap.querySelector(".kpc-tblrange"),
     tblNoteEl=tblWrap.querySelector(".kpc-tblnote"),moreBtn=tblWrap.querySelector(".kpc-more");
 var tcbtn=tblWrap.querySelector(".kpc-tcbtn"),tPanel=tblWrap.querySelector(".kpc-tpanel"),
@@ -16827,7 +16807,7 @@ tApplyBtn.addEventListener("click",function(){
   tPreset="custom";syncTblChips();applyTblFilter();
 });
 function renderTable(){
-  if(!S){if(tblOpen)window.__periodPage.close(false);tblWrap.style.display="none";return}
+  if(!S){tblWrap.style.display="none";return}
   tblWrap.style.display=tblOpen?"":"none";
   tblRowsAll=aggRows();
   tblRange=null;tPreset="all";
@@ -17072,6 +17052,12 @@ function hideCross(){
 /* --- 제스처 --- */
 function clampView(){
   var full0=S.firstT,full1=S.lastT;
+  /* 칩으로 고른 기간보다 넓게 축소되지 않게 한다. 전체를 보려면 전체 칩을 누른다. */
+  var maxSpan=base?(base.t1-base.t0):(full1-full0);
+  if(view.t1-view.t0>maxSpan){
+    var mid0=(view.t0+view.t1)/2;
+    view.t0=mid0-maxSpan/2;view.t1=mid0+maxSpan/2;
+  }
   var minSpan=Math.max(45*DAY,(full1-full0)/240);
   var span=view.t1-view.t0;
   if(span<minSpan){
@@ -19435,7 +19421,7 @@ var lastY=years[years.length-1];
 var body=rows.slice().reverse().map(function(r){
 var w=r.ch==null?0:Math.abs(r.ch)/(mx||1)*32,left=r.ch!=null&&r.ch<0?32-w:32;
 return '<tr><td>'+r.y+'년'+(r.y===lastY&&r.ym.slice(5)!=="12"?' ('+r.ym.slice(5)+'월까지)':"")+'</td><td>'+r.v+'</td><td><span class="estx-bar"><i class="'+(r.ch!=null&&r.ch<0?"neg":"")+'" style="left:'+left+'px;width:'+Math.max(w,r.ch==null?0:1.5)+'px"></i></span><span class="'+xCls(r.ch)+'">'+xFmt(r.ch)+'</span></td></tr>';}).join("");
-return '<div class="estx-sec"><h5>연도별 변동 (연말 값 기준)</h5><table class="estx-tbl"><tr><th>연도</th><th>연말 지수</th><th>전년말 대비</th></tr>'+body+'</table></div>';
+return '<div class="estx-sec rt-histwrap"><h5>연도별 변동 (연말 값 기준)</h5><table class="estx-tbl"><tr><th>연도</th><th>연말 지수</th><th>전년말 대비</th></tr>'+body+'</table></div>';
 }
 /* 최근 12개 표 */
 function histRecentHTML(pts){
@@ -19451,6 +19437,8 @@ function histCsvBtn(label){return '<div class="estx-sec"><button type="button" c
 function bindCsv(scope,pts,label){
 var b=scope.querySelector("[data-estx-csv]");if(!b||!pts)return;
 b.addEventListener("click",function(e){e.stopPropagation();
+var gw=scope.querySelector(".rt-histwrap .rt-gate");
+if(gw&&gw.style.display!=="none"){gw.scrollIntoView({behavior:"smooth",block:"center"});return}
 var csv="시점,값\n"+pts.map(function(p){return p[0]+","+p[1];}).join("\n");
 var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
 a.download=label+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);});
@@ -19787,7 +19775,7 @@ function draw(){
  +'<span class="estc-cgrp"><label>종료</label>'+sel("estc-ceY",csB.y,optsY)+sel("estc-ceM",csB.m,optsM)
  +'<button type="button" class="estc-apply" data-estc-apply>적용</button></span></div>'
  +'<p class="estc-cmsg" data-estc-cmsg></p></div>'
- +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 차트 누르면 자세히 보기</span></div>'
+ +'<div class="estc-range">'+ymTxt(eview.a)+" ~ "+ymTxt(eview.b)+(zoomed?' <span class="estc-zm">· 확대 중</span>':"")+'<span class="estc-hint">휠·핀치 확대 · 끌어서 이동 · 두 번 눌러 초기화</span></div>'
  +'<div class="estc-wrap"><svg class="estc-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+meta.name+' 장기 차트">'+s+'</svg><div class="estc-tip" data-estc-tip hidden></div></div>'
  +'<p class="estc-src">출처: '+meta.src+(key==="kr"?'<br>서울·수도권·경기·부산 등 지역별 장기 선은 한국부동산원 데이터 연결 후 추가돼요.':"")+'</p></div>';
  /* 직접 설정 선택값 반영 */
@@ -19903,11 +19891,8 @@ function draw(){
    if(ids.length===1){var p=eptrs[ids[0]];edmode="maybe";esx0=elx=p.x;esy0=ely=p.y;emoved=99;return}
    if(ids.length>0)return;
    if(!wasPinch&&emoved<8&&edmode==="maybe"){
-    /* 단일 탭/클릭: 기다리지 않고 바로 칸 상세 화면으로 넘어간다 */
-    var card=slot.querySelector(".estc-card"),id=card&&card.getAttribute("data-bx");
+    /* 차트 클릭은 툴팁·조작만 한다 (2026-12-25). 상세는 칸 제목을 눌러 연다. */
     edmode=null;
-    if(id&&window.__bxdvOpen)window.__bxdvOpen(id);
-    else if(card){var hd2=card.querySelector(".estc-hd");if(hd2)hd2.click()}
     return;
    }
    edmode=null;
@@ -28463,9 +28448,11 @@ function fill(b){
     }else{
       /* 넘어간 화면에서는 또 안 눌러도 다 뜨게: 복사본 안 기간표도 펼쳐서
          보여준다 (복사본 버튼은 리스너가 없어 동작하지 않으므로 뺀다) */
-      each(body.querySelectorAll(".dvt-tblwrap,.kpc-tblwrap"),function(w){
+      each(body.querySelectorAll(".dvt-tblwrap,.kpc-tblwrap,.rt-histwrap"),function(w){
         if(w.querySelectorAll("tr").length>1){w.style.display="";
-          each(w.querySelectorAll("button,select,input"),rm);}
+          each(w.querySelectorAll("button,select,input"),function(n){
+            if(!(n.classList&&n.classList.contains("rt-gate-btn")))rm(n);
+          });}
       });
       if(b.key==="sc")each(body.querySelectorAll(".dv-allbtn"),rm);
     }
@@ -28837,38 +28824,24 @@ function makeTable(host,cfg){
    +'<p class="kpc-tempty" style="display:none">고른 기간에 데이터가 없어요. 기간을 넓혀서 다시 골라보세요.</p>'
    +'<button type="button" class="kpc-more" style="display:none"></button>';
   host.appendChild(wrap);
-  /* 기간별 데이터는 전용 화면으로 — 차트를 누르면 새 화면, 뒤로 가면 복귀 */
-  var tblOpen=false;
-  wrap.style.display="none";
+  /* 기간별 데이터 표는 차트 아래에 처음부터 보인다 (2026-12-25 사용자 지시).
+     최근 12개 무료·전체 100포인트 게이트는 그대로 적용된다. */
+  var tblOpen=true;
   function setOpen(o){
-    if(o){
-      tblOpen=true;if(cfg.onToggle)cfg.onToggle(true);
-      window.__periodPage.open(wrap,cfg.title||"기간별 데이터",function(){tblOpen=false;if(cfg.onToggle)cfg.onToggle(false);if(cfg.chartEl)cfg.chartEl.setAttribute("aria-expanded","false")});
-    }else{
-      tblOpen=false;if(cfg.onToggle)cfg.onToggle(false);
-      if(window.__periodPage.isOpen())window.__periodPage.close(true);
-      else wrap.style.display="none";
-    }
+    tblOpen=!!o;
+    wrap.style.display=tblOpen?"":"none";
+    var cb=wrap.querySelector(".kpc-tblclose");
+    if(cb)cb.textContent=tblOpen?"접기":"펼치기";
+    if(cfg.onToggle)cfg.onToggle(tblOpen);
+    if(tblOpen&&wrap.scrollIntoView)wrap.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
-  wrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setOpen(false)});
+  wrap.querySelector(".kpc-tblclose").addEventListener("click",function(){setOpen(!tblOpen)});
   function bindChart(chartEl){
     if(!chartEl||chartEl.__tblBound)return;chartEl.__tblBound=true;
-    chartEl.style.cursor="pointer";
-    chartEl.title="눌러서 기간별 데이터 화면 보기";
-    chartEl.setAttribute("aria-expanded",String(tblOpen));
-    var down=null;
-    chartEl.addEventListener("pointerdown",function(e){down={x:e.clientX,y:e.clientY,t:Date.now()}});
+    chartEl.title="";
     var tb=document.createElement("button");tb.type="button";tb.className="kpc-tblbtn kpc-tblbtn-top";tb.textContent="기간별 데이터";
-    tb.addEventListener("click",function(e){e.stopPropagation();setOpen(true);chartEl.setAttribute("aria-expanded","true")});
+    tb.addEventListener("click",function(e){e.stopPropagation();setOpen(true)});
     if(chartEl.parentNode)chartEl.parentNode.insertBefore(tb,chartEl);
-    chartEl.addEventListener("click",function(e){
-      e.stopPropagation();
-      if(window.matchMedia&&window.matchMedia("(max-width:760px)").matches)return; /* 모바일: 차트 클릭 이동 없음, 위 작은 버튼으로 */
-      if(e.target&&e.target.closest&&e.target.closest("button,select,a,input,textarea,label"))return;
-      if(down&&(Math.hypot(e.clientX-down.x,e.clientY-down.y)>7||Date.now()-down.t>600))return;
-      setOpen(true);
-      chartEl.setAttribute("aria-expanded","true");
-    });
   }
   if(cfg.chartEl)bindChart(cfg.chartEl);
   var tbody=wrap.querySelector("tbody"),rangeEl=wrap.querySelector(".kpc-tblrange"),
@@ -30163,6 +30136,14 @@ function perTrendInit(root){
  chart.addEventListener('touchmove',hover,{passive:true});
  chart.addEventListener('mouseleave',function(){if(tip)tip.style.display='none'});
  draw(3);
+ try{
+  if(window.__rtHistTable){
+   var host=document.createElement("div");root.appendChild(host);
+   window.__rtHistTable(host,"PER 추이 기간별 데이터",["날짜","PER"],
+    window.__rtMonthly(pts,function(v){return fmtV(v)+"배"}),
+    "각 달 마지막 관측값입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+  }
+ }catch(e){}
 }
 var perTrendUid=0;
 function perTrendHtml(pts,note,curTxt,hideTitle){
@@ -30308,7 +30289,20 @@ function minerBox(sym,name,host,boxId){
  function calcAvg(){avg7=[];var sm=0;for(var i=0;i<D.rev.length;i++){sm+=D.rev[i];if(i>=7)sm-=D.rev[i-7];avg7.push(sm/Math.min(i+1,7));}}
  function setView(){var n=D.rev.length;var cnt=Math.min(n,Math.round(years*365));view=[n-cnt,n-1];}
  function setHead(){valEl.textContent="하루 "+fmtRev(avg7[avg7.length-1])+" · "+sym+" "+fmtPr(D.pr[D.pr.length-1]);asofEl.textContent=fmtD(lastTs());}
- function paint(d){D=d;calcAvg();setView();setHead();draw();}
+ function paint(d){D=d;calcAvg();setView();setHead();draw();
+  try{
+   if(window.__rtHistTable){
+    var host=document.createElement("div");box.appendChild(host);
+    var rows=[];
+    for(var i=D.rev.length-1;i>=0;i-=30){
+     rows.push([fmtD(D.t0+i*86400),fmtRev(avg7[i])+"/일",fmtPr(D.pr[i])]);
+    }
+    window.__rtHistTable(host,(name||sym)+" 채굴자 수익 기간별 데이터",
+     ["날짜","채굴자 수익(7일 평균)","가격"],rows,
+     "30일 간격 관측값입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+   }
+  }catch(e){}
+ }
  function draw(){
   if(!D||!view||!document.contains(cv))return;
   var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
@@ -30365,7 +30359,10 @@ function minerBox(sym,name,host,boxId){
   tip.style.display="block";
   var x=clientX-r.left+14;if(x+150>r.width)x=clientX-r.left-160;
   tip.style.left=x+"px";tip.style.top="10px";draw();}
- function zoom(c,f){var span=(view[1]-view[0])*f;span=Math.max(30,Math.min(D.rev.length-1,span));
+ function zoom(c,f){var span=(view[1]-view[0])*f;
+  /* 칩으로 고른 기간보다 넓게 축소되지 않는다 */
+  var maxSpan=Math.min(D.rev.length-1,Math.round(years*365));
+  span=Math.max(30,Math.min(maxSpan,span));
   var a=c-span*(c-view[0])/(view[1]-view[0]),b=a+span;var n=D.rev.length-1;
   if(a<0){b-=a;a=0;}if(b>n){a-=b-n;b=n;}view=[Math.max(0,a),Math.min(n,b)];draw();}
  var drag=null,pinch=null;
@@ -30692,9 +30689,19 @@ function liChartInit(root){
    '<text x="'+(X(last.t)-7).toFixed(1)+'" y="'+Math.max(13,Y(last.v)-8).toFixed(1)+'" font-size="12" font-weight="800" text-anchor="end" fill="var(--tx)"'+' style="paint-order:stroke;stroke:var(--sf);stroke-width:3px;stroke-linejoin:round"'+'>'+fmt(last.v)+"</text>"+
    extreme(hiP,"최고",-8)+extreme(loP,"최저",17)+xSvg+"</svg>";
   st._ds=ds;st._geo={W:W,L:L,R:R,T:T,B:B,H:H,X:X,Y:Y};
+  try{
+   if(window.__rtHistTable&&root._liHistKey!==def.key){
+    root._liHistKey=def.key;
+    var host=root.querySelector("[data-li-hist]");
+    if(!host){host=document.createElement("div");host.setAttribute("data-li-hist","1");root.appendChild(host)}
+    window.__rtHistTable(host,def.label.split(" (")[0]+" 기간별 데이터",
+     ["날짜","값"],window.__rtMonthly(def.pts,function(v){return liFmtV(v,def.dec)+(def.unit||"")}),
+     "각 달 마지막 관측값입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+   }
+  }catch(e){}
   if(rangeEl){
    var isFull=!st.win&&!st.years;
-   rangeEl.textContent=liYmd(t0)+" ~ "+liYmd(t1)+(isFull?" · 전체 기간":(st.win?" · 확대 중 (두 번 누르면 전체)":""))+(logScale?" · 로그 눈금":"");
+   rangeEl.textContent=liYmd(t0)+" ~ "+liYmd(t1)+(isFull?" · 전체 기간":(st.win?" · 확대 중 (두 번 누르면 칩 기간)":""))+(logScale?" · 로그 눈금":"");
   }
  }
  function paintChips(){
@@ -30703,14 +30710,14 @@ function liChartInit(root){
    b.style.background=on?"var(--sf2)":"transparent";b.style.fontWeight=on?"800":"600";
   });
   root.querySelectorAll("[data-li-y]").forEach(function(b){
-   var on=Number(b.getAttribute("data-li-y"))===st.years&&!st.win;
+   var on=Number(b.getAttribute("data-li-y"))===st.years;
    b.style.background=on?"var(--sf2)":"transparent";b.style.fontWeight=on?"800":"600";
   });
   root.querySelectorAll("[data-li-row]").forEach(function(r){
    r.style.background=r.getAttribute("data-li-row")===st.cur?"var(--sf2)":"transparent";
   });
  }
- function resetAll(){st.win=null;st.years=0;paintChips();draw()}
+ function resetAll(){st.win=null;paintChips();draw()} /* 두 번 누르면 칩 기간으로 복귀 */
  root.querySelectorAll("[data-li-ind]").forEach(function(b){
   b.addEventListener("click",function(){st.cur=b.getAttribute("data-li-ind");st.win=null;paintChips();draw()});
  });
@@ -30752,8 +30759,10 @@ function liChartInit(root){
   var def=curDef(),ds=viewPts(def);if(ds.length<2)return;
   var t=timeAt(clientX);if(t==null)t=(ds[0].t+ds[ds.length-1].t)/2;
   var span=ds[ds.length-1].t-ds[0].t,full=fullSpan(def);
-  var ns=Math.max(14*86400000,Math.min(full,span*factor));
-  if(ns>=full*0.999){resetAll();return}
+  /* 칩으로 고른 기간보다 넓게 축소되지 않는다. 전체는 전체 칩으로. */
+  var chipSpan=st.years?Math.min(full,st.years*365.25*86400000):full;
+  var ns=Math.max(14*86400000,Math.min(chipSpan,span*factor));
+  if(ns>=chipSpan*0.999){resetAll();return}
   var ratio=span?(t-ds[0].t)/span:0.5;
   var nt0=t-ns*ratio,nt1=nt0+ns;
   if(nt0<def.pts[0].t){nt1+=def.pts[0].t-nt0;nt0=def.pts[0].t}
@@ -31592,18 +31601,20 @@ function etfSetPeriod(kind,days){
   while(start>0&&new Date(etfPts[start-1][0]+"T00:00:00Z").getTime()>=cut)start--;
  }
  if(end-start<5)start=Math.max(0,end-5);
- etfView[kind]={s:start,e:end,days:days};
+ etfView[kind]={s:start,e:end,days:days,base:end-start};
 }
 function etfZoom(kind,factor,centerRatio){
  var v=etfView[kind];if(!v||!etfPts)return;
  var total=etfPts.length,len=v.e-v.s;
- var nlen=Math.max(7,Math.min(total,Math.round(len*factor)));
+ /* 칩으로 고른 기간보다 넓게 축소되지 않는다. 전체는 전체 칩으로. */
+ var maxLen=v.base||total;
+ var nlen=Math.max(7,Math.min(maxLen,Math.round(len*factor)));
  if(nlen===len)return;
  var cr=(centerRatio==null?0.5:centerRatio);
  var center=v.s+len*cr;
  var s=Math.round(center-nlen*cr);
  s=Math.max(0,Math.min(total-nlen,s));
- etfView[kind]={s:s,e:s+nlen,days:null};
+ etfView[kind]={s:s,e:s+nlen,days:v.days,base:v.base};
  drawEtfChart(kind);
 }
 function etfPan(kind,shift){
@@ -31611,7 +31622,7 @@ function etfPan(kind,shift){
  var total=etfPts.length,len=v.e-v.s;
  var s=Math.max(0,Math.min(total-len,v.s+shift));
  if(s===v.s)return;
- etfView[kind]={s:s,e:s+len,days:null};
+ etfView[kind]={s:s,e:s+len,days:v.days,base:v.base};
  drawEtfChart(kind);
 }
 function etfChartBox(kind,title){
@@ -31679,6 +31690,23 @@ function drawEtfChart(kind){
 function wireEtfCharts(){
  if(!etfPts)return;
  drawEtfChart("bar");drawEtfChart("line");
+ /* 차트 아래 기간별 데이터 표 (최근 12개 무료·전체 100포인트 게이트) */
+ try{
+  ["bar","line"].forEach(function(kind){
+   var box=document.getElementById("etfc-"+kind);
+   if(!box||!box.parentNode||document.getElementById("etf-hist-"+kind))return;
+   var host=document.createElement("div");host.id="etf-hist-"+kind;
+   box.parentNode.insertBefore(host,box.nextSibling);
+   var cum=0,rows=etfPts.map(function(p){cum+=p[1];return [p[0],fmt(p[1]),fmt(cum)]}).reverse();
+   var card=box.closest?box.closest(".etfd-card"):null;
+   var hd=card?card.querySelector("h2,h3,.etfd-sec"):null;
+   var coin=hd?hd.textContent.trim():"ETF";
+   if(window.__rtHistTable)window.__rtHistTable(host,
+    coin+" "+(kind==="bar"?"일별 순유입":"누적 흐름")+" 기간별 데이터",
+    ["날짜","일별 순유입","누적"],rows,
+    "표 값은 위 차트와 같은 ETF 흐름 시계열입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+  });
+ }catch(e){}
  if(!window.__etfRz){window.__etfRz=1;var rzT=null;window.addEventListener("resize",function(){
   if(rzT)return;rzT=setTimeout(function(){rzT=null;
    if(document.getElementById("etfc-bar")){drawEtfChart("bar");drawEtfChart("line")}},200)})}
@@ -31722,7 +31750,7 @@ function wireEtfCharts(){
    var r=box.getBoundingClientRect();
    etfZoom(kind,Math.max(0.5,Math.min(2,Math.exp((e.deltaMode===1?e.deltaY*33:(e.deltaMode===2?e.deltaY*600:e.deltaY))*0.0016))),(e.clientX-r.left)/Math.max(1,r.width));
   },{passive:false});
-  box.addEventListener("dblclick",function(){etfSetPeriod(kind,90);drawEtfChart(kind)});
+  box.addEventListener("dblclick",function(){var v=etfView[kind];etfSetPeriod(kind,v&&v.days!=null?v.days:90);drawEtfChart(kind)});
   box.addEventListener("pointerdown",function(e){
    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
    startView=etfView[kind]?{s:etfView[kind].s,e:etfView[kind].e}:null;
@@ -34931,11 +34959,8 @@ function create(host,cfg){
  function showNews(r){pop.dataset.picked="1";
   pop.innerHTML=esc(r.day)+(r.src?" · "+esc(r.src):"")+' · <a href="'+esc(r.link)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title)+"</a>"}
  function syncChips(visDays){
-  var opts=[30,90,180,365,1095],best=0,bd=1e18;
-  if((fullLoaded&&visDays>=days.length*0.92)||(!fullLoaded&&range===0))best=0;
-  else opts.forEach(function(o){var dd=Math.abs(Math.log(visDays/o));if(dd<bd){bd=dd;best=o}});
-  range=best;
-  if(best!==lastChip){lastChip=best;chipEls.forEach(function(b){b.classList.toggle("on",+b.dataset.d===best)})}}
+  /* 확대·축소해도 고른 칩이 그대로 남는다 */
+  if(range!==lastChip){lastChip=range;chipEls.forEach(function(b){b.classList.toggle("on",+b.dataset.d===range)})}}
  function setRangeWindow(){
   if(days.length<2)return;
   var span=range?Math.min(1,(range-1)/(days.length-1)):1;
@@ -35014,7 +35039,9 @@ function create(host,cfg){
  function clampView(){
   var span=view1-view0,minSpan=Math.min(1,7/Math.max(7,baseLen()));
   if(span<minSpan){var c=(view0+view1)/2;view0=c-minSpan/2;view1=c+minSpan/2;span=minSpan}
-  if(span>1){var c2=(view0+view1)/2;view0=c2-0.5;view1=c2+0.5;span=1}
+  /* 칩으로 고른 기간보다 넓게 축소되지 않는다. 전체는 전체 칩으로. */
+  var maxSpan=range?Math.min(1,(range-1)/Math.max(1,baseLen()-1)):1;
+  if(span>maxSpan){var c2=(view0+view1)/2;view0=c2-maxSpan/2;view1=c2+maxSpan/2;span=maxSpan}
   var lo=-0.1*span,hi=1-0.9*span;
   if(view0<lo){view1+=lo-view0;view0=lo}
   if(view0>hi){view1-=view0-hi;view0=hi}}
@@ -38021,6 +38048,44 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 .rt-gate button:disabled{opacity:.55;cursor:default}
 .rt-gate p{font-size:12px;color:var(--mut,#8a94a6);margin:8px 0 0;line-height:1.55}
 </style>
+<style>
+.rt-histwrap{margin-top:12px}
+.rt-histwrap .rt-hist-ti{font-size:14px;font-weight:800;color:var(--tx)}
+.rt-histwrap table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.rt-histwrap th{text-align:right;color:var(--mut);font-size:11.5px;font-weight:700;padding:6px 8px;border-bottom:2px solid var(--tx)}
+.rt-histwrap th:first-child{text-align:left}
+.rt-histwrap td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--bd)}
+.rt-histwrap td:first-child{text-align:left}
+.rt-histwrap .rt-hist-note{font-size:11.5px;color:var(--mut);line-height:1.55;margin:8px 0 0}
+</style>
+<script>
+/* 차트 아래 기간별 데이터 표 공용 생성기 (2026-12-25).
+   표는 차트 아래에 처음부터 보이고, 최근 12개를 넘는 행은 아래
+   메인 게이트(rt-main-gate-js)가 100포인트로 가린다. 운영자는 무료. */
+window.__rtHistTable=function(host,title,cols,rows,note){
+ try{
+  if(!host||!rows||rows.length<2)return;
+  var wrap=host.querySelector(":scope > .rt-histwrap");
+  if(!wrap){wrap=document.createElement("div");wrap.className="rt-histwrap kpc-tblwrap";host.appendChild(wrap)}
+  function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+  wrap.innerHTML='<div class="kpc-tblhd"><b class="rt-hist-ti">'+esc(title)+'</b></div>'
+   +'<table class="kpc-tbl"><thead><tr>'+cols.map(function(c){return "<th>"+esc(c)+"</th>"}).join("")+'</tr></thead><tbody>'
+   +rows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+esc(c)+"</td>"}).join("")+"</tr>"}).join("")
+   +'</tbody></table>'+(note?'<p class="rt-hist-note">'+esc(note)+'</p>':"");
+ }catch(e){}
+};
+/* 일별 pts({t:ms,v})를 각 달 마지막 관측값으로 묶어 최신순 행으로 */
+window.__rtMonthly=function(pts,fmt){
+ var map={},order=[];
+ (pts||[]).forEach(function(p){
+  if(!p||p.v==null||!isFinite(p.v))return;
+  var d=new Date(p.t),k=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2);
+  if(!(k in map))order.push(k);
+  map[k]=p.v;
+ });
+ return order.sort().reverse().map(function(k){return [k,fmt(map[k])]});
+};
+</script>
 <script id="rt-main-gate-js">
 (function(){
 "use strict";
@@ -38036,7 +38101,7 @@ function titleFor(wrap){
   if(bx){var bt=document.getElementById("bxdv-title");if(bt&&bt.textContent.trim())return bt.textContent.trim()}
   var n=wrap;
   for(var i=0;i<8&&n;i++){
-    var h=n.querySelector?n.querySelector("h1,h2,h3,.estc-ti,.tt"):null;
+    var h=n.querySelector?n.querySelector("h1,h2,h3,h5,.estc-ti,.tt,.rt-hist-ti"):null;
     if(h&&h.textContent.trim()&&h.textContent.trim()!=="기간별 데이터")return h.textContent.trim();
     n=n.parentElement;
   }
@@ -38046,15 +38111,19 @@ function titleFor(wrap){
  return "기간별 데이터";
 }
 function keyFor(wrap){return hash(titleFor(wrap).replace(/\s*기간별 데이터\s*$/,""))}
-function excluded(wrap){var t=titleFor(wrap);return t.indexOf("김프 추이")>=0}
+function excluded(wrap){return false} /* 2026-12-25: 김프 추이도 같은 방식으로 게이트 적용 */
 function gateEl(wrap){
  var g=wrap.querySelector(":scope > .rt-gate");
- if(g)return g;
+ if(g){
+  var b0=g.querySelector(".rt-gate-btn");
+  if(b0&&!b0.__rtBound){b0.__rtBound=true;b0.addEventListener("click",function(){unlock(wrap)})}
+  return g;
+ }
  g=document.createElement("div");g.className="rt-gate";
  g.innerHTML='<button type="button" class="rt-gate-btn">전체 역대 수치 열기 · 100포인트</button><p class="rt-gate-msg" role="status"></p>';
  var tbl=wrap.querySelector("table");
  if(tbl&&tbl.parentNode)tbl.parentNode.insertBefore(g,tbl.nextSibling);else wrap.appendChild(g);
- g.querySelector(".rt-gate-btn").addEventListener("click",function(){unlock(wrap)});
+ var gb=g.querySelector(".rt-gate-btn");gb.__rtBound=true;gb.addEventListener("click",function(){unlock(wrap)});
  return g;
 }
 function apply(wrap){
@@ -38080,7 +38149,7 @@ function apply(wrap){
   else{btn.textContent="전체 역대 수치 열기 · 100포인트";msg.textContent="최근 "+FREE+"개는 무료예요. 보유 포인트 "+(balance==null?"—":balance.toLocaleString("ko-KR"))+"P예요. 열면 100포인트가 차감되고, 이 지표는 다음부터 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요."}
  }catch(e){}
 }
-function applyAll(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap").forEach(apply)}
+function applyAll(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap,.rt-histwrap").forEach(apply)}
 function watch(wrap){
  if(wrap.__rtGate)return;wrap.__rtGate=true;
  try{
@@ -38090,7 +38159,7 @@ function watch(wrap){
  }catch(e){}
  apply(wrap);
 }
-function scan(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap").forEach(watch)}
+function scan(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap,.rt-histwrap").forEach(watch)}
 function ref(){try{if(!user||typeof firebase==="undefined"||!firebase.database)return null;if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);return firebase.database().ref("profiles/"+user.uid)}catch(e){return null}}
 function unlock(wrap){
  var title=titleFor(wrap).replace(/\s*기간별 데이터\s*$/,""),key=keyFor(wrap);
@@ -38202,22 +38271,23 @@ setInterval(scan,1000);
 <style id="vei-trust-css">
 a[data-nav="series"],.hd2-links a[href="/user-series"]{border:1.5px solid #0e7c86!important;border-radius:999px!important;padding:3px 11px!important;color:#2dd4bf!important;font-weight:800!important;background:rgba(14,124,134,.14)!important}
 a[data-nav="series"]:hover,.hd2-links a[href="/user-series"]:hover{background:rgba(14,124,134,.3)!important}
-#veiTrust{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin-top:12px}
-#veiTrust .vt-box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px 12px 8px;min-width:0}
+#veiTrust{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
+#veiTrust .vt-box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px 14px 12px;min-width:0;overflow:hidden}
 #veiTrust h2{font-size:15px;margin:0 0 2px;color:var(--tx)}
 #veiTrust .vt-note{font-size:11.5px;color:var(--mut);margin:0 0 8px;line-height:1.45}
-#veiTrust .vt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#veiTrust a.vt-rep{display:block;text-decoration:none;border:1px solid var(--bd);border-radius:10px;padding:7px 9px;color:var(--tx);background:transparent}
+#veiTrust .vt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#veiTrust a.vt-rep{display:block;text-decoration:none;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;color:var(--tx);background:transparent;min-width:0}
 #veiTrust a.vt-rep:hover{border-color:#0e7c86}
 #veiTrust .vt-rep b{display:block;font-size:12.5px;line-height:1.35}
-#veiTrust .vt-rep span{display:block;font-size:11px;color:var(--mut);margin-top:2px;line-height:1.4}
-#veiTrust .vt-tag{display:inline-block;font-size:10px;font-weight:800;color:#2dd4bf;border:1px solid rgba(45,212,191,.45);border-radius:999px;padding:0 6px;margin-right:5px;vertical-align:1px}
-#veiTrust table{width:100%;border-collapse:collapse;font-size:12px;color:var(--tx)}
-#veiTrust td{padding:5px 4px;border-top:1px solid var(--bd);vertical-align:top;line-height:1.45}
-#veiTrust td:first-child{white-space:nowrap;font-weight:800;color:#2dd4bf;width:74px}
-#veiTrust .vt-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+#veiTrust .vt-rep>b+span{display:block;font-size:11px;color:var(--mut);margin-top:3px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#veiTrust .vt-rep .vt-tag{display:inline-block;width:auto;font-size:10px;font-weight:800;color:#2dd4bf;border:1px solid rgba(45,212,191,.45);border-radius:999px;padding:1px 7px;margin:0 6px 3px 0;vertical-align:1px;white-space:nowrap;line-height:1.5}
+#veiTrust table{width:100%;border-collapse:collapse;font-size:12px;color:var(--tx);table-layout:fixed}
+#veiTrust td{padding:7px 4px;border-top:1px solid var(--bd);vertical-align:top;line-height:1.5;white-space:normal;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+#veiTrust td:first-child{white-space:nowrap;font-weight:800;color:#2dd4bf;width:70px;padding-right:8px}
+#veiTrust .vt-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #veiTrust .vt-btn{display:inline-block;text-decoration:none;border:1.5px solid #0e7c86;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:800;color:#2dd4bf;background:rgba(14,124,134,.14)}
 #veiTrust .vt-btn:hover{background:rgba(14,124,134,.3)}
+@media(max-width:1150px){#veiTrust .vt-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:900px){#veiTrust{grid-template-columns:1fr}}
 @media(max-width:560px){#veiTrust .vt-grid{grid-template-columns:1fr}}
 </style>
@@ -38252,5 +38322,49 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 setTimeout(build,800);setTimeout(build,2500);
 })();
 </script>
+
+<!-- GLOBAL-COMPARE-START -->
+<style>
+.gc-wrap{margin-top:12px;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:14px 16px 10px}
+.gc-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gc-title{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--tx)}
+.gc-note{font-size:12px;color:var(--mut)}
+.gc-scroll{overflow-x:auto;margin-top:8px}
+.gc-table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+.gc-table th,.gc-table td{padding:7px 8px;border-top:1px solid var(--bd);text-align:right;white-space:nowrap;color:var(--tx)}
+.gc-table th:first-child,.gc-table td:first-child{text-align:left;color:var(--mut);font-weight:600}
+.gc-table thead th{border-top:0;font-weight:800}
+.gc-table td.us{background:rgba(13,148,136,.10);font-weight:800}
+.gc-table td.world{font-weight:800}
+.gc-src{font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.5}
+.gc-read{font-size:12.5px;color:var(--tx);margin-top:6px;line-height:1.55}
+@media(max-width:760px){.gc-wrap{border-radius:12px;padding:12px 10px 8px}.gc-table{font-size:12.5px;min-width:520px}}
+</style>
+<script>
+(function(){
+function build(){
+  if(document.getElementById('gc-box'))return;
+  var anchor=document.querySelector('.hmgrps');
+  if(!anchor)return;
+  var box=document.createElement('div');
+  box.className='gc-wrap';box.id='gc-box';
+  box.innerHTML=''
+  +'<div class="gc-head"><span class="gc-title">미국 대 글로벌 비교</span><span class="gc-note">미국만 보지 말고 전 세계와 나란히 놓고 봅니다</span></div>'
+  +'<div class="gc-scroll"><table class="gc-table"><thead><tr><th>지표</th><th>전 세계</th><th>미국</th><th>유로존</th><th>일본</th><th>중국</th><th>한국</th></tr></thead><tbody>'
+  +'<tr><td>GDP 규모 2025년</td><td class="world">$118.62조</td><td class="us">$30.77조</td><td>$18.07조</td><td>$4.44조</td><td>$19.50조</td><td>$1.88조</td></tr>'
+  +'<tr><td>전 세계 GDP 비중 2025년</td><td class="world">100%</td><td class="us">25.9%</td><td>15.2%</td><td>3.7%</td><td>16.4%</td><td>1.6%</td></tr>'
+  +'<tr><td>성장률 전망 2026년</td><td class="world">3.1%</td><td class="us">2.3%</td><td>1.1%</td><td>0.7%</td><td>4.5%</td><td>3.3%</td></tr>'
+  +'<tr><td>성장률 전망 2027년</td><td class="world">3.4%</td><td class="us">2.3%</td><td>1.2%</td><td>0.7%</td><td>4.0%</td><td>2.8%</td></tr>'
+  +'<tr><td>물가 상승률 (전년비)</td><td class="world">4.7%*</td><td class="us">3.7%</td><td>3.7%</td><td>2.5%</td><td>0.6%</td><td>2.7%</td></tr>'
+  +'<tr><td>기준금리</td><td class="world">—</td><td class="us">4.00–4.25%</td><td>2.75%</td><td>1.50%</td><td>3.00%†</td><td>3.25%</td></tr>'
+  +'</tbody></table></div>'
+  +'<div class="gc-read">읽는 법: 미국 GDP $30.77조는 전 세계 $118.62조의 25.9%로, 중국 16.4%·유로존 15.2%보다 큽니다. 미국 성장 전망 2.3%는 전 세계 3.1%보다 낮고, 중국 4.5%·한국 3.3%가 끌어올립니다. 물가는 미국·유로존 3.7%로 높고 중국 0.6%로 낮아, 금리도 미국 4.00–4.25%부터 일본 1.50%까지 벌어져 있습니다.</div>'
+  +'<div class="gc-src">GDP 규모·비중: 세계은행 GDP(경상 달러, NY.GDP.MKTP.CD) 2025년 값, 2026-12-16 갱신. 비중은 전 세계 GDP로 나눈 값입니다. 성장률 전망: IMF 세계 경제 전망 2026년 10월호(2026-10-13 발표). 물가: 2026년 11월 전년비, 미국 BLS·유로존 Eurostat·일본 총무성 통계국·중국 국가통계국·한국 국가데이터처. *전 세계 물가는 IMF 2026년 전망치. 기준금리: 미국 연준 2026-12-09 결정, ECB 예금금리 2026-12-23 시행, 일본은행 2026-12-21 시행, 한국은행 2026-11-26 결정. †중국은 1년 대출우대금리(LPR) 2026-12-21 공시.</div>';
+  anchor.parentNode.insertBefore(box,anchor);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();
+</script>
+<!-- GLOBAL-COMPARE-END -->
 </body>
 </html>
