@@ -37808,7 +37808,7 @@ function handlePayReturn(){
  }catch(e){}
 }
 function login(kind){
- if(kind!=="google"){msg((kind==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.");return}
+ if(kind!=="google"){var rt=location.pathname+(location.hash||"");location.href="https://api.rtede.com/auth/"+kind+"?return="+encodeURIComponent(rt);return}
  if(state.user){msg("이미 로그인돼 있어요.");return}
  var g=document.getElementById("lg-g");
  if(g){var ov=document.getElementById("lg-ov");if(ov)ov.hidden=false;g.click();return}
@@ -37853,16 +37853,55 @@ function burn(kind,btn){
   msg(label+" 완료. 장부 코인 "+cost+"개가 소각 기록으로 남았어요.");
  });
 }
+var rtAuthDone=false;
+function rtAuthReturn(){
+ if(rtAuthDone)return;
+ var q;try{q=new URLSearchParams(location.search)}catch(e){return}
+ var code=q.get("rtAuthCode");var err=q.get("rtAuthError");
+ if(!code&&!err)return;
+ rtAuthDone=true;
+ q.delete("rtAuthCode");q.delete("rtAuthError");
+ try{var qs=q.toString();history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+(location.hash||""))}catch(e){}
+ if(err){try{msg("카카오·네이버 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.")}catch(e){}
+  if(typeof window.__hlkrxShowLoginError==="function")window.__hlkrxShowLoginError("카카오·네이버 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.");
+  return}
+ fetch("https://api.rtede.com/auth/exchange",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})})
+ .then(function(r){if(!r.ok)throw new Error("exchange");return r.json()})
+ .then(function(data){
+  if(!data||!data.token)throw new Error("no-token");
+  var tries=0;
+  (function signIn(){
+   tries++;
+   try{
+    if(typeof firebase==="undefined"||!firebase.auth)throw new Error("no-firebase");
+    if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    firebase.auth().signInWithCustomToken(data.token).then(function(cred){
+     try{
+      var p=data.profile||{};var u=cred&&cred.user;
+      if(u&&u.updateProfile&&(p.nickname||p.picture)&&!u.displayName){
+       u.updateProfile({displayName:p.nickname||null,photoURL:p.picture||null}).catch(function(){});
+      }
+     }catch(e){}
+     try{msg("로그인됐어요.")}catch(e){}
+    }).catch(function(){try{msg("로그인에 실패했어요. 잠시 후 다시 시도해 주세요.")}catch(e){}});
+   }catch(e){
+    if(tries<50)setTimeout(signIn,200);
+    else{try{msg("로그인을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.")}catch(x){}}
+   }
+  })();
+ })
+ .catch(function(){try{msg("로그인에 실패했어요. 잠시 후 다시 시도해 주세요.")}catch(e){}});
+}
 function loginModalExtra(){
  var form=document.getElementById("lg-form");
  if(!form||form.querySelector(".rt-lg-extra"))return;
  var d=document.createElement("div");d.className="rt-lg-extra";
- d.innerHTML='<button type="button" data-rt-login="kakao">카카오 로그인 · 도입 예정</button><button type="button" data-rt-login="naver">네이버 로그인 · 도입 예정</button>';
+ d.innerHTML='<button type="button" data-rt-login="kakao">카카오 로그인</button><button type="button" data-rt-login="naver">네이버 로그인</button>';
  var note=form.querySelector(".lgnote");
  if(note)form.insertBefore(d,note);else form.appendChild(d);
  d.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
-  var m=document.getElementById("lg-msg");
-  if(m){m.textContent=(b.getAttribute("data-rt-login")==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.";m.hidden=false}
+  var kind=b.getAttribute("data-rt-login");
+  var rt=location.pathname+(location.hash||"");location.href="https://api.rtede.com/auth/"+kind+"?return="+encodeURIComponent(rt);return
  })});
 }
 function wrapFree(){
@@ -37925,7 +37964,7 @@ function addSpendButtons(){
   panel.appendChild(row);
  });
 }
-function run(){try{mount();loginModalExtra();wrapFree();addSpendButtons()}catch(e){}}
+function run(){try{mount();loginModalExtra();rtAuthReturn();wrapFree();addSpendButtons()}catch(e){}}
 run();listen();
 new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true});
 })();
