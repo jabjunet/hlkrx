@@ -238,7 +238,18 @@ html[data-theme="dark"]{color-scheme:dark}
 *::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
 *::-webkit-scrollbar-track{background:transparent}
 </style>
-</head>
+<style id="kp-tab4-css">
+.kp-tabs{display:none}
+@media(max-width:760px){
+.kp-tabs{display:flex;border-bottom:1px solid var(--line,#22334f);margin:10px 0}
+.kp-tabs button{flex:1;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted,#8fa3bd);font-size:14px;font-weight:700;cursor:pointer}
+.kp-tabs button.on{color:var(--text,#e8eef7);border-bottom-color:#14b8a6}
+.panel[data-kptab="chart"] .kp-num,.panel[data-kptab="chart"] .surge{display:none}
+.panel[data-kptab="nums"] .kp-chips,.panel[data-kptab="nums"] .chartwrap,.panel[data-kptab="nums"] .surge,.panel[data-kptab="nums"] .kp-overlay{display:none}
+.panel[data-kptab="jump"] .kp-num,.panel[data-kptab="jump"] .kp-chips,.panel[data-kptab="jump"] .chartwrap,.panel[data-kptab="jump"] .kp-overlay{display:none}
+.panel .chartwrap{height:260px}
+}
+</style></head>
 <body><noscript><div style="padding:14px 20px;line-height:1.7">검색과 차트 조작은 자바스크립트가 필요해요. 아래 지표 목록과 최근 기준값은 그대로 읽을 수 있어요.</div></noscript>
 <header><div class="hwrap">
 <a class="logo" href="/"><span style="border-bottom:2.5px solid #0d9488">RTE<b>DE</b></span></a>
@@ -3197,5 +3208,29 @@ if(fromHash)setTimeout(function(){if(wrap.scrollIntoView)wrap.scrollIntoView({bl
 }catch(e){try{console.warn('겹쳐 보기 작업대',e)}catch(_){}}
 })();
 </script>
-</body>
+<script id="kp-tab4-js">
+(function(){
+function setup(){
+ var panel=document.querySelector('.panel');if(!panel||!document.getElementById('chart')||panel.querySelector('.kp-tabs'))return;
+ var stats=panel.querySelectorAll('.stats');if(stats.length)stats[0].classList.add('kp-num');
+ var btns=panel.querySelectorAll('.btns');if(btns.length)btns[0].classList.add('kp-chips');
+ if(btns.length>1){btns[1].classList.add('kp-act');var spans=btns[1].querySelectorAll('span');if(spans.length)spans[spans.length-1].classList.add('kp-overlay');}
+ // 숫자 탭 최고·최저 추가
+ try{var id=location.hash.replace('#','');var s=(window.SERIES||[]).filter(function(x){return x.id===id})[0];
+  if(s&&stats.length&&!stats[0].querySelector('.kp-maxmin')){var vs=s.data.map(function(r){return r[1]}).filter(function(v){return typeof v==='number'});
+   var mx=Math.max.apply(null,vs),mn=Math.min.apply(null,vs);
+   stats[0].insertAdjacentHTML('beforeend','<div class="stat kp-maxmin"><div class="k">전체 기간 최고</div><div class="v">'+mx.toLocaleString('ko-KR')+' '+s.unit+'</div></div><div class="stat kp-maxmin"><div class="k">전체 기간 최저</div><div class="v">'+mn.toLocaleString('ko-KR')+' '+s.unit+'</div></div>');}}catch(e){}
+ var tabs=document.createElement('div');tabs.className='kp-tabs';
+ tabs.innerHTML='<button type="button" data-kpt="chart" class="on">차트</button><button type="button" data-kpt="nums">숫자</button><button type="button" data-kpt="jump">급등·급락</button>';
+ var big=panel.querySelector('.big');if(big&&big.nextSibling)panel.insertBefore(tabs,big.nextSibling);else panel.appendChild(tabs);
+ panel.setAttribute('data-kptab','chart');
+ tabs.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+  panel.setAttribute('data-kptab',b.getAttribute('data-kpt'));
+  if(b.getAttribute('data-kpt')==='chart')setTimeout(function(){window.dispatchEvent(new Event('resize'))},30);});
+}
+new MutationObserver(setup).observe(document.getElementById('app')||document.body,{childList:true,subtree:false});
+setup();
+})();
+</script></body>
 </html>
