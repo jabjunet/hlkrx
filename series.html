@@ -2863,7 +2863,7 @@ if("MutationObserver" in window&&document.body){
 .wb-results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:30;max-height:264px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .wb-results button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);padding:9px 11px;font-size:13.5px;cursor:pointer;font-family:inherit}
 .wb-results button:first-child{border-top:0}
-.wb-results .wb-code{color:var(--muted);font-size:12px;white-space:nowrap}
+.wb-results .wb-code{color:var(--muted);font-size:12px;white-space:nowrap}.wb-results .wb-cathead{padding:8px 11px 4px;font-size:12px;font-weight:700;color:var(--muted);border-top:1px solid var(--line)}.wb-results .wb-cathead:first-child{border-top:0}.wb-results button.wb-added{opacity:.55}.wb-results .wb-added-lab{color:var(--muted);font-size:12px;white-space:nowrap}
 .wb-chartwrap{position:relative;margin-top:10px}
 .wb-chartwrap canvas{width:100%;height:260px;display:block}
 .wb-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px;line-height:1.55;display:none;z-index:5;max-width:78%}
@@ -2969,7 +2969,7 @@ wrap.innerHTML=
  +'<h2>지표 겹쳐 보기 작업대</h2>'
  +'<p class="wb-sub">공식 지표 최대 10개를 골라 한 차트에 겹쳐 봐요. 지표마다 원계열·전년비·전기비와 주기를 바꿀 수 있고, 범례에는 실제 최신값과 기준일, 영문 코드와 출처를 함께 적어요.</p>'
  +'<div class="wb-row"><span class="wb-lab">추천 조합</span>'+PRESETS.map(function(p,i){return '<button type="button" class="wb-chip" data-wb-preset="'+i+'">'+esc(p.name)+'</button>'}).join('')+'</div>'
- +'<div class="wb-row"><div class="wb-search"><input class="wb-in" id="wbQ" type="search" placeholder="지표 이름·영문 코드로 검색해 담기 (최대 10개)" autocomplete="off"><div class="wb-results" id="wbResults" hidden></div></div></div>'
+ +'<div class="wb-row"><div class="wb-search"><input class="wb-in" id="wbQ" type="search" placeholder="지표 고르기 — 눌러서 목록에서 고르거나 이름·영문 코드로 검색 (최대 10개)" autocomplete="off"><div class="wb-results" id="wbResults" hidden></div></div></div>'
  +'<div class="wb-row"><span class="wb-lab">기간</span><span id="wbPer"></span>'
  +'<span class="wb-lab">Y축</span><span id="wbAxis"></span></div>'
  +'<div class="wb-chartwrap"><canvas id="wbChart" role="img" aria-label="겹쳐 보기 작업대 차트"></canvas><div class="wb-tip" id="wbTip"></div></div>'
@@ -3096,18 +3096,25 @@ function addItem(id,tr){
  state.items.push({id:id,tr:tr||'raw',fq:'raw',agg:'avg'});msg('');render();
 }
 var q=$('wbQ'),results=$('wbResults');
-q.addEventListener('input',function(){
+function showResults(){
  var v=q.value.trim().toLowerCase();
- if(!v){results.hidden=true;results.innerHTML='';return}
- var hits=SERIES.filter(function(s){return (s.name+' '+s.id+' '+s.cat).toLowerCase().indexOf(v)>=0}).slice(0,12);
- results.innerHTML=hits.length?hits.map(function(s){
-  return '<button type="button" data-wb-pick="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span class="wb-code">'+esc(s.id)+' · '+esc(s.cat)+'</span></button>';
- }).join(''):'<button type="button" disabled>찾은 지표가 없어요</button>';
+ var hits=v?SERIES.filter(function(s){return (s.name+' '+s.id+' '+s.cat).toLowerCase().indexOf(v)>=0}):SERIES;
+ if(!hits.length){results.innerHTML='<button type="button" disabled>찾은 지표가 없어요</button>';results.hidden=false;return}
+ var html='',lastCat='';
+ hits.forEach(function(s){
+  if(!v&&s.cat!==lastCat){html+='<div class="wb-cathead">'+esc(s.cat)+'</div>';lastCat=s.cat}
+  var added=state.items.some(function(x){return x.id===s.id});
+  html+='<button type="button" data-wb-pick="'+esc(s.id)+'"'+(added?' class="wb-added"':'')+'><span>'+esc(s.name)+'</span><span class="wb-code">'+esc(s.id)+' · '+esc(s.cat)+'</span>'+(added?'<span class="wb-added-lab">담김</span>':'')+'</button>';
+ });
+ results.innerHTML=html;
  results.hidden=false;
  results.querySelectorAll('[data-wb-pick]').forEach(function(b){
-  b.onclick=function(){addItem(b.getAttribute('data-wb-pick'));q.value='';results.hidden=true};
+  b.onclick=function(){addItem(b.getAttribute('data-wb-pick'));showResults();q.focus()};
  });
-});
+}
+q.addEventListener('input',showResults);
+q.addEventListener('focus',showResults);
+q.addEventListener('click',showResults);
 document.addEventListener('click',function(e){if(!results.contains(e.target)&&e.target!==q)results.hidden=true});
 wrap.querySelectorAll('[data-wb-add]').forEach(function(b){b.onclick=function(){addItem(b.getAttribute('data-wb-add'));if(wrap.scrollIntoView)wrap.scrollIntoView({behavior:'smooth',block:'start'})}});
 wrap.querySelectorAll('[data-wb-preset]').forEach(function(b){
