@@ -827,7 +827,7 @@ function bindDetail(sel){
   if(text.length>500){socialErr='댓글은 500자까지예요.';render();return}
   if(!commentRef){socialErr='댓글을 저장할 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.';render();return}
   cBtn.disabled=true;
-  commentRef.child(sel.key).push({uid:fbUser.uid,nick:myNick(),text:text,ts:firebase.database.ServerValue.TIMESTAMP})
+  commentRef.child(sel.key).push({uid:fbUser.uid,nick:myNick(),text:text,ts:firebase.database.ServerValue.TIMESTAMP}).then(function(){if(window.__rtEarn)window.__rtEarn('write')}).catch(function(){})
    .then(function(){socialErr=''})
    .catch(function(e){
     socialErr='댓글을 저장하지 못했어요. ('+((e&&(e.code||e.message))||'오류')+')';
@@ -2181,7 +2181,7 @@ function submitUserSeries(){
  try{pr=userRef.push(rec)}catch(e){btn.disabled=false;btn.textContent='지표 올리기';return fail('올리기에 실패했어요. 잠시 후 다시 시도해 주세요.')}
  var settled=false;
  var timer=setTimeout(function(){if(settled)return;settled=true;btn.disabled=false;btn.textContent='지표 올리기';fail('올리기가 오래 걸리고 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')},20000);
- pr.then(function(ref){settled=true;clearTimeout(timer);
+ pr.then(function(ref){settled=true;clearTimeout(timer);if(window.__rtEarn)window.__rtEarn('post');
   try{localStorage.setItem('rtede_user_series_last',String(Date.now()));localStorage.removeItem('rtede_user_series_draft')}catch(e){}
   var p=document.getElementById('uPanel');if(p)p.hidden=true;
   if(ref&&ref.key){selKey=ref.key;detailKey=ref.key}
@@ -3244,7 +3244,7 @@ if("MutationObserver" in window&&document.body){
  };
 })();
 </script>
-<!-- 포인트·로그인·오늘 기록 (2026-12-24, 프로필로 이동): 포인트 수량·코인 수량 칸은 프로필 설정 카드(#pf-ov) 안에만 넣는다. 더보기와 커뮤니티 지표 공지 아래에는 넣지 않는다. 첫 달은 장부 기준. 포인트 결제는 토스페이먼츠 구조로 완성해 두되, PG 계약·사업자 등록 후 클라이언트 키를 넣어야 실제 결제가 열린다. 코인 발행은 아직 붙이지 않는다.
+<!-- 포인트·로그인·오늘 기록 (2026-12-24, 프로필로 이동): 포인트 수량·RTEDE 수량 칸은 프로필 설정 카드(#pf-ov) 안에만 넣는다. 더보기와 커뮤니티 지표 공지 아래에는 넣지 않는다. 첫 달은 장부 기준. 포인트 결제는 토스페이먼츠 구조로 완성해 두되, PG 계약·사업자 등록 후 클라이언트 키를 넣어야 실제 결제가 열린다. 코인 발행은 아직 붙이지 않는다.
      잔액은 Firebase profiles/{uid}의 pointBalance·ledgerCoin·streakDays·lastRecordDate에만 저장하고 기존 프로필 필드는 건드리지 않는다. -->
 <style id="rt-points-style">
 .rt-pt{margin:14px 0;padding:12px 14px;border:1px solid var(--bd,#e4e7eb);border-radius:14px;background:var(--sf,#fff);color:var(--tx,#1a1e24);box-sizing:border-box;width:100%}
@@ -3284,16 +3284,16 @@ function draw(){
  if(c)c.textContent=state.user?fmt(state.coin)+"개":"로그인 필요";
  if(s)s.textContent=state.user?fmt(state.streak)+"일":"로그인 필요";
  if(b){b.disabled=!state.user||state.last===today();b.textContent=state.last===today()?"오늘 기록 완료":"오늘 기록 남기기 (+10개)"}
- if(l)l.textContent=state.user?"구글 계정에 장부가 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.":"구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.";
+ if(l)l.textContent=state.user?"구글 계정에 장부가 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.":"구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요.";
 }
 function listen(){
  try{
   if(typeof firebase==="undefined"||!firebase.auth){setTimeout(listen,800);return}
   if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
   firebase.auth().onAuthStateChanged(function(u){
-   state.user=u||null;state.point=null;state.coin=null;state.streak=null;state.last="";state.unlocked={};draw();
+   state.user=u||null;if(state.__ref){try{state.__ref.off()}catch(e){}state.__ref=null}state.point=null;state.coin=null;state.streak=null;state.last="";state.unlocked={};draw();
    if(!u)return;
-   var r=ref();if(!r)return;
+   var r=ref();if(!r)return;state.__ref=r;
    r.on("value",function(snap){
     var v=snap.val()||{};
     var init={};
@@ -3313,21 +3313,21 @@ function listen(){
 }
 function boxHtml(){
  return '<h3>포인트 · 오늘 기록</h3>'
- +'<p id="rt-pt-login-note">구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요. 카카오·네이버 로그인은 도입 예정이에요.</p>'
+ +'<p id="rt-pt-login-note">구글로 로그인하면 포인트와 오늘 기록 장부가 계정에 저장돼요.</p>'
  +'<div class="rt-pt-grid">'
  +'<div class="rt-pt-cell"><span>포인트 잔액</span><b id="rt-pt-point">—</b></div>'
  +'<div class="rt-pt-cell"><span>오늘 기록 코인 (장부)</span><b id="rt-pt-coin">—</b></div>'
  +'<div class="rt-pt-cell"><span>연속 기록</span><b id="rt-pt-streak">—</b></div></div>'
  +'<div class="rt-pt-row"><button type="button" id="rt-pt-record">오늘 기록 남기기 (+10개)</button>'
  +'<button type="button" data-rt-login="google">Google 로그인</button>'
- +'<button type="button" data-rt-login="kakao">카카오 로그인 · 도입 예정</button>'
- +'<button type="button" data-rt-login="naver">네이버 로그인 · 도입 예정</button></div>'
+ +'<button type="button" data-rt-login="kakao">카카오 로그인</button>'
+ +'<button type="button" data-rt-login="naver">네이버 로그인</button></div>'
  +'<div class="rt-pt-row" aria-label="포인트 충전 금액">'
  +[1000,5000,10000,30000].map(function(n){return '<button type="button" data-rt-charge="'+n+'"'+(n===5000?' class="on"':'')+'>'+n.toLocaleString("ko-KR")+'P</button>'}).join("")
  +'<button type="button" id="rt-pt-charge-btn">포인트 충전</button></div>'
- +'<div class="rt-pt-row"><button type="button" data-rt-burn="grade">멤버십 등급 합성 · 코인 100개 소각</button>'
- +'<button type="button" data-rt-burn="limit">한도 확장 · 코인 50개 소각</button>'
- +'<button type="button" data-rt-burn="discount">지표 열람 할인권 · 코인 30개 소각</button></div>'
+ +'<div class="rt-pt-row"><button type="button" data-rt-burn="grade">멤버십 등급 합성 · RTEDE 100개 소각</button>'
+ +'<button type="button" data-rt-burn="limit">한도 확장 · RTEDE 50개 소각</button>'
+ +'<button type="button" data-rt-burn="discount">지표 열람 할인권 · RTEDE 30개 소각</button></div>'
  +'<p style="margin:0">포인트 충전은 결제 계약이 끝나면 이 화면에서 바로 열려요. 지금은 충전 금액 선택과 장부만 먼저 열어 두었어요. 오늘 기록 코인은 실제 코인 발행 전 장부 기록이에요.</p>'
  +'<div class="rt-pt-msg" id="rt-pt-msg" role="status"></div>';
 }
@@ -3404,7 +3404,7 @@ function handlePayReturn(){
  }catch(e){}
 }
 function login(kind){
- if(kind!=="google"){msg((kind==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.");return}
+ if(kind!=="google"){var rt=location.pathname+(location.hash||"");location.href="https://api.rtede.com/auth/"+kind+"?return="+encodeURIComponent(rt);return}
  if(state.user){msg("이미 로그인돼 있어요.");return}
  var g=document.getElementById("lg-g");
  if(g){var ov=document.getElementById("lg-ov");if(ov)ov.hidden=false;g.click();return}
@@ -3422,16 +3422,16 @@ function record(){
   v.streakDays=(v.lastRecordDate===yesterday()?(typeof v.streakDays==="number"?v.streakDays:0)+1:1);
   v.lastRecordDate=t;
   return v;
- },function(err,committed){if(committed){try{r.child("coinLedger").push({type:"daily-record",amount:10,date:t,ts:Date.now()})}catch(e){}}msg(err?"기록을 저장하지 못했어요.":committed?"오늘 기록을 남겼어요. 장부 코인 10개가 쌓였어요.":"오늘 기록은 이미 남겼어요.")});
+ },function(err,committed){if(committed){try{r.child("coinLedger").push({type:"daily-record",amount:10,date:t,ts:Date.now()})}catch(e){}}msg(err?"기록을 저장하지 못했어요.":committed?"오늘 기록을 남겼어요. RTEDE 10개가 쌓였어요.":"오늘 기록은 이미 남겼어요.")});
 }
 
 function burn(kind,btn){
  var cost=kind==="grade"?100:kind==="limit"?50:30;
  var label=kind==="grade"?"멤버십 등급 합성":kind==="limit"?"한도 확장":"지표 열람 할인권";
  if(!state.user){msg("로그인한 뒤 쓸 수 있어요.");return}
- if(state.coin===null){msg("장부 코인 잔액을 불러오는 중이에요.");return}
- if(state.coin<cost){msg("장부 코인이 부족해요. 잔액 "+fmt(state.coin)+"개 · 필요 "+cost+"개예요. 오늘 기록으로 매일 10개씩 쌓을 수 있어요.");return}
- if(!window.confirm(label+"에 장부 코인 "+cost+"개를 소각할까요? 잔액 "+fmt(state.coin)+"개 → "+fmt(state.coin-cost)+"개"))return;
+ if(state.coin===null){msg("RTEDE 잔액을 불러오는 중이에요.");return}
+ if(state.coin<cost){msg("RTEDE이 부족해요. 잔액 "+fmt(state.coin)+"개 · 필요 "+cost+"개예요. 오늘 기록으로 매일 10개씩 쌓을 수 있어요.");return}
+ if(!window.confirm(label+"에 RTEDE "+cost+"개를 소각할까요? 잔액 "+fmt(state.coin)+"개 → "+fmt(state.coin-cost)+"개"))return;
  var r=ref();if(!r)return;btn.disabled=true;
  r.transaction(function(v){
   v=v||{};var bal=typeof v.ledgerCoin==="number"?v.ledgerCoin:0;
@@ -3444,21 +3444,20 @@ function burn(kind,btn){
  },function(err,committed){
   btn.disabled=false;
   if(err){msg("소각하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
-  if(!committed){msg("장부 코인이 부족해 소각되지 않았어요.");return}
+  if(!committed){msg("RTEDE이 부족해 소각되지 않았어요.");return}
   try{r.child("coinLedger").push({type:"burn",use:kind,label:label,amount:-cost,ts:Date.now()})}catch(e){}
-  msg(label+" 완료. 장부 코인 "+cost+"개가 소각 기록으로 남았어요.");
+  msg(label+" 완료. RTEDE "+cost+"개가 소각 기록으로 남았어요.");
  });
 }
 function loginModalExtra(){
  var form=document.getElementById("lg-form");
  if(!form||form.querySelector(".rt-lg-extra"))return;
  var d=document.createElement("div");d.className="rt-lg-extra";
- d.innerHTML='<button type="button" data-rt-login="kakao">카카오 로그인 · 도입 예정</button><button type="button" data-rt-login="naver">네이버 로그인 · 도입 예정</button>';
+ d.innerHTML='<button type="button" data-rt-login="kakao">카카오 로그인</button><button type="button" data-rt-login="naver">네이버 로그인</button>';
  var note=form.querySelector(".lgnote");
  if(note)form.insertBefore(d,note);else form.appendChild(d);
  d.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
-  var m=document.getElementById("lg-msg");
-  if(m){m.textContent=(b.getAttribute("data-rt-login")==="kakao"?"카카오":"네이버")+" 로그인은 도입 예정이에요. 지금은 Google 로그인으로 이용해 주세요.";m.hidden=false}
+  var kind=b.getAttribute("data-rt-login");var rt=location.pathname+(location.hash||"");location.href="https://api.rtede.com/auth/"+kind+"?return="+encodeURIComponent(rt);
  })});
 }
 function wrapFree(){
@@ -3466,7 +3465,7 @@ function wrapFree(){
   if(typeof window.kpFreeData!=="function"||window.kpFreeData.__rtWrapped)return;
   var orig=window.kpFreeData;
   var wrapped=function(u){
-   var key=hash((u&&(u.key||u.name))||"");
+   window.__rtPaidSel=u||null;var key=hash((u&&(u.key||u.name))||"");
    if(state.unlocked&&state.unlocked[key])return{data:(u&&u.data)||[],locked:0,mode:"unlocked"};
    return orig(u);
   };
@@ -3475,28 +3474,41 @@ function wrapFree(){
 }
 function spend(price,title,btn){
  if(!state.user){msg("포인트로 열려면 먼저 로그인해 주세요. 포인트 수량과 충전은 프로필에서 확인할 수 있어요.");return}
+ var sel=(window.userItems||[]).filter(function(u){return u.key===window.detailKey})[0]||window.__rtPaidSel||{};
+ var key=hash(sel.key||title);
+ if(state.unlocked&&state.unlocked[key]){msg("이미 연 지표예요. 다시 차감되지 않아요.");setTimeout(function(){location.reload()},400);return}
  if(state.point===null){msg("포인트 잔액을 불러오는 중이에요.");return}
  if(state.point<price){
-  msg("포인트가 부족해요. 잔액 "+fmt(state.point)+"P · 필요 "+fmt(price)+"P예요. 프로필에서 포인트 수량을 확인하고 충전 금액을 골라 두세요. 실제 결제는 도입 예정이에요.");
+  msg("포인트가 부족해요. 잔액 "+fmt(state.point)+"P · 필요 "+fmt(price)+"P예요. 하루 첫 접속·지표 올리기·글 쓰기로 포인트가 자동으로 쌓여요.");
   return;
  }
  if(!window.confirm(title+"\n"+fmt(price)+"P가 장부에서 차감돼요. 잔액 "+fmt(state.point)+"P → "+fmt(state.point-price)+"P\n열까요?"))return;
  var r=ref();if(!r)return;
  btn.disabled=true;
+ var already=false;
  r.transaction(function(v){
-  v=v||{};
+  v=v||{};v.unlockedSeries=v.unlockedSeries||{};
+  if(v.unlockedSeries[key]){already=true;return}
   var bal=typeof v.pointBalance==="number"?v.pointBalance:0;
   if(bal<price)return;
   v.pointBalance=bal-price;
-  v.unlockedSeries=v.unlockedSeries||{};
-  v.unlockedSeries[hash(title)]=true;
+  v.unlockedSeries[key]=true;
   return v;
  },function(err,committed){
   btn.disabled=false;
   if(err){msg("차감하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
-  if(!committed){msg("포인트가 부족해 차감되지 않았어요. 프로필에서 포인트 수량과 충전 화면을 확인해 주세요.");return}
-  try{r.child("pointLedger").push({type:"series-unlock",title:title,amount:-price,ts:Date.now()})}catch(e){}
-  msg(fmt(price)+"P가 장부에서 차감됐어요. 유료 구간을 열었어요.");
+  if(!committed){msg(already?"이미 연 지표예요. 다시 차감되지 않았어요.":"포인트가 부족해 차감되지 않았어요.");if(already)setTimeout(function(){location.reload()},400);return}
+  var creatorShare=Math.floor(price*0.7),opShare=price-creatorShare;
+  try{r.child("pointLedger").push({type:"series-unlock",series:sel.key||"",title:title,amount:-price,creatorShare:creatorShare,operatorShare:opShare,ts:Date.now()})}catch(e){}
+  if(sel.uid&&sel.uid!==state.user.uid&&creatorShare>0){
+   try{
+    var cr=firebase.database().ref("profiles/"+sel.uid);
+    cr.transaction(function(v){v=v||{};v.pointBalance=(typeof v.pointBalance==="number"?v.pointBalance:0)+creatorShare;return v},function(e2,c2){
+     if(!e2&&c2){try{cr.child("pointLedger").push({type:"series-sale",series:sel.key||"",title:title,amount:creatorShare,ts:Date.now()})}catch(e){}}
+    });
+   }catch(e){}
+  }
+  msg(fmt(price)+"P가 차감됐어요. 유료 구간을 열었어요.");
   setTimeout(function(){location.reload()},700);
  });
 }
@@ -3527,5 +3539,74 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 })();
 </script>
 
+
+<!-- 자동 적립 (2026-12-25): 정해진 행동을 하면 계정(profiles/{uid})으로 코인·포인트 자동 적립. 금액은 RT_EARN 한곳에서 바꾼다. -->
+<script id="rt-earn-js">
+(function(){
+"use strict";
+window.RT_EARN={daily:{coin:10,point:10,label:"하루 첫 접속"},post:{coin:50,point:50,label:"커뮤니티 지표 올리기"},write:{coin:10,point:10,label:"커뮤니티 글 쓰기"}};
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function yesterday(){var d=new Date(Date.now()-864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function toast(t){try{var e=document.getElementById("rt-earn-toast");if(!e){e=document.createElement("div");e.id="rt-earn-toast";e.setAttribute("role","status");e.style.cssText="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;background:#0f766e;color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center";document.body.appendChild(e)}e.textContent=t;e.style.opacity="1";clearTimeout(e.__t);e.__t=setTimeout(function(){e.style.opacity="0"},3200)}catch(err){}}
+var busy={};
+window.__rtEarn=function(kind){
+ try{
+  var rule=window.RT_EARN[kind];if(!rule)return;
+  if(typeof firebase==="undefined"||!firebase.auth||!firebase.database)return;
+  if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+  var u=firebase.auth().currentUser;if(!u)return;
+  var key=u.uid+":"+kind;if(busy[key])return;busy[key]=true;
+  var r=firebase.database().ref("profiles/"+u.uid),t=today();
+  r.transaction(function(v){
+   v=v||{};v.earnLog=v.earnLog||{};
+   if(v.earnLog[kind]===t)return;
+   v.earnLog[kind]=t;
+   v.ledgerCoin=(typeof v.ledgerCoin==="number"?v.ledgerCoin:0)+rule.coin;
+   v.pointBalance=(typeof v.pointBalance==="number"?v.pointBalance:0)+rule.point;
+   if(kind==="daily"){
+    v.streakDays=(v.lastRecordDate===yesterday()?(typeof v.streakDays==="number"?v.streakDays:0)+1:(v.lastRecordDate===t?(typeof v.streakDays==="number"?v.streakDays:1):1));
+    v.lastRecordDate=t;
+   }
+   return v;
+  },function(err,committed){
+   busy[key]=false;
+   if(err||!committed)return;
+   try{r.child("pointLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.point,date:t,ts:Date.now()})}catch(e){}
+   try{r.child("coinLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.coin,date:t,ts:Date.now()})}catch(e){}
+   toast(rule.label+" 적립: RTEDE "+rule.coin+"개 · 포인트 "+rule.point+"P가 계정에 들어갔어요.");
+  });
+ }catch(e){}
+};
+function watch(){
+ try{
+  if(typeof firebase==="undefined"||!firebase.auth){setTimeout(watch,800);return}
+  if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(function(u){if(u)setTimeout(function(){window.__rtEarn("daily")},600)});
+ }catch(e){setTimeout(watch,1200)}
+}
+watch();
+})();
+</script>
+
+<script id="rt-auth-return-js">
+(function(){
+ try{
+  var q=new URLSearchParams(location.search);var code=q.get("rtAuthCode");var err=q.get("rtAuthError");
+  if(!code&&!err)return;
+  q.delete("rtAuthCode");q.delete("rtAuthError");
+  var qs=q.toString();history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+(location.hash||""));
+  if(err||!code)return;
+  function go(){
+   if(typeof firebase==="undefined"||!firebase.auth){setTimeout(go,600);return}
+   if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+   fetch("https://api.rtede.com/auth/exchange",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})})
+    .then(function(r){if(!r.ok)throw new Error("exchange");return r.json()})
+    .then(function(d){if(d&&d.token)return firebase.auth().signInWithCustomToken(d.token)})
+    .catch(function(){});
+  }
+  go();
+ }catch(e){}
+})();
+</script>
 </body>
 </html>
