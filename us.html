@@ -3162,7 +3162,7 @@ function fetchDivHist(ysym){
 }
 function divHistHtml(list,market,fq,divYield){
  if(!list||!list.length)
-  return '<div class="kpd-sec"><h4>역대 배당금</h4><div class="kpd-empty">배당 이력이 없어요.</div></div>';
+  return ''; /* 배당 이력 없으면 칸 자체를 표시하지 않음 */
  /* 이상값 제외: 원천 이상값은 최근 1건에 섞인다(삼성전자 4,601원·SK하이닉스 20,000원).
     마지막 건만 직전 8건 중앙값·스캐너 최근 분기값과 대조한다.
     정상 인상(NVDA 0.01→0.25달러)은 분기값과 일치해 남는다. */
@@ -3176,7 +3176,7 @@ function divHistHtml(list,market,fq,divYield){
   if(bad){kept=list.slice(0,-1);dropped=1}
  }
  if(!kept.length)
-  return '<div class="kpd-sec"><h4>역대 배당금</h4><div class="kpd-empty">배당 이력이 없어요.</div></div>';
+  return ''; /* 배당 이력 없으면 칸 자체를 표시하지 않음 */
  var byYear={},years=[];
  kept.forEach(function(d){var y=new Date(d.t).getFullYear();
   if(byYear[y]==null){byYear[y]=0;years.push(y)}byYear[y]+=d.a});
@@ -4235,7 +4235,7 @@ function paint(el,opts,days,period){
   '<div class="lay-railgrid"><div class="lay-maincol"><div class="kpd-tvstage">'+chartBodyHtml+'</div></div>'+
   '<aside class="lay-rail">'+profileSec+'</aside></div>'+
   '<div data-kpd-surge hidden></div>'+
-  '<div class="lay-masonry">'+flowSec+plSec+valSec+rsSec+srSec+'<div data-kpd-pz class="lay-contents"></div></div>'+
+  '<div class="lay-masonry">'+flowSec+plSec+valSec+rsSec+srSec+'<div data-kpd-pz class="lay-contents"></div>'+'<div class="kpd-sec" data-kpd-earnings><h4>실적 발표</h4><div class="kpd-empty">확인 중이에요.</div></div>'+'</div>'+
   '<div data-kpd-divhist></div>'+
   '<p class="kpd-note">지표는 과거 일봉 기준 계산값이라 미래를 보장하지 않아요. 실적 예정일은 트레이딩뷰 기준이라 실제 발표일과 다를 수 있어요.</p>';
  var profileCenterUntil=0;
@@ -4296,16 +4296,33 @@ function paint(el,opts,days,period){
  /* 실적·배당 (트레이딩뷰 스캐너) */
  (function(){
   var earnEl=el.querySelector("[data-kpd-earn]"),divEl=el.querySelector("[data-kpd-div]"),dpsEl=el.querySelector("[data-kpd-dps]");
+  var earnBox=el.querySelector("[data-kpd-earnings]");
+  function paintEarnings(next,recent){
+   if(!earnBox)return;
+   var hasNext=next>0,hasRecent=recent>0;
+   if(!hasNext&&!hasRecent){earnBox.remove();return}
+   function dday(ts){var t=new Date();t.setHours(0,0,0,0);var d=new Date(ts*1000);d.setHours(0,0,0,0);return Math.round((d-t)/86400000)}
+   function row(label,ts,suffix){
+    var v=ts>0?ymd(ts)+suffix:"확인 중";
+    return '<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line,#24314a)"><span style="color:var(--mut)">'+label+'</span><b>'+v+'</b></div>';
+   }
+   var n=hasNext?dday(next):null,r=hasRecent?dday(recent):null;
+   earnBox.innerHTML='<h4>실적 발표</h4>'
+    +row("다음 실적 발표 예정",next,hasNext?(n===0?" · 오늘":n>0?" · D-"+n:""):"")
+    +row("최근 실적 발표",recent,hasRecent&&r<0?" · "+(-r)+"일 전":"")
+    +'<p class="kpd-note">출처: TradingView 스캐너 조회값이에요. 예정일은 실제 발표일과 다를 수 있어요.</p>';
+  }
   var tickers=opts.tvTickers||[];
   function fail(){if(earnEl)earnEl.textContent="조회 안 됨";if(divEl)divEl.textContent="조회 안 됨";if(dpsEl)dpsEl.textContent="조회 안 됨";var vb=el.querySelector("[data-kpd-val]");if(vb)vb.innerHTML='<h4>밸류에이션·재무 한눈에</h4><div class="kpd-empty">재무 지표를 불러오지 못했어요. 연결을 확인하고 다시 열어 보세요.</div>';showDivHist(null)}
   function ymd(ts){var dt=new Date(ts*1000);return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
   fetch("https://scanner.tradingview.com/"+opts.tvMarket+"/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-   body:JSON.stringify({symbols:{tickers:tickers},columns:["earnings_release_next_date","dividends_yield","dps_common_stock_prim_issue_fy","dividends_per_share_fq","dividend_ex_date_upcoming","price_earnings_ttm","price_book_fq","return_on_equity","debt_to_equity","operating_margin","net_margin","total_revenue_yoy_growth_ttm"]})})
+   body:JSON.stringify({symbols:{tickers:tickers},columns:["earnings_release_next_date","dividends_yield","dps_common_stock_prim_issue_fy","dividends_per_share_fq","dividend_ex_date_upcoming","price_earnings_ttm","price_book_fq","return_on_equity","debt_to_equity","operating_margin","net_margin","total_revenue_yoy_growth_ttm","earnings_release_date"]})})
   .then(function(r){return r.json()}).then(function(j){
    var rows=(j&&j.data)||[],d=null;
    for(var i=0;i<rows.length;i++){if(rows[i].d&&rows[i].d.some(function(v){return v!=null})){d=rows[i].d;break}}
    if(!d){fail();return}
    if(earnEl)earnEl.textContent=d[0]>0?ymd(d[0])+" 예정":"조회 안 됨";
+   paintEarnings(d[0]>0?d[0]:0,d[d.length-1]>0?d[d.length-1]:0);
    if(divEl)divEl.textContent=(d[1]!=null&&isFinite(d[1]))?Number(d[1]).toFixed(2)+"%":"조회 안 됨";
    if(dpsEl){
     var fy=(d[2]!=null&&isFinite(d[2]))?Number(d[2]):null;
