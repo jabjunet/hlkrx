@@ -5630,7 +5630,7 @@ box.addEventListener("click",function(e){
 
 </style>
 <style>
-.lqm-hist{margin-top:14px}
+.lqm-hist{margin-top:14px;border:1px solid var(--bd);border-radius:10px;padding:13px 14px;background:var(--sf2)}
 .lqm-hist-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lqm-hist-sum{font-size:13px;margin:8px 0 4px}
 .lqm-hist-chart{display:flex;align-items:flex-end;gap:2px;height:180px;padding-top:18px;overflow-x:auto}
@@ -5995,7 +5995,7 @@ function draw(){
  geom.X=X;geom.Y=Y;
  hideHover();
  var sigma=(yr[1]-yr[0])*0.02;
- var sigmaPx=ph*0.02,bandHalf=sigmaPx*2.4;
+ var sigmaPx=ph*0.02,bandHalf=sigmaPx*1.15;
  var maxAmt=0;v.clusters.forEach(function(c){if(c[2]>maxAmt)maxAmt=c[2]});
  var out=['<div class="lqm-plotclip" style="left:'+L+'px;top:'+T+'px;width:'+pw+'px;height:'+ph+'px">'];
  var sorted=v.clusters.map(function(c,ci){return {c:c,ci:ci}}).sort(function(a,b){return a.c[2]-b.c[2]});
@@ -6013,14 +6013,14 @@ function draw(){
    var t=s.t0+tf*s.step;
    var val=clusterIntensity(c,c[0],t,sigma,item.ci,s.t0+(fullN-1)*s.step);
    var tt=Math.pow(Math.min(1,val/(maxAmt*1.16)),0.5)*state.strength;
-   var a=tt<0.04?0:Math.min(1,0.18+0.82*tt);
+   var a=tt<0.04?0:Math.min(0.5,0.06+0.44*tt);
    if(a>0.01)any=true;
    var pct=(k/K*100).toFixed(1)+"%";
    stops.push("rgba("+base+","+a.toFixed(3)+") "+pct);
-   cstops.push("rgba("+coreC+","+Math.max(0,(tt-0.45)*0.9).toFixed(3)+") "+pct);
+   cstops.push("rgba("+coreC+","+Math.max(0,(tt-0.55)*0.7).toFixed(3)+") "+pct);
   }
   if(!any)return;
-  var mask="linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,1) 34%,rgba(0,0,0,1) 66%,rgba(0,0,0,0) 100%)";
+  var mask="linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,0.55) 32%,rgba(0,0,0,1) 50%,rgba(0,0,0,0.55) 68%,rgba(0,0,0,0) 100%)";
   out.push('<div class="lqm-gband" style="top:'+(cy-bandHalf-T).toFixed(1)+'px;height:'+(bandHalf*2).toFixed(1)+'px;background:linear-gradient(to right,'+stops.join(",")+');-webkit-mask-image:'+mask+';mask-image:'+mask+'"></div>');
   out.push('<div class="lqm-gband" style="top:'+(cy-sigmaPx*0.32-T).toFixed(1)+'px;height:'+Math.max(2,sigmaPx*0.64).toFixed(1)+'px;background:linear-gradient(to right,'+cstops.join(",")+')"></div>');
  });
@@ -6945,7 +6945,7 @@ function draw(){
  geom.X=X;geom.Y=Y;
  hideHover();
  var sigma=(yr[1]-yr[0])*0.02;
- var sigmaPx=ph*0.02,bandHalf=sigmaPx*2.4;
+ var sigmaPx=ph*0.02,bandHalf=sigmaPx*1.15;
  var maxAmt=0;v.clusters.forEach(function(c){if(c[2]>maxAmt)maxAmt=c[2]});
  var out=['<div class="lqm-plotclip" style="left:'+L+'px;top:'+T+'px;width:'+pw+'px;height:'+ph+'px">'];
  var sorted=v.clusters.map(function(c,ci){return {c:c,ci:ci}}).sort(function(a,b){return a.c[2]-b.c[2]});
@@ -6963,14 +6963,14 @@ function draw(){
    var t=s.t0+tf*s.step;
    var val=clusterIntensity(c,c[0],t,sigma,item.ci,s.t0+(fullN-1)*s.step);
    var tt=Math.pow(Math.min(1,val/(maxAmt*1.16)),0.5)*state.strength;
-   var a=tt<0.04?0:Math.min(1,0.18+0.82*tt);
+   var a=tt<0.04?0:Math.min(0.5,0.06+0.44*tt);
    if(a>0.01)any=true;
    var pct=(k/K*100).toFixed(1)+"%";
    stops.push("rgba("+base+","+a.toFixed(3)+") "+pct);
-   cstops.push("rgba("+coreC+","+Math.max(0,(tt-0.45)*0.9).toFixed(3)+") "+pct);
+   cstops.push("rgba("+coreC+","+Math.max(0,(tt-0.55)*0.7).toFixed(3)+") "+pct);
   }
   if(!any)return;
-  var mask="linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,1) 34%,rgba(0,0,0,1) 66%,rgba(0,0,0,0) 100%)";
+  var mask="linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,0.55) 32%,rgba(0,0,0,1) 50%,rgba(0,0,0,0.55) 68%,rgba(0,0,0,0) 100%)";
   out.push('<div class="lqm-gband" style="top:'+(cy-bandHalf-T).toFixed(1)+'px;height:'+(bandHalf*2).toFixed(1)+'px;background:linear-gradient(to right,'+stops.join(",")+');-webkit-mask-image:'+mask+';mask-image:'+mask+'"></div>');
   out.push('<div class="lqm-gband" style="top:'+(cy-sigmaPx*0.32-T).toFixed(1)+'px;height:'+Math.max(2,sigmaPx*0.64).toFixed(1)+'px;background:linear-gradient(to right,'+cstops.join(",")+')"></div>');
  });
