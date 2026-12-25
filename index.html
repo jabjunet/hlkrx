@@ -5629,6 +5629,16 @@ box.addEventListener("click",function(e){
 #lqm-viewSeg,#lqd-viewSeg{flex-wrap:wrap}
 
 </style>
+<style>
+.lqm-hist{margin-top:14px}
+.lqm-hist-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lqm-hist-sum{font-size:13px;margin:8px 0 4px}
+.lqm-hist-chart{display:flex;align-items:flex-end;gap:2px;height:180px;padding-top:18px;overflow-x:auto}
+.lqm-hist-col{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.lqm-hist-barS{background:#ff6b5e;border-radius:2px 2px 0 0}
+.lqm-hist-barL{background:#5b9dff}
+.lqm-hist-lab{font-size:10px;text-align:center;opacity:.75;margin-top:4px;white-space:nowrap}
+</style>
 <div class="lqmwrap" id="lqm-wrap">
 <div class="lqm-hd"><div><span class="lqm-ti">청산 히트맵</span><span class="lqm-sub">가격대별 벽 크기를 막대로 함께 봅니다 · 벽 규모는 추정</span></div><span class="lqm-live"><i></i>막대 함께</span></div>
 <div class="lqm-exch" id="lqm-exch"></div>
@@ -5650,8 +5660,78 @@ box.addEventListener("click",function(e){
 <div class="lqm-legend" id="lqm-mapLegend" hidden><span><span class="sw" style="background:#ff6b5e"></span>누적 숏 청산 (위쪽)</span><span><span class="sw" style="background:#5b9dff"></span>누적 롱 청산 (아래쪽)</span><span><span class="sw" style="background:#7fd4c1"></span>5배 이하</span><span><span class="sw" style="background:#8fb8e8"></span>10배</span><span><span class="sw" style="background:#4a7dd4"></span>25배</span><span><span class="sw" style="background:#f2c230"></span>50배</span><span><span class="sw" style="background:#e07b2e"></span>100배</span><span>막대는 가격대별 청산 추정, 선은 그 가격까지 움직였을 때 터지는 누적량이에요 · 휠·핀치로 확대, 드래그로 이동, 두 번 누르면 원래대로</span></div>
 <p class="lqm-note">가격·미결제약정·펀딩비는 각 거래소 공개 API 실측이고, 원화·김프는 업비트 실측 기준이에요. <b>청산 벽(구간·규모)은 실측이 아니라</b> 미결제약정과 레버리지 분포, 최근 가격 흐름으로 계산한 <b>추정치</b>예요. 전체 합산은 네 거래소의 미결제약정 합계이고 가격 경로는 하이퍼리퀴드 기준입니다.</p></div><aside class="lqm-profile" id="lqm-profile"><h3>가격대별 벽 크기</h3><p id="lqm-profileSub">불러오는 중…</p><div id="lqm-profileRows"></div></aside></div>
 <div class="lqm-magnet"><div class="top"><div class="verdict" id="lqm-verdict">청산 구간 판정: 불러오는 중…</div><div class="score lqm-num" id="lqm-magnetScore"></div></div><div class="lqm-gauge"><div class="gu" id="lqm-gaugeUp"></div><div class="gd" id="lqm-gaugeDown"></div></div><div class="lqm-gauge-lab lqm-num"><span id="lqm-gaugeUpLab"></span><span id="lqm-gaugeDownLab"></span></div></div>
-
+<div class="lqm-hist" id="lqm-hist">
+<div class="lqm-hist-hd"><div><span class="lqm-ti">청산 규모 히스토리</span><span class="lqm-sub">시간별 실제 청산 규모 · 롱/숏 쌓은 막대</span></div>
+<div class="lqm-seg" id="lqm-histSeg"><button data-hcoin="BTC" class="on">BTC</button><button data-hcoin="ETH">ETH</button></div></div>
+<div class="lqm-hist-sum lqm-num" id="lqm-histSum">불러오는 중…</div>
+<div class="lqm-hist-chart" id="lqm-histChart"><div class="lqm-empty">불러오는 중…</div></div>
+<p class="lqm-note">출처: 오켁스(OKX) 공개 API의 실제 청산 주문 기록이에요. 오켁스는 최근 24시간치만 내보내서, 처음에는 그만큼만 보이고 이 기기에서 볼 때마다 기록이 쌓여 기간이 길어져요. 규모는 청산 수량×계약 단위×청산가로 계산한 달러 금액이에요.</p>
 </div>
+</div>
+<script>
+/* ===== 청산 규모 히스토리 (오켁스 공개 청산 주문, 최근 24시간 + 기기 누적) ===== */
+(function(){
+var chart=document.getElementById("lqm-histChart");if(!chart)return;
+var sum=document.getElementById("lqm-histSum"),coin="BTC",busy=false;
+var CTV={BTC:0.01,ETH:0.1};
+function fmt(m){return m>=1e8?"$"+(m/1e8).toFixed(2)+"억":m>=1e4?"$"+Math.round(m/1e4).toLocaleString()+"만":"$"+Math.round(m).toLocaleString()}
+function load(){try{return JSON.parse(localStorage.getItem("rtedeLiqHist")||"{}")}catch(e){return{}}}
+function save(d){try{localStorage.setItem("rtedeLiqHist",JSON.stringify(d))}catch(e){}}
+function render(){
+ var d=load()[coin]||{},keys=Object.keys(d).sort();
+ if(!keys.length){chart.innerHTML='<div class="lqm-empty">아직 불러온 기록이 없어요</div>';sum.textContent="";return}
+ var max=0,tL=0,tS=0;
+ keys.forEach(function(k){var v=d[k];max=Math.max(max,v[0]+v[1]);tL+=v[0];tS+=v[1]});
+ var f=new Date(+keys[0]),l=new Date(+keys[keys.length-1]);
+ sum.innerHTML=(f.getMonth()+1)+"/"+f.getDate()+" "+f.getHours()+"시 ~ "+(l.getMonth()+1)+"/"+l.getDate()+" "+l.getHours()+"시 · 롱 청산 <b>"+fmt(tL)+"</b> · 숏 청산 <b>"+fmt(tS)+"</b> · 합계 <b>"+fmt(tL+tS)+"</b>";
+ chart.innerHTML=keys.map(function(k){
+  var v=d[k],dt=new Date(+k),hS=max?v[1]/max*100:0,hL=max?v[0]/max*100:0;
+  var lab=dt.getHours()%6===0?(dt.getMonth()+1)+"/"+dt.getDate()+" "+dt.getHours()+"시":"";
+  return '<div class="lqm-hist-col" title="'+(dt.getMonth()+1)+"/"+dt.getDate()+" "+dt.getHours()+'시 롱 '+fmt(v[0])+" · 숏 "+fmt(v[1])+'"><div class="lqm-hist-barS" style="height:'+hS.toFixed(1)+'%"></div><div class="lqm-hist-barL" style="height:'+hL.toFixed(1)+'%"></div><div class="lqm-hist-lab">'+lab+"</div></div>";
+ }).join("");
+}
+function fetchPage(after){
+ var u="https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&instFamily="+coin+"-USDT&state=filled&limit=100"+(after?"&after="+after:"");
+ return fetch(u).then(function(r){return r.json()}).catch(function(){return null});
+}
+function collect(){
+ if(busy)return;busy=true;
+ var cutoff=Date.now()-24*3600*1000,buckets={},pages=0;
+ function step(after){
+  return fetchPage(after).then(function(j){
+   var det=j&&j.data&&j.data[0]&&j.data[0].details;
+   if(!det||!det.length)return;
+   var oldest=Infinity;
+   det.forEach(function(x){
+    var ts=+x.ts;if(ts<oldest)oldest=ts;
+    if(ts<cutoff)return;
+    var usd=parseFloat(x.sz)*CTV[coin]*parseFloat(x.bkPx);if(!(usd>0))return;
+    var hk=Math.floor(ts/3600000)*3600000;
+    if(!buckets[hk])buckets[hk]=[0,0];
+    if(x.posSide==="long")buckets[hk][0]+=usd;else if(x.posSide==="short")buckets[hk][1]+=usd;
+   });
+   pages++;
+   if(oldest>cutoff&&pages<40)return step(oldest);
+  });
+ }
+ step(null).then(function(){
+  busy=false;
+  var d=load();if(!d[coin])d[coin]={};
+  Object.keys(buckets).forEach(function(k){d[coin][k]=buckets[k]});
+  save(d);render();
+ });
+}
+Array.prototype.forEach.call(document.querySelectorAll("#lqm-histSeg button"),function(b){
+ b.addEventListener("click",function(){
+  coin=b.getAttribute("data-hcoin");
+  Array.prototype.forEach.call(document.querySelectorAll("#lqm-histSeg button"),function(x){x.classList.toggle("on",x===b)});
+  render();collect();
+ });
+});
+render();collect();
+setInterval(function(){if(!document.hidden)collect()},10*60*1000);
+})();
+</script>
 <script>
 /* ===== 청산히트맵 (암호화폐 홈 맨 아래 칸) =====
    가격·미결제약정·펀딩비는 거래소 공개 API 실측, 원화·김프는 업비트 실측.
@@ -5734,7 +5814,7 @@ function loadBinance(coin,full){
   }catch(e){}
  }));
  jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/openInterest?symbol="+sym).then(function(j){
-  try{if(j&&s.cur>0){var oi=parseFloat(j.openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j){var oi=parseFloat(j.openInterest);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  if(full){
   jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"&interval=15m&limit=96").then(function(j){
@@ -5753,7 +5833,7 @@ function loadOKX(coin,full){
   try{if(j&&j.data&&j.data[0]){var p=parseFloat(j.data[0].last);if(p>0)s.cur=p;s.ts=Date.now()}}catch(e){}
  }));
  jobs.push(fetchJ("https://www.okx.com/api/v5/public/open-interest?instId="+inst).then(function(j){
-  try{if(j&&j.data&&j.data[0]&&s.cur>0){var oi=parseFloat(j.data[0].oiCcy);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j&&j.data&&j.data[0]){var oi=parseFloat(j.data[0].oiCcy);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  jobs.push(fetchJ("https://www.okx.com/api/v5/public/funding-rate?instId="+inst).then(function(j){
   try{if(j&&j.data&&j.data[0]){var fd=parseFloat(j.data[0].fundingRate);if(isFinite(fd)){s.funding8h=fd;s.funding=(fd*100>=0?"+":"")+(fd*100).toFixed(4)+"%/8h"}}}catch(e){}
@@ -5781,7 +5861,7 @@ function loadBybit(coin,full){
   }catch(e){}
  }));
  jobs.push(fetchJ("https://api.bybit.com/v5/market/open-interest?category=linear&symbol="+sym+"&intervalTime=5min&limit=1").then(function(j){
-  try{if(j&&j.result&&j.result.list&&j.result.list[0]&&s.cur>0){var oi=parseFloat(j.result.list[0].openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j&&j.result&&j.result.list&&j.result.list[0]){var oi=parseFloat(j.result.list[0].openInterest);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  if(full){
   jobs.push(fetchJ("https://api.bybit.com/v5/market/kline?category=linear&symbol="+sym+"&interval=15&limit=96").then(function(j){
@@ -5812,11 +5892,11 @@ function rawData(ex,coin){return (D[ex]&&D[ex][coin]&&D[ex][coin].cur>0)?D[ex][c
 function view(exKey,coin){
  if(exKey!=="all"){
   var s=rawData(exKey,coin);if(!s)return null;
-  return {cur:s.cur,oiUsd:s.oiUsd,funding:s.funding,funding8h:s.funding8h,c15:s.c15,c1h:s.c1h,full:s.full};
+  return {cur:s.cur,oiUsd:(s.oiUsd>0?s.oiUsd:(s.oiQty>0?s.oiQty*s.cur:0)),funding:s.funding,funding8h:s.funding8h,c15:s.c15,c1h:s.c1h,full:s.full};
  }
  var parts=[],oi=0,fdSum=0,fdN=0,path=null;
  ["binance","hl","okx","bybit"].forEach(function(k){
-  var s=rawData(k,coin);if(!s)return;parts.push(s);oi+=s.oiUsd||0;
+  var s=rawData(k,coin);if(!s)return;parts.push(s);oi+=(s.oiUsd>0?s.oiUsd:(s.oiQty>0?s.oiQty*s.cur:0));
   if(s.funding8h!=null){fdSum+=s.funding8h;fdN++}
   if(!path&&s.c1h)path=s;
  });
@@ -5842,7 +5922,7 @@ function buildClusters(v){
  if(v.c1h&&v.c1h.p&&v.c1h.p.length>10){
   var p=v.c1h.p,mx=-1,mn=Infinity,imx=0,imn=0;
   p.forEach(function(x,i){if(x>mx){mx=x;imx=i}if(x<mn){mn=x;imn=i}});
-  var W0=Date.now()-7*24*3600*1000;
+  var E1=v.c1h.t0+(p.length-1)*v.c1h.step,W0=E1-7*24*3600*1000;
   function fr(t){return Math.max(0,Math.min(1,(t-W0)/(7*24*3600*1000)))}
   if(mx>v.cur*1.01){var t1=v.c1h.t0+imx*v.c1h.step;out.push([mx*1.008,"short",oiM*0.07,fr(t1),Math.min(1,fr(t1)+0.3)])}
   if(mn<v.cur*0.99){var t2=v.c1h.t0+imn*v.c1h.step;out.push([mn*0.992,"long",oiM*0.07,fr(t2),Math.min(1,fr(t2)+0.3)])}
@@ -5877,9 +5957,9 @@ function yRange(v,pts){
  else{var pad=(mx-mn)*0.10;mn-=pad;mx+=pad}
  return [mn,mx];
 }
-function fracOf(t){var W0=Date.now()-7*24*3600*1000;return (t-W0)/(7*24*3600*1000)}
-function clusterIntensity(c,price,t,sigma,seed){
- var born=c[3],die=c[4],f=fracOf(t);
+function fracOf(t,tEnd){var E=tEnd||Date.now();return (t-(E-7*24*3600*1000))/(7*24*3600*1000)}
+function clusterIntensity(c,price,t,sigma,seed,tEnd){
+ var born=c[3],die=c[4],f=fracOf(t,tEnd);
  if(f<born)return 0;
  var ramp=Math.min(1,(f-born)/0.07);
  var fade=f>die?Math.exp(-(f-die)/0.012):1;
@@ -5931,7 +6011,7 @@ function draw(){
   for(var k=0;k<=K;k++){
    var tf=f0+(f1-f0)*k/K;
    var t=s.t0+tf*s.step;
-   var val=clusterIntensity(c,c[0],t,sigma,item.ci);
+   var val=clusterIntensity(c,c[0],t,sigma,item.ci,s.t0+(fullN-1)*s.step);
    var tt=Math.pow(Math.min(1,val/(maxAmt*1.16)),0.5)*state.strength;
    var a=tt<0.04?0:Math.min(1,0.18+0.82*tt);
    if(a>0.01)any=true;
@@ -6430,7 +6510,7 @@ function onMove(e){
  var when=(dt.getMonth()+1)+"/"+dt.getDate()+" "+("0"+dt.getHours()).slice(-2)+":"+("0"+dt.getMinutes()).slice(-2);
  var sigma=(geom.mx-geom.mn)*0.02,best=null,bestV=0;
  v.clusters.forEach(function(c,ci){
-  var val=clusterIntensity(c,price,s.t0+idxF*s.step,sigma,ci);
+  var val=clusterIntensity(c,price,s.t0+idxF*s.step,sigma,ci,s.t0+(s.pts.length-1)*s.step);
   if(val>bestV){bestV=val;best=c}
  });
  var dist=(price/v.cur-1)*100;
@@ -6619,7 +6699,7 @@ function loadBinance(coin,full){
   }catch(e){}
  }));
  jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/openInterest?symbol="+sym).then(function(j){
-  try{if(j&&s.cur>0){var oi=parseFloat(j.openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j){var oi=parseFloat(j.openInterest);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  if(full){
   jobs.push(fetchJ("https://fapi.binance.com/fapi/v1/klines?symbol="+sym+"&interval=15m&limit=96").then(function(j){
@@ -6638,7 +6718,7 @@ function loadOKX(coin,full){
   try{if(j&&j.data&&j.data[0]){var p=parseFloat(j.data[0].last);if(p>0)s.cur=p;s.ts=Date.now()}}catch(e){}
  }));
  jobs.push(fetchJ("https://www.okx.com/api/v5/public/open-interest?instId="+inst).then(function(j){
-  try{if(j&&j.data&&j.data[0]&&s.cur>0){var oi=parseFloat(j.data[0].oiCcy);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j&&j.data&&j.data[0]){var oi=parseFloat(j.data[0].oiCcy);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  jobs.push(fetchJ("https://www.okx.com/api/v5/public/funding-rate?instId="+inst).then(function(j){
   try{if(j&&j.data&&j.data[0]){var fd=parseFloat(j.data[0].fundingRate);if(isFinite(fd)){s.funding8h=fd;s.funding=(fd*100>=0?"+":"")+(fd*100).toFixed(4)+"%/8h"}}}catch(e){}
@@ -6666,7 +6746,7 @@ function loadBybit(coin,full){
   }catch(e){}
  }));
  jobs.push(fetchJ("https://api.bybit.com/v5/market/open-interest?category=linear&symbol="+sym+"&intervalTime=5min&limit=1").then(function(j){
-  try{if(j&&j.result&&j.result.list&&j.result.list[0]&&s.cur>0){var oi=parseFloat(j.result.list[0].openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j&&j.result&&j.result.list&&j.result.list[0]){var oi=parseFloat(j.result.list[0].openInterest);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  if(full){
   jobs.push(fetchJ("https://api.bybit.com/v5/market/kline?category=linear&symbol="+sym+"&interval=15&limit=96").then(function(j){
@@ -6697,7 +6777,7 @@ function loadAster(coin,full){
   try{var a=Array.isArray(j)?j[0]:null;var iv=parseFloat(a&&a.fundingIntervalHours);if(iv>0&&iv<=24)asFundIntCache[sym]=iv}catch(e){}
  }));
  jobs.push(fetchJ("https://fapi.asterdex.com/fapi/v1/openInterest?symbol="+sym).then(function(j){
-  try{if(j&&s.cur>0){var oi=parseFloat(j.openInterest);if(isFinite(oi))s.oiUsd=oi*s.cur}}catch(e){}
+  try{if(j){var oi=parseFloat(j.openInterest);if(isFinite(oi)){s.oiQty=oi;if(s.cur>0)s.oiUsd=oi*s.cur}}}catch(e){}
  }));
  if(full){
   jobs.push(fetchJ("https://fapi.asterdex.com/fapi/v1/klines?symbol="+sym+"&interval=15m&limit=96").then(function(j){
@@ -6779,7 +6859,7 @@ function loadUpbit(){
 function rawData(ex,coin){return (D[ex]&&D[ex][coin]&&D[ex][coin].cur>0)?D[ex][coin]:null}
 function view(exKey,coin){
  var s=rawData(exKey,coin);if(!s)return null;
- return {cur:s.cur,oiUsd:s.oiUsd,funding:s.funding,funding8h:s.funding8h,c15:s.c15,c1h:s.c1h,full:s.full};
+ return {cur:s.cur,oiUsd:(s.oiUsd>0?s.oiUsd:(s.oiQty>0?s.oiQty*s.cur:0)),funding:s.funding,funding8h:s.funding8h,c15:s.c15,c1h:s.c1h,full:s.full};
 }
 function buildClusters(v){
  var out=[];if(!v||!(v.oiUsd>0)||!(v.cur>0))return out;
@@ -6795,7 +6875,7 @@ function buildClusters(v){
  if(v.c1h&&v.c1h.p&&v.c1h.p.length>10){
   var p=v.c1h.p,mx=-1,mn=Infinity,imx=0,imn=0;
   p.forEach(function(x,i){if(x>mx){mx=x;imx=i}if(x<mn){mn=x;imn=i}});
-  var W0=Date.now()-7*24*3600*1000;
+  var E1=v.c1h.t0+(p.length-1)*v.c1h.step,W0=E1-7*24*3600*1000;
   function fr(t){return Math.max(0,Math.min(1,(t-W0)/(7*24*3600*1000)))}
   if(mx>v.cur*1.01){var t1=v.c1h.t0+imx*v.c1h.step;out.push([mx*1.008,"short",oiM*0.07,fr(t1),Math.min(1,fr(t1)+0.3)])}
   if(mn<v.cur*0.99){var t2=v.c1h.t0+imn*v.c1h.step;out.push([mn*0.992,"long",oiM*0.07,fr(t2),Math.min(1,fr(t2)+0.3)])}
@@ -6828,9 +6908,9 @@ function yRange(v,pts){
  else{var pad=(mx-mn)*0.10;mn-=pad;mx+=pad}
  return [mn,mx];
 }
-function fracOf(t){var W0=Date.now()-7*24*3600*1000;return (t-W0)/(7*24*3600*1000)}
-function clusterIntensity(c,price,t,sigma,seed){
- var born=c[3],die=c[4],f=fracOf(t);
+function fracOf(t,tEnd){var E=tEnd||Date.now();return (t-(E-7*24*3600*1000))/(7*24*3600*1000)}
+function clusterIntensity(c,price,t,sigma,seed,tEnd){
+ var born=c[3],die=c[4],f=fracOf(t,tEnd);
  if(f<born)return 0;
  var ramp=Math.min(1,(f-born)/0.07);
  var fade=f>die?Math.exp(-(f-die)/0.012):1;
@@ -6881,7 +6961,7 @@ function draw(){
   for(var k=0;k<=K;k++){
    var tf=f0+(f1-f0)*k/K;
    var t=s.t0+tf*s.step;
-   var val=clusterIntensity(c,c[0],t,sigma,item.ci);
+   var val=clusterIntensity(c,c[0],t,sigma,item.ci,s.t0+(fullN-1)*s.step);
    var tt=Math.pow(Math.min(1,val/(maxAmt*1.16)),0.5)*state.strength;
    var a=tt<0.04?0:Math.min(1,0.18+0.82*tt);
    if(a>0.01)any=true;
@@ -7356,7 +7436,7 @@ function onMove(e){
  var when=(dt.getMonth()+1)+"/"+dt.getDate()+" "+("0"+dt.getHours()).slice(-2)+":"+("0"+dt.getMinutes()).slice(-2);
  var sigma=(geom.mx-geom.mn)*0.02,best=null,bestV=0;
  v.clusters.forEach(function(c,ci){
-  var val=clusterIntensity(c,price,s.t0+idxF*s.step,sigma,ci);
+  var val=clusterIntensity(c,price,s.t0+idxF*s.step,sigma,ci,s.t0+(s.pts.length-1)*s.step);
   if(val>bestV){bestV=val;best=c}
  });
  var dist=(price/v.cur-1)*100;
