@@ -12480,7 +12480,7 @@ var last=bars[bars.length-1],isNew=b.time>last.time;
 if(isNew){bars.push(b);if(bars.length>6000){var edgeT2=viewEdgeTs();bars.splice(0,1000);fullSetData();if(edgeT2)restoreEdgeTs(edgeT2);else showLast();return}}
 else bars[bars.length-1]=b;
 rebuildDispTail(isNew);
-if(chart&&SYNTH[S.ctype])chart.applyNewData(disp.map(toK));
+if(chart&&SYNTH[S.ctype]){chart.applyNewData(disp.map(toK));remapDrawings()}
 else if(chart)chart.updateData(toK(disp[disp.length-1]));
 headUpdate()}
 function synthBars(kind){
@@ -13468,9 +13468,10 @@ var spec=indSpec(key)||indGenericSpec(key);
 if(pid&&spec)try{chart.overrideIndicator(spec,pid)}catch(e){}}
 /* ---------- 로딩 ---------- */
 function fullSetData(){
+var preDraw=kwCaptureDrawings();
 rebuildDispAll();
 if(chart)chart.applyNewData(disp.map(toK));
-remapDrawings();
+remapDrawings(preDraw);
 headUpdate()}
 function showLast(){if(chart)try{chart.scrollToRealTime()}catch(e){}}
 /* 처음 열 때·새로고침 때 기본 보기: 가격축 자동 범위 + 최근 120봉이
@@ -13535,8 +13536,9 @@ if(tok!==loadTok)return;
 if(!j.length){hasMore=false;chart.applyMoreData([],false);return}
 hasMore=j.length>=1000;
 if(S.ctype==="heikin"){bars=j.concat(bars);fullSetData();return}
+var preDraw2=kwCaptureDrawings();
 bars=j.concat(bars);disp=bars;
-chart.applyMoreData(j.map(toK),hasMore);remapDrawings();
+chart.applyMoreData(j.map(toK),hasMore);remapDrawings(preDraw2);
 }).catch(function(){if(chart)try{chart.applyMoreData([],hasMore)}catch(e){}})
 .then(function(){if(tok===loadTok)loadingMore=false})}
 /* ---------- 헤더 ---------- */
@@ -13965,13 +13967,33 @@ kwT(x0+4,Y(K)-12,name.replace("kwOpt","")+" · 행사가 "+fmt(K),col)]});});
 }
 /* ---------- 그리기 저장·실행취소 ---------- */
 var undoStack=[],redoStack=[],pendingOid=null,restoredSym=null;
+/* 그리기 끝점의 실제 시각: 엔진은 데이터 범위 밖(미래·과거 끝) 점에
+   timestamp를 주지 않아, 그 점이 봉 번호(dataIndex)로만 남아 기간을
+   바꿔도 같은 봉 수·같은 크기로 보였다. 범위 밖도 봉 간격으로
+   외삽해 실제 시각을 채워, 모든 끝점을 시각+가격으로 저장한다 */
+function kwTsOfIndex(idx){if(idx==null||!isFinite(idx)||!disp.length)return undefined;
+var n=disp.length,step=IVS[S.iv]||900;
+if(n>1){var sp=disp[n-1].time-disp[n-2].time;if(sp>0)step=sp}
+if(idx<=0){var s0=n>1?disp[1].time-disp[0].time:step;if(!(s0>0))s0=step;
+return (disp[0].time+idx*s0)*1000}
+if(idx>=n-1)return (disp[n-1].time+(idx-(n-1))*step)*1000;
+var i=Math.floor(idx),f=idx-i;
+return (disp[i].time+(disp[i+1].time-disp[i].time)*f)*1000}
+function kwNormPoint(p){if(!p)return p;var ts=p.timestamp;
+if(!ts&&p.dataIndex!=null)ts=kwTsOfIndex(p.dataIndex);
+return{timestamp:ts,dataIndex:p.dataIndex,value:p.value}}
+function kwCaptureDrawings(){var m={};if(!chart)return m;
+ovIds.forEach(function(id){var o=null;try{o=chart.getOverlayById(id)}catch(e){}
+if(o&&o.points&&o.points.length)m[id]=o.points.map(function(p){return kwNormPoint(p)})});
+return m}
 function snapshotDrawings(){if(!chart)return[];
 return ovIds.map(function(id){var o=null;try{o=chart.getOverlayById(id)}catch(e){}if(!o)return null;
-return{name:o.name,points:(o.points||[]).map(function(p){var ts=p.timestamp;if(!ts&&p.dataIndex!=null&&bars[Math.round(p.dataIndex)])ts=bars[Math.round(p.dataIndex)].time*1000;return{timestamp:ts,dataIndex:p.dataIndex,value:p.value}}),
+return{name:o.name,points:(o.points||[]).map(function(p){return kwNormPoint(p)}),
 style:ovStyles[id]||{color:OVDEF.color,size:OVDEF.size,style:OVDEF.style},lock:!!o.lock,extendData:o.extendData||null}}).filter(Boolean)}
 function saveDrawings(){try{localStorage.setItem("kwDraw_"+S.sym,JSON.stringify(snapshotDrawings()))}catch(e){}}
 function kwIdxOf(pt){if(!pt)return null;
 if(pt.timestamp&&disp.length){var ts=pt.timestamp/1000,step=IVS[S.iv]||900;
+if(disp.length>1){var sp2=ts<=disp[0].time?disp[1].time-disp[0].time:disp[disp.length-1].time-disp[disp.length-2].time;if(sp2>0)step=sp2}
 if(ts<=disp[0].time)return (ts-disp[0].time)/step;
 var hi=disp.length-1;
 if(ts>=disp[hi].time)return hi+(ts-disp[hi].time)/step;
@@ -13981,14 +14003,24 @@ return (lo-1)+(ts-a.time)/(b.time-a.time)}
 return pt.dataIndex!=null?pt.dataIndex:null}
 /* 봉 간격·종목·과거 봉 추가로 데이터가 바뀌면, 그린 도형의 봉 번호(dataIndex)를
    실제 시각(timestamp) 기준으로 다시 맞춰 같은 자리에 머물게 한다 */
-function remapDrawings(){if(!chart||!disp.length)return;
+/* pre: 데이터 교체 전에 잡아 둔 끝점(시각+가격). 엔진은 새 데이터를
+   넣을 때 timestamp 없는 점에 새 기간의 봉 시각을 채워 넣어 원래
+   시각을 지우므로, 교체 뒤에는 pre의 시각 기준으로 봉 번호를 다시
+   계산해야 1시간봉에서 그은 선이 일봉에서도 같은 시각·가격 자리에
+   그려진다. pre가 없으면(그리기·드래그 종료) 지금 봉 기준으로
+   시각을 채워 넣는다 */
+function remapDrawings(pre){if(!chart||!disp.length)return;
 ovIds.forEach(function(id){var o=null;try{o=chart.getOverlayById(id)}catch(e){}
 if(!o||!o.points||!o.points.length)return;
+var src=(pre&&pre[id]&&pre[id].length===o.points.length)?pre[id]:null;
 var changed=false;
-var pts=o.points.map(function(p){var ni=p.timestamp?kwIdxOf(p):p.dataIndex;
-if(ni!=null&&p.dataIndex!=null&&Math.abs(ni-p.dataIndex)>0.01)changed=true;
-return{timestamp:p.timestamp,dataIndex:ni,value:p.value}});
-if(changed)try{chart.overrideOverlay({id:id,points:pts})}catch(e){}})}
+var pts=o.points.map(function(p,pi){var sp=src?src[pi]:p;
+var ts=sp.timestamp||(src?undefined:kwTsOfIndex(sp.dataIndex));
+var ni=ts?kwIdxOf({timestamp:ts}):sp.dataIndex;
+if(ts!==p.timestamp||(ni!=null&&(p.dataIndex==null||Math.abs(ni-p.dataIndex)>0.01)))changed=true;
+return{timestamp:ts,dataIndex:ni,value:sp.value}});
+if(changed)try{chart.overrideOverlay({id:id,points:pts})}catch(e){}});
+if(pre&&Object.keys(pre).length)saveDrawings()}
 function pushUndo(){undoStack.push(JSON.stringify(snapshotDrawings()));if(undoStack.length>60)undoStack.shift();redoStack=[];syncUndoBtns()}
 function syncUndoBtns(){var u=gel("tv-undo"),r=gel("tv-redo");
 if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length}
@@ -14085,7 +14117,7 @@ closeTextEdit(true);
 var inst=null;try{inst=chart.getOverlayById(oid)}catch(e){}
 if(!inst||!inst.points||!inst.points.length)return;
 var orig=(inst.extendData&&inst.extendData.text)||"";
-var px=null;try{px=chart.convertToPixel(inst.points,{paneId:MAINP})}catch(e){}
+var px=null;try{px=chart.convertToPixel(inst.points.map(function(p){return{dataIndex:p.dataIndex,value:p.value}}),{paneId:MAINP})}catch(e){}
 var p0=px?(Array.isArray(px)?px[0]:px):null;
 var wrap=chartEl.parentNode;if(!wrap)return;
 var inp=document.createElement("input");
@@ -14343,7 +14375,7 @@ function selDotDraw(){
   if(selDotOv){
    var inst=chart.getOverlayById(selDotOv);
    if(inst&&inst.points&&inst.points.length){
-    var px=chart.convertToPixel(inst.points,{paneId:MAINP});
+    var px=chart.convertToPixel(inst.points.map(function(p){return{dataIndex:p.dataIndex,value:p.value}}),{paneId:MAINP});
     (Array.isArray(px)?px:[px]).forEach(function(p){if(p&&isFinite(p.x)&&isFinite(p.y))pts.push(p)})}
   }else if(selDotKey){
    var key=selDotKey,pid=null,name=null,top=null;
@@ -14480,7 +14512,7 @@ var tolP=window.__kwTouch?24:16,tolB=window.__kwTouch?20:12,entries=[];
 for(var oi=ovIds.length-1;oi>=0;oi--){
 var id=ovIds[oi],inst=null;try{inst=chart.getOverlayById(id)}catch(e){}
 if(!inst||!inst.points||!inst.points.length||inst.visible===false)continue;
-var px=null;try{px=chart.convertToPixel(inst.points,{paneId:MAINP})}catch(e){}
+var px=null;try{px=chart.convertToPixel(inst.points.map(function(p){return{dataIndex:p.dataIndex,value:p.value}}),{paneId:MAINP})}catch(e){}
 if(!px||!px.length)continue;
 var pts=Array.isArray(px)?px:[px];
 entries.push({id:id,name:inst.name,pts:pts,inst:inst,text:(inst.extendData&&inst.extendData.text)||"",orig:inst.points.map(function(p){return{timestamp:p.timestamp,dataIndex:p.dataIndex,value:p.value}})})}
@@ -14511,14 +14543,13 @@ if(segDist(pts2[2],p3,0,1)<=tolB||segDist(pts2[1],p3,0,1)<=tolB)return hit}}
 return null}
 function ovDragPoint(hit,pixel){
 try{var p=chart.convertFromPixel(pixel,{paneId:MAINP});var one=Array.isArray(p)?p[0]:p;
-if(one)return{timestamp:one.timestamp,dataIndex:one.dataIndex,value:one.value}}catch(e){}
+if(one)return kwNormPoint({timestamp:one.timestamp,dataIndex:one.dataIndex,value:one.value})}catch(e){}
 return null}
 if(chartEl){
 /* 브러시·형광펜·경로: 클릭 여러 번이 아니라 누른 채 끌면 그어진다(트레이딩뷰식).
    끄는 동안 점이 쌓이며 선이 바로 보이고, 놓으면 확정된다 */
 function freePoint(xy){var pt=ovDragPoint(null,xy);if(!pt)return null;
-if(!pt.timestamp&&pt.dataIndex!=null&&disp.length)pt.timestamp=(disp[0].time+pt.dataIndex*(IVS[S.iv]||900))*1000;
-return pt}
+return kwNormPoint(pt)}
 chartEl.addEventListener("pointerdown",function(e){
 if(!chart||!freeDraw||S.drawKey!==freeDraw.key||freeDraw.drawing)return;
 if(e.button!=null&&e.button!==0)return;
@@ -14891,7 +14922,7 @@ if(!src||!chart)return null;
 var ivms=(IVS[S.iv]||900)*1000,off=offsetBars||3;
 var pts=(src.points||[]).map(function(p){
 var np={timestamp:p.timestamp?p.timestamp+ivms*off:p.timestamp,dataIndex:p.dataIndex!=null?p.dataIndex+off:p.dataIndex,value:p.value};
-if(np.timestamp)np.dataIndex=kwIdxOf(np);return np});
+if(np.timestamp)np.dataIndex=kwIdxOf(np);return kwNormPoint(np)});
 var oid=null;
 try{oid=chart.createOverlay({name:src.name,points:pts,lock:false,
 extendData:src.extendData?JSON.parse(JSON.stringify(src.extendData)):undefined,
@@ -14969,7 +15000,7 @@ var seg=bars.slice(-200),hi=-1e18,lo=1e18,hiI=0,loI=0;
 seg.forEach(function(b,i){if(b.high>hi){hi=b.high;hiI=i}if(b.low<lo){lo=b.low;loI=i}});
 var a=seg[Math.min(hiI,loI)],z=seg[seg.length-1];pushUndo();
 var oid=null;try{oid=chart.createOverlay({name:"kwRect",lock:false,
-points:[{timestamp:a.time*1000,value:hi},{timestamp:z.time*1000,value:lo}],
+points:[{timestamp:a.time*1000,dataIndex:kwIdxOf({timestamp:a.time*1000}),value:hi},{timestamp:z.time*1000,dataIndex:kwIdxOf({timestamp:z.time*1000}),value:lo}],
 styles:{line:{color:"#2962ff",size:1,style:"dashed",dashedValue:[5,4]}},
 onSelected:function(ev){try{var id2=ev&&ev.overlay?ev.overlay.id:null;if(id2)selectOv(id2)}catch(e){}},
 onRemoved:function(){if(oid){var ix=ovIds.indexOf(oid);if(ix>=0)ovIds.splice(ix,1);delete ovStyles[oid]}if(selOverlay===oid)selOverlay=null;syncOvBar()}})}catch(e){}
