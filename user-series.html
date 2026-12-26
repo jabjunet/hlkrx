@@ -251,7 +251,7 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyCK_8KrdL-JkTn7UmFz_xsDW4rTTX8Hcj8",authDomain
 var OPERATOR_EMAIL="kimsumin0327@gmail.com";
 var fbUser=null,authKnown=false,userItems=null,userLoadErr=false,userRef=null,selKey=null,filter='all';
 var CATS=['부동산','물가·장보기','금리·대출','일자리·월급','자동차','자영업','주식·코인','국내주식','해외주식','국내지표','해외지표','가상화폐','소비·생활','여행','에너지·기름값','날씨·계절','교육','건강','기타'];
-var catFilter='전체 글',sortMode='new',detailKey=null,channelUid=null,channelNick='';
+var catFilter='전체 글',sortMode='new',detailKey=null,channelUid=null,channelNick='',channelTab='all';
 var metaMap={},likeMap={},commentMap={},socialErr='';
 var metaRef=null,likeRef=null,commentRef=null;
 function catOf(u){return CATS.indexOf(u.cat)>=0?u.cat:'기타'}
@@ -678,7 +678,7 @@ function openDetail(key){
 /* 커뮤니티 채널 (2026-12-26): 왼쪽 나의커뮤니티 칸이나 올린 사람 이름을 누르면 그 사람 채널이 열린다.
    채널에는 프로필, 멤버십 가입 단가·가입 버튼, 그 사람이 올린 지표 목록이 보인다. */
 function openChannel(uid,nick){
- channelUid=uid||'';channelNick=nick||'익명';detailKey=null;socialErr='';
+ channelUid=uid||'';channelNick=nick||'익명';detailKey=null;socialErr='';channelTab='all';
  render();
  var b=document.getElementById('uBoard');
  if(b&&window.innerWidth<=820)b.scrollIntoView({block:'start'});
@@ -704,9 +704,14 @@ function channelHtml(){
   +(mine?'':' · 가입하면 이 사람이 멤버십 전용으로 올린 지표를 볼 수 있어요.')+'</p>';
  h+='<div data-rt-member-box data-rt-channel="1" data-owner="'+esc(channelUid||'')+'" data-nick="'+esc(channelNick||'익명')+'" style="margin-top:10px"></div>';
  h+='</div>';
+ var memItems=items.filter(function(u){return kpAccessOf(u).mode==='member'});
+ var shown=channelTab==='member'?memItems:items;
  h+='<h3 style="margin:14px 0 4px">올린 지표 '+items.length+'개</h3>';
- if(!items.length)h+='<div class="emptybox" style="border:0">아직 올린 지표가 없어요.'+(mine?'<br><button class="btn primary" id="uChanPost" type="button" style="margin-top:12px">지표 올리기</button>':'')+'</div>';
- h+=items.map(function(u){
+ h+='<div style="display:flex;gap:6px;margin:8px 0 4px">'
+  +'<button type="button" data-chan-tab="all" style="border:1px solid var(--bd,#2a3342);border-radius:999px;padding:5px 14px;font-size:13px;cursor:pointer;background:'+(channelTab==='all'?'var(--teal,#0f766e)':'transparent')+';color:'+(channelTab==='all'?'#fff':'inherit')+'">전체 '+items.length+'</button>'
+  +'<button type="button" data-chan-tab="member" style="border:1px solid var(--bd,#2a3342);border-radius:999px;padding:5px 14px;font-size:13px;cursor:pointer;background:'+(channelTab==='member'?'var(--teal,#0f766e)':'transparent')+';color:'+(channelTab==='member'?'#fff':'inherit')+'">멤버십 '+memItems.length+'</button></div>';
+ if(!shown.length)h+='<div class="emptybox" style="border:0">'+(channelTab==='member'?'멤버십 전용 지표가 없어요.':'아직 올린 지표가 없어요.')+(mine&&channelTab!=='member'?'<br><button class="btn primary" id="uChanPost" type="button" style="margin-top:12px">지표 올리기</button>':'')+'</div>';
+ h+=shown.map(function(u){
   var v=userLatest(u);
   return '<div class="post" data-ukey="'+esc(u.key)+'">'
    +'<h3><span class="tag">'+esc(catOf(u))+'</span>'+esc(u.name)+kpBadgeHtml(u)+' <span class="cc">['+commentsOf(u.key).length+']</span></h3>'
@@ -763,6 +768,9 @@ function render(){
   if(cb)cb.onclick=function(){channelUid=null;channelNick='';socialErr='';render()};
   var cp=document.getElementById('uChanPost');
   if(cp)cp.onclick=openPanel;
+  board.querySelectorAll('[data-chan-tab]').forEach(function(c){
+   c.onclick=function(){channelTab=c.getAttribute('data-chan-tab');render()};
+  });
   board.querySelectorAll('[data-ukey]').forEach(function(c){
    c.onclick=function(){openDetail(c.getAttribute('data-ukey'))};
   });
