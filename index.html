@@ -15541,7 +15541,7 @@ box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" 
 '<button type="button" class="tv-barbtn" data-my-ai-ex="최근 50봉 이동평균선">50봉 평균선</button>'+
 '<button type="button" class="tv-barbtn" data-my-ai-ex="최근 100봉 최고가선, 빨간색">고점선</button>'+
 '<button type="button" class="tv-barbtn" data-my-ai-ex="볼린저 위 띠처럼 평균 위쪽 띠 20봉 2배">위쪽 띠</button>'+
-'<button type="button" class="tv-barbtn" data-my-ai-ex="김프 겹쳐 보기 켜줘">김프 겹쳐 보기</button></div>'+
+'<button type="button" class="tv-barbtn" data-my-ai-ex="김프 겹쳐 보기 켜줘">김프 겹쳐 보기</button><button type="button" class="tv-barbtn" data-my-ai-ex="볼린저밴드랑 이평선을 종합해줘">볼린저+이평 종합</button><button type="button" class="tv-barbtn" data-my-ai-ex="볼린저밴드랑 비슷한 다른 밴드">다른 밴드</button><button type="button" class="tv-barbtn" data-my-ai-ex="RSI 70 넘으면 가격 따라가는 선">RSI 조건</button><button type="button" class="tv-barbtn" data-my-ai-ex="거래량 급증 비율선">거래량 비율</button><button type="button" class="tv-barbtn" data-my-ai-ex="이더리움이랑 비율선">이더 비율</button><button type="button" class="tv-barbtn" data-my-ai-ex="5봉과 20봉 평균 차이 %">평균 차이</button></div>'+
 '<button type="button" data-my-ai-go style="width:100%;min-height:38px;margin-top:8px;border:0;border-radius:9px;background:#2962ff;color:#fff;font:inherit;font-weight:800;cursor:pointer">AI로 만들기</button>'+
 '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
 '<button type="button" class="tv-barbtn" data-my-manual aria-live="polite" style="width:fit-content;min-height:0;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font-size:13px;font-weight:700;line-height:1.4;cursor:pointer">설명서 복사</button>'+
@@ -15649,29 +15649,170 @@ setMyError("");saveMyInds();applyMyInds();renderMyIndList(box);myMsg("저장·�
 
 function aiParseInd(text){
 var t=String(text||"").trim();if(!t)return null;
-var num=t.match(/(\d{1,3})\s*(봉|일|개|기간)?/);
-var p=num?Math.min(300,Math.max(2,+num[1])):20;
+var orig=t;
+/* "볼린저 말고 이평선"처럼 부정하면 뒤쪽만 본다 */
+var neg=t.split(/말고|대신에|대신/);if(neg.length>1&&neg[neg.length-1].trim().length>=2)t=neg[neg.length-1].trim();
+/* 직접 식을 적으면 그대로 쓴다 */
+if(/\(/.test(t)&&/(평균|지수평균|평균위띠|평균아래띠|최고가|최저가|고저중간|모멘텀|변화율|거래량가중평균|합계|표준편차|이전|RSI|최대|최소|절대값|제곱근|반올림|조건|다른종목|지표)\s*\(/.test(t))
+return{type:"formula",formula:t,p:20,m:2,color:"#0e7c86",name:"내 직접 식 지표",desc:"적어 주신 식을 그대로 만들었어요."};
+/* 기간: 숫자+봉/일/개, 한글 숫자도 읽는다. 배수·퍼센트 숫자는 기간에서 뺀다 */
+var periods=[],pm,re=/(\d{1,3})\s*(봉|일|개|기간)/g;
+while((pm=re.exec(t))!==null)periods.push(Math.min(300,Math.max(2,+pm[1])));
+var korNum={"이백":200,"구십":90,"팔십":80,"칠십":70,"육십":60,"오십":50,"사십":40,"삼십":30,"이십":20,"십오":15,"십":10,"백":100,"아흔":90,"여든":80,"일흔":70,"예순":60,"쉰":50,"마흔":40,"서른":30,"스물":20,"스무":20,"열다섯":15,"열넷":14,"열셋":13,"열둘":12,"열하나":11,"열":10,"아홉":9,"여덟":8,"일곱":7,"여섯":6,"다섯":5,"넷":4,"셋":3,"둘":2};
+if(!periods.length)for(var kn in korNum){if(t.indexOf(kn+"봉")>=0||t.indexOf(kn+" 봉")>=0){periods.push(korNum[kn]);break}}
+if(!periods.length){var bare=t.match(/(?:^|[^0-9.])(\d{1,3})(?![0-9.]*\s*(?:배|%|퍼센트|원|달러))/);if(bare&&!/RSI|rsi|과매수|과매도/.test(t))periods.push(Math.min(300,Math.max(2,+bare[1])))}
+var p=periods[0]||20,p2=periods[1]||null;
 var mm=t.match(/(\d+(?:\.\d+)?)\s*배/);var m=mm?Math.min(10,Math.max(0.1,+mm[1])):2;
-var colors={"빨간":"#e03131","빨강":"#e03131","파란":"#2962ff","파랑":"#2962ff","초록":"#089981","녹색":"#089981","노란":"#f0a832","노랑":"#f0a832","보라":"#7b5ea7","주황":"#f76707","검정":"#111111","검은":"#111111","흰":"#ffffff","청록":"#0e7c86"};
+var pctM=t.match(/(\d+(?:\.\d+)?)\s*(%|퍼센트)/);var pct=pctM?+pctM[1]:null;
+var colors={"빨간":"#e03131","빨강":"#e03131","파란":"#2962ff","파랑":"#2962ff","초록":"#089981","녹색":"#089981","연두":"#66a80f","노란":"#f0a832","노랑":"#f0a832","보라":"#7b5ea7","주황":"#f76707","검정":"#111111","검은":"#111111","흰":"#ffffff","청록":"#0e7c86","분홍":"#e64980","핑크":"#e64980","하늘":"#4dabf7","회색":"#868e96","갈색":"#a9744f","남색":"#364fc7","금색":"#e6a817","은색":"#adb5bd","민트":"#20c997"};
 var color="#0e7c86";for(var k in colors)if(t.indexOf(k)>=0){color=colors[k];break}
+var w=/아주\s*굵|많이\s*굵/.test(t)?4:(/굵게|굵은/.test(t)?3:(/얇게|얇은/.test(t)?1:2));
+var nameM=t.match(/이름은?\s*["']?([가-힣A-Za-z0-9 ]{1,20}?)["']?(?:으로|로|라고|$)/);
+function R(formula,label,note){return{type:"formula",formula:formula,p:p,m:m,color:color,w:w,
+name:(nameM?nameM[1].trim():label).slice(0,24),
+desc:"\""+orig+"\" → "+label+" 식으로 만들었어요."+(note?" "+note:"")+" 식: "+formula}}
+function has(){for(var i=0;i<arguments.length;i++)if(t.indexOf(arguments[i])>=0)return true;return false}
+var src="종가";
+if(has("거래량")&&/거래량\s*(평균|선|이동평균)/.test(t))src="거래량";
+else if(has("시가")&&!has("종가"))src="시가";
+else if(has("고가")&&!has("종가","최고"))src="고가";
+else if(has("저가")&&!has("종가","최저"))src="저가";
+var combine=/종합|합쳐|합친|섞어|섞은|같이|함께|더해|더한|평균\s*내/.test(t);
+var similar=/비슷한|비슷하게|같은\s*느낌|다른\s*(밴드|띠|선|지표)|대체/.test(t);
+/* 이미 있는 지표는 단독으로 켜 달라고 할 때만 켠다. 조합·비교 요청은 새로 만든다 */
+if(!combine&&!similar&&!/비율|차이|비교|조건|넘으면|아래면|위면|교차|돌파/.test(t)){
 var exist=[["김프","ownkimp","김프 겹쳐 보기"],["청산 벽","ownwall","청산 벽 표시"],["청산벽","ownwall","청산 벽 표시"],
-["거래량 급증","ownvol","거래량 급증"],["추세 리본","owntrend","추세 리본"],["고점 경고","ownhigh","고점 경고"],
-["매수존","ownbuy","매수존"],["지지","ownsr","지지·저항선"],["저항","ownsr","지지·저항선"],
-["변동성 띠","ownvolband","변동성 띠"],["RSI","rsi","RSI"],["rsi","rsi","RSI"],["MACD","macd","MACD"],["macd","macd","MACD"]];
+["추세 리본","owntrend","추세 리본"],["고점 경고","ownhigh","고점 경고"],["매수존","ownbuy","매수존"],
+["변동성 띠","ownvolband","변동성 띠"],["볼린저밴드 켜","bb","볼린저밴드"],["볼린저 켜","bb","볼린저밴드"]];
 for(var i=0;i<exist.length;i++)if(t.indexOf(exist[i][0])>=0)
 return{exist:exist[i][1],name:exist[i][2],desc:exist[i][2]+" 지표를 켰어요."};
-var type="ma",label=p+"봉 이동평균선";
-if(/지수|EMA|ema/.test(t)){type="ema";label=p+"봉 지수이동평균선"}
-else if(/위\s*띠|상단|볼린저.*위|위쪽/.test(t)){type="upper";label=p+"봉 평균 위 띠 ("+m+"배)"}
-else if(/아래\s*띠|하단|볼린저.*아래|아래쪽/.test(t)){type="lower";label=p+"봉 평균 아래 띠 ("+m+"배)"}
-else if(/최고|고점선|고가선/.test(t)){type="high";label="최근 "+p+"봉 최고가선"}
-else if(/최저|저점선|저가선/.test(t)){type="low";label="최근 "+p+"봉 최저가선"}
-else if(/중간/.test(t)){type="mid";label="최근 "+p+"봉 고저 중간선"}
-else if(/모멘텀|가격 차이|얼마나 올랐|얼마나 내렸/.test(t)){type="mom";label=p+"봉 모멘텀"}
-else if(/변화율|상승률|하락률|퍼센트|%/.test(t)){type="roc";label=p+"봉 변화율 %"}
-else if(/거래량 가중|VWAP|vwap/.test(t)){type="vwap";label=p+"봉 거래량 가중 평균가"}
-return{type:type,p:p,m:m,color:color,name:label.slice(0,24),
-desc:"\""+t+"\" → "+label+" 식으로 만들었어요. 기간·배수·색은 위 칸에서 바꿀 수 있어요."}}
+if(/지지|저항/.test(t)&&/켜|표시|보여/.test(t)&&!/만들|선으로|이동/.test(t))
+return{exist:"ownsr",name:"지지·저항선",desc:"지지·저항선 지표를 켰어요."};}
+/* 다른 종목·경제지표 비교 */
+var symMap={"비트코인":"BTCUSDT","이더리움":"ETHUSDT","솔라나":"SOLUSDT","리플":"XRPUSDT","도지코인":"DOGEUSDT","도지":"DOGEUSDT","하이퍼리퀴드":"HYPEUSDT","에이다":"ADAUSDT","폴카닷":"DOTUSDT","체인링크":"LINKUSDT","아발란체":"AVAXUSDT","수이":"SUIUSDT","페페":"PEPEUSDT"};
+var sym=null,symName="";
+for(var sn in symMap)if(t.indexOf(sn)>=0){sym=symMap[sn];symName=sn;break}
+if(!sym){var tk=t.match(/\b([A-Z]{2,10})(USDT)?\b/);if(tk&&["RSI","MACD","EMA","VWAP","CPI","VIX","CCI","ATR","OBV"].indexOf(tk[1])<0){sym=tk[1]+"USDT";symName=tk[1]}}
+var econMap=[["10년물","DGS10","미국 10년물 금리"],["미국 금리","DGS10","미국 10년물 금리"],["2년물","DGS2","미국 2년물 금리"],
+["기준금리","DFEDTARU","미국 기준금리"],["실업률","UNRATE","미국 실업률"],["소비자물가","CPIAUCSL","미국 소비자물가"],
+["CPI","CPIAUCSL","미국 소비자물가"],["물가","CPIAUCSL","미국 소비자물가"],["VIX","VIXCLS","VIX"],["공포지수","VIXCLS","VIX"],
+["달러인덱스","DTWEXBGS","달러인덱스"],["달러 지수","DTWEXBGS","달러인덱스"],["하이일드","BAMLH0A0HYM2","하이일드 스프레드"],
+["신용 스프레드","BAMLH0A0HYM2","하이일드 스프레드"],["기대인플레이션","T10YIE","기대인플레이션"],["장단기","T10Y2Y","장단기 금리차"]];
+var econ=null;for(var ei=0;ei<econMap.length;ei++)if(t.indexOf(econMap[ei][0])>=0){econ=econMap[ei];break}
+if(econ&&/비교|겹쳐|나눠|비율|차이|대비|랑|와|과/.test(t)){
+if(/차이|빼/.test(t))return R("종가 - 지표(\""+econ[1]+"\")","가격−"+econ[2]+" 차이선");
+return R("종가 / 지표(\""+econ[1]+"\")","가격÷"+econ[2]+" 비율선","경제지표는 서버에 기록된 기간 안에서만 그려져요.")}
+if(sym&&/비교|겹쳐|나눠|비율|차이|대비|상대|랑|와|과/.test(t)){
+if(/차이|빼/.test(t))return R("종가 - 다른종목(\""+sym+"\")",symName+" 가격 차이선");
+if(/평균/.test(t)&&combine)return R("(종가 + 다른종목(\""+sym+"\")) / 2",symName+"와 가격 평균선");
+return R("종가 / 다른종목(\""+sym+"\")",symName+" 상대 비율선","다른 종목은 같은 시간봉 최근 1,000봉까지만 그려져요.")}
+/* 구성 요소 찾기 (조합용) */
+function comp(){
+var list=[];
+if(/볼린저|밴드|띠/.test(t)&&!/켈트너/.test(t))list.push({k:"bb",f:"평균위띠(종가, "+p+", "+m+")",n:"볼린저 위 띠"});
+if(/켈트너/.test(t))list.push({k:"keltner",f:"지수평균(종가, "+p+") + 평균(고가 - 저가, "+p+") * "+m,n:"켈트너 위 띠"});
+if(/지수\s*이동평균|지수평균|EMA|ema/.test(t))list.push({k:"ema",f:"지수평균("+src+", "+p+")",n:p+"봉 지수이동평균"});
+else if(/이동평균|이평선|평균선|평균/.test(t))list.push({k:"ma",f:"평균("+src+", "+p+")",n:p+"봉 이동평균"});
+if(/최고가|고점선|저항선/.test(t))list.push({k:"high",f:"최고가("+p+")",n:"최근 "+p+"봉 최고가"});
+if(/최저가|저점선|지지선/.test(t))list.push({k:"low",f:"최저가("+p+")",n:"최근 "+p+"봉 최저가"});
+if(/고저\s*중간|중간선|돈치안/.test(t))list.push({k:"mid",f:"고저중간("+p+")",n:"고저 중간"});
+if(/거래량\s*가중|VWAP|vwap/.test(t))list.push({k:"vwap",f:"거래량가중평균("+p+")",n:"거래량 가중 평균가"});
+if(/RSI|rsi/.test(t))list.push({k:"rsi",f:"RSI(종가, "+(periods[0]||14)+")",n:"RSI"});
+return list}
+var comps=comp();
+/* 조합: 두 개 이상이면 평균내거나 조건으로 엮는다 */
+if(combine&&comps.length>=2){
+var keys=comps.map(function(c){return c.k});
+if(keys.indexOf("rsi")>=0){
+var thr=pct!=null?pct:(t.match(/(\d{2,3})/)?+t.match(/(\d{2,3})/)[1]:70);
+var base=comps.filter(function(c){return c.k!=="rsi"})[0];
+return R("조건(RSI(종가, 14) > "+thr+", 종가, "+(base?base.f:"평균(종가, "+p+")")+")","RSI "+thr+" 조건선","RSI가 "+thr+"를 넘으면 가격, 아니면 "+(base?base.n:"이동평균")+"을 따라가요.")}
+if(keys.indexOf("bb")>=0&&(keys.indexOf("ma")>=0||keys.indexOf("ema")>=0)){
+var maF=keys.indexOf("ema")>=0?"지수평균(종가, "+p+")":"평균(종가, "+p+")";
+return R("("+maF+" + 평균위띠(종가, "+p+", "+m+")) / 2","볼린저·이평 종합선","이동평균과 볼린저 위 띠의 중간을 따라가는 한 줄이에요.")}
+var avgF="("+comps.map(function(c){return c.f}).join(" + ")+") / "+comps.length;
+return R(avgF,comps.map(function(c){return c.n}).join("·")+" 종합선","여러 선의 평균을 한 줄로 그려요.")}
+/* 비슷한 다른 것 */
+if(similar){
+if(/볼린저|밴드|띠/.test(t))return R("지수평균(종가, "+p+") + 평균(고가 - 저가, "+p+") * "+m,"켈트너식 다른 밴드","볼린저와 비슷하지만 고저 폭으로 띠를 만들어요.");
+if(/이동평균|이평/.test(t))return R("지수평균(종가, "+p+")",p+"봉 지수이동평균선","최근 가격에 더 무게를 둔 평균선이에요.");
+if(/RSI|rsi/.test(t))return R("(종가 - 최저가("+p+")) / (최고가("+p+") - 최저가("+p+")) * 100","스토캐스틱식 위치선","최근 범위에서 가격이 어디쯤인지 0~100으로 보여요.");
+if(/거래량/.test(t))return R("거래량 / 평균(거래량, "+p+")","거래량 비율선","평균보다 거래량이 몇 배인지 보여요.")}
+/* 두 기간 평균 */
+if(p2&&/평균|이평|EMA|지수/.test(t)){
+var fn=/지수|EMA/.test(t)?"지수평균":"평균";
+if(/차이|간격|벌어/.test(t))return R("("+fn+"(종가, "+p+") - "+fn+"(종가, "+p2+")) / "+fn+"(종가, "+p2+") * 100",p+"·"+p2+"봉 평균 차이 %");
+if(/교차|골든|데드|넘으면|크로스/.test(t))return R("조건("+fn+"(종가, "+p+") > "+fn+"(종가, "+p2+"), 종가, "+fn+"(종가, "+p2+"))",p+"·"+p2+"봉 교차 조건선","짧은 평균이 긴 평균 위에 있으면 가격을 따라가요.");
+return R("("+fn+"(종가, "+p+") + "+fn+"(종가, "+p2+")) / 2",p+"·"+p2+"봉 평균 종합선")}
+/* 조건·돌파·위아래 */
+if(/골든\s*크로스/.test(t))return R("조건(평균(종가, 5) > 평균(종가, 20), 종가, 평균(종가, 20))","골든크로스 조건선");
+if(/데드\s*크로스/.test(t))return R("조건(평균(종가, 5) < 평균(종가, 20), 종가, 평균(종가, 20))","데드크로스 조건선");
+if(/돌파|뚫/.test(t)&&/고점|최고|저항/.test(t))return R("조건(종가 > 이전(최고가("+p+"), 1), 종가, 최고가("+p+"))",p+"봉 고점 돌파선");
+if(/이탈|깨지|무너지/.test(t)&&/저점|최저|지지/.test(t))return R("조건(종가 < 이전(최저가("+p+"), 1), 종가, 최저가("+p+"))",p+"봉 저점 이탈선");
+if(/평균/.test(t)&&/(위|아래|넘|밑)/.test(t)&&/있는지|보는|보여|조건|때|이면|하면/.test(t)){
+var up=!/아래|밑/.test(t);var k=pct!=null?(1+(up?pct:-pct)/100):1;
+var cond="종가 "+(up?">":"<")+" 평균(종가, "+p+")"+(k!==1?" * "+k:"");
+return R("조건("+cond+", 종가, 평균(종가, "+p+"))",p+"봉 평균 "+(up?"위":"아래")+" 조건선")}
+/* 이름 있는 지표들 */
+if(/MACD|macd|맥디/.test(t))return R("지수평균(종가, 12) - 지수평균(종가, 26)","MACD선");
+if(/스토캐스틱|stochastic/i.test(t))return R("(종가 - 최저가("+p+")) / (최고가("+p+") - 최저가("+p+")) * 100","스토캐스틱 위치선");
+if(/윌리엄스|%R/.test(t))return R("(최고가("+p+") - 종가) / (최고가("+p+") - 최저가("+p+")) * -100","윌리엄스 %R선");
+if(/CCI|cci/.test(t))return R("(종가 - 평균(종가, "+p+")) / (0.015 * 표준편차(종가, "+p+"))","CCI선");
+if(/ATR|atr|평균\s*변동폭/.test(t))return R("평균(고가 - 저가, "+p+")",p+"봉 평균 변동폭선");
+if(/OBV|obv|누적\s*거래량/.test(t))return R("합계(조건(종가 > 이전(종가, 1), 거래량, -거래량), "+p+")",p+"봉 누적 거래량선");
+if(/일목|구름/.test(t))return R("(고저중간(9) + 고저중간(26)) / 2","일목 전환·기준 종합선");
+if(/슈퍼\s*트렌드|supertrend/i.test(t))return R("고저중간("+p+") + 평균(고가 - 저가, "+p+") * "+m,"슈퍼트렌드식 추세선");
+if(/켈트너/.test(t)){var _kd=/아래|하단/.test(t);return R("지수평균(종가, "+p+") "+(_kd?"-":"+")+" 평균(고가 - 저가, "+p+") * "+m,"켈트너 "+(_kd?"아래":"위")+" 띠")}
+if(/돈치안/.test(t)){var _dd=/아래|하단|저점/.test(t)?"하단":(/중간/.test(t)?"중간":"상단");return R(_dd==="하단"?"최저가("+p+")":(_dd==="중간"?"고저중간("+p+")":"최고가("+p+")"),"돈치안 "+_dd+"선")}
+if(/RSI|rsi|과매수|과매도|과열/.test(t)){
+var rp=periods[0]||14;var _rm=t.match(/RSI\s*(\d{1,2})/i);if(_rm&&+_rm[1]<=30)rp=+_rm[1];
+if(/조건|넘으면|이상|이하|때/.test(t)){var th=pct!=null?pct:(/과매도/.test(t)?30:70);
+return R("조건(RSI(종가, "+rp+") "+(/과매도|이하|아래/.test(t)?"<":">")+" "+th+", 종가, 평균(종가, 20))","RSI "+th+" 조건선")}
+return R("RSI(종가, "+rp+")",rp+"봉 RSI선")}
+/* 볼린저·밴드 */
+if(/볼린저|밴드|띠/.test(t)){
+if(/폭|넓이|좁아|벌어/.test(t))return R("(평균위띠(종가, "+p+", "+m+") - 평균아래띠(종가, "+p+", "+m+")) / 평균(종가, "+p+") * 100","밴드 폭 %선");
+if(/위치|어디|%B|퍼센트\s*B/.test(t))return R("(종가 - 평균아래띠(종가, "+p+", "+m+")) / (평균위띠(종가, "+p+", "+m+") - 평균아래띠(종가, "+p+", "+m+")) * 100","밴드 안 위치선");
+if(/아래|하단/.test(t))return R("평균아래띠(종가, "+p+", "+m+")",p+"봉 볼린저 아래 띠");
+if(/중간|가운데|중심/.test(t))return R("평균(종가, "+p+")",p+"봉 볼린저 중간선");
+return R("평균위띠(종가, "+p+", "+m+")",p+"봉 볼린저 위 띠","선은 하나만 그릴 수 있어 위 띠로 만들었어요. 아래 띠라고 적으면 아래쪽으로 만들어요.")}
+/* 거래량 */
+if(/거래량/.test(t)){
+if(/급증|튀|몰리|많아/.test(t))return R("거래량 / 평균(거래량, "+p+")","거래량 급증 비율선","1보다 크면 평균보다 거래량이 많아요.");
+if(/가중|VWAP|vwap/.test(t))return R("거래량가중평균("+p+")",p+"봉 거래량 가중 평균가");
+if(/합계|누적|총/.test(t))return R("합계(거래량, "+p+")",p+"봉 거래량 합계선");
+return R("평균(거래량, "+p+")",p+"봉 거래량 평균선")}
+/* 변동성·범위·위치 */
+if(/변동성|흔들림|출렁/.test(t))return R("표준편차(종가, "+p+") / 평균(종가, "+p+") * 100",p+"봉 변동성 %선");
+if(/고저\s*폭|캔들\s*크기|몸통/.test(t)||(/범위/.test(t)&&!/어디|위치/.test(t)))return R("평균(고가 - 저가, "+p+") / 종가 * 100",p+"봉 고저 폭 %선");
+if(/위치|어디|바닥|저평가/.test(t))
+return R("(종가 - 최저가("+p+")) / (최고가("+p+") - 최저가("+p+")) * 100",p+"봉 범위 안 위치선","0이면 최근 저점, 100이면 최근 고점이에요.");
+if(/이격|벌어진\s*정도|평균\s*대비/.test(t))return R("(종가 / 평균(종가, "+p+") - 1) * 100",p+"봉 이격도선");
+/* 추세·기울기 */
+if(/기울기|추세\s*세기|추세\s*강도|오르는\s*속도|내리는\s*속도/.test(t))
+return R("(지수평균(종가, "+p+") - 이전(지수평균(종가, "+p+"), 5)) / 이전(지수평균(종가, "+p+"), 5) * 100",p+"봉 추세 기울기선");
+if(/추세/.test(t))return R("지수평균(종가, "+p+")",p+"봉 추세선");
+/* 변화·모멘텀 */
+if(/변화율|상승률|하락률|수익률/.test(t)||(/퍼센트|%/.test(t)&&!/평균|이평/.test(t)))return R("변화율("+src+", "+p+")",p+"봉 변화율선");
+if(/모멘텀|가격\s*차이|얼마나\s*(올랐|내렸|움직)/.test(t))return R("모멘텀("+src+", "+p+")",p+"봉 모멘텀선");
+if(/합계|누적/.test(t))return R("합계("+src+", "+p+")",p+"봉 합계선");
+if(/표준편차/.test(t))return R("표준편차("+src+", "+p+")",p+"봉 표준편차선");
+/* 고점·저점·중간 */
+if(/최고|고점|저항/.test(t))return R("최고가("+p+")","최근 "+p+"봉 최고가선");
+if(/최저|저점|지지/.test(t))return R("최저가("+p+")","최근 "+p+"봉 최저가선");
+if(/중간|가운데/.test(t)){
+if(/고가.*저가|저가.*고가/.test(t))return R("(고가 + 저가) / 2","고가·저가 중간선");
+return R("고저중간("+p+")","최근 "+p+"봉 고저 중간선")}
+/* 평균 위·아래로 띄운 선 */
+if(/평균|이평/.test(t)&&pct!=null&&/(위|아래|띄|높|낮)/.test(t)){
+var kk=1+(/아래|낮/.test(t)?-pct:pct)/100;
+return R("평균(종가, "+p+") * "+kk,p+"봉 평균 "+pct+"% "+(/아래|낮/.test(t)?"아래":"위")+"선")}
+/* 지수·이동평균 */
+if(/지수|EMA|ema/.test(t))return R("지수평균("+src+", "+p+")",p+"봉 지수이동평균선");
+if(/이동평균|이평선|평균선|평균/.test(t))return R("평균("+src+", "+p+")",p+"봉 이동평균선");
+if(/가격선|종가선|현재가선/.test(t))return R("종가","종가선");
+/* 모르는 요청은 같은 답을 주지 않고 되묻는다 */
+return{unknown:true,desc:"\""+orig+"\"는 아직 어떻게 만들지 모르겠어요. 예를 들어 \"볼린저랑 이평선 종합해줘\", \"RSI 70 넘으면 가격 따라가는 선\", \"거래량 급증 비율\", \"이더리움이랑 비율\"처럼 적어 주세요."}}
 box.querySelector("[data-my-ai]").addEventListener("keydown",function(e){
 if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.stopPropagation();box.querySelector("[data-my-ai-go]").click()}});
 box.querySelectorAll("[data-my-ai-ex]").forEach(function(b){b.addEventListener("click",function(){
@@ -15682,6 +15823,7 @@ if(!myLogged()){myGateSync();return}
 var msg=box.querySelector("[data-my-ai-msg]");
 var r=aiParseInd(box.querySelector("[data-my-ai]").value);
 if(!r){msg.textContent="만들고 싶은 지표를 한 문장으로 적어 주세요. 예: 최근 50봉 이동평균선";return}
+if(r.unknown){msg.textContent=r.desc;return}
 if(r.exist){S.ind[r.exist]=true;try{syncInd(r.exist)}catch(e){}
 var row=panel.querySelector('[data-ind="'+r.exist+'"]');
 if(row){row.setAttribute("aria-pressed","true");var ey=row.querySelector(".tv-eye");if(ey)ey.textContent="켜짐"}
@@ -15691,12 +15833,13 @@ box.querySelector("[data-my-name]").value=r.name;
 box.querySelector("[data-my-p]").value=r.p;
 box.querySelector("[data-my-m]").value=r.m;
 box.querySelector("[data-my-c]").value=r.color;
-editingId=null;box.querySelector("[data-my-formula]").value=formulaOf(r.type,r.p,r.m);
+editingId=null;box.querySelector("[data-my-formula]").value=r.formula||formulaOf(r.type,r.p,r.m);
 /* AI로 만들기는 식만 채우지 않고 바로 만들어 차트에 적용하고 계정에 저장한다.
    같은 이름·식이 이미 있으면 중복으로 만들지 않고 그 지표를 켠다 */
-var dup=MYINDS.filter(function(x){return x.name===r.name&&x.formula===formulaOf(r.type,r.p,r.m)})[0];
+var dup=MYINDS.filter(function(x){return x.name===r.name&&x.formula===(r.formula||formulaOf(r.type,r.p,r.m))})[0];
 if(dup){editingId=dup.id}
 box.querySelector("[data-my-add]").click();
+if(r.w&&editingId){var _mi=MYINDS.filter(function(x){return x.id===editingId})[0];if(_mi&&_mi.w!==r.w){_mi.w=r.w;saveMyInds();applyMyInds()}}
 msg.textContent=r.desc+" 차트에 그려졌고 계정에 저장됐어요. 아래 목록에서 켜고 끌 수 있어요.";
 try{msg.scrollIntoView({block:"nearest"})}catch(e){}});
 
@@ -15715,12 +15858,12 @@ try{var pr=r.update({myInds:MYINDS,myIndsTs:Date.now()});if(pr&&pr.catch)pr.catc
 var _saveMyIndsLocal=saveMyInds;
 saveMyInds=function(){_saveMyIndsLocal();if(myAuthUser)myPushAcct()};
 function mySanitize(list){if(!Array.isArray(list))return[];
-var types={ma:1,ema:1,upper:1,lower:1,high:1,low:1,mid:1,mom:1,roc:1,vwap:1,series:1};
+var types={ma:1,ema:1,upper:1,lower:1,high:1,low:1,mid:1,mom:1,roc:1,vwap:1,series:1,formula:1};
 return list.filter(function(x){return x&&x.id&&types[x.type]}).slice(0,100).map(function(x){
 var o={id:String(x.id),name:String(x.name||"내 지표").slice(0,24),type:x.type,
 p:Math.min(300,Math.max(2,+x.p||20)),m:Math.min(10,Math.max(0.1,+x.m||2)),
 color:/^#[0-9a-fA-F]{6}$/.test(x.color||"")?x.color:"#0e7c86",w:+x.w||2,on:x.on!==false,
-formula:String(x.formula||"").slice(0,160)};
+formula:String(x.formula||"").slice(0,500)};
 if(x.type==="series"){o.srcKey=String(x.srcKey||"").slice(0,80);o.unit=String(x.unit||"").slice(0,20);
 o.data=(Array.isArray(x.data)?x.data:[]).filter(function(p){return Array.isArray(p)&&typeof p[0]==="string"&&typeof p[1]==="number"&&isFinite(p[1])}).slice(-500)}
 return o})}
