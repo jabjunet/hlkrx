@@ -15292,11 +15292,208 @@ function myCalcSeries(data){var pts=(Array.isArray(data)?data:[]).filter(functio
 .map(function(p){return{t:Date.parse(p[0].length<=7?p[0]+"-01":p[0]),v:p[1]}}).filter(function(p){return isFinite(p.t)}).sort(function(a,b){return a.t-b.t});
 return function(d){var out=[],j=-1;for(var i=0;i<d.length;i++){while(j+1<pts.length&&pts[j+1].t<=d[i].timestamp)j++;
 out.push(j>=0?{v:pts[j].v}:{})}return out}}
+/* ---------- 내 지표 식 편집기 확장 ----------
+   조건·여러 지표 조합·다른 종목/경제지표 비교·사칙연산·괄호를 지원한다.
+   식은 안전한 해석기로만 계산하며 eval은 쓰지 않는다. */
+var MY_EXT_CACHE={};
+function myFormulaTokens(src){
+ var s=String(src||"").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/≤/g,"<=").replace(/≥/g,">=").replace(/≠/g,"!=");
+ var out=[],i=0;
+ while(i<s.length){
+  var c=s[i];
+  if(/\s/.test(c)){i++;continue}
+  if(c==='"'||c==="'"){var j=s.indexOf(c,i+1);if(j<0)throw new Error("따옴표가 닫히지 않았어요.");out.push({t:"str",v:s.slice(i+1,j)});i=j+1;continue}
+  if(/[0-9.]/.test(c)){var m=s.slice(i).match(/^\d+(?:\.\d+)?|^\.\d+/);if(!m)throw new Error("숫자를 읽지 못했어요.");out.push({t:"num",v:+m[0]});i+=m[0].length;continue}
+  var two=s.slice(i,i+2);
+  if([">=","<=","==","!=","&&","||"].indexOf(two)>=0){out.push({t:"op",v:two});i+=2;continue}
+  if("+-*/%><!(),".indexOf(c)>=0){out.push({t:"op",v:c});i++;continue}
+  var id=s.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*|^[가-힣]+/);
+  if(id){out.push({t:"id",v:id[0]});i+=id[0].length;continue}
+  throw new Error("쓸 수 없는 글자가 있어요: "+c);
+ }
+ out.push({t:"end",v:""});return out;
+}
+function myParseFormula(src){
+ var toks=myFormulaTokens(src),pos=0;
+ function peek(){return toks[pos]}
+ function next(){return toks[pos++]}
+ function expect(v){var t=next();if(t.v!==v)throw new Error(v+" 가 필요해요.")}
+ function parseOr(){var a=parseAnd();while(peek().v==="||"||peek().v==="또는"){next();a={k:"bin",op:"||",a:a,b:parseAnd()}}return a}
+ function parseAnd(){var a=parseCmp();while(peek().v==="&&"||peek().v==="그리고"){next();a={k:"bin",op:"&&",a:a,b:parseCmp()}}return a}
+ function parseCmp(){var a=parseAdd();while([">","<",">=","<=","==","!=","="].indexOf(peek().v)>=0){var op=next().v;if(op==="=")op="==";a={k:"bin",op:op,a:a,b:parseAdd()}}return a}
+ function parseAdd(){var a=parseMul();while(peek().v==="+"||peek().v==="-"){var op=next().v;a={k:"bin",op:op,a:a,b:parseMul()}}return a}
+ function parseMul(){var a=parseUnary();while(["*","/","%"].indexOf(peek().v)>=0){var op=next().v;a={k:"bin",op:op,a:a,b:parseUnary()}}return a}
+ function parseUnary(){if(peek().v==="-"||peek().v==="+"||peek().v==="!"||peek().v==="아님"){var op=next().v;return{k:"un",op:op==="아님"?"!":op,a:parseUnary()}}return parsePrimary()}
+ function parsePrimary(){
+  var t=next();
+  if(t.t==="num")return{k:"num",v:t.v};
+  if(t.t==="str")return{k:"str",v:t.v};
+  if(t.v==="("){var e=parseOr();expect(")");return e}
+  if(t.t==="id"){
+   if(peek().v==="("){next();var args=[];if(peek().v!==")"){args.push(parseOr());while(peek().v===","){next();args.push(parseOr())}}expect(")");return{k:"call",name:t.v,args:args}}
+   return{k:"var",name:t.v};
+  }
+  throw new Error("식을 읽지 못했어요. 평균(종가, 20)처럼 적어 주세요.");
+ }
+ var ast=parseOr();
+ if(peek().t!=="end")throw new Error("식 뒤에 남은 글자가 있어요: "+peek().v);
+ return ast;
+}
+function myExtFetch(key,loader){
+ if(MY_EXT_CACHE[key])return MY_EXT_CACHE[key];
+ var rec={rows:null};MY_EXT_CACHE[key]=rec;
+ loader().then(function(rows){rec.rows=Array.isArray(rows)?rows:[];try{applyMyInds()}catch(e){}})
+ .catch(function(){rec.rows=[]});
+ return rec;
+}
+function myExtAlign(rows,d){
+ var pts=(rows||[]).filter(function(p){return p&&isFinite(p.t)&&isFinite(p.v)}).sort(function(a,b){return a.t-b.t});
+ var out=[],j=-1;
+ for(var i=0;i<d.length;i++){while(j+1<pts.length&&pts[j+1].t<=d[i].timestamp)j++;out.push(j>=0?pts[j].v:null)}
+ return out;
+}
+function myEvalFormula(ast,d){
+ var n=d.length;
+ function arr(v){if(Array.isArray(v))return v;var o=[];for(var i=0;i<n;i++)o.push(v);return o}
+ function numAt(a,i){var v=Array.isArray(a)?a[i]:a;return typeof v==="number"&&isFinite(v)?v:null}
+ function scalar(v,def){var a=arr(v);for(var i=0;i<a.length;i++)if(typeof a[i]==="number"&&isFinite(a[i]))return a[i];return def}
+ function period(v,def){var p=Math.round(scalar(v,def||20));return Math.min(1000,Math.max(1,p||def||20))}
+ function field(name){return d.map(function(x){var v=x[name];return typeof v==="number"&&isFinite(v)?v:null})}
+ function rolling(a,p,fn){a=arr(a);var o=[];for(var i=0;i<n;i++){var vals=[];for(var j=Math.max(0,i-p+1);j<=i;j++)if(a[j]!=null&&isFinite(a[j]))vals.push(a[j]);o.push(vals.length?fn(vals):null)}return o}
+ function ev(node){
+  if(node.k==="num"||node.k==="str")return node.v;
+  if(node.k==="var"){
+   var vars={"종가":"close","close":"close","시가":"open","open":"open","고가":"high","high":"high","저가":"low","low":"low","거래량":"volume","volume":"volume"};
+   if(vars[node.name])return field(vars[node.name]);
+   if(node.name==="참"||node.name==="true")return 1;
+   if(node.name==="거짓"||node.name==="false")return 0;
+   throw new Error("모르는 이름이에요: "+node.name+" (종가·시가·고가·저가·거래량을 쓸 수 있어요)");
+  }
+  if(node.k==="un"){var a=arr(ev(node.a));return a.map(function(v){if(v==null||!isFinite(v))return null;return node.op==="-"?-v:node.op==="!"?(v?0:1):v})}
+  if(node.k==="bin"){
+   var A=arr(ev(node.a)),B=arr(ev(node.b)),o=[];
+   for(var i=0;i<n;i++){var x=numAt(A,i),y=numAt(B,i);if(x==null||y==null){o.push(null);continue}
+    var v=null;
+    if(node.op==="+")v=x+y;else if(node.op==="-")v=x-y;else if(node.op==="*")v=x*y;
+    else if(node.op==="/")v=y===0?null:x/y;else if(node.op==="%")v=y===0?null:x%y;
+    else if(node.op===">")v=x>y?1:0;else if(node.op==="<")v=x<y?1:0;
+    else if(node.op===">=")v=x>=y?1:0;else if(node.op==="<=")v=x<=y?1:0;
+    else if(node.op==="==")v=x===y?1:0;else if(node.op==="!=")v=x!==y?1:0;
+    else if(node.op==="&&")v=(x&&y)?1:0;else if(node.op==="||")v=(x||y)?1:0;
+    o.push(v!=null&&isFinite(v)?v:null)}
+   return o;
+  }
+  if(node.k==="call"){
+   var name=node.name,args=node.args;
+   function arg(i){return args[i]?ev(args[i]):null}
+   function seriesArg(i,defField){if(!args[i])return field(defField||"close");var v=ev(args[i]);return Array.isArray(v)?v:field(defField||"close")}
+   function periodArg(i,def){return period(arg(i),def)}
+   if(name==="조건"||name==="만약"||name==="IF"||name==="if"){
+    if(args.length<3)throw new Error("조건(조건, 참일 때 값, 거짓일 때 값)처럼 적어 주세요.");
+    var C=arr(arg(0)),T=arr(arg(1)),F=arr(arg(2));
+    return C.map(function(c,i){return c==null?null:(c?numAt(T,i):numAt(F,i))});
+   }
+   if(name==="다른종목"||name==="종목"){
+    var sym=String(arg(0)||"").trim().toUpperCase();if(!sym)throw new Error('다른종목("ETHUSDT")처럼 적어 주세요.');
+    var fld=String(arg(1)||"종가");var fmap={"종가":"close","시가":"open","고가":"high","저가":"low","거래량":"volume","close":"close","open":"open","high":"high","low":"low","volume":"volume"};
+    var fi={open:1,high:2,low:3,close:4,volume:5}[fmap[fld]||"close"];
+    var iv=(typeof S!=="undefined"&&S.iv)?S.iv:"1d";
+    var rec=myExtFetch("sym:"+sym+":"+iv+":"+fi,function(){
+     var path="/fapi/v1/klines?symbol="+encodeURIComponent(sym)+"&interval="+encodeURIComponent(iv)+"&limit=1000";
+     function go(k){return fetch(RESTH[k]+path).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+      if(!Array.isArray(j))throw 0;return j.map(function(row){return{t:+row[0],v:+row[fi]}})})
+      .catch(function(e){if(k+1<RESTH.length)return go(k+1);throw e})}
+     return go(0);
+    });
+    return myExtAlign(rec.rows,d);
+   }
+   if(name==="지표"||name==="경제지표"){
+    var id=String(arg(0)||"").trim();if(!id)throw new Error('지표("DGS10")처럼 적어 주세요.');
+    var rec2=myExtFetch("ind:"+id,function(){
+     if(!window.RTServerHistory)return Promise.resolve([]);
+     return window.RTServerHistory(id).then(function(rows){return (rows||[]).map(function(r){
+      if(Array.isArray(r))return{t:Date.parse(String(r[0]).length<=7?r[0]+"-01":r[0]),v:+r[1]};
+      return{t:Date.parse(String(r.date||"").length<=7?(r.date||"")+"-01":(r.date||"")),v:+r.value}})});
+    });
+    return myExtAlign(rec2.rows,d);
+   }
+   if(name==="평균"||name==="이동평균"||name==="MA"||name==="ma"){
+    var p1=args.length>1?periodArg(1,20):periodArg(0,20);var s1=args.length>1?seriesArg(0):field("close");
+    return rolling(s1,p1,function(vals){return vals.reduce(function(a,b){return a+b},0)/vals.length});
+   }
+   if(name==="지수평균"||name==="지수이동평균"||name==="EMA"||name==="ema"){
+    var p2=args.length>1?periodArg(1,20):periodArg(0,20);var s2=args.length>1?seriesArg(0):field("close");var k=2/(p2+1),prev=null;
+    return s2.map(function(v){if(v==null)return null;prev=prev==null?v:v*k+prev*(1-k);return prev});
+   }
+   if(name==="합계"||name==="SUM"){var p3=args.length>1?periodArg(1,20):periodArg(0,20);var s3=args.length>1?seriesArg(0):field("close");
+    return rolling(s3,p3,function(vals){return vals.reduce(function(a,b){return a+b},0)})}
+   if(name==="표준편차"||name==="흔들림"){var p4=args.length>1?periodArg(1,20):periodArg(0,20);var s4=args.length>1?seriesArg(0):field("close");
+    return rolling(s4,p4,function(vals){var m=vals.reduce(function(a,b){return a+b},0)/vals.length;return Math.sqrt(vals.reduce(function(a,b){return a+(b-m)*(b-m)},0)/vals.length)})}
+   if(name==="평균위띠"||name==="평균아래띠"){
+    var s5=seriesArg(0),p5=periodArg(1,20),m5=scalar(arg(2),2);
+    var ma=rolling(s5,p5,function(vals){return vals.reduce(function(a,b){return a+b},0)/vals.length});
+    var sd=rolling(s5,p5,function(vals){var mm=vals.reduce(function(a,b){return a+b},0)/vals.length;return Math.sqrt(vals.reduce(function(a,b){return a+(b-mm)*(b-mm)},0)/vals.length)});
+    return ma.map(function(v,i){return v==null||sd[i]==null?null:(name==="평균위띠"?v+m5*sd[i]:v-m5*sd[i])});
+   }
+   if(name==="최고가"||name==="최저가"||name==="최근최고"||name==="최근최저"){
+    var hi=name==="최고가"||name==="최근최고";
+    var s6=args.length>1?seriesArg(0):field(hi?"high":"low");var p6=args.length>1?periodArg(1,20):periodArg(0,20);
+    return rolling(s6,p6,function(vals){return hi?Math.max.apply(null,vals):Math.min.apply(null,vals)});
+   }
+   if(name==="고저중간"){var p7=periodArg(0,20);
+    var hh=rolling(field("high"),p7,function(vals){return Math.max.apply(null,vals)});
+    var ll=rolling(field("low"),p7,function(vals){return Math.min.apply(null,vals)});
+    return hh.map(function(v,i){return v==null||ll[i]==null?null:(v+ll[i])/2})}
+   if(name==="모멘텀"||name==="변화율"){
+    var s8=args.length>1?seriesArg(0):field("close");var p8=args.length>1?periodArg(1,20):periodArg(0,20);
+    return s8.map(function(v,i){var pv=i>=p8?s8[i-p8]:s8[0];if(v==null||pv==null)return null;return name==="모멘텀"?v-pv:(pv?(v/pv-1)*100:null)})}
+   if(name==="거래량가중평균"||name==="VWAP"||name==="vwap"){
+    var p9=periodArg(0,20),o9=[];
+    for(var i9=0;i9<n;i9++){var pv9=0,vv9=0;for(var j9=Math.max(0,i9-p9+1);j9<=i9;j9++){pv9+=(d[j9].high+d[j9].low+d[j9].close)/3*(d[j9].volume||0);vv9+=d[j9].volume||0}o9.push(vv9?pv9/vv9:null)}
+    return o9;
+   }
+   if(name==="이전"||name==="과거"){var s10=seriesArg(0),p10=periodArg(1,1);return s10.map(function(v,i){return i>=p10?s10[i-p10]:null})}
+   if(name==="RSI"||name==="rsi"){
+    var s11=args.length>1?seriesArg(0):field("close");var p11=args.length>1?periodArg(1,14):periodArg(0,14);var o11=[];
+    for(var i11=0;i11<n;i11++){var gain=0,loss=0,cnt=0;for(var j11=Math.max(1,i11-p11+1);j11<=i11;j11++){if(s11[j11]==null||s11[j11-1]==null)continue;var df=s11[j11]-s11[j11-1];if(df>0)gain+=df;else loss-=df;cnt++}
+     o11.push(!cnt?null:(loss===0?100:100-100/(1+(gain/cnt)/(loss/cnt))))}
+    return o11;
+   }
+   if(name==="최대"||name==="최소"){
+    var cols=args.map(function(a){return arr(ev(a))});
+    return d.map(function(_,i){var vals=cols.map(function(c){return numAt(c,i)}).filter(function(v){return v!=null});
+     return vals.length?(name==="최대"?Math.max.apply(null,vals):Math.min.apply(null,vals)):null});
+   }
+   if(name==="절대값"||name==="제곱근"||name==="반올림"){
+    var s12=arr(arg(0)),dg=scalar(arg(1),0);
+    return s12.map(function(v){if(v==null||!isFinite(v))return null;
+     if(name==="절대값")return Math.abs(v);if(name==="제곱근")return v<0?null:Math.sqrt(v);
+     var f=Math.pow(10,dg);return Math.round(v*f)/f});
+   }
+   throw new Error("모르는 함수예요: "+name);
+  }
+  throw new Error("식을 읽지 못했어요.");
+ }
+ var result=arr(ev(ast));
+ return result.map(function(v){return typeof v==="number"&&isFinite(v)?v:null});
+}
+function myCalcFormula(formula){
+ var ast=null;try{ast=myParseFormula(formula)}catch(e){ast=null}
+ return function(d){
+  if(!ast)return d.map(function(){return{}});
+  try{return myEvalFormula(ast,d).map(function(v){return v==null?{}:{v:v}})}
+  catch(e){return d.map(function(){return{}})}
+ };
+}
+function myFormulaCheck(formula){
+ try{var ast=myParseFormula(formula);myEvalFormula(ast,[{timestamp:Date.now(),open:1,high:1,low:1,close:1,volume:1}]);return null}
+ catch(e){return e&&e.message?e.message:"식을 읽지 못했어요."}
+}
 function applyMyInds(){if(!chart||!window.klinecharts)return;
 MYINDS.forEach(function(mi){var nm="RTMY_"+mi.id;
 try{window.klinecharts.registerIndicator({name:nm,shortName:mi.name,
 figures:[{key:"v",title:mi.name+(mi.unit?" ("+mi.unit+")":"")+": ",type:"line"}],
-calc:mi.type==="series"?myCalcSeries(mi.data):myCalc(mi.type,mi.p,mi.m)})}catch(e){}
+calc:mi.type==="series"?myCalcSeries(mi.data):(mi.formula?myCalcFormula(mi.formula):myCalc(mi.type,mi.p,mi.m))})}catch(e){}
 try{chart.removeIndicator(MAINP,nm)}catch(e){}
 if(MY_PANES[mi.id]){try{chart.removeIndicator(MY_PANES[mi.id],nm)}catch(e){}MY_PANES[mi.id]=null}
 if(!mi.on)return;
@@ -15358,7 +15555,7 @@ box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" 
 '<option value="mid">최근 고저 중간선</option>'+
 '<option value="mom">모멘텀 (기간 전과 가격 차이)</option>'+
 '<option value="roc">변화율 % (기간 전 대비)</option>'+
-'<option value="vwap">거래량 가중 평균가</option></select>'+
+'<option value="vwap">거래량 가중 평균가</option>'+'<option value="formula">직접 식 (조건·조합·비교)</option></select>'+
 '<div data-my-exlist style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>'+
 '<label style="display:block;font-size:12px;font-weight:700;margin:8px 0 3px">이름</label>'+
 '<input data-my-name type="text" maxlength="24" value="내 이동평균선" style="width:100%;box-sizing:border-box;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:0 8px">'+
@@ -15367,8 +15564,9 @@ box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" 
 '<label style="flex:1;font-size:12px;font-weight:700">배수<input data-my-m type="number" min="0.1" max="10" step="0.1" value="2" style="width:100%;box-sizing:border-box;min-height:34px;margin-top:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:0 8px"></label>'+
 '<label style="flex:none;font-size:12px;font-weight:700">색<input data-my-c type="color" value="#0e7c86" style="display:block;width:52px;height:34px;margin-top:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);padding:2px"></label></div>'+
 '<label style="display:block;font-size:12px;font-weight:700;margin:10px 0 3px">식 편집기 (직접 고치거나 AI가 준 식을 붙여넣어요)</label>'+
-'<textarea data-my-formula rows="2" maxlength="120" style="width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:8px;resize:vertical">평균(종가, 20)</textarea>'+
-'<div style="font-size:11.5px;color:var(--mut);margin-top:4px">예: 평균(종가, 50) · 지수평균(종가, 20) · 평균위띠(종가, 20, 2) · 최고가(100) · 변화율(종가, 20)</div>'+
+ '<textarea data-my-formula rows="3" maxlength="500" style="width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font:inherit;padding:8px;resize:vertical">평균(종가, 20)</textarea>'+
+'<div data-my-formula-ex style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>'+
+'<div style="font-size:11.5px;line-height:1.6;color:var(--mut);margin-top:6px">사칙연산과 괄호를 쓸 수 있어요. 예: (평균(종가, 5) - 평균(종가, 20)) / 평균(종가, 20) * 100<br>조건: 조건(종가 &gt; 평균(종가, 50), 종가, 평균(종가, 50)) · 비교 기호 &gt; &lt; &gt;= &lt;= == !=, 그리고·또는도 돼요.<br>다른 종목: 다른종목("ETHUSDT") · 경제지표: 지표("DGS10")처럼 적으면 불러와 비교해요. 자료가 없으면 그 구간은 비어 보여요.<br>쓸 수 있는 이름: 종가·시가·고가·저가·거래량 / 함수: 평균·지수평균·평균위띠·평균아래띠·최고가·최저가·고저중간·모멘텀·변화율·거래량가중평균·합계·표준편차·이전·RSI·최대·최소·절대값·제곱근·반올림·조건</div>'+
 '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'+
 '<button type="button" data-my-add style="flex:1;min-height:38px;border:0;border-radius:9px;background:var(--ac);color:#fff;font:inherit;font-weight:800;cursor:pointer">저장·적용</button>'+
 '<button type="button" data-my-publish style="flex:1;min-height:38px;border:1px solid var(--bd);border-radius:9px;background:var(--sf2);color:var(--tx);font:inherit;font-weight:800;cursor:pointer">모두에게 공개하기</button>'+
@@ -15377,14 +15575,19 @@ box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" 
 
 '<div data-my-list style="margin-top:6px"></div>';
 if(anchor&&anchor.closest(".tv-irow"))anchor.closest(".tv-irow").after(box);else panel.appendChild(box);
-var EXNAME={ma:"내 이동평균선",ema:"내 지수이동평균선",upper:"내 평균 위 띠",lower:"내 평균 아래 띠",high:"내 최고가선",low:"내 최저가선",mid:"내 고저 중간선",mom:"내 모멘텀",roc:"내 변화율",vwap:"내 거래량 가중 평균가"};
+var EXNAME={ma:"내 이동평균선",ema:"내 지수이동평균선",upper:"내 평균 위 띠",lower:"내 평균 아래 띠",high:"내 최고가선",low:"내 최저가선",mid:"내 고저 중간선",mom:"내 모멘텀",roc:"내 변화율",vwap:"내 거래량 가중 평균가",formula:"내 직접 식 지표"};
 
 var editingId=null;
 function formulaOf(type,p,m){var F={ma:"평균(종가, "+p+")",ema:"지수평균(종가, "+p+")",upper:"평균위띠(종가, "+p+", "+m+")",lower:"평균아래띠(종가, "+p+", "+m+")",high:"최고가("+p+")",low:"최저가("+p+")",mid:"고저중간("+p+")",mom:"모멘텀(종가, "+p+")",roc:"변화율(종가, "+p+")",vwap:"거래량가중평균("+p+")"};return F[type]||F.ma}
-function parseFormula(t){t=String(t||"").replace(/\s+/g,"");if(!t)return null;
+function parseFormula(t){t=String(t||"").trim();if(!t)return null;
+var err=myFormulaCheck(t);if(err)return{error:err};
 var nums=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
 var p=nums.length?Math.min(300,Math.max(2,Math.round(nums[0]))):20;
-var m=nums.length>1?Math.min(10,Math.max(0.1,nums[1])):2;var type=null;
+var m=nums.length>1?Math.min(10,Math.max(0.1,nums[1])):2;
+var complex=/조건|만약|다른종목|지표\s*\(|그리고|또는|>=|<=|==|!=|&&|\|\||[+\-*/%]/.test(t.replace(/^평균\(종가,\s*\d+\)$/,""));
+var calls=(t.match(/[가-힣A-Za-z]+\s*\(/g)||[]).length;
+if(complex||calls>1)return{type:"formula",p:p,m:m};
+var type=null;
 if(/지수평균|EMA|ema/.test(t))type="ema";
 else if(/평균위띠|위띠|상단/.test(t))type="upper";
 else if(/평균아래띠|아래띠|하단/.test(t))type="lower";
@@ -15395,21 +15598,25 @@ else if(/모멘텀/.test(t))type="mom";
 else if(/변화율/.test(t))type="roc";
 else if(/거래량가중|VWAP|vwap/.test(t))type="vwap";
 else if(/평균/.test(t))type="ma";
-return type?{type:type,p:p,m:m}:null}
-function syncFormula(){var ex=box.querySelector("[data-my-ex]");box.querySelector("[data-my-formula]").value=formulaOf(ex.value,+box.querySelector("[data-my-p]").value||20,+box.querySelector("[data-my-m]").value||2)}
+return type?{type:type,p:p,m:m}:{type:"formula",p:p,m:m}}
+function syncFormula(){var ex=box.querySelector("[data-my-ex]");if(ex.value==="formula")return;box.querySelector("[data-my-formula]").value=formulaOf(ex.value,+box.querySelector("[data-my-p]").value||20,+box.querySelector("[data-my-m]").value||2)}
 function myMsg(s){box.querySelector("[data-my-msg]").textContent=s}
 var lastMyError="";
 function setMyError(s){lastMyError=s||"";var b=box.querySelector("[data-my-errcopy]");if(b)b.hidden=!lastMyError}
 function copyText(t,ok){function done(){myMsg(ok)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback()})}else fallback();
 function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}}
 box.querySelector("[data-my-manual]").addEventListener("click",function(){
-var manual=["RTEDE 차트 내 지표 만들기 식 설명서","","아래 문법으로 한 줄 식 하나만 만들어 주세요. 설명 없이 식만 답해 주세요.","","쓸 수 있는 식:","- 평균(종가, 기간)  예: 평균(종가, 50)","- 지수평균(종가, 기간)","- 평균위띠(종가, 기간, 배수)","- 평균아래띠(종가, 기간, 배수)","- 최고가(기간)","- 최저가(기간)","- 고저중간(기간)","- 모멘텀(종가, 기간)","- 변화율(종가, 기간)","- 거래량가중평균(기간)","","규칙: 기간은 2~300 사이 숫자, 배수는 0.1~10 사이 숫자입니다. 선은 하나만 그릴 수 있습니다. 매수·매도 신호 표시와 외부 자료 가져오기는 안 됩니다.","","만들고 싶은 지표: (여기에 적어 주세요)"].join("\n");
+var manual=["RTEDE 차트 내 지표 만들기 식 설명서","","아래 문법으로 한 줄 식 하나만 만들어 주세요. 설명 없이 식만 답해 주세요.","","쓸 수 있는 이름: 종가, 시가, 고가, 저가, 거래량","쓸 수 있는 함수: 평균, 지수평균, 평균위띠, 평균아래띠, 최고가, 최저가, 고저중간, 모멘텀, 변화율, 거래량가중평균, 합계, 표준편차, 이전, RSI, 최대, 최소, 절대값, 제곱근, 반올림, 조건","사칙연산 + - * / % 와 괄호를 쓸 수 있습니다. 예: (평균(종가, 5) - 평균(종가, 20)) / 평균(종가, 20) * 100","조건: 조건(종가 > 평균(종가, 50), 종가, 평균(종가, 50))","비교 기호: > < >= <= == != , 그리고·또는도 쓸 수 있습니다.",'다른 종목: 다른종목("ETHUSDT")  경제지표: 지표("DGS10")',"","규칙: 선은 하나만 그릴 수 있습니다. 매수·매도 신호 표시는 안 됩니다.","","만들고 싶은 지표: (여기에 적어 주세요)"].join("\n");
 copyText(manual,"설명서를 복사했어요. AI 대화창에 붙여넣고 만들고 싶은 지표를 적어 주세요.")});
 box.querySelector("[data-my-errcopy]").addEventListener("click",function(){
 if(!lastMyError)return;copyText("RTEDE 지표 식에서 오류가 났어요. 문법에 맞게 고친 식만 답해 주세요.\n\n"+lastMyError,"오류를 복사했어요. 같은 AI 대화창에 붙여넣으세요.")});
 var exList=box.querySelector("[data-my-exlist]");
 Object.keys(EXNAME).forEach(function(k){var b=document.createElement("button");b.type="button";b.className="tv-barbtn";b.textContent=EXNAME[k].replace(/^내 /,"");b.setAttribute("data-my-exbtn",k);
 b.addEventListener("click",function(){editingId=null;box.querySelector("[data-my-ex]").value=k;box.querySelector("[data-my-name]").value=EXNAME[k];syncFormula();myMsg("예제를 불러왔어요. 식을 고친 뒤 저장·적용을 누르세요.")});exList.appendChild(b)});
+var FORMULA_EX=[["조건선","조건(종가 > 평균(종가, 50), 종가, 평균(종가, 50))"],["평균 차이 %","(평균(종가, 5) - 평균(종가, 20)) / 평균(종가, 20) * 100"],["두 평균 조합","(평균(종가, 20) + 지수평균(종가, 20)) / 2"],["다른 종목 비율",'종가 / 다른종목("ETHUSDT")'],["경제지표 비교",'종가 / 지표("DGS10")'],["RSI 조건","조건(RSI(종가, 14) > 70, 종가, 평균(종가, 20))"]];
+var fexBox=box.querySelector("[data-my-formula-ex]");
+FORMULA_EX.forEach(function(pair){var b=document.createElement("button");b.type="button";b.className="tv-barbtn";b.textContent=pair[0];
+b.addEventListener("click",function(){editingId=null;box.querySelector("[data-my-ex]").value="formula";box.querySelector("[data-my-name]").value="내 "+pair[0];box.querySelector("[data-my-formula]").value=pair[1];myMsg("예시 식을 불러왔어요. 저장·적용을 누르면 차트에 그려져요.")});fexBox.appendChild(b)});
 ["[data-my-p]","[data-my-m]"].forEach(function(sel){box.querySelector(sel).addEventListener("change",syncFormula)});
 window.__myLoad=function(mi){if(mi.type==="series"){myMsg("커뮤니티에서 가져온 지표예요. 아래 목록에서 켜고 끌 수 있어요.");return}editingId=mi.id;box.querySelector("[data-my-ex]").value=mi.type;box.querySelector("[data-my-name]").value=mi.name;box.querySelector("[data-my-p]").value=mi.p;box.querySelector("[data-my-m]").value=mi.m;box.querySelector("[data-my-c]").value=mi.color;box.querySelector("[data-my-formula]").value=mi.formula||formulaOf(mi.type,mi.p,mi.m);myMsg("\""+mi.name+"\"을 불러왔어요. 식을 고쳐 저장·적용하면 이 지표가 바뀌어요.")};
 window.__myPublish=function(mi){try{localStorage.setItem("rtede_publish_from_chart",JSON.stringify({name:mi.name,formula:mi.formula||formulaOf(mi.type,mi.p,mi.m),type:mi.type,p:mi.p,m:mi.m,ts:Date.now()}))}catch(e){}location.href="/user-series.html?from=chart-maker"};
@@ -15422,7 +15629,7 @@ box.querySelector("[data-my-name]").value=EXNAME[this.value]||"내 지표";editi
 box.querySelector("[data-my-add]").addEventListener("click",function(){
 if(!myLogged()){myGateSync();return}
 var pf=parseFormula(box.querySelector("[data-my-formula]").value);
-if(!pf){var em="입력한 식: "+box.querySelector("[data-my-formula]").value+"\n오류: 식을 읽지 못했어요. 평균(종가, 20)처럼 적어 주세요.";setMyError(em);myMsg("식을 읽지 못했어요. 평균(종가, 20)처럼 적어 주세요. 오류 복사를 눌러 AI에게 보낼 수 있어요.");return}
+if(!pf||pf.error){var em="입력한 식: "+box.querySelector("[data-my-formula]").value+"\n오류: "+((pf&&pf.error)||"식을 읽지 못했어요.");setMyError(em);myMsg(((pf&&pf.error)||"식을 읽지 못했어요.")+" 오류 복사를 눌러 AI에게 보낼 수 있어요.");return}
 var type=pf.type;box.querySelector("[data-my-ex]").value=type;box.querySelector("[data-my-p]").value=pf.p;box.querySelector("[data-my-m]").value=pf.m;
 var name=(box.querySelector("[data-my-name]").value||"내 지표").trim().slice(0,24)||"내 지표";
 var p=pf.p;var m=pf.m;
