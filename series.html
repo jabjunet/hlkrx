@@ -2859,11 +2859,29 @@ if("MutationObserver" in window&&document.body){
 .wb-btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
 .wb-btn:active{border-color:#56B4DC}
 .wb-search{position:relative;flex:1 1 220px;min-width:0}
-.wb-search input{width:100%}
-.wb-results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:30;max-height:264px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.14)}
-.wb-results button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);padding:9px 11px;font-size:13.5px;cursor:pointer;font-family:inherit}
-.wb-results button:first-child{border-top:0}
-.wb-results .wb-code{color:var(--muted);font-size:12px;white-space:nowrap}.wb-results .wb-cathead{padding:8px 11px 4px;font-size:12px;font-weight:700;color:var(--muted);border-top:1px solid var(--line)}.wb-results .wb-cathead:first-child{border-top:0}.wb-results button.wb-added{opacity:.55}.wb-results .wb-added-lab{color:var(--muted);font-size:12px;white-space:nowrap}
+.wb-search input{width:100%;border-radius:11px;padding:9px 12px;box-shadow:inset 3px 0 0 var(--teal)}
+.wb-search input:focus{outline:none;border-color:#56B4DC;box-shadow:inset 3px 0 0 #56B4DC,0 0 0 3px rgba(86,180,220,.18)}
+.wb-results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:14px;z-index:30;max-height:348px;overflow:auto;box-shadow:0 14px 34px rgba(0,0,0,.18);padding:4px;box-sizing:border-box}
+.wb-results button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;color:var(--text);padding:7px 10px;font-size:13.5px;cursor:pointer;font-family:inherit;box-sizing:border-box}
+.wb-results button:hover{background:var(--teal-soft)}
+.wb-results .wb-pick-bar{width:3px;align-self:stretch;border-radius:3px;flex:none}
+.wb-results .wb-pick-main{flex:1 1 auto;min-width:0}
+.wb-results .wb-pick-name{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-results .wb-code{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.wb-results .wb-pick-spark{flex:none;line-height:0}
+.wb-results .wb-pick-val{flex:none;text-align:right;min-width:78px}
+.wb-results .wb-pick-val b{font-size:13.5px}
+.wb-results .wb-pick-val small{color:var(--muted);font-size:11px}
+.wb-results .wb-pick-sub{display:block;color:var(--muted);font-size:11px;white-space:nowrap;margin-top:1px}
+.wb-results .wb-up{color:#d64545}.wb-results .wb-down{color:#3b7dd8}
+.wb-results .wb-cathead{position:sticky;top:-4px;z-index:1;background:var(--card);display:flex;align-items:center;gap:6px;padding:9px 10px 5px;font-size:12px;font-weight:700;color:var(--text)}
+.wb-results .wb-catdot{width:8px;height:8px;border-radius:50%;flex:none}
+.wb-results .wb-catcnt{color:var(--muted);font-weight:400;font-size:11.5px}
+.wb-results button.wb-added{background:var(--teal-soft)}
+.wb-results button.wb-added .wb-pick-name{color:var(--muted)}
+.wb-results .wb-added-lab{flex:none;background:var(--teal);color:var(--tealx);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.wb-results .wb-empty{padding:16px 10px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:560px){.wb-results .wb-pick-spark{display:none}.wb-results .wb-pick-val{min-width:0}}
 .wb-chartwrap{position:relative;margin-top:10px}
 .wb-chartwrap canvas{width:100%;height:260px;display:block}
 .wb-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px;line-height:1.55;display:none;z-index:5;max-width:78%}
@@ -3096,15 +3114,60 @@ function addItem(id,tr){
  state.items.push({id:id,tr:tr||'raw',fq:'raw',agg:'avg'});msg('');render();
 }
 var q=$('wbQ'),results=$('wbResults');
+/* 고르기 칸: 분류 색·작은 차트·최신값으로 RTEDE답게 */
+var CATCOL={'금리':'#4a7fb5','신용':'#c65d7b','고용':'#5a9367','환율':'#c47b2a','성장':'#0d9488','유동성':'#56B4DC','물가':'#b5542d','주식':'#7c6aae','원자재':'#8a7d3b','부동산':'#a05c4a','경기·심리':'#6b8e8e','코인':'#c98a1b'};
+function catCol(c){return CATCOL[c]||'#56B4DC'}
+var sparkCache={};
+function pickSpark(s){
+ if(sparkCache[s.id]!=null)return sparkCache[s.id];
+ var d=(s.data||[]).filter(function(p){return p&&isFinite(+p[1])});
+ if(d.length<2)return sparkCache[s.id]='';
+ var pts=[],step=Math.max(1,Math.floor(d.length/48));
+ for(var i=0;i<d.length;i+=step)pts.push(+d[i][1]);
+ if(pts[pts.length-1]!==+d[d.length-1][1])pts.push(+d[d.length-1][1]);
+ var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts);if(mx===mn){mx+=1;mn-=1}
+ var W=72,H=26,P=2,xy=pts.map(function(v,i){
+  return (P+i/(pts.length-1)*(W-2*P)).toFixed(1)+','+(H-P-(v-mn)/(mx-mn)*(H-2*P)).toFixed(1)});
+ var last=xy[xy.length-1].split(',');
+ return sparkCache[s.id]='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'
+  +'<polygon points="'+P+','+(H-P)+' '+xy.join(' ')+' '+(W-P)+','+(H-P)+'" fill="rgba(86,180,220,.14)"/>'
+  +'<polyline points="'+xy.join(' ')+'" fill="none" stroke="#56B4DC" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>'
+  +'<circle cx="'+last[0]+'" cy="'+last[1]+'" r="2" fill="#56B4DC"/></svg>';
+}
+function pickRow(s,added){
+ var d=(s.data||[]).filter(function(p){return p&&p[0]&&isFinite(+p[1])});
+ var last=d[d.length-1],prev=d[d.length-2],sub='',val='—';
+ if(last){
+  val=fmt(+last[1]);
+  sub=esc(last[0])+' 기준';
+  if(prev&&+prev[1]!==0){
+   var ch=(+last[1]/+prev[1]-1)*100;
+   if(isFinite(ch)&&Math.abs(ch)>=0.005)sub+=' · 전기 <span class="'+(ch>0?'wb-up':'wb-down')+'">'+(ch>0?'▲':'▼')+Math.abs(ch).toFixed(2)+'%</span>';
+  }
+ }
+ return '<button type="button" data-wb-pick="'+esc(s.id)+'"'+(added?' class="wb-added"':'')+'>'
+  +'<span class="wb-pick-bar" style="background:'+catCol(s.cat)+'"></span>'
+  +'<span class="wb-pick-main"><span class="wb-pick-name">'+esc(s.name)+'</span>'
+  +'<span class="wb-code">'+esc(s.id)+' · '+esc(s.cat)+(s.freq?' · '+esc(s.freq):'')+'</span></span>'
+  +'<span class="wb-pick-spark">'+pickSpark(s)+'</span>'
+  +'<span class="wb-pick-val"><b>'+val+'</b>'+(s.unit?' <small>'+esc(s.unit)+'</small>':'')
+  +(sub?'<span class="wb-pick-sub">'+sub+'</span>':'')+'</span>'
+  +(added?'<span class="wb-added-lab">담김</span>':'')+'</button>';
+}
 function showResults(){
  var v=q.value.trim().toLowerCase();
  var hits=v?SERIES.filter(function(s){return (s.name+' '+s.id+' '+s.cat).toLowerCase().indexOf(v)>=0}):SERIES;
- if(!hits.length){results.innerHTML='<button type="button" disabled>찾은 지표가 없어요</button>';results.hidden=false;return}
- var html='',lastCat='';
+ if(!hits.length){results.innerHTML='<div class="wb-empty">찾은 지표가 없어요</div>';results.hidden=false;return}
+ var html='',lastCat='',counts={};
+ hits.forEach(function(s){counts[s.cat]=(counts[s.cat]||0)+1});
  hits.forEach(function(s){
-  if(!v&&s.cat!==lastCat){html+='<div class="wb-cathead">'+esc(s.cat)+'</div>';lastCat=s.cat}
+  if(!v&&s.cat!==lastCat){
+   html+='<div class="wb-cathead"><span class="wb-catdot" style="background:'+catCol(s.cat)+'"></span>'+esc(s.cat)
+    +'<span class="wb-catcnt">'+counts[s.cat]+'개</span></div>';
+   lastCat=s.cat;
+  }
   var added=state.items.some(function(x){return x.id===s.id});
-  html+='<button type="button" data-wb-pick="'+esc(s.id)+'"'+(added?' class="wb-added"':'')+'><span>'+esc(s.name)+'</span><span class="wb-code">'+esc(s.id)+' · '+esc(s.cat)+'</span>'+(added?'<span class="wb-added-lab">담김</span>':'')+'</button>';
+  html+=pickRow(s,added);
  });
  results.innerHTML=html;
  results.hidden=false;
