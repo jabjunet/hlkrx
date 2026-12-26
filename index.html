@@ -15544,7 +15544,7 @@ box.innerHTML='<button type="button" data-ind="ownmy" hidden aria-hidden="true" 
 '<button type="button" class="tv-barbtn" data-my-ai-ex="김프 겹쳐 보기 켜줘">김프 겹쳐 보기</button></div>'+
 '<button type="button" data-my-ai-go style="width:100%;min-height:38px;margin-top:8px;border:0;border-radius:9px;background:#2962ff;color:#fff;font:inherit;font-weight:800;cursor:pointer">AI로 만들기</button>'+
 '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
-'<button type="button" class="tv-barbtn" data-my-manual>설명서 복사</button>'+
+'<button type="button" class="tv-barbtn" data-my-manual aria-live="polite" style="width:fit-content;min-height:0;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);font-size:13px;font-weight:700;line-height:1.4;cursor:pointer">설명서 복사</button>'+
 '<button type="button" class="tv-barbtn" data-my-errcopy hidden>오류를 AI에게 복사</button></div>'+
 '<div data-my-ai-msg style="font-size:12.5px;line-height:1.55;color:var(--mut);margin-top:7px"></div></div>'+
 
@@ -15607,11 +15607,14 @@ function syncFormula(){var ex=box.querySelector("[data-my-ex]");if(ex.value==="f
 function myMsg(s){box.querySelector("[data-my-msg]").textContent=s}
 var lastMyError="";
 function setMyError(s){lastMyError=s||"";var b=box.querySelector("[data-my-errcopy]");if(b)b.hidden=!lastMyError}
-function copyText(t,ok){function done(){myMsg(ok)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback()})}else fallback();
-function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}}
-box.querySelector("[data-my-manual]").addEventListener("click",function(){
+function copyText(t,ok,btn){function flash(text,color){if(!btn)return;if(btn._copyTimer)clearTimeout(btn._copyTimer);btn.textContent=text;btn.style.borderColor=color;btn.style.color=color;btn._copyTimer=setTimeout(function(){btn.textContent="설명서 복사";btn.style.borderColor="var(--bd)";btn.style.color="var(--tx)"},2000)}
+function done(){myMsg(ok);flash("복사됐어요","#12907f")}
+function fail(){myMsg("복사하지 못했어요. 다시 눌러 주세요.");flash("복사하지 못했어요","#e03131")}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback()})}else fallback();
+function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var copied=false;try{copied=document.execCommand("copy")}catch(e){}ta.remove();if(copied)done();else fail()}}
+box.querySelector("[data-my-manual]").addEventListener("click",function(){var btn=this;
 var manual=["RTEDE 차트 내 지표 만들기 식 설명서","","아래 문법으로 한 줄 식 하나만 만들어 주세요. 설명 없이 식만 답해 주세요.","","쓸 수 있는 이름: 종가, 시가, 고가, 저가, 거래량","쓸 수 있는 함수: 평균, 지수평균, 평균위띠, 평균아래띠, 최고가, 최저가, 고저중간, 모멘텀, 변화율, 거래량가중평균, 합계, 표준편차, 이전, RSI, 최대, 최소, 절대값, 제곱근, 반올림, 조건","사칙연산 + - * / % 와 괄호를 쓸 수 있습니다. 예: (평균(종가, 5) - 평균(종가, 20)) / 평균(종가, 20) * 100","조건: 조건(종가 > 평균(종가, 50), 종가, 평균(종가, 50))","비교 기호: > < >= <= == != , 그리고·또는도 쓸 수 있습니다.",'다른 종목: 다른종목("ETHUSDT")  경제지표: 지표("DGS10")',"","규칙: 선은 하나만 그릴 수 있습니다. 매수·매도 신호 표시는 안 됩니다.","","만들고 싶은 지표: (여기에 적어 주세요)"].join("\n");
-copyText(manual,"설명서를 복사했어요. AI 대화창에 붙여넣고 만들고 싶은 지표를 적어 주세요.")});
+copyText(manual,"설명서를 복사했어요. AI 대화창에 붙여넣고 만들고 싶은 지표를 적어 주세요.",btn)});
 box.querySelector("[data-my-errcopy]").addEventListener("click",function(){
 if(!lastMyError)return;copyText("RTEDE 지표 식에서 오류가 났어요. 문법에 맞게 고친 식만 답해 주세요.\n\n"+lastMyError,"오류를 복사했어요. 같은 AI 대화창에 붙여넣으세요.")});
 var exList=box.querySelector("[data-my-exlist]");
