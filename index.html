@@ -38113,7 +38113,7 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 })();
 </script>
 <!-- 창작자 멤버십 (2026-12-26): 누구나 자기 멤버십을 만들고 가입 단가(포인트)를 정한다.
-     가입하면 포인트가 차감되고 운영자 수수료 1%를 뗀 99%가 주인 계정(profiles/{uid})으로 들어간다.
+     가입하면 포인트가 차감되고 가입비 전액이 주인 계정(profiles/{uid})으로 들어간다.
      가입 기록은 profiles/{uid}/membershipsJoined와 pointLedger에 남고, 멤버십 전용 지표는 가입자에게 열린다.
      실제 돈 결제는 PG 심사 중이라 포인트 가입으로만 동작한다. -->
 <style id="rt-member-style">
@@ -38132,10 +38132,8 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 <script id="rt-member-js">
 (function(){
 "use strict";
-var FEE_RATE=0.01;
 var me=null,myPoint=null,myMember=null,joined={},ownerCache={},busy=false;
 function fmt(n){return n===null||n===undefined?"—":Number(n).toLocaleString("ko-KR")}
-function feeOf(p){return p>0?Math.max(1,Math.round(p*FEE_RATE)):0}
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function db(){try{if(typeof firebase==="undefined"||!firebase.database)return null;if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);return firebase.database()}catch(e){return null}}
 function myRef(){var d=db();return (d&&me)?d.ref("profiles/"+me.uid):null}
@@ -38145,7 +38143,7 @@ function memberFormHtml(){
  var h="<h3>내 멤버십</h3>";
  if(!me){h+="<p>로그인하면 내 멤버십을 만들고 가입 단가를 정할 수 있어요. 가입한 사람은 내 멤버십 전용 지표를 볼 수 있어요.</p>";return h}
  h+="<p>"+(has?("지금 가입 단가는 <b>"+fmt(price)+"P</b>이고, 가입 받기는 <b>"+(myMember.active===false?"꺼져":"켜져")+"</b> 있어요."):"아직 멤버십이 없어요. 가입 단가를 정해 만들면, 가입한 사람이 내 멤버십 전용 지표를 볼 수 있어요.")
-  +"<br>가입비가 들어오면 운영자 수수료 1%를 떼고 99%가 내 계정으로 들어와요. 실제 돈 결제는 아직 열리지 않아 포인트로만 가입해요.</p>";
+  +"</p>";
  h+='<div class="rt-mem-row"><label>가입 단가 <input type="number" class="rt-mem-price" min="0" max="100000" step="10" value="'+price+'"> P</label>'
   +'<button type="button" class="primary rt-mem-save">'+(has?"단가 저장":"멤버십 만들기")+"</button>";
  if(has)h+='<button type="button" class="rt-mem-toggle">'+(myMember.active===false?"가입 받기 켜기":"가입 받기 끄기")+"</button>";
@@ -38239,11 +38237,11 @@ function fillDetailBoxes(){
    el.innerHTML='<p class="info" style="margin:0">지금은 '+esc(nick)+'님이 멤버십 가입을 받지 않아요.</p>';
    return;
   }
-  var price=Math.max(0,Math.floor(Number(cached.price)||0)),fee=feeOf(price);
+  var price=Math.max(0,Math.floor(Number(cached.price)||0));
   if(el.getAttribute("data-rt-mem-price")===String(price)&&el.querySelector(".rt-mem-join"))return;
   el.setAttribute("data-rt-mem-price",String(price));
   el.innerHTML='<p class="info" style="margin:0">가입 단가 <b>'+fmt(price)+'P</b> · 가입하면 '+esc(nick)+'님 멤버십 전용 지표를 볼 수 있어요.'
-   +(price>0?("<br>가입비 중 운영자 수수료 1%("+fmt(fee)+"P)를 떼고 "+fmt(price-fee)+"P가 "+esc(nick)+"님 계정으로 들어가요."):"<br>무료로 가입할 수 있어요.")
+   +(price>0?("<br>가입비 전액이 "+esc(nick)+"님 계정으로 들어가요."):"<br>무료로 가입할 수 있어요.")
    +(me?"":"<br>가입하려면 먼저 로그인해 주세요.")+"</p>"
    +'<div class="btns" style="margin-top:10px"><button class="btn primary rt-mem-join" type="button">'+fmt(price)+'P로 멤버십 가입하기</button></div>'
    +'<div class="rt-mem-msg" role="status" style="font-size:12px;color:var(--muted);margin-top:6px"></div>';
@@ -38260,9 +38258,9 @@ function join(owner,nick,btn,msgEl){
  d.ref("profiles/"+owner+"/membership").once("value").then(function(snap){
   var m=snap.val();
   if(!m||m.active===false){busy=false;btn.disabled=false;say("지금은 가입을 받지 않아요.");ownerCache[owner]=m||null;fillDetailBoxes();return}
-  var price=Math.max(0,Math.floor(Number(m.price)||0)),fee=feeOf(price),share=price-fee;
+  var price=Math.max(0,Math.floor(Number(m.price)||0)),share=price;
   if(myPoint!==null&&myPoint<price){busy=false;btn.disabled=false;say("포인트가 부족해요. 잔액 "+fmt(myPoint)+"P · 필요 "+fmt(price)+"P예요. 하루 첫 접속·지표 올리기·글 쓰기로 포인트가 자동으로 쌓여요.");return}
-  if(!window.confirm(nick+"님 멤버십에 가입할까요?\n가입비 "+fmt(price)+"P가 차감돼요. 운영자 수수료 1%("+fmt(fee)+"P)를 떼고 "+fmt(share)+"P가 "+nick+"님 계정으로 들어가요.")){
+  if(!window.confirm(nick+"님 멤버십에 가입할까요?\n가입비 "+fmt(price)+"P가 차감돼요. 전액이 "+nick+"님 계정으로 들어가요.")){
    busy=false;btn.disabled=false;return;
   }
   var r=myRef(),already=false;
@@ -38272,12 +38270,12 @@ function join(owner,nick,btn,msgEl){
    var bal=typeof v.pointBalance==="number"?v.pointBalance:0;
    if(bal<price)return;
    v.pointBalance=bal-price;
-   v.membershipsJoined[owner]={price:price,fee:fee,nick:nick,ts:Date.now()};
+   v.membershipsJoined[owner]={price:price,nick:nick,ts:Date.now()};
    return v;
   },function(err,committed){
    if(err){busy=false;btn.disabled=false;say("가입하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
    if(!committed){busy=false;btn.disabled=false;say(already?"이미 가입한 멤버십이에요. 다시 차감되지 않았어요.":"포인트가 부족해 차감되지 않았어요.");if(already)setTimeout(function(){location.reload()},400);return}
-   try{r.child("pointLedger").push({type:"membership-join",owner:owner,nick:nick,amount:-price,fee:fee,creatorShare:share,ts:Date.now()})}catch(e){}
+   try{r.child("pointLedger").push({type:"membership-join",owner:owner,nick:nick,amount:-price,creatorShare:share,ts:Date.now()})}catch(e){}
    function done(){
     busy=false;
     say(fmt(price)+"P로 가입했어요. 멤버십 전용 지표를 열게요.");
@@ -38286,7 +38284,7 @@ function join(owner,nick,btn,msgEl){
    if(share>0){
     var cr=d.ref("profiles/"+owner);
     cr.transaction(function(v){v=v||{};v.pointBalance=(typeof v.pointBalance==="number"?v.pointBalance:0)+share;return v},function(e2,c2){
-     if(!e2&&c2){try{cr.child("pointLedger").push({type:"membership-sale",amount:share,fee:fee,price:price,ts:Date.now()})}catch(e){}}
+     if(!e2&&c2){try{cr.child("pointLedger").push({type:"membership-sale",amount:share,price:price,ts:Date.now()})}catch(e){}}
      done();
     });
    }else done();
