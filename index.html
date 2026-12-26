@@ -35856,6 +35856,21 @@ function refreshViaProxy(){
 refresh();setInterval(refresh,600000);
 })();
 </script>
+<script>
+/* 서버 데이터베이스에서 지표 과거 값 읽기 (없으면 빈 배열, 기존 직접 수집으로 물러남) */
+window.RTServerHistory=function(id,from,to){
+ var q='https://api.rtede.com/values/history?id='+encodeURIComponent(id);
+ if(from)q+='&from='+encodeURIComponent(from);
+ if(to)q+='&to='+encodeURIComponent(to);
+ return fetch(q).then(function(r){if(!r.ok)throw 0;return r.json()})
+  .then(function(j){return (j&&j.ok&&j.rows)?j.rows:[]})
+  .catch(function(){return []});
+};
+window.RTServerStats=function(){
+ return fetch('https://api.rtede.com/values/stats')
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null});
+};
+</script>
 <style id="kp-mobile-home2">
 /* 홈 세 칸 모바일 축소 (2026-12-23): 이번 주 일정·AI 브리핑·지표 발표 전후 비교 */
 @media(max-width:760px){
