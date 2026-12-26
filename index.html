@@ -37921,6 +37921,9 @@ new MutationObserver(function(){run()}).observe(document.body,{childList:true,su
 .rt-pt button:disabled{opacity:.55;cursor:default}
 .rt-pt-msg{font-size:12px;color:var(--mut,#68727e);min-height:16px}
 .rt-lg-extra{display:flex;gap:6px;margin-top:8px}.rt-lg-extra button{flex:1;font:inherit;font-size:13px;border:1px solid var(--bd,#e4e7eb);background:var(--sf,#fff);color:var(--tx,#1a1e24);border-radius:10px;padding:10px 6px;cursor:pointer}
+.rt-lg-extra button[data-rt-login="kakao"]{background:#FEE500;border-color:#FEE500;color:rgba(0,0,0,.85);font-weight:600}
+.rt-lg-extra button[data-rt-login="naver"]{background:#03C75A;border-color:#03C75A;color:#fff;font-weight:600}
+.rt-lg-extra button[data-rt-login]:hover{filter:brightness(.97)}
 .pfcard .rt-pt{margin:10px 0;padding:10px 11px;text-align:left}.pfcard .rt-pt h3{font-size:13px}.pfcard .rt-pt-cell b{font-size:15px}.pfcard .rt-pt button{font-size:12px;padding:5px 10px}
 .rt-wd{border:1px solid var(--bd,#e4e7eb);border-radius:12px;padding:10px 11px;margin:8px 0 2px;background:var(--sf2,#f1f3f5)}
 .rt-wd h4{font-size:12.5px;margin:0 0 6px}
@@ -38198,8 +38201,10 @@ function rtAuthReturn(){
  rtAuthDone=true;
  q.delete("rtAuthCode");q.delete("rtAuthError");
  try{var qs=q.toString();history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+(location.hash||""))}catch(e){}
- if(err){try{msg("카카오·네이버 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.")}catch(e){}
-  if(typeof window.__hlkrxShowLoginError==="function")window.__hlkrxShowLoginError("카카오·네이버 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.");
+ if(err){var ep=String(err).split(":");var en=ep[0]==="kakao"?"카카오":ep[0]==="naver"?"네이버":"카카오·네이버";
+  var em=en+" 로그인에 실패했어요. 잠시 후 다시 시도해 주세요. (사유: "+err+")";
+  try{msg(em)}catch(e){}
+  if(typeof window.__hlkrxShowLoginError==="function")window.__hlkrxShowLoginError(em);
   return}
  fetch("https://api.rtede.com/auth/exchange",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})})
  .then(function(r){if(!r.ok)throw new Error("exchange");return r.json()})
