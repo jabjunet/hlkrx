@@ -38112,6 +38112,213 @@ run();listen();
 new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<!-- 창작자 멤버십 (2026-12-26): 누구나 자기 멤버십을 만들고 가입 단가(포인트)를 정한다.
+     가입하면 포인트가 차감되고 운영자 수수료 1%를 뗀 99%가 주인 계정(profiles/{uid})으로 들어간다.
+     가입 기록은 profiles/{uid}/membershipsJoined와 pointLedger에 남고, 멤버십 전용 지표는 가입자에게 열린다.
+     실제 돈 결제는 PG 심사 중이라 포인트 가입으로만 동작한다. -->
+<style id="rt-member-style">
+.rt-mem{margin:12px 0;padding:12px 14px;border:1px solid var(--bd,#e4e7eb);border-radius:14px;background:var(--sf,#fff);color:var(--tx,#1a1e24);box-sizing:border-box;width:100%;text-align:left}
+.rt-mem h3{font-size:14px;margin:0 0 4px}.rt-mem p{font-size:12px;color:var(--mut,#68727e);margin:0 0 8px;line-height:1.55}
+.rt-mem .rt-mem-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.rt-mem input[type=number]{font:inherit;font-size:13px;width:110px;padding:6px 8px;border:1px solid var(--bd,#e4e7eb);border-radius:8px;background:var(--sf,#fff);color:var(--tx,#1a1e24)}
+.rt-mem button{font:inherit;font-size:12.5px;border:1px solid var(--bd,#e4e7eb);background:var(--sf,#fff);color:var(--tx,#1a1e24);border-radius:999px;padding:6px 12px;cursor:pointer}
+.rt-mem button.primary{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
+.rt-mem button:disabled{opacity:.55;cursor:default}
+.rt-mem .rt-mem-msg{font-size:12px;color:var(--mut,#68727e);min-height:16px}
+#rt-member-menu{margin-top:12px}
+#rt-member-menu .rt-mem{margin:0;padding:10px 11px}
+.pfcard .rt-mem{margin:10px 0;padding:10px 11px}
+</style>
+<script id="rt-member-js">
+(function(){
+"use strict";
+var FEE_RATE=0.01;
+var me=null,myPoint=null,myMember=null,joined={},ownerCache={},busy=false;
+function fmt(n){return n===null||n===undefined?"—":Number(n).toLocaleString("ko-KR")}
+function feeOf(p){return p>0?Math.max(1,Math.round(p*FEE_RATE)):0}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function db(){try{if(typeof firebase==="undefined"||!firebase.database)return null;if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);return firebase.database()}catch(e){return null}}
+function myRef(){var d=db();return (d&&me)?d.ref("profiles/"+me.uid):null}
+function memberFormHtml(){
+ var has=!!myMember;
+ var price=has?myMember.price:1000;
+ var h="<h3>내 멤버십</h3>";
+ if(!me){h+="<p>로그인하면 내 멤버십을 만들고 가입 단가를 정할 수 있어요. 가입한 사람은 내 멤버십 전용 지표를 볼 수 있어요.</p>";return h}
+ h+="<p>"+(has?("지금 가입 단가는 <b>"+fmt(price)+"P</b>이고, 가입 받기는 <b>"+(myMember.active===false?"꺼져":"켜져")+"</b> 있어요."):"아직 멤버십이 없어요. 가입 단가를 정해 만들면, 가입한 사람이 내 멤버십 전용 지표를 볼 수 있어요.")
+  +"<br>가입비가 들어오면 운영자 수수료 1%를 떼고 99%가 내 계정으로 들어와요. 실제 돈 결제는 아직 열리지 않아 포인트로만 가입해요.</p>";
+ h+='<div class="rt-mem-row"><label>가입 단가 <input type="number" class="rt-mem-price" min="0" max="100000" step="10" value="'+price+'"> P</label>'
+  +'<button type="button" class="primary rt-mem-save">'+(has?"단가 저장":"멤버십 만들기")+"</button>";
+ if(has)h+='<button type="button" class="rt-mem-toggle">'+(myMember.active===false?"가입 받기 켜기":"가입 받기 끄기")+"</button>";
+ h+='</div><div class="rt-mem-msg" role="status"></div>';
+ return h;
+}
+function bindForm(box){
+ var save=box.querySelector(".rt-mem-save"),toggle=box.querySelector(".rt-mem-toggle"),input=box.querySelector(".rt-mem-price"),msg=box.querySelector(".rt-mem-msg");
+ function say(t){if(msg)msg.textContent=t||""}
+ if(save)save.addEventListener("click",function(){
+  var price=Math.floor(Number(input&&input.value));
+  if(!isFinite(price)||price<0||price>100000){say("가입 단가는 0P부터 100,000P까지 정할 수 있어요.");return}
+  saveMembership(price,myMember?myMember.active!==false:true,save,say);
+ });
+ if(toggle)toggle.addEventListener("click",function(){
+  saveMembership(myMember.price,myMember.active===false,toggle,say);
+ });
+}
+function saveMembership(price,active,btn,say){
+ if(!me){say("먼저 로그인해 주세요.");return}
+ var r=myRef();if(!r){say("장부를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+ btn.disabled=true;
+ r.child("membership").set({price:price,active:active,updatedAt:Date.now(),nick:(me.displayName||"")},function(err){
+  btn.disabled=false;
+  say(err?"저장하지 못했어요. 잠시 후 다시 시도해 주세요.":("멤버십을 저장했어요. 가입 단가 "+fmt(price)+"P"+(active?" · 가입 받는 중이에요.":" · 가입 받기는 꺼져 있어요.")));
+ });
+}
+function sig(){return (me?me.uid:"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+Object.keys(joined).sort().join(",")}
+function fillBox(el,extraHtml){
+ if(!el)return;
+ var s=sig()+(extraHtml?"|j":"");
+ if(el.getAttribute("data-rt-mem-sig")===s)return;
+ el.setAttribute("data-rt-mem-sig",s);
+ el.innerHTML=memberFormHtml()+(extraHtml||"");
+ bindForm(el);
+}
+function fillMenu(){
+ var host=document.getElementById("rt-member-menu");if(!host)return;
+ var box=host.querySelector(".rt-mem");
+ if(!box){box=document.createElement("section");box.className="rt-mem";host.appendChild(box)}
+ fillBox(box,"");
+}
+function fillProfile(){
+ var pf=document.querySelector("#pf-ov .pfcard");if(!pf)return;
+ var box=document.getElementById("rt-member-profile");
+ if(!box){
+  box=document.createElement("section");box.className="rt-mem";box.id="rt-member-profile";
+  var pts=document.getElementById("rt-points-box");
+  if(pts&&pts.parentNode===pf)pf.insertBefore(box,pts.nextSibling);else pf.appendChild(box);
+ }
+ var keys=Object.keys(joined);
+ var extra="";
+ if(me&&keys.length){
+  extra="<p style=\"margin-top:8px\">가입한 멤버십 "+keys.length+"개: "
+   +keys.map(function(k){return esc((joined[k]&&joined[k].nick)||"창작자")}).join(" · ")+"</p>";
+ }
+ fillBox(box,extra);
+}
+function fillDetailBoxes(){
+ document.querySelectorAll("[data-rt-member-box]").forEach(function(el){
+  var owner=el.getAttribute("data-owner")||"",nick=el.getAttribute("data-nick")||"창작자";
+  var stateKey=owner+"|"+(me?me.uid:"")+"|"+(me&&joined[owner]?"joined":"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+(ownerCache[owner]===undefined?"?":(ownerCache[owner]?ownerCache[owner].price+"/"+(ownerCache[owner].active===false?0:1):"none"));
+  if(el.getAttribute("data-rt-mem-state")===stateKey)return;
+  el.setAttribute("data-rt-mem-state",stateKey);
+  if(!owner){el.innerHTML='<p class="info" style="margin:0">올린 사람 계정을 확인하지 못해 멤버십 가입을 열 수 없어요.</p>';return}
+  if(me&&owner===me.uid){
+   el.innerHTML='<p class="info" style="margin:0">내 멤버십이에요. '+(myMember?("가입 단가 "+fmt(myMember.price)+"P · 가입 받기 "+(myMember.active===false?"꺼짐":"켜짐")+". 단가는 왼쪽 내 멤버십 칸이나 프로필에서 바꿀 수 있어요."):"아직 멤버십을 만들지 않았어요. 왼쪽 내 멤버십 칸이나 프로필에서 만들 수 있어요.")+"</p>";
+   return;
+  }
+  if(me&&joined[owner]){
+   el.innerHTML='<p class="info" style="margin:0"><b>'+esc(nick)+'님 멤버십에 가입했어요.</b> 멤버십 전용 지표를 볼 수 있어요.</p>';
+   return;
+  }
+  var cached=ownerCache[owner];
+  if(cached===undefined){
+   if(el.getAttribute("data-rt-mem-loading"))return;
+   el.setAttribute("data-rt-mem-loading","1");
+   var d=db();if(!d){el.removeAttribute("data-rt-mem-loading");el.removeAttribute("data-rt-mem-state");return}
+   d.ref("profiles/"+owner+"/membership").once("value").then(function(snap){
+    ownerCache[owner]=snap.val()||null;
+    el.removeAttribute("data-rt-mem-loading");
+    fillDetailBoxes();
+   }).catch(function(){ownerCache[owner]=null;el.removeAttribute("data-rt-mem-loading");fillDetailBoxes()});
+   return;
+  }
+  if(!cached){
+   el.innerHTML='<p class="info" style="margin:0">아직 '+esc(nick)+'님이 멤버십을 만들지 않았어요.</p>';
+   return;
+  }
+  if(cached.active===false){
+   el.innerHTML='<p class="info" style="margin:0">지금은 '+esc(nick)+'님이 멤버십 가입을 받지 않아요.</p>';
+   return;
+  }
+  var price=Math.max(0,Math.floor(Number(cached.price)||0)),fee=feeOf(price);
+  if(el.getAttribute("data-rt-mem-price")===String(price)&&el.querySelector(".rt-mem-join"))return;
+  el.setAttribute("data-rt-mem-price",String(price));
+  el.innerHTML='<p class="info" style="margin:0">가입 단가 <b>'+fmt(price)+'P</b> · 가입하면 '+esc(nick)+'님 멤버십 전용 지표를 볼 수 있어요.'
+   +(price>0?("<br>가입비 중 운영자 수수료 1%("+fmt(fee)+"P)를 떼고 "+fmt(price-fee)+"P가 "+esc(nick)+"님 계정으로 들어가요."):"<br>무료로 가입할 수 있어요.")
+   +(me?"":"<br>가입하려면 먼저 로그인해 주세요.")+"</p>"
+   +'<div class="btns" style="margin-top:10px"><button class="btn primary rt-mem-join" type="button">'+fmt(price)+'P로 멤버십 가입하기</button></div>'
+   +'<div class="rt-mem-msg" role="status" style="font-size:12px;color:var(--muted);margin-top:6px"></div>';
+  var btn=el.querySelector(".rt-mem-join");
+  if(btn)btn.addEventListener("click",function(){join(owner,nick,btn,el.querySelector(".rt-mem-msg"))});
+ });
+}
+function join(owner,nick,btn,msgEl){
+ function say(t){if(msgEl)msgEl.textContent=t||""}
+ if(busy)return;
+ if(!me){say("가입하려면 먼저 로그인해 주세요.");return}
+ var d=db();if(!d){say("장부를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+ busy=true;btn.disabled=true;
+ d.ref("profiles/"+owner+"/membership").once("value").then(function(snap){
+  var m=snap.val();
+  if(!m||m.active===false){busy=false;btn.disabled=false;say("지금은 가입을 받지 않아요.");ownerCache[owner]=m||null;fillDetailBoxes();return}
+  var price=Math.max(0,Math.floor(Number(m.price)||0)),fee=feeOf(price),share=price-fee;
+  if(myPoint!==null&&myPoint<price){busy=false;btn.disabled=false;say("포인트가 부족해요. 잔액 "+fmt(myPoint)+"P · 필요 "+fmt(price)+"P예요. 하루 첫 접속·지표 올리기·글 쓰기로 포인트가 자동으로 쌓여요.");return}
+  if(!window.confirm(nick+"님 멤버십에 가입할까요?\n가입비 "+fmt(price)+"P가 차감돼요. 운영자 수수료 1%("+fmt(fee)+"P)를 떼고 "+fmt(share)+"P가 "+nick+"님 계정으로 들어가요.")){
+   busy=false;btn.disabled=false;return;
+  }
+  var r=myRef(),already=false;
+  r.transaction(function(v){
+   v=v||{};v.membershipsJoined=v.membershipsJoined||{};
+   if(v.membershipsJoined[owner]){already=true;return}
+   var bal=typeof v.pointBalance==="number"?v.pointBalance:0;
+   if(bal<price)return;
+   v.pointBalance=bal-price;
+   v.membershipsJoined[owner]={price:price,fee:fee,nick:nick,ts:Date.now()};
+   return v;
+  },function(err,committed){
+   if(err){busy=false;btn.disabled=false;say("가입하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+   if(!committed){busy=false;btn.disabled=false;say(already?"이미 가입한 멤버십이에요. 다시 차감되지 않았어요.":"포인트가 부족해 차감되지 않았어요.");if(already)setTimeout(function(){location.reload()},400);return}
+   try{r.child("pointLedger").push({type:"membership-join",owner:owner,nick:nick,amount:-price,fee:fee,creatorShare:share,ts:Date.now()})}catch(e){}
+   function done(){
+    busy=false;
+    say(fmt(price)+"P로 가입했어요. 멤버십 전용 지표를 열게요.");
+    setTimeout(function(){location.reload()},700);
+   }
+   if(share>0){
+    var cr=d.ref("profiles/"+owner);
+    cr.transaction(function(v){v=v||{};v.pointBalance=(typeof v.pointBalance==="number"?v.pointBalance:0)+share;return v},function(e2,c2){
+     if(!e2&&c2){try{cr.child("pointLedger").push({type:"membership-sale",amount:share,fee:fee,price:price,ts:Date.now()})}catch(e){}}
+     done();
+    });
+   }else done();
+  });
+ }).catch(function(){busy=false;btn.disabled=false;say("멤버십 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")});
+}
+function drawAll(){try{fillMenu();fillProfile();fillDetailBoxes()}catch(e){}}
+function listen(){
+ try{
+  if(typeof firebase==="undefined"||!firebase.auth){setTimeout(listen,800);return}
+  if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(function(u){
+   me=u||null;myPoint=null;myMember=null;joined={};
+   if(listen.__ref){try{listen.__ref.off()}catch(e){}listen.__ref=null}
+   drawAll();
+   if(!u)return;
+   var r=myRef();if(!r)return;listen.__ref=r;
+   r.on("value",function(snap){
+    var v=snap.val()||{};
+    myPoint=typeof v.pointBalance==="number"?v.pointBalance:0;
+    myMember=(v.membership&&typeof v.membership==="object")?v.membership:null;
+    joined=(v.membershipsJoined&&typeof v.membershipsJoined==="object")?v.membershipsJoined:{};
+    drawAll();
+   });
+  });
+ }catch(e){setTimeout(listen,1200)}
+}
+drawAll();listen();
+new MutationObserver(function(){drawAll()}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
 
 <style>/* 프로필 시안 1 작게 2026-12-24: 가로 넓은 기본형 모양, 전체 크기 축소 */
 #pf-ov .lgbox{width:min(440px,calc(100vw - 24px))!important;max-width:min(440px,calc(100vw - 24px))!important;border-radius:16px;padding:12px 16px 14px}
