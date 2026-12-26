@@ -701,8 +701,8 @@ function channelHtml(){
  h+='<div style="font-size:18px">'+pfNameHtml(first,34)+'</div>';
  if(pf.bio)h+='<p class="info" style="margin:8px 0 0">'+esc(pf.bio)+'</p>';
  h+='<p class="info" style="margin:8px 0 0">'+(mine?'내 커뮤니티 채널이에요. ':'')+'올린 지표 '+items.length+'개'
-  +(mine?' · 멤버십 가입 단가는 아래에서 정할 수 있어요.':' · 가입하면 이 사람이 멤버십 전용으로 올린 지표를 볼 수 있어요.')+'</p>';
- h+='<div data-rt-member-box data-owner="'+esc(channelUid||'')+'" data-nick="'+esc(channelNick||'익명')+'" style="margin-top:10px"><p class="info" style="margin:0">멤버십 정보를 불러오는 중이에요.</p></div>';
+  +(mine?'':' · 가입하면 이 사람이 멤버십 전용으로 올린 지표를 볼 수 있어요.')+'</p>';
+ h+='<div data-rt-member-box data-rt-channel="1" data-owner="'+esc(channelUid||'')+'" data-nick="'+esc(channelNick||'익명')+'" style="margin-top:10px"></div>';
  h+='</div>';
  h+='<h3 style="margin:14px 0 4px">올린 지표 '+items.length+'개</h3>';
  if(!items.length)h+='<div class="emptybox" style="border:0">아직 올린 지표가 없어요.'+(mine?'<br><button class="btn primary" id="uChanPost" type="button" style="margin-top:12px">지표 올리기</button>':'')+'</div>';
@@ -3618,12 +3618,20 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 #rt-member-menu .rt-mem{margin:0;padding:9px 11px}
 #rt-member-menu .rt-mem h3{margin:0;font-size:14px}
 .pfcard .rt-mem{margin:10px 0;padding:10px 11px}
+.rt-mem-fold-title{font-size:14px;font-weight:700;margin:0;cursor:pointer;display:inline-block}
+.rt-mem-fold-body{margin-top:8px}
+.rt-mem-fold-body .rt-mem-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+.rt-mem-fold-body input[type=number]{font:inherit;font-size:13px;width:110px;padding:6px 8px;border:1px solid var(--bd,#e4e7eb);border-radius:8px;background:var(--sf,#fff);color:var(--tx,#1a1e24)}
+.rt-mem-fold-body button{font:inherit;font-size:12.5px;border:1px solid var(--bd,#e4e7eb);background:var(--sf,#fff);color:var(--tx,#1a1e24);border-radius:999px;padding:6px 12px;cursor:pointer}
+.rt-mem-fold-body button.primary{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
+.rt-mem-fold-body button:disabled{opacity:.55;cursor:default}
+.rt-mem-fold-body .rt-mem-msg{font-size:12px;color:var(--mut,#68727e);min-height:16px;margin-top:4px}
 </style>
 <script id="rt-member-js">
 (function(){
 "use strict";
 var FEE_RATE=0.01;
-var me=null,myPoint=null,myMember=null,joined={},ownerCache={},busy=false;
+var me=null,myPoint=null,myMember=null,joined={},ownerCache={},busy=false,chanMemOpen=false;
 function fmt(n){return n===null||n===undefined?"—":Number(n).toLocaleString("ko-KR")}
 function feeOf(p){return p>0?Math.max(1,Math.round(p*FEE_RATE)):0}
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -3641,6 +3649,28 @@ function memberFormHtml(title){
  if(has)h+='<button type="button" class="rt-mem-toggle">'+(myMember.active===false?"가입 받기 켜기":"가입 받기 끄기")+"</button>";
  h+='</div><div class="rt-mem-msg" role="status"></div>';
  return h;
+}
+function channelMemberHtml(){
+ var has=!!myMember;
+ var price=has?myMember.price:1000;
+ return '<h3 class="rt-mem-fold-title" role="button" tabindex="0" aria-expanded="'+(chanMemOpen?"true":"false")+'">내 멤버십</h3>'
+  +'<div class="rt-mem-fold-body"'+(chanMemOpen?"":" hidden")+'>'
+  +'<div class="rt-mem-row"><label>가입 단가 <input type="number" class="rt-mem-price" min="0" max="100000" step="10" value="'+price+'"> P</label>'
+  +'<button type="button" class="primary rt-mem-save">'+(has?"단가 저장":"멤버십 만들기")+"</button></div>"
+  +'<div class="rt-mem-msg" role="status"></div></div>';
+}
+function bindChannelForm(el){
+ var title=el.querySelector(".rt-mem-fold-title"),body=el.querySelector(".rt-mem-fold-body");
+ function toggle(){
+  chanMemOpen=!chanMemOpen;
+  if(body)body.hidden=!chanMemOpen;
+  if(title)title.setAttribute("aria-expanded",chanMemOpen?"true":"false");
+ }
+ if(title){
+  title.addEventListener("click",toggle);
+  title.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle()}});
+ }
+ bindForm(el);
 }
 function bindForm(box){
  var save=box.querySelector(".rt-mem-save"),toggle=box.querySelector(".rt-mem-toggle"),input=box.querySelector(".rt-mem-price"),msg=box.querySelector(".rt-mem-msg");
@@ -3710,8 +3740,13 @@ function fillDetailBoxes(){
   el.setAttribute("data-rt-mem-state",stateKey);
   if(!owner){el.innerHTML='<p class="info" style="margin:0">올린 사람 계정을 확인하지 못해 멤버십 가입을 열 수 없어요.</p>';return}
   if(me&&owner===me.uid){
-   el.innerHTML=memberFormHtml();
-   bindForm(el);
+   if(el.getAttribute("data-rt-channel")){
+    el.innerHTML=channelMemberHtml();
+    bindChannelForm(el);
+   }else{
+    el.innerHTML=memberFormHtml();
+    bindForm(el);
+   }
    return;
   }
   if(me&&joined[owner]){
