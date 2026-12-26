@@ -22922,9 +22922,11 @@ try{
 try{if(firebase.auth().setPersistence&&firebase.auth.Auth&&firebase.auth.Auth.Persistence){var pp=firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);if(pp&&pp.catch)pp.catch(function(){})}}catch(e){}
 firebase.auth().onAuthStateChanged(function(u){
 if(u){
+/* 카카오·네이버 커스텀 토큰 계정은 이메일이 없을 수 있다(닉네임만 동의).
+   이메일이 없다고 로그인 표시·프로필 동기화를 건너뛰면 로그인은 됐는데
+   헤더에 프로필이 안 뜨므로, uid를 로그인 표시로 함께 쓴다 */
 var email=String(u.email||"").trim();
-if(email){
-try{localStorage.setItem(KEY,email)}catch(e){}
+try{localStorage.setItem(KEY,email||String(u.uid||""))}catch(e){}
 var p=prof();
 /* 사용자가 직접 골라 저장한 사진(hlkrx_uimg)이 있으면 그 사진이 항상 우선한다:
    동기화가 프로필을 다시 쓸 때도 저장된 사진으로 되돌려 놓고, 구글 계정 사진으로는
@@ -22936,10 +22938,12 @@ else{
 if(isWebImg(p.img))p.img="";
 if(!p.custom&&!String(p.nick||"").trim()&&u.displayName)p.nick=String(u.displayName);
 }
-p.email=email;p.done=1;saveProf(p);
+if(!String(p.nick||"").trim()&&/^kakao:/.test(String(u.uid||"")))p.nick="카카오 사용자";
+if(!String(p.nick||"").trim()&&/^naver:/.test(String(u.uid||"")))p.nick="네이버 사용자";
+if(email)p.email=email;else if(p.email)delete p.email;
+p.done=1;saveProf(p);
 srvPushAcct(u);
 srvPull(u);
-}
 close();
 }else{
 try{localStorage.removeItem(KEY)}catch(e){}
@@ -38219,6 +38223,19 @@ function rtAuthReturn(){
     firebase.auth().signInWithCustomToken(data.token).then(function(cred){
      try{
       var p=data.profile||{};var u=cred&&cred.user;
+      if(u){
+       try{localStorage.setItem("hlkrx_uid",String(u.email||u.uid||""))}catch(e){}
+       var dispNick=p.nickname||u.displayName||"";
+       try{var lp=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");
+        if(lp&&typeof lp==="object"){
+         if(lp.custom&&String(lp.nick||"").trim())dispNick=lp.nick;
+         else if(p.nickname){lp.nick=p.nickname;lp.done=1;localStorage.setItem("hlkrx_prof",JSON.stringify(lp))}
+        }}catch(e){}
+       var lov=document.getElementById("lg-ov");if(lov)lov.hidden=true;
+       var lob=document.getElementById("lg-open");if(lob)lob.hidden=true;
+       var lwho=document.getElementById("lg-who");if(lwho)lwho.hidden=false;
+       var lwn=document.getElementById("lg-who-nick");if(lwn&&dispNick)lwn.textContent=dispNick;
+      }
       if(u&&u.updateProfile&&(p.nickname||p.picture)&&!u.displayName){
        u.updateProfile({displayName:p.nickname||null,photoURL:p.picture||null}).catch(function(){});
       }
