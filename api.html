@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기업용 데이터 API - RTEDE</title>
+<meta name="description" content="RTEDE가 기록한 경제지표·암호화폐·부동산 데이터를 기업 프로그램에서 바로 조회하는 API 안내입니다.">
+<style>
+body{margin:0;background:#0c1220;color:#e8edf5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+a{color:#56B4DC} h1{font-size:24px} h2{font-size:17px;margin-top:32px}
+.box{background:#121a2c;border:1px solid #22304d;border-radius:12px;padding:16px 18px;margin:14px 0}
+code,pre{background:#0a0f1c;border:1px solid #22304d;border-radius:8px}
+code{padding:1px 6px} pre{padding:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse} th,td{border-bottom:1px solid #22304d;padding:8px;text-align:left}
+.small{color:#9fb0c9;font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">RTEDE</a> · 기업용 데이터 API</p>
+<h1>기업용 데이터 API</h1>
+<p>RTEDE 서버가 주기적으로 기록한 경제 데이터를, 기업 프로그램에서 키 하나로 바로 조회할 수 있습니다.
+값마다 출처, 산출 기준, 기준일과 기록 시각이 함께 나갑니다.</p>
+
+<h2>제공 데이터</h2>
+<div class="box">
+<p>경제지표 100개(FRED), 암호화폐 가격·김치프리미엄·펀딩·미결제약정, 채권 스프레드 계산값,
+국토교통부 아파트 실거래 기록을 제공합니다.</p>
+<p class="small">출처 조건상 재배포가 금지된 데이터(주식 시세, 뉴스 등)는 API에 포함하지 않습니다.
+판매 가능한 출처만 내보내며, 각 데이터의 출처와 이용 조건은 조회 결과에 함께 표시됩니다.</p>
+</div>
+
+<h2>요금제</h2>
+<table>
+<tr><th>구분</th><th>무료</th><th>유료(도입 예정)</th></tr>
+<tr><td>월 조회 횟수</td><td>1,000회</td><td>100,000회</td></tr>
+<tr><td>한 번에 받는 줄 수</td><td>100줄</td><td>5,000줄</td></tr>
+<tr><td>과거 범위</td><td>최근 1년</td><td>전체 기간</td></tr>
+</table>
+<p class="small">유료 요금제 가격과 결제 방식은 도입 시 공지합니다. 지금은 무료 키를 신청해 쓸 수 있습니다.</p>
+
+<h2>사용 방법</h2>
+<p>발급받은 키를 <code>X-API-Key</code> 헤더에 넣어 조회합니다.</p>
+<pre>curl -H "X-API-Key: 발급받은키" https://api.rtede.com/api/v1/catalog
+curl -H "X-API-Key: 발급받은키" "https://api.rtede.com/api/v1/latest?id=DGS10"
+curl -H "X-API-Key: 발급받은키" "https://api.rtede.com/api/v1/series?id=DGS10&amp;from=2025-01-01&amp;limit=100"
+curl -H "X-API-Key: 발급받은키" "https://api.rtede.com/api/v1/estate?limit=10"
+curl -H "X-API-Key: 발급받은키" https://api.rtede.com/api/v1/usage</pre>
+<p class="small">월 한도를 넘으면 429 응답이 돌아오고, 사용량은 <code>/api/v1/usage</code>에서 확인할 수 있습니다.</p>
+
+<h2>키 신청</h2>
+<div class="box">
+<p>회사명과 사용 목적을 적어 <a href="mailto:contact@rtede.com">contact@rtede.com</a>으로 보내 주세요.
+확인 후 무료 키를 발급해 드립니다.</p>
+</div>
+</main>
+</body>
+</html>
