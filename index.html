@@ -38128,30 +38128,54 @@ new MutationObserver(function(){run()}).observe(document.documentElement,{childL
 #rt-member-menu{margin-top:12px}
 #rt-member-menu .rt-mem{margin:0;padding:10px 11px}
 .pfcard .rt-mem{margin:10px 0;padding:10px 11px}
+
+.rt-mem-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.rt-mem-cell{border:1px solid var(--bd,#e4e7eb);border-radius:10px;padding:7px 9px}
+.rt-mem-cell span{display:block;font-size:11px;color:var(--mut,#68727e)}
+.rt-mem-cell b{font-size:14px}
+.rt-mem-note{font-size:11px;color:var(--mut,#68727e);margin:4px 0 0;line-height:1.5}
+.rt-mem .rt-mem-edit,.rt-mem-fold-body .rt-mem-edit{border:0;background:none;padding:6px 4px;font-size:12px;color:var(--mut,#68727e);text-decoration:underline;cursor:pointer}
 </style>
 <script id="rt-member-js">
 (function(){
 "use strict";
-var me=null,myPoint=null,myMember=null,joined={},ownerCache={},busy=false;
+var me=null,myPoint=null,myMember=null,joined={},ownerCache={},busy=false,saleStats=null,memPriceOpen=false;
 function fmt(n){return n===null||n===undefined?"—":Number(n).toLocaleString("ko-KR")}
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function db(){try{if(typeof firebase==="undefined"||!firebase.database)return null;if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);return firebase.database()}catch(e){return null}}
 function myRef(){var d=db();return (d&&me)?d.ref("profiles/"+me.uid):null}
-function memberFormHtml(){
+function memberStatusHtml(){
+ var st=saleStats;
+ return '<div class="rt-mem-stats">'
+  +'<div class="rt-mem-cell"><span>가입한 사람</span><b>'+(st?fmt(st.count)+"명":"—")+"</b></div>"
+  +'<div class="rt-mem-cell"><span>받은 포인트</span><b>'+(st?fmt(st.total)+"P":"—")+"</b></div>"
+  +'<div class="rt-mem-cell"><span>가입 단가</span><b>'+fmt(myMember.price)+"P</b></div>"
+  +'<div class="rt-mem-cell"><span>가입 받기</span><b>'+(myMember.active===false?"꺼짐":"켜짐")+"</b></div></div>"
+  +'<div class="rt-mem-row"><button type="button" class="rt-mem-toggle">'+(myMember.active===false?"가입 받기 켜기":"가입 받기 끄기")+"</button>"
+  +'<button type="button" class="rt-mem-edit">단가 바꾸기</button></div>'
+  +'<p class="rt-mem-note">가입한 사람과 받은 포인트는 장부 기록 기준이에요. 기록이 남기 전 무료 가입은 셀 수 없어요.</p>'
+  +'<div class="rt-mem-msg" role="status"></div>';
+}
+function priceFormHtml(has,price){
+ return '<div class="rt-mem-row"><label>가입 단가 <input type="number" class="rt-mem-price" min="0" max="100000" step="10" value="'+price+'"> P</label>'
+  +'<button type="button" class="primary rt-mem-save">'+(has?"단가 저장":"멤버십 만들기")+"</button>"
+  +(has?'<button type="button" class="rt-mem-edit-close">닫기</button>':"")
+  +'</div><div class="rt-mem-msg" role="status"></div>';
+}
+function memberFormHtml(title){
  var has=!!myMember;
- var price=has?myMember.price:1000;
- var h="<h3>내 멤버십</h3>";
+ var h="<h3>"+(title||"내 멤버십")+"</h3>";
  if(!me){h+="<p>로그인하면 내 멤버십을 만들고 가입 단가를 정할 수 있어요. 가입한 사람은 내 멤버십 전용 지표를 볼 수 있어요.</p>";return h}
- if(!has)h+="<p>아직 멤버십이 없어요. 가입 단가를 정해 만들면, 가입한 사람이 내 멤버십 전용 지표를 볼 수 있어요.</p>";
- h+='<div class="rt-mem-row"><label>가입 단가 <input type="number" class="rt-mem-price" min="0" max="100000" step="10" value="'+price+'"> P</label>'
-  +'<button type="button" class="primary rt-mem-save">'+(has?"단가 저장":"멤버십 만들기")+"</button>";
- if(has)h+='<button type="button" class="rt-mem-toggle">'+(myMember.active===false?"가입 받기 켜기":"가입 받기 끄기")+"</button>";
- h+='</div><div class="rt-mem-msg" role="status"></div>';
+ if(!has){h+="<p>아직 멤버십이 없어요. 가입 단가를 정해 만들면, 가입한 사람이 내 멤버십 전용 지표를 볼 수 있어요.</p>"+priceFormHtml(false,1000);return h}
+ h+=memPriceOpen?priceFormHtml(true,myMember.price):memberStatusHtml();
  return h;
 }
 function bindForm(box){
  var save=box.querySelector(".rt-mem-save"),toggle=box.querySelector(".rt-mem-toggle"),input=box.querySelector(".rt-mem-price"),msg=box.querySelector(".rt-mem-msg");
  function say(t){if(msg)msg.textContent=t||""}
+ var edit=box.querySelector(".rt-mem-edit"),close=box.querySelector(".rt-mem-edit-close");
+ if(edit)edit.addEventListener("click",function(){memPriceOpen=true;drawAll()});
+ if(close)close.addEventListener("click",function(){memPriceOpen=false;drawAll()});
  if(save)save.addEventListener("click",function(){
   var price=Math.floor(Number(input&&input.value));
   if(!isFinite(price)||price<0||price>100000){say("가입 단가는 0P부터 100,000P까지 정할 수 있어요.");return}
@@ -38167,10 +38191,12 @@ function saveMembership(price,active,btn,say){
  btn.disabled=true;
  r.child("membership").set({price:price,active:active,updatedAt:Date.now(),nick:(me.displayName||"")},function(err){
   btn.disabled=false;
+  if(!err)memPriceOpen=false;
   say(err?"저장하지 못했어요. 잠시 후 다시 시도해 주세요.":"");
+  if(!err)drawAll();
  });
 }
-function sig(){return (me?me.uid:"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+Object.keys(joined).sort().join(",")}
+function sig(){return (me?me.uid:"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+Object.keys(joined).sort().join(",")+"|"+(saleStats?saleStats.count+"/"+saleStats.total:"-")+"|"+(memPriceOpen?1:0)}
 function fillBox(el,extraHtml){
  if(!el)return;
  var s=sig()+(extraHtml?"|j":"");
@@ -38204,7 +38230,7 @@ function fillProfile(){
 function fillDetailBoxes(){
  document.querySelectorAll("[data-rt-member-box]").forEach(function(el){
   var owner=el.getAttribute("data-owner")||"",nick=el.getAttribute("data-nick")||"창작자";
-  var stateKey=owner+"|"+(me?me.uid:"")+"|"+(me&&joined[owner]?"joined":"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+(ownerCache[owner]===undefined?"?":(ownerCache[owner]?ownerCache[owner].price+"/"+(ownerCache[owner].active===false?0:1):"none"));
+  var stateKey=owner+"|"+(me?me.uid:"")+"|"+(me&&joined[owner]?"joined":"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+(ownerCache[owner]===undefined?"?":(ownerCache[owner]?ownerCache[owner].price+"/"+(ownerCache[owner].active===false?0:1):"none"))+"|"+(saleStats?saleStats.count+"/"+saleStats.total:"-")+"|"+(memPriceOpen?1:0);
   if(el.getAttribute("data-rt-mem-state")===stateKey)return;
   el.setAttribute("data-rt-mem-state",stateKey);
   if(!owner){el.innerHTML='<p class="info" style="margin:0">올린 사람 계정을 확인하지 못해 멤버십 가입을 열 수 없어요.</p>';return}
@@ -38286,7 +38312,7 @@ function join(owner,nick,btn,msgEl){
      if(!e2&&c2){try{cr.child("pointLedger").push({type:"membership-sale",amount:share,price:price,ts:Date.now()})}catch(e){}}
      done();
     });
-   }else done();
+   }else{try{var cr2=d.ref("profiles/"+owner);var pp=cr2.child("pointLedger").push({type:"membership-sale",amount:0,price:price,ts:Date.now()});if(pp&&pp.catch)pp.catch(function(){})}catch(e){}done();}
   });
  }).catch(function(){busy=false;btn.disabled=false;say("멤버십 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")});
 }
@@ -38296,7 +38322,7 @@ function listen(){
   if(typeof firebase==="undefined"||!firebase.auth){setTimeout(listen,800);return}
   if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
   firebase.auth().onAuthStateChanged(function(u){
-   me=u||null;myPoint=null;myMember=null;joined={};
+   me=u||null;myPoint=null;myMember=null;joined={};saleStats=null;memPriceOpen=false;
    if(listen.__ref){try{listen.__ref.off()}catch(e){}listen.__ref=null}
    drawAll();
    if(!u)return;
@@ -38306,6 +38332,9 @@ function listen(){
     myPoint=typeof v.pointBalance==="number"?v.pointBalance:0;
     myMember=(v.membership&&typeof v.membership==="object")?v.membership:null;
     joined=(v.membershipsJoined&&typeof v.membershipsJoined==="object")?v.membershipsJoined:{};
+    saleStats={count:0,total:0};
+    var led=(v.pointLedger&&typeof v.pointLedger==="object")?v.pointLedger:{};
+    Object.keys(led).forEach(function(k){var e=led[k];if(e&&e.type==="membership-sale"){saleStats.count++;saleStats.total+=Number(e.amount)||0}});
     drawAll();
    });
   });
