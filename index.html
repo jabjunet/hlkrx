@@ -33912,17 +33912,11 @@ burger.addEventListener("click",function(e){e.stopPropagation();openMenu(burger,
   ["스냅샷 저장",function(){if(snapBtn)snapBtn.click()}],
   ["전체화면",function(){if(fsBtn)fsBtn.click()}]])});
 function openPicker(){var b=gel("vt-sym-btn");if(b)b.click()}
-var symSearch=mkBtn("tv-symsearch","종목 검색","종목 검색",svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>'));
-symSearch.addEventListener("click",openPicker);
 function splitTo(n,sym){
   if(fsBtn&&!document.fullscreenElement&&!sec.querySelector(".tv-stage.is-fs"))fsBtn.click();
   setTimeout(function(){var b=sec.querySelector('[data-split="'+n+'"]');if(b)b.click();
     if(sym)setTimeout(function(){if(window.__rtedeSetPaneSym)window.__rtedeSetPaneSym(0,sym)},350)},450);
 }
-var compare=mkBtn("tv-compare","비교 종목 추가","비교 종목 추가 (분할 보기)",svg('<path d="M12 5v14M5 12h14"/>'));
-compare.addEventListener("click",function(e){e.stopPropagation();openMenu(compare,
-  [["BTC 비교",function(){splitTo(2,"BTCUSDT")}],["ETH 비교",function(){splitTo(2,"ETHUSDT")}],
-   ["SOL 비교",function(){splitTo(2,"SOLUSDT")}],["XRP 비교",function(){splitTo(2,"XRPUSDT")}]])});
 var layout=mkBtn("tv-layout","레이아웃","레이아웃 (분할)",svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>'));
 layout.addEventListener("click",function(e){e.stopPropagation();openMenu(layout,[
   ["1개",function(){splitTo(1)}],["2분할",function(){splitTo(2)}],["4분할",function(){splitTo(4)}]])});
@@ -33949,7 +33943,7 @@ function sep(){var d=document.createElement("span");d.className="tv-ctsep";d.set
 function spacer(){var d=document.createElement("span");d.style.flex="1";return d}
 if(ctbar){
   var favs=ctbar.querySelector(".tv-iv-favs");
-  var order=[burger,symSearch,compare,sep(),favs,ivBtn,ctypeBtn,indBtn,alertBtn,replayBtn,sep(),undo,redo,
+  var order=[burger,sep(),favs,ivBtn,ctypeBtn,indBtn,alertBtn,replayBtn,sep(),undo,redo,
              spacer(),layout,saveBtn,searchBtn,setBtn,fsBtn,snapBtn];
   order.forEach(function(el){if(el)ctbar.appendChild(el)});
   /* 패널들은 순서 뒤로 (absolute라 화면 순서 무관) */
@@ -34259,7 +34253,7 @@ function reorder(){
   function sep(){var d=document.createElement("span");d.className="tv-ctsep";d.setAttribute("aria-hidden","true");return d}
   var spacer=document.createElement("span");spacer.style.flex="1 1 auto";spacer.style.minWidth="8px";
   var favs=ctbar.querySelector(".tv-iv-favs");
-  var order=[gel("tv-burger"),gel("tv-symsearch"),gel("tv-compare"),sep(),favs,gel("tv-iv-btn"),
+  var order=[gel("tv-burger"),sep(),favs,gel("tv-iv-btn"),
     gel("tv-ctype-btn"),gel("tv-ind-btn"),gel("tv-alert-btn"),gel("tv-replay-btn"),sep(),
     gel("tv-undo"),gel("tv-redo"),spacer,gel("tv-layout"),gel("tv-save"),gel("tv-topsearch"),
     gel("tv-set-btn"),gel("tv-fs-btn"),gel("tv-snap-btn")];
