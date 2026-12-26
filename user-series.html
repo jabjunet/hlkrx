@@ -3640,8 +3640,7 @@ function memberFormHtml(title){
  var price=has?myMember.price:1000;
  var h="<h3>"+(title||"내 멤버십")+"</h3>";
  if(!me){h+="<p>로그인하면 내 멤버십을 만들고 가입 단가를 정할 수 있어요. 가입한 사람은 내 멤버십 전용 지표를 볼 수 있어요.</p>";return h}
- h+="<p>"+(has?("지금 가입 단가는 <b>"+fmt(price)+"P</b>이고, 가입 받기는 <b>"+(myMember.active===false?"꺼져":"켜져")+"</b> 있어요."):"아직 멤버십이 없어요. 가입 단가를 정해 만들면, 가입한 사람이 내 멤버십 전용 지표를 볼 수 있어요.")
-  +"</p>";
+ if(!has)h+="<p>아직 멤버십이 없어요. 가입 단가를 정해 만들면, 가입한 사람이 내 멤버십 전용 지표를 볼 수 있어요.</p>";
  h+='<div class="rt-mem-row"><label>가입 단가 <input type="number" class="rt-mem-price" min="0" max="100000" step="10" value="'+price+'"> P</label>'
   +'<button type="button" class="primary rt-mem-save">'+(has?"단가 저장":"멤버십 만들기")+"</button>";
  if(has)h+='<button type="button" class="rt-mem-toggle">'+(myMember.active===false?"가입 받기 켜기":"가입 받기 끄기")+"</button>";
@@ -3688,7 +3687,7 @@ function saveMembership(price,active,btn,say){
  btn.disabled=true;
  r.child("membership").set({price:price,active:active,updatedAt:Date.now(),nick:(me.displayName||"")},function(err){
   btn.disabled=false;
-  say(err?"저장하지 못했어요. 잠시 후 다시 시도해 주세요.":("멤버십을 저장했어요. 가입 단가 "+fmt(price)+"P"+(active?" · 가입 받는 중이에요.":" · 가입 받기는 꺼져 있어요.")));
+  say(err?"저장하지 못했어요. 잠시 후 다시 시도해 주세요.":"");
  });
 }
 function sig(){return (me?me.uid:"")+"|"+(myMember?myMember.price+"/"+(myMember.active===false?0:1):"-")+"|"+Object.keys(joined).sort().join(",")}
