@@ -22794,6 +22794,28 @@ var PF_COLORS=["#2dd4bf","#56b4dc","#f2c14e","#e88ca0","#9b8cf2","#ff8a5c"];
 function saved(){try{return localStorage.getItem(KEY)||""}catch(e){return""}}
 function prof(){try{var p=JSON.parse(localStorage.getItem(PKEY)||"{}");return p&&typeof p==="object"?p:{}}catch(e){return{}}}
 function saveProf(p){try{localStorage.setItem(PKEY,JSON.stringify(p));return true}catch(e){return false}}
+/* 기기에 저장된 프로필(닉네임·사진)이 어느 계정 것인지 hlkrx_prof_uid에 적어 둔다.
+   계정이 바뀌면(구글→카카오 등) 앞 계정 프로필을 그대로 보여 주지 않고 비운 뒤,
+   그 계정에 저장된 프로필을 불러오거나 카카오·네이버 닉네임으로 표시한다.
+   소유 표시가 없던 예전 기기 값은 이메일이 다르거나 가입 시기가 계정 생성보다
+   한참 앞서면 앞 계정 것으로 보고 같은 방식으로 비운다. 그때 앞 닉네임·사진은
+   suspect로 기억해, 예전 동기화가 앞 프로필을 새 계정 서버 프로필에 밀어 넣은
+   경우까지 걸러 내고 새 계정 프로필을 깨끗한 값으로 되돌린다 */
+var PROF_OWNER_KEY="hlkrx_prof_uid",profSuspect=null;
+function profOwner(){try{return localStorage.getItem(PROF_OWNER_KEY)||""}catch(e){return""}}
+function setProfOwner(uid){try{if(uid)localStorage.setItem(PROF_OWNER_KEY,uid);else localStorage.removeItem(PROF_OWNER_KEY)}catch(e){}}
+function profPlaceholder(u,nick){var n=String(nick||"").trim()||String((u&&u.displayName)||"").trim();if(!n&&/^kakao:/.test(String((u&&u.uid)||"")))n="카카오 사용자";if(!n&&/^naver:/.test(String((u&&u.uid)||"")))n="네이버 사용자";return n}
+function resetProfFor(u,nick,suspect){var old=prof();if(suspect)profSuspect={uid:String(u.uid||""),nick:String(old.nick||"").trim(),img:effImg(old)};try{localStorage.removeItem(IKEY)}catch(e){}var np={nick:profPlaceholder(u,nick),done:1,ownerUid:String(u.uid||"")};if(u&&u.email)np.email=String(u.email);saveProf(np);setProfOwner(u.uid);return np}
+window.__hlkrxProfResetFor=function(u,nick,prevKey){if(!u||!u.uid)return;var p=prof();var owner=profOwner()||String(p.ownerUid||"");
+if(owner===String(u.uid)){if(nick&&(!String(p.nick||"").trim()||p.nick==="카카오 사용자"||p.nick==="네이버 사용자")){p.nick=String(nick);saveProf(p)}return}
+var foreign=false;
+if(owner&&owner!==String(u.uid))foreign=true;
+else if(prevKey&&prevKey!==String(u.uid)&&prevKey!==String(u.email||""))foreign=true;
+else{var pEmail=String(p.email||"").trim().toLowerCase();var created=u.metadata?Date.parse(u.metadata.creationTime||""):NaN;
+if(pEmail&&pEmail!==String(u.email||"").trim().toLowerCase())foreign=true;
+else if((p.custom||String(p.nick||"").trim()||effImg(p))&&typeof p.joinedTs==="number"&&p.joinedTs&&isFinite(created)&&created>0&&p.joinedTs<created-86400000)foreign=true}
+if(foreign)resetProfFor(u,nick,true);
+else{setProfOwner(u.uid);p.ownerUid=String(u.uid);if(nick&&!p.custom&&(!String(p.nick||"").trim()||p.nick==="카카오 사용자"||p.nick==="네이버 사용자"))p.nick=String(nick);saveProf(p)}};
 /* 사용자가 직접 골라 저장한 프로필 사진은 별도 키(hlkrx_uimg)에 따로 보관한다.
    이 키가 있으면(사진을 지워 빈 값으로 저장한 경우 포함) 그 값이 항상 우선하고,
    로그인 동기화·구글 계정 사진·기본값이 이 사진을 덮어쓰지 못한다 */
@@ -22890,6 +22912,15 @@ try{r.once("value").then(function(snap){
 var s=snap?snap.val():null;var p=prof();
 srvSyncCalc(u,s);
 srvSyncPrefs(u,s);
+if(profSuspect&&profSuspect.uid===String(u.uid||"")){
+var sus=profSuspect;profSuspect=null;
+var sNick0=s?String(s.nick||"").trim():"";
+if(sus.nick&&sNick0===sus.nick){
+/* 앞 계정 프로필이 이 계정 서버 프로필에 이미 밀려 들어간 경우:
+   복원하지 않고 지금 표시값(카카오·네이버 닉네임 등)으로 서버를 되돌린다 */
+p.custom=1;p.done=1;p.ownerUid=String(u.uid||"");saveProf(p);setProfOwner(u.uid);srvPush(u);show();return;
+}
+}
 /* 계정에 저장된 사진도 직접 고른 사진(data URL)일 때만 복원한다:
    http 주소(구글 계정 사진)가 저장돼 있으면 사이트 프로필 사진으로 치지 않는다 */
 var sImg=(s&&typeof s.img==="string"&&s.img.indexOf("data:")===0)?s.img:"";
@@ -22900,7 +22931,7 @@ if((sn||sImg)&&!p.custom){
 if(sn)p.nick=sn;
 if(s){p.bio=String(s.bio||"");p.pick=String(s.pick||"");p.bgColor=String(s.bgColor||"");p.bgImg=(typeof s.bgImg==="string"&&s.bgImg.indexOf("data:")===0)?s.bgImg:"";p.bSeries=s.bSeries!==false;p.bViews=s.bViews!==false;p.bJoined=s.bJoined!==false;if(typeof s.joinedTs==="number"&&s.joinedTs)p.joinedTs=s.joinedTs}
 if(sImg){p.img=sImg;setUImg(sImg)}
-p.custom=1;p.done=1;saveProf(p);show();
+p.custom=1;p.done=1;p.ownerUid=String(u.uid||"");saveProf(p);setProfOwner(u.uid);show();
 }else if(p.custom){
 /* 이 기기에 직접 고른 사진이 없고(팝업에서 지운 경우는 제외) 계정에 고른 사진이 있으면
    사진만 채워 넣고, 그 외에는 이 기기의 프로필로 계정 쪽을 갱신한다 */
@@ -22928,6 +22959,17 @@ if(u){
 var email=String(u.email||"").trim();
 try{localStorage.setItem(KEY,email||String(u.uid||""))}catch(e){}
 var p=prof();
+var owner=profOwner()||String(p.ownerUid||"");
+var foreign=false,suspect=false;
+if(owner&&owner!==String(u.uid||""))foreign=true;
+else if(!owner){
+var pEmail=String(p.email||"").trim().toLowerCase();
+var created=u.metadata?Date.parse(u.metadata.creationTime||""):NaN;
+if(pEmail&&pEmail!==email.toLowerCase()){foreign=true;suspect=true}
+else if((p.custom||String(p.nick||"").trim()||effImg(p))&&typeof p.joinedTs==="number"&&p.joinedTs&&isFinite(created)&&created>0&&p.joinedTs<created-86400000){foreign=true;suspect=true}
+}
+if(foreign)p=resetProfFor(u,"",suspect);
+else{setProfOwner(u.uid);p.ownerUid=String(u.uid||"")}
 /* 사용자가 직접 골라 저장한 사진(hlkrx_uimg)이 있으면 그 사진이 항상 우선한다:
    동기화가 프로필을 다시 쓸 때도 저장된 사진으로 되돌려 놓고, 구글 계정 사진으로는
    절대 바꾸지 않는다. 구글 계정 사진은 사이트 프로필 사진이 아니므로, 저장된 사진이
@@ -23042,7 +23084,7 @@ pcStage.addEventListener("pointercancel",pcUp);
 pcStage.addEventListener("wheel",function(e){e.preventDefault();if(!pcImg)return;var r=pcStage.getBoundingClientRect();pcZoomAt(e.clientX-r.left,e.clientY-r.top,pcScale*(e.deltaY<0?1.09:0.92))},{passive:false});
 pcRange.addEventListener("input",function(){if(!pcImg)return;var g=pcGeom();pcZoomAt(g.St/2,g.St/2,parseFloat(pcRange.value)||1)});
 el("pf-save").addEventListener("click",function(){var nick=pnick.value.trim();if(!nick){perr.textContent="닉네임을 입력해 주세요.";perr.hidden=false;pnick.focus();return}
-var p=prof();p.nick=nick;p.img=tmpImg;p.bio=el("pf-bio").value.trim().slice(0,40);p.pick=tmpPick;p.bgColor=tmpBgColor;p.bgImg=tmpBgImg;p.bSeries=el("pf-b-series").checked;p.bViews=el("pf-b-views").checked;p.bJoined=el("pf-b-joined").checked;if(!p.joinedTs)p.joinedTs=Date.now();p.done=1;p.custom=1;setUImg(tmpImg);if(!saveProf(p)){perr.textContent="저장에 실패했어요. 사진 없이 다시 시도해 보세요.";perr.hidden=false;return}
+var p=prof();p.nick=nick;p.img=tmpImg;p.bio=el("pf-bio").value.trim().slice(0,40);p.pick=tmpPick;p.bgColor=tmpBgColor;p.bgImg=tmpBgImg;p.bSeries=el("pf-b-series").checked;p.bViews=el("pf-b-views").checked;p.bJoined=el("pf-b-joined").checked;if(!p.joinedTs)p.joinedTs=Date.now();p.done=1;p.custom=1;var cu0=pfCurUser();if(cu0&&cu0.uid){p.ownerUid=String(cu0.uid);setProfOwner(cu0.uid)}setUImg(tmpImg);if(!saveProf(p)){perr.textContent="저장에 실패했어요. 사진 없이 다시 시도해 보세요.";perr.hidden=false;return}
 srvPushCur();
 pfFirst=false;pov.hidden=true;show()});
 el("pf-out").addEventListener("click",function(){try{if(typeof firebase!=="undefined"&&firebase.auth)firebase.auth().signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}pfFirst=false;pov.hidden=true;show()});
@@ -38224,13 +38266,15 @@ function rtAuthReturn(){
      try{
       var p=data.profile||{};var u=cred&&cred.user;
       if(u){
+       var prevKey="";try{prevKey=localStorage.getItem("hlkrx_uid")||""}catch(e){}
        try{localStorage.setItem("hlkrx_uid",String(u.email||u.uid||""))}catch(e){}
        var dispNick=p.nickname||u.displayName||"";
-       try{var lp=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");
-        if(lp&&typeof lp==="object"){
-         if(lp.custom&&String(lp.nick||"").trim())dispNick=lp.nick;
-         else if(p.nickname){lp.nick=p.nickname;lp.done=1;localStorage.setItem("hlkrx_prof",JSON.stringify(lp))}
-        }}catch(e){}
+       /* 카카오·네이버로 로그인했는데 기기에 앞 계정(구글 등) 프로필이 남아 있으면
+          그 닉네임·사진을 쓰지 않는다: 프로필을 비우고 카카오·네이버 닉네임으로
+          표시한 뒤, 계정에 저장된 프로필이 있으면 동기화가 그 값으로 복원한다 */
+       try{if(typeof window.__hlkrxProfResetFor==="function")window.__hlkrxProfResetFor(u,p.nickname||"",prevKey);
+        var lp=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");
+        if(lp&&String(lp.nick||"").trim())dispNick=lp.nick;}catch(e){}
        var lov=document.getElementById("lg-ov");if(lov)lov.hidden=true;
        var lob=document.getElementById("lg-open");if(lob)lob.hidden=true;
        var lwho=document.getElementById("lg-who");if(lwho)lwho.hidden=false;
