@@ -5287,7 +5287,133 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 @media(max-width:720px){#pa .cxstrip.cxhdr{padding:8px 10px 9px}#pa .cxhdr .cxtiles .ixt{min-width:112px;padding:0 9px}}
 </style>
 <div class="cxstrip cxhdr"><div class="cxtiles"><div class="ixt"><small>BTC 가격</small><b id="cxm-btc-v">—</b><span class="ixc na" id="cxm-btc-c">—</span><span class="cxsub" id="cxm-btc-sub">24h 고 — · 저 —</span></div><div class="ixt"><small>ETH 가격</small><b id="cxm-eth-v">—</b><span class="ixc na" id="cxm-eth-c">—</span><span class="cxsub" id="cxm-eth-sub">24h 고 — · 저 —</span></div><div class="ixt"><small>BTC 도미넌스</small><b id="cxm-dom-v">—</b><span class="cxsub" id="cxm-dom-s">ETH — · 스테이블 —</span></div><div class="ixt"><small>전체 시가총액</small><b id="cxm-mcap">—</b><span class="ixc" id="cxm-mcap-c" style="display:none"></span><span class="cxsub" id="cxm-mcap-sub">BTC 시총 —</span></div><div class="ixt"><small>24시간 거래량</small><b id="cxm-vol">—</b><span class="ixc" id="cxm-vol-c" style="display:none"></span><span class="cxsub" id="cxm-vol-sub">시총 대비 —</span></div><div class="ixt"><small>공포·탐욕 지수</small><b id="cxm-fg">—</b><span class="cxfgw" id="cxm-fg-c" style="display:none"></span><span class="cxsub" id="cxm-fg-sub">어제 —</span></div><div class="ixt"><small>BTC 펀딩비</small><b id="cxm-fund">—</b><span class="cxsub" id="cxm-fund-sub">연환산 — · 바이낸스</span></div></div></div>
-<div class="cxsum" id="cxsum" style="display:none"></div>
+
+<style>
+/* 상장 현황판 (2026-12-26) — 암호화폐 화면 맨 위, 거래소별 작은 칸 */
+#lst-board{margin:2px 0 10px;padding:9px 12px 7px;border:1px solid var(--bd);border-radius:14px;background:var(--sf)}
+#lst-board .lst-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#lst-board .lst-ti{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+#lst-board .lst-sub{font-size:11px;color:var(--mut)}
+#lst-board .lst-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:7px}
+#lst-board .lst-col{min-width:0;border-top:1px solid var(--bd);padding-top:6px}
+#lst-board .lst-ex{font-size:12px;font-weight:800;display:flex;justify-content:space-between;gap:6px}
+#lst-board .lst-ex small{font-size:10.5px;color:var(--mut);font-weight:600;white-space:nowrap}
+#lst-board .lst-row{display:block;padding:5px 0;border-bottom:1px dashed var(--bd);text-decoration:none;color:var(--tx)}
+#lst-board .lst-row:last-child{border-bottom:none}
+#lst-board .lst-t{font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lst-board .lst-m{font-size:10.5px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
+#lst-board .lst-m b{color:var(--tx)}
+#lst-board .lst-up{color:var(--up);font-weight:700}#lst-board .lst-dn{color:var(--dn);font-weight:700}
+#lst-board .lst-empty{font-size:11.5px;color:var(--mut);padding:6px 0;line-height:1.45}
+@media(max-width:900px){#lst-board .lst-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){#lst-board{padding:8px 10px 6px}#lst-board .lst-grid{gap:8px}}
+</style>
+<div id="lst-board" aria-label="상장 현황판">
+<div class="lst-hd"><span class="lst-ti">상장 현황판</span><span class="lst-sub">거래소 상장 공지를 1분마다 확인해요 · 제목을 누르면 공지 원문으로 가요</span><span class="lst-sub" id="lst-updated"></span></div>
+<div class="lst-grid">
+<div class="lst-col"><div class="lst-ex">업비트<small id="lst-st-upbit">확인 중</small></div><div id="lst-upbit"><div class="lst-empty">불러오는 중…</div></div></div>
+<div class="lst-col"><div class="lst-ex">빗썸<small id="lst-st-bithumb">확인 중</small></div><div id="lst-bithumb"><div class="lst-empty">불러오는 중…</div></div></div>
+<div class="lst-col"><div class="lst-ex">바이낸스<small id="lst-st-binance">확인 중</small></div><div id="lst-binance"><div class="lst-empty">불러오는 중…</div></div></div>
+<div class="lst-col"><div class="lst-ex">코인베이스<small id="lst-st-coinbase">확인 중</small></div><div id="lst-coinbase"><div class="lst-empty">불러오는 중…</div></div></div>
+</div>
+</div>
+<script>
+/* ===== 상장 현황판: 업비트·빗썸·바이낸스 공지 + 코인베이스 마켓 목록 감지 =====
+   코인베이스는 공개 상장 공지 피드가 없어 공식 마켓 목록(products)에서
+   새로 생긴 마켓을 이 기기에서 감지한다. 처음 본 마켓은 기준 기록으로만
+   저장하고 상장이라고 표시하지 않는다. */
+(function(){
+var board=document.getElementById("lst-board");if(!board)return;
+var busy=false,started=false;
+function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function ft(url,ms){return new Promise(function(res,rej){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
+ fetch(url,{signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.text()}).then(res).catch(function(e){clearTimeout(t);rej(e)})})}
+function fj(url){return ft(url).then(JSON.parse).catch(function(){
+ return ft("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(JSON.parse)}).catch(function(){
+ return ft("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)).then(JSON.parse)})}
+function syms(title){var out=[],m,re=/\(([A-Z0-9]{2,12})\)/g;
+ while((m=re.exec(title))){if(["KRW","BTC","USDT","USD","NFT"].indexOf(m[1])<0&&out.indexOf(m[1])<0)out.push(m[1])}
+ return out.slice(0,4)}
+function when(ts){if(!ts)return"공지 시각 미표시";var d=new Date(ts);if(isNaN(d))return"공지 시각 미표시";
+ var diff=Date.now()-d.getTime();
+ if(diff<36e5)return Math.max(1,Math.round(diff/6e4))+"분 전";
+ if(diff<864e5)return Math.round(diff/36e5)+"시간 전";
+ return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function setSt(k,ok){var e=document.getElementById("lst-st-"+k);if(!e)return;
+ var d=new Date();e.textContent=ok?("조회 "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):"가져오지 못함"}
+function render(k,items,emptyMsg){var e=document.getElementById("lst-"+k);if(!e)return;
+ if(!items.length){e.innerHTML='<div class="lst-empty">'+esc(emptyMsg||"최근 상장 공지가 없어요")+"</div>";return}
+ e.innerHTML=items.slice(0,3).map(function(it){
+  var meta=esc(when(it.ts));
+  if(it.sym&&PRICE[it.sym]){var p=PRICE[it.sym];
+   meta+=" · <b>"+esc(it.sym)+"</b> "+(p.krw?("₩"+p.krw.toLocaleString(undefined,{maximumFractionDigits:p.krw<100?2:0})):("$"+p.usd.toLocaleString(undefined,{maximumFractionDigits:p.usd<1?4:2})));
+   if(p.kimp!=null)meta+=' · 김프 <span class="'+(p.kimp>=0?"lst-up":"lst-dn")+'">'+(p.kimp>=0?"+":"")+p.kimp.toFixed(2)+"%</span>";
+   else if(p.krw&&!p.usd)meta+=" · 김프 —";
+  }
+  return '<a class="lst-row" href="'+esc(it.url)+'" target="_blank" rel="noopener"><span class="lst-t">'+esc(it.title)+'</span><div class="lst-m">'+meta+"</div></a>"}).join("")}
+var PRICE={};
+function loadPrices(allSyms){
+ var uniq=[];allSyms.forEach(function(x){if(uniq.indexOf(x)<0)uniq.push(x)});
+ if(!uniq.length)return Promise.resolve();
+ var bn=fj("https://data-api.binance.vision/api/v3/ticker/price").catch(function(){return[]});
+ var mk=fj("https://api.upbit.com/v1/market/all?isDetails=false").catch(function(){return[]});
+ return Promise.all([bn,mk]).then(function(rs){
+  var usd={};(rs[0]||[]).forEach(function(t){if(/USDT$/.test(t.symbol))usd[t.symbol.slice(0,-4)]=+t.price});
+  var have={};(rs[1]||[]).forEach(function(m){have[m.market]=1});
+  var want=uniq.filter(function(x){return have["KRW-"+x]}).map(function(x){return"KRW-"+x});
+  want.push("KRW-USDT");
+  return fj("https://api.upbit.com/v1/ticker?markets="+want.join(",")).catch(function(){return[]}).then(function(tk){
+   var krw={},usdtKrw=null;(tk||[]).forEach(function(t){krw[t.market.slice(4)]=t.trade_price;if(t.market==="KRW-USDT")usdtKrw=t.trade_price});
+   uniq.forEach(function(x){PRICE[x]={krw:krw[x]||null,usd:usd[x]||null,
+    kimp:(krw[x]&&usd[x]&&usdtKrw)?(krw[x]/(usd[x]*usdtKrw)-1)*100:null}});
+  })})}
+function isListingKr(t){return/(거래지원 안내|신규 거래지원|마켓 추가|원화 마켓|거래 개시|상장 안내)/.test(t)&&!/(종료|유의|중단|상장폐지|지원 종료)/.test(t)}
+function upbit(){return fj("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=30&category=trade").then(function(j){
+ var list=(j&&j.data&&(j.data.notices||j.data.announcements))||j.notices||j.announcements||[];
+ return list.filter(function(n){return isListingKr(n.title||"")}).map(function(n){var ss=syms(n.title);
+  return{title:n.title,ts:n.first_listed_at||n.created_at||n.listed_at,url:"https://upbit.com/service_center/notice?id="+n.id,sym:ss[0]}})}); }
+function bithumb(){return fj("https://api.bithumb.com/v1/notices?count=30").then(function(j){
+ return (j||[]).filter(function(n){return isListingKr(n.title||"")}).map(function(n){var ss=syms(n.title);
+  return{title:n.title,ts:(n.published_at||"").replace(" ","T"),url:n.pc_url||"https://feed.bithumb.com",sym:ss[0]}})}); }
+function binance(){return fj("https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=48&pageNo=1&pageSize=20").then(function(j){
+ var arts=(j&&j.data&&j.data.articles)||[];
+ return arts.filter(function(a){return/(Will List|Will Add|Adds New|List .* on Binance Spot|Spot Trading Pairs)/i.test(a.title)&&!/(Collateral|Earn|VIP Loan|Margin & Futures$)/i.test(a.title)})
+ .map(function(a){var ss=syms(a.title),dm=a.title.match(/(\d{4}-\d{2}-\d{2})/);
+  return{title:a.title,ts:dm?dm[1]+"T00:00:00":null,url:"https://www.binance.com/en/support/announcement/detail/"+a.code,sym:ss[0]}})}); }
+function coinbase(){return fj("https://api.exchange.coinbase.com/products").then(function(j){
+ var ids=(j||[]).filter(function(p){return p.status==="online"&&!p.trading_disabled}).map(function(p){return p.id});
+ var known=null,fresh=[];
+ try{known=JSON.parse(localStorage.getItem("rtedeCbKnown")||"null");fresh=JSON.parse(localStorage.getItem("rtedeCbNew")||"[]")}catch(e){}
+ if(!known){try{localStorage.setItem("rtedeCbKnown",JSON.stringify(ids))}catch(e){}
+  return{items:[],empty:"공식 마켓 목록 기준 기록을 시작했어요. 새 마켓이 생기면 여기에 떠요."}}
+ var seen={};known.forEach(function(x){seen[x]=1});
+ ids.forEach(function(id){if(!seen[id])fresh.unshift({id:id,at:Date.now()})});
+ fresh=fresh.slice(0,10);
+ try{localStorage.setItem("rtedeCbKnown",JSON.stringify(ids));localStorage.setItem("rtedeCbNew",JSON.stringify(fresh))}catch(e){}
+ return{items:fresh.map(function(f){return{title:f.id+" 마켓이 새로 열렸어요",ts:f.at,
+  url:"https://www.coinbase.com/price/"+f.id.split("-")[0].toLowerCase(),sym:f.id.split("-")[0]}}),
+  empty:"새로 열린 마켓이 아직 없어요. 공식 마켓 목록에서 감지해요."}})}
+function load(){if(busy)return;var pa=document.getElementById("pa");if(pa&&pa.hidden)return;busy=true;
+ var jobs=[["upbit",upbit],["bithumb",bithumb],["binance",binance]];
+ var results={};
+ Promise.all(jobs.map(function(jb){return jb[1]().then(function(items){results[jb[0]]={ok:true,items:items}})
+  .catch(function(){results[jb[0]]={ok:false,items:[]}})}))
+ .then(function(){return coinbase().then(function(r){results.coinbase={ok:true,items:r.items,empty:r.empty}})
+  .catch(function(){results.coinbase={ok:false,items:[]}})})
+ .then(function(){var all=[];Object.keys(results).forEach(function(k){results[k].items.forEach(function(it){if(it.sym)all.push(it.sym)})});
+  return loadPrices(all).catch(function(){})})
+ .then(function(){Object.keys(results).forEach(function(k){var r=results[k];setSt(k,r.ok);
+   if(r.ok)render(k,r.items,r.empty);
+   else{var e=document.getElementById("lst-"+k);if(e)e.innerHTML='<div class="lst-empty">공지를 가져오지 못했어요. 잠시 뒤 다시 확인해요.</div>'}});
+  var u=document.getElementById("lst-updated"),d=new Date();
+  if(u)u.textContent="· 마지막 확인 "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
+  busy=false}).catch(function(){busy=false})}
+setInterval(function(){if(!started){var pa=document.getElementById("pa");if(pa&&!pa.hidden){started=true;load()}}},3000);
+setInterval(load,60000);
+load();
+})();
+</script>
+
 <div id="cxetf-main" aria-label="미국 현물 ETF 유입 유출"><div class="etf-hd"><span class="etf-ti">ETF 유입·유출</span><span class="etf-sub">미국 현물 ETF · 코인별 순유입</span><span class="etf-total" id="cxetf-total">—</span><span class="etf-date" id="cxetf-date"></span></div><div class="etf-grid" id="cxetf-grid"></div><button type="button" class="etf-more" id="cxetf-more">ETF 있는 코인 전체 보기</button><p class="etf-note">ETF 돈 흐름은 미국 장 마감 뒤 확정돼 다음 날 공개돼요. 최신 확정일 값을 자동으로 받아오며, 양수는 유입·음수는 유출이에요. 출처: <a href="https://cryptoetf.today" target="_blank" rel="noopener">CryptoETF</a>(운용사 공시 집계)</p></div>
 <style>
 /* 상세·카테고리 화면에서는 그 화면 내용만: 홈 공통 칸(한눈 요약·ETF) 숨김 */
@@ -5295,7 +5421,7 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 #scview .scd1-grid,#scview .rsv-grid{align-items:start}
 #scview .scd1-grid>.scbox,#scview .rsv-grid>.scbox{padding:14px 16px}
 #pa .cxd-inline .cxd-grid{align-items:start}
-#pa:has(>#scview:not([hidden]),>#dvview:not([hidden]),>#cxlistview:not([hidden]),>#hmview:not([hidden]),>#spdview:not([hidden]),>[data-cxview]:not([hidden]))>#cxsum,
+#pa:has(>#scview:not([hidden]),>#dvview:not([hidden]),>#cxlistview:not([hidden]),>#hmview:not([hidden]),>#spdview:not([hidden]),>[data-cxview]:not([hidden]))>#cxsum, #pa:has(>#scview:not([hidden]),>#dvview:not([hidden]),>#cxlistview:not([hidden]),>#hmview:not([hidden]),>#spdview:not([hidden]),>[data-cxview]:not([hidden]))>#lst-board,
 #pa:has(>#scview:not([hidden]),>#dvview:not([hidden]),>#cxlistview:not([hidden]),>#hmview:not([hidden]),>#spdview:not([hidden]),>[data-cxview]:not([hidden]))>#cxetf-main{display:none!important}
 </style>
 <div class="pasplit">
