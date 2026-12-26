@@ -38063,7 +38063,7 @@ function boxHtml(){
  +'<div class="rt-pt-row rt-pt-charge" aria-label="포인트 충전 금액"><span class="rt-pt-amt">'
  +[500,1000].map(function(n){return '<button type="button" data-rt-charge="'+n+'"'+(n===1000?' class="on"':'')+'>'+n.toLocaleString("ko-KR")+'원</button>'}).join("")
  +'<input type="number" id="rt-pt-custom" min="500" max="100000" step="100" inputmode="numeric" placeholder="직접 입력(원)" aria-label="직접 입력 충전 금액(원)" style="width:104px;border:1px solid var(--bd,#d8dee6);border-radius:9px;padding:6px 8px;font-size:12px;background:transparent;color:inherit">'
- +'</span><button type="button" id="rt-pt-charge-btn" class="rt-pt-primary">포인트 충전</button><button type="button" id="rt-pt-withdraw-btn" aria-expanded="false">출금 신청</button></div>'
+ +'</span><button type="button" id="rt-pt-charge-btn" class="rt-pt-primary">포인트 충전</button><button type="button" id="rt-pt-withdraw-btn" aria-expanded="false" disabled title="최소 5,000P부터 신청할 수 있어요">출금 신청</button></div>'
  +'<div class="rt-wd" id="rt-wd-panel" hidden>'
  +'<h4>포인트 출금 신청</h4>'
  +'<p class="rt-wd-note" style="margin:0">최소 5,000P부터 신청할 수 있어요. <span id="rt-wd-avail"></span> 실제 지급은 도입 예정이라 지금은 신청만 접수돼요.</p>'
@@ -38115,8 +38115,9 @@ function withdrawAvail(){
  return Math.max(0,state.point-withdrawPending());
 }
 function drawWithdraw(){
- var av=document.getElementById("rt-wd-avail"),list=document.getElementById("rt-wd-list");
- if(av){var a=withdrawAvail();av.textContent=!state.user?"로그인하면 신청할 수 있어요.":(a===null?"보유 포인트를 불러오는 중이에요.":"지금 신청할 수 있는 금액은 "+fmt(a)+"P예요.")}
+ var av=document.getElementById("rt-wd-avail"),list=document.getElementById("rt-wd-list"),wdBtn=document.getElementById("rt-pt-withdraw-btn"),panel=document.getElementById("rt-wd-panel"),a=withdrawAvail();
+ if(wdBtn){var canWd=a!==null&&a>=5000;wdBtn.disabled=!canWd;wdBtn.title=canWd?"":"최소 5,000P부터 신청할 수 있어요";if(!canWd&&panel&&!panel.hidden){panel.hidden=true;wdBtn.setAttribute("aria-expanded","false")}}
+ if(av){av.textContent=!state.user?"로그인하면 신청할 수 있어요.":(a===null?"보유 포인트를 불러오는 중이에요.":"지금 신청할 수 있는 금액은 "+fmt(a)+"P예요.")}
  if(list){
   var w=state.withdraw||{},rows=Object.keys(w).map(function(k){return w[k]}).filter(function(r){return r&&typeof r.amount==="number"}).sort(function(x,y){return (y.ts||0)-(x.ts||0)}).slice(0,3);
   list.innerHTML=rows.length?("최근 신청<br>"+rows.map(function(r){var d=r.ts?new Date(r.ts):null;var ds=d?(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")):"";return ds+" · "+fmt(r.amount)+"P · "+String(r.bank||"")+" · "+String(r.status||"접수")}).join("<br>")):"";
