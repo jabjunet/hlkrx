@@ -5328,9 +5328,13 @@ var busy=false,started=false;
 function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function ft(url,ms){return new Promise(function(res,rej){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
  fetch(url,{signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.text()}).then(res).catch(function(e){clearTimeout(t);rej(e)})})}
-function fj(url){return ft(url).then(JSON.parse).catch(function(){
- return ft("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(JSON.parse)}).catch(function(){
- return ft("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)).then(JSON.parse)})}
+function fj(url){var enc=encodeURIComponent(url);
+ var tries=[url,"https://proxy.cors.dev/"+url,"https://cors.tools/proxy?url="+enc,
+  "https://api.cors.lol/?url="+enc,"https://api.allorigins.win/raw?url="+enc,
+  "https://api.codetabs.com/v1/proxy?quest="+enc,"https://corsproxy.io/?url="+enc];
+ return new Promise(function(res,rej){var left=tries.length,done=false;
+  tries.forEach(function(u){ft(u,7000).then(function(t){var j=JSON.parse(t);
+    if(!done){done=true;res(j)}}).catch(function(){if(--left===0&&!done)rej(new Error("all failed"))})})})}
 function syms(title){var out=[],m,re=/\(([A-Z0-9]{2,12})\)/g;
  while((m=re.exec(title))){if(["KRW","BTC","USDT","USD","NFT"].indexOf(m[1])<0&&out.indexOf(m[1])<0)out.push(m[1])}
  return out.slice(0,4)}
@@ -5367,12 +5371,12 @@ function loadPrices(allSyms){
    uniq.forEach(function(x){PRICE[x]={krw:krw[x]||null,usd:usd[x]||null,
     kimp:(krw[x]&&usd[x]&&usdtKrw)?(krw[x]/(usd[x]*usdtKrw)-1)*100:null}});
   })})}
-function isListingKr(t){return/(거래지원 안내|신규 거래지원|마켓 추가|원화 마켓|거래 개시|상장 안내)/.test(t)&&!/(종료|유의|중단|상장폐지|지원 종료)/.test(t)}
+function isListingKr(t){return/(거래지원 안내|신규 거래지원|마켓 추가|디지털 자산 추가|원화 마켓|거래 개시|상장 안내|거래지원 개시)/.test(t)&&!/(종료|유의|중단|상장폐지|지원 종료)/.test(t)}
 function upbit(){return fj("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=30&category=trade").then(function(j){
  var list=(j&&j.data&&(j.data.notices||j.data.announcements))||j.notices||j.announcements||[];
  return list.filter(function(n){return isListingKr(n.title||"")}).map(function(n){var ss=syms(n.title);
   return{title:n.title,ts:n.first_listed_at||n.created_at||n.listed_at,url:"https://upbit.com/service_center/notice?id="+n.id,sym:ss[0]}})}); }
-function bithumb(){return fj("https://api.bithumb.com/v1/notices?count=30").then(function(j){
+function bithumb(){return fj("https://api.bithumb.com/v1/notices?count=50").then(function(j){
  return (j||[]).filter(function(n){return isListingKr(n.title||"")}).map(function(n){var ss=syms(n.title);
   return{title:n.title,ts:(n.published_at||"").replace(" ","T"),url:n.pc_url||"https://feed.bithumb.com",sym:ss[0]}})}); }
 function binance(){return fj("https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=48&pageNo=1&pageSize=20").then(function(j){
@@ -5396,14 +5400,17 @@ function coinbase(){return fj("https://api.exchange.coinbase.com/products").then
 function load(){if(busy)return;var pa=document.getElementById("pa");if(pa&&pa.hidden)return;busy=true;
  var jobs=[["upbit",upbit],["bithumb",bithumb],["binance",binance]];
  var results={};
- Promise.all(jobs.map(function(jb){return jb[1]().then(function(items){results[jb[0]]={ok:true,items:items}})
-  .catch(function(){results[jb[0]]={ok:false,items:[]}})}))
+ Promise.all(jobs.map(function(jb){return jb[1]().then(function(items){results[jb[0]]={ok:true,items:items};
+   try{localStorage.setItem("rtedeLst-"+jb[0],JSON.stringify(items))}catch(e){}})
+  .catch(function(){var cached=[];try{cached=JSON.parse(localStorage.getItem("rtedeLst-"+jb[0])||"[]")}catch(e){}
+   results[jb[0]]={ok:false,items:cached}})}))
  .then(function(){return coinbase().then(function(r){results.coinbase={ok:true,items:r.items,empty:r.empty}})
   .catch(function(){results.coinbase={ok:false,items:[]}})})
  .then(function(){var all=[];Object.keys(results).forEach(function(k){results[k].items.forEach(function(it){if(it.sym)all.push(it.sym)})});
   return loadPrices(all).catch(function(){})})
  .then(function(){Object.keys(results).forEach(function(k){var r=results[k];setSt(k,r.ok);
    if(r.ok)render(k,r.items,r.empty);
+   else if(r.items&&r.items.length)render(k,r.items);
    else{var e=document.getElementById("lst-"+k);if(e)e.innerHTML='<div class="lst-empty">공지를 가져오지 못했어요. 잠시 뒤 다시 확인해요.</div>'}});
   var u=document.getElementById("lst-updated"),d=new Date();
   if(u)u.textContent="· 마지막 확인 "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
@@ -37986,7 +37993,7 @@ function boxHtml(){
  +[500,1000].map(function(n){return '<button type="button" data-rt-charge="'+n+'"'+(n===1000?' class="on"':'')+'>'+n.toLocaleString("ko-KR")+'원</button>'}).join("")
  +'<input type="number" id="rt-pt-custom" min="500" max="100000" step="100" inputmode="numeric" placeholder="직접 입력(원)" aria-label="직접 입력 충전 금액(원)" style="width:104px;border:1px solid var(--bd,#d8dee6);border-radius:9px;padding:6px 8px;font-size:12px;background:transparent;color:inherit">'
  +'</span><button type="button" id="rt-pt-charge-btn" class="rt-pt-primary">포인트 충전</button></div>'
- +'<p style="font-size:11px;color:var(--mut,#68727e);margin:4px 0 0">1P=1원 · 직접 입력은 500원부터 100,000원까지 100원 단위로 정할 수 있어요. 실제 결제는 도입 예정이에요.</p>'
+ +'<p style="font-size:11px;color:var(--mut,#68727e);margin:4px 0 0">1P=1원 · 직접 입력은 500원부터 100,000원까지 100원 단위로 정할 수 있어요. 실제 결제는 도입 예정이에요. 포인트 출금은 최소 5,000P(5,000원)부터 신청할 수 있어요. 출금 기능은 도입 예정이에요.</p>'
  +'<div class="rt-pt-msg" id="rt-pt-msg" role="status"></div>';
 }
 function mount(){
