@@ -8796,7 +8796,6 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="vt-levscale"><span>1x</span><span>100x</span></div>
 </div>
 <div class="vt-tabs" role="group" aria-label="주문 종류"><button type="button" data-vt-type="market" aria-pressed="false">Market</button><button type="button" data-vt-type="limit" aria-pressed="true">Limit</button></div>
-<div class="vt-sidetoggle" role="group" aria-label="방향 선택"><button type="button" class="vt-buy" id="vt-buy" aria-pressed="true">Buy / Long</button><button type="button" class="vt-sell" id="vt-sell" aria-pressed="false">Sell / Short</button></div>
 <div class="vt-kv"><span>가용 (Available)</span><b><span id="vt-avbl">100,000.00 USDT</span></b></div>
 <div class="vt-kv"><span>현재 포지션</span><b id="vt-curpos">0.0000 BTC</b></div>
 <div class="vt-fld" id="vt-price-fld"><div class="vt-in"><span class="vt-inlbl">가격 (USDT)</span><input type="text" inputmode="decimal" id="vt-oprice" placeholder="지정가" aria-label="주문 가격"><button type="button" id="vt-pcur" title="현재가 (Mid)">Mid</button></div></div>
@@ -8809,7 +8808,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="vt-fld"><span class="vt-lbl">SL · 손절</span><div class="vt-in"><input type="text" inputmode="decimal" id="vt-sl" placeholder="—" aria-label="손절 가격"><span class="u">USDT</span></div></div>
 </div>
 <div class="vt-omsg" id="vt-omsg" role="status"></div>
-<button type="button" class="vt-place" id="vt-place">Buy / Long 주문</button>
+<div class="vt-buysell" role="group" aria-label="롱·숏 주문"><button type="button" class="vt-buy" id="vt-buy">Buy / Long</button><button type="button" class="vt-sell" id="vt-sell">Sell / Short</button></div>
 <div class="vt-eq">
 <div class="r"><span>총 자산 (미실현 포함)</span><b id="vt-equity">—</b></div>
 <div class="r"><span>미실현 손익</span><b id="vt-upnl">—</b></div>
@@ -26869,20 +26868,10 @@ pctNum.addEventListener("change",function(){setPct(pctNum.value,pctNum)})}
 /* TP/SL 체크: 켜야 입력칸이 열리고, 켜진 경우에만 주문에 반영된다 */
 var tpslOn=gel("vt-tpsl-on"),tpslFields=gel("vt-tpsl-fields");
 if(tpslOn&&tpslFields)tpslOn.addEventListener("change",function(){tpslFields.hidden=!tpslOn.checked});
-/* 방향 토글: Buy/Long·Sell/Short 중 고른 쪽으로 아래 주문 버튼이 실행된다 */
-var vtSide="long",placeBtn=gel("vt-place");
-function setSide(s){
-vtSide=s;
-var b=gel("vt-buy"),sl=gel("vt-sell");
-if(b)b.setAttribute("aria-pressed",String(s==="long"));
-if(sl)sl.setAttribute("aria-pressed",String(s==="short"));
-if(placeBtn){placeBtn.textContent=(s==="long"?"Buy / Long":"Sell / Short")+" 주문";
-placeBtn.classList.toggle("is-short",s==="short")}}
+/* 아래 Buy/Long·Sell/Short 버튼을 누르면 바로 그 방향으로 주문이 들어간다 (모의매매) */
 var buyB=gel("vt-buy"),sellB=gel("vt-sell");
-if(buyB)buyB.addEventListener("click",function(){setSide("long")});
-if(sellB)sellB.addEventListener("click",function(){setSide("short")});
-if(placeBtn)placeBtn.addEventListener("click",function(){placeOrder(vtSide)});
-setSide("long");
+if(buyB)buyB.addEventListener("click",function(){placeOrder("long")});
+if(sellB)sellB.addEventListener("click",function(){placeOrder("short")});
 gel("vt-qty").addEventListener("input",function(){syncAmt(true)});
 gel("vt-amt").addEventListener("input",function(){syncAmt(false)});
 gel("vt-oprice").addEventListener("input",function(){if(otype==="limit")syncAmt(true)});
@@ -26933,7 +26922,7 @@ save();renderAll();
 omsg((side==="long"?"롱":"숏")+" 지정가 주문 접수 · "+fq(qty)+" "+base(cur)+" @ "+fp(lp)+" — 가격이 닿으면 체결돼요","ok");
 if(Pof(cur).last)onPrice(cur,Pof(cur).last);
 renderAll()}}
-/* 주문 실행은 방향 토글 아래 vt-place 버튼이 맡는다 (위 배선 참고) */
+/* 주문 실행은 아래 Buy/Long·Sell/Short 버튼이 맡는다 (위 배선 참고) */
 var resetArm=false,resetT=0;
 gel("vt-reset").addEventListener("click",function(){
 var b=this;
@@ -35882,7 +35871,7 @@ refresh();setInterval(refresh,600000);
  #p-chart .vt-order-hd b{font-size:12.5px}
  #p-chart .vt-levrow{flex-wrap:wrap;gap:4px}
  #p-chart .vt-tabs button,#p-chart .vt-sidetoggle button{min-height:34px!important;padding:4px 2px!important;font-size:11.5px!important;white-space:nowrap}
- #p-chart .vt-buy,#p-chart .vt-sell{min-height:40px!important;font-size:12px!important}
+ #p-chart .vt-buy,#p-chart .vt-sell{min-height:48px!important;font-size:13px!important}
  #p-chart .vt-kv{font-size:11px!important;gap:4px;flex-wrap:wrap}
  #p-chart .vt-in{padding:0 6px!important;gap:4px!important;min-width:0}
  #p-chart .vt-inlbl{font-size:10.5px!important}
@@ -35934,7 +35923,7 @@ refresh();setInterval(refresh,600000);
  /* 주문 칸 안쪽을 바이낸스 모바일처럼 작게 */
  #p-chart .vt-order .vt-levrow{gap:4px}
  #p-chart .vt-order .vt-tabs button{min-height:32px!important;font-size:11.5px!important}
- #p-chart .vt-order .vt-buy,#p-chart .vt-order .vt-sell{min-height:38px!important;font-size:12px!important;padding:4px 2px!important}
+ #p-chart .vt-order .vt-buy,#p-chart .vt-order .vt-sell{min-height:48px!important;font-size:13px!important;padding:4px 2px!important}
  #p-chart .vt-order .vt-kv{font-size:11px!important}
  #p-chart .vt-order .vt-in{min-height:38px}
  #p-chart .vt-order .vt-place{min-height:42px!important}
