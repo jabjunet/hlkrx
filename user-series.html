@@ -270,14 +270,17 @@ function myNick(){try{var p=JSON.parse(localStorage.getItem('hlkrx_prof')||'{}')
 /* 프로필 꾸미기 표시: 저장된 프로필(profiles/{uid})의 사진·포인트 색·한 줄 소개를 올린 사람 이름 옆에 보여준다 */
 var pfCache={},pfAsked={};
 function pfValidColor(c){return /^#[0-9a-fA-F]{6}$/.test(String(c||''))?String(c):'#2dd4bf'}
+function pfGradeClamp(n){n=Math.floor(Number(n));if(!isFinite(n)||n<1)return 1;return Math.min(5,n)}
 function pfOf(u){
- var pf={img:'',pick:'#2dd4bf',bio:'',badge:false};
+ var pf={img:'',pick:'#2dd4bf',bio:'',badge:false,grade:1};
+ if(u&&typeof u.pfGrade==='number')pf.grade=pfGradeClamp(u.pfGrade);
+ else if(u&&typeof u.membershipGrade==='number')pf.grade=pfGradeClamp(1+u.membershipGrade);
  if(u&&typeof u.photo==='string'&&u.photo.indexOf('data:')===0)pf.img=u.photo;
  if(u&&u.pfPick)pf.pick=pfValidColor(u.pfPick);
  if(u&&u.pfBio)pf.bio=String(u.pfBio).slice(0,40);
  if(u&&u.pfBadge===true)pf.badge=true;
  var c=u&&u.uid?pfCache[u.uid]:null;
- if(c){if(c.img)pf.img=c.img;if(c.pick)pf.pick=c.pick;if(c.bio)pf.bio=c.bio;if(c.badge)pf.badge=true}
+ if(c){if(c.img)pf.img=c.img;if(c.pick)pf.pick=c.pick;if(c.bio)pf.bio=c.bio;if(c.badge)pf.badge=true;if(c.grade)pf.grade=pfGradeClamp(c.grade)}
  if(u&&fbUser&&u.uid===fbUser.uid){try{var lp=JSON.parse(localStorage.getItem('hlkrx_prof')||'{}');var ui=localStorage.getItem('hlkrx_uimg');if(ui!==null)lp.img=ui;if(typeof lp.img==='string'&&lp.img.indexOf('data:')===0)pf.img=lp.img;if(lp.pick)pf.pick=pfValidColor(lp.pick);if(lp.bio)pf.bio=String(lp.bio).slice(0,40);if(lp.bSeries!==false)pf.badge=true}catch(e){}}
  return pf;
 }
@@ -287,7 +290,7 @@ function pfFetch(u){
   if(typeof firebase==='undefined'||!firebase.database)return;
   firebase.database().ref('profiles/'+u.uid).once('value').then(function(snap){
    var v=snap&&snap.val();if(!v||typeof v!=='object')return;
-   pfCache[u.uid]={img:(typeof v.img==='string'&&v.img.indexOf('data:')===0)?v.img:'',pick:pfValidColor(v.pick),bio:String(v.bio||'').slice(0,40),badge:v.bSeries!==false};
+   pfCache[u.uid]={img:(typeof v.img==='string'&&v.img.indexOf('data:')===0)?v.img:'',pick:pfValidColor(v.pick),bio:String(v.bio||'').slice(0,40),badge:v.bSeries!==false,grade:pfGradeClamp(1+(typeof v.membershipGrade==='number'?v.membershipGrade:0))};
    render();
   }).catch(function(){});
  }catch(e){}
@@ -299,12 +302,12 @@ function pfAvatarHtml(u,size){
 }
 function pfNameHtml(u,size){
  var pf=pfOf(u);
- return pfAvatarHtml(u,size)+'<span style="color:'+pf.pick+';font-weight:700">'+esc((u&&u.nick)||'익명')+'</span>'+(pf.badge?' <span style="font-size:10px;border:1px solid '+pf.pick+';color:'+pf.pick+';border-radius:4px;padding:0 4px;vertical-align:1px">지표</span>':'');
+ return pfAvatarHtml(u,size)+'<span style="color:'+pf.pick+';font-weight:700">'+esc((u&&u.nick)||'익명')+'</span>'+' <span style="font-size:10px;border:1px solid '+pf.pick+';color:'+pf.pick+';border-radius:4px;padding:0 4px;vertical-align:1px;white-space:nowrap">등급 '+pf.grade+'</span>';
 }
 function myPfFields(){
  try{var lp=JSON.parse(localStorage.getItem('hlkrx_prof')||'{}');var ui=localStorage.getItem('hlkrx_uimg');if(ui!==null)lp.img=ui;
-  return{photo:(typeof lp.img==='string'&&lp.img.indexOf('data:')===0)?lp.img:'',pfPick:pfValidColor(lp.pick),pfBio:String(lp.bio||'').slice(0,40),pfBadge:lp.bSeries!==false};
- }catch(e){return{photo:'',pfPick:'#2dd4bf',pfBio:'',pfBadge:true}}
+  return{photo:(typeof lp.img==='string'&&lp.img.indexOf('data:')===0)?lp.img:'',pfPick:pfValidColor(lp.pick),pfBio:String(lp.bio||'').slice(0,40),pfBadge:lp.bSeries!==false,pfGrade:(fbUser&&pfCache[fbUser.uid]&&pfCache[fbUser.uid].grade)||1};
+ }catch(e){return{photo:'',pfPick:'#2dd4bf',pfBio:'',pfBadge:true,pfGrade:1}}
 }
 function userLatest(u){if(u.data&&u.data.length)return u.data[u.data.length-1][1];return (typeof u.value==='number'&&isFinite(u.value))?u.value:null}
 function sparkHtml(data){return ''}
@@ -2227,7 +2230,7 @@ function submitUserSeries(){
  }catch(e){}
  if(!userRef)return fail('아직 올릴 준비가 안 됐어요. 잠시 후 다시 시도해 주세요.');
  var btn=document.getElementById('uSubmit');btn.disabled=true;btn.textContent='올리는 중…';
- var _mpf=myPfFields();var rec={name:name,desc:desc,cat:(CATS.indexOf(cat)>=0?cat:'기타'),uid:fbUser.uid,nick:myNick(),photo:_mpf.photo,pfPick:_mpf.pfPick,pfBio:_mpf.pfBio,pfBadge:_mpf.pfBadge,ts:firebase.database.ServerValue.TIMESTAMP};
+ var _mpf=myPfFields();var rec={name:name,desc:desc,cat:(CATS.indexOf(cat)>=0?cat:'기타'),uid:fbUser.uid,nick:myNick(),photo:_mpf.photo,pfPick:_mpf.pfPick,pfBio:_mpf.pfBio,pfBadge:_mpf.pfBadge,pfGrade:_mpf.pfGrade,ts:firebase.database.ServerValue.TIMESTAMP};
  if(unit)rec.unit=unit;
  var srcParts=[];
  if(parsed.formula)srcParts.push(ecFormulaSrc(parsed.formula));
