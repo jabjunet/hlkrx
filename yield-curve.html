@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><script>/* 테마 통일: 메인과 같은 선택을 따른다 (?theme= > 저장값 > 첫 방문 다크) */(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=(q==='dark'||q==='light')?q:localStorage.getItem('hlkrx_theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미국 국채 수익률곡선과 장단기 금리차 읽는 법 | RTEDE</title>
+<meta name="description" content="미국 2년물·10년물 국채 금리와 장단기 금리차(10년-2년) 지금 값을 확인하고, 수익률곡선 역전이 왜 경기침체 신호로 읽히는지, 정상·평탄·역전 구간을 어떻게 구분하는지 설명합니다.">
+<link rel="canonical" href="https://rtede.com/yield-curve">
+<meta property="og:type" content="article">
+<meta property="og:title" content="미국 국채 수익률곡선과 장단기 금리차 읽는 법 | RTEDE">
+<meta property="og:description" content="미국 2년물·10년물 국채 금리와 장단기 금리차(10년-2년) 지금 값을 확인하고, 수익률곡선 역전이 왜 경기침체 신호로 읽히는지, 정상·평탄·역전 구간을 어떻게 구분하는지 설명합니다.">
+<meta property="og:url" content="https://rtede.com/yield-curve">
+<meta property="og:site_name" content="RTEDE">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#f4f6f8;--card:#ffffff;--text:#191c20;--muted:#6b7280;--line:#e4e7ec;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{padding:8px 0 20px}
+.logo{font-size:22px;font-weight:600;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 20px}
+h1{font-size:23px;margin:0 0 16px;line-height:1.4}
+h2{font-size:17px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.formula{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 14px;font-size:15px;text-align:center}
+ul{margin:0 0 14px;padding-left:20px}
+li{margin-bottom:6px}
+footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+footer a{color:var(--accent);text-decoration:none}
+.copy{color:var(--muted);font-size:13px}
+html[data-theme="dark"]{--bg:#0c1220;--card:#1e2126;--text:#e9ebee;--muted:#9aa1ab;--line:#2d3138;--accent:#7aa2ff}
+
+.kp-live{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px;background:var(--bg)}
+.kp-live h2{margin:0 0 4px;font-size:17px}
+.kp-live .kp-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.kp-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.kp-row:first-of-type{border-top:none}
+.kp-name{font-weight:700;font-size:16px;min-width:86px}
+.kp-val{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.kp-pos{color:#d92d20}.kp-neg{color:#2563eb}
+.kp-detail{color:var(--muted);font-size:13px;width:100%}
+.kp-meta{color:var(--muted);font-size:13px;margin:10px 0 0}
+.kp-meta a{color:var(--accent);text-decoration:none}
+.kp-bar{height:8px;border-radius:4px;background:linear-gradient(to right,#2563eb,#7aa2ff 45%,#c9ced6 55%,#ff7a6b 75%,#d92d20);position:relative;margin:6px 0 2px;width:100%}
+.kp-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--text);transform:translate(-50%,-50%)}
+html[data-theme="dark"] .kp-pos{color:#ff7a6b} html[data-theme="dark"] .kp-neg{color:#7aa2ff}
+</style>
+<style>
+.g-chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 2px}
+.g-chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12.5px;cursor:pointer;color:var(--text);background:transparent;font-weight:600}
+.g-chip.on{background:var(--bg);font-weight:800}
+.g-chart{position:relative;margin-top:4px}
+.g-tip{display:none;position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--text);z-index:3;white-space:nowrap}
+.g-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.g-links a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--accent);text-decoration:none}
+h3{font-size:15px;margin:20px 0 6px}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "장단기 금리차가 음수면 경기침체가 오나요?", "acceptedAnswer": {"@type": "Answer", "text": "과거 미국에서는 역전 뒤 침체가 뒤따른 경우가 많았지만, 시차가 길고 예외도 있었습니다. 역전은 경고 신호로 읽되, 고용과 신용 스프레드 같은 다른 지표와 함께 확인하는 것이 좋습니다."}}, {"@type": "Question", "name": "2년물과 10년물 중 어느 쪽이 더 중요한가요?", "acceptedAnswer": {"@type": "Answer", "text": "역할이 다릅니다. 2년물은 기준금리 경로에 대한 기대를, 10년물은 장기 성장과 물가 전망을 더 반영합니다. 둘의 차이가 시장이 현재 긴축을 얼마나 오래갈 것으로 보는지를 보여줍니다."}}, {"@type": "Question", "name": "금리차 숫자가 직접 계산한 값과 조금 다른 이유는 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "금리차는 FRED T10Y2Y 발표값을 그대로 가져오고, 2년물·10년물은 각 시리즈의 최신 발표값을 가져옵니다. 기준일이 서로 다르면 직접 뺀 값과 소수점 아래에서 차이가 날 수 있어 각 줄 아래에 기준일을 적어 두었습니다."}}, {"@type": "Question", "name": "수익률곡선 전체 모양은 어디서 보나요?", "acceptedAnswer": {"@type": "Answer", "text": "RTEDE 채권 페이지에서 만기별 금리를 곡선으로 확인할 수 있습니다. 이 페이지는 그중 2년물·10년물과 금리차만 따로 떼어 읽는 법을 설명합니다."}}]}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="https://rtede.com"><span style="border-bottom:2.5px solid #0d9488;font-weight:800">RTE<span style="color:#0d9488">DE</span></span></a></header>
+<main>
+<article>
+<h1>미국 국채 수익률곡선 읽는 법 — 장단기 금리차는 무엇을 말하나</h1>
+<section class="kp-live" aria-label="지금 미국 국채 금리와 장단기 금리차">
+<h2>지금 미국 국채 금리와 장단기 금리차</h2>
+<p class="kp-sub">10년물 금리에서 2년물 금리를 뺀 값이 장단기 금리차입니다. 양수면 정상, 0 근처면 평탄, 음수면 역전으로 읽습니다.</p>
+<div class="kp-row" data-key="DGS2">
+<span class="kp-name">미국 2년물</span>
+<span class="kp-val">4.85%</span>
+<span class="kp-detail">2026-12-22 기준 · 출처 FRED DGS2</span>
+</div>
+<div class="kp-row" data-key="DGS10">
+<span class="kp-name">미국 10년물</span>
+<span class="kp-val">5.02%</span>
+<span class="kp-detail">2026-12-22 기준 · 출처 FRED DGS10</span>
+</div>
+<div class="kp-row" data-key="T10Y2Y">
+<span class="kp-name">장단기 금리차</span>
+<span class="kp-val">0.19%p</span>
+<span class="kp-detail">2026-12-24 기준 · 출처 FRED T10Y2Y</span>
+</div>
+<p class="kp-meta">조회 시각 <span id="gTime">2026-12-26 KST</span> · <span id="gStatus">실시간 값 불러오는 중 — 표시 숫자는 조회 시각 기준</span><br>
+출처: 미국 연방준비제도 경제 데이터(FRED) 발표값을 RTEDE 서버가 주기적으로 모아 표시합니다. 지표마다 기준일이 다를 수 있어 각 줄 아래에 기준일과 출처 시리즈를 적었습니다. 이 글은 지표 읽는 법을 설명하는 것이며 특정 자산의 매수·매도를 권하지 않습니다.</p>
+</section>
+<h2>수익률곡선이란</h2>
+<p>수익률곡선은 만기가 다른 국채의 금리를 짧은 만기부터 긴 만기 순으로 이은 선입니다. 보통은 돈을 오래 빌려줄수록 위험과 물가 변동에 대한 보상을 더 요구하기 때문에, 만기가 길수록 금리가 높은 우상향 모양이 정상으로 여겨집니다. 반대로 짧은 만기 금리가 긴 만기 금리보다 높아지는 모양을 역전이라고 부릅니다.</p>
+<p>RTEDE 채권 페이지에서는 만기별 금리를 곡선으로 그리고, 이 페이지에서는 그중 가장 많이 인용되는 두 지점인 2년물과 10년물, 그리고 둘의 차이인 장단기 금리차를 따로 보여줍니다. 2년물은 앞으로 2년간의 기준금리 경로에 대한 시장의 기대를, 10년물은 더 긴 기간의 성장과 물가 전망을 반영하는 쪽에 가깝습니다.</p>
+<h2>장단기 금리차는 어떻게 계산하나요</h2>
+<div class="formula">장단기 금리차 = 미국 10년물 국채 금리 − 미국 2년물 국채 금리</div>
+<p>예를 들어 10년물이 5.02%, 2년물이 4.85%라면 금리차는 약 +0.17%p입니다. 위 실시간 칸의 금리차는 FRED가 발표하는 T10Y2Y 시리즈를 그대로 가져온 값이라, 두 금리의 기준일이 하루 이틀 어긋나면 직접 뺀 값과 소수점 아래에서 조금 다를 수 있습니다. 그래서 각 줄 아래에 기준일을 따로 적어 두었습니다.</p>
+<h2>구간은 어떻게 읽나요</h2>
+<ul>
+<li><b>양수이고 충분히 벌어진 구간 — 정상.</b> 장기 금리가 단기 금리보다 높아, 시장이 당장의 긴축보다 먼 미래의 성장과 물가를 더 크게 보고 있다는 뜻으로 읽습니다.</li>
+<li><b>0 근처 — 평탄.</b> 단기와 장기의 보상 차이가 거의 사라진 상태입니다. 기준금리가 높게 유지되거나, 시장이 앞으로 금리 인하를 예상하기 시작할 때 자주 나타납니다.</li>
+<li><b>음수 — 역전.</b> 짧게 빌리는 돈이 길게 빌리는 돈보다 비싼 상태입니다. 과거 미국에서는 역전이 나타난 뒤 일정 기간이 지나 경기침체가 뒤따른 경우가 많아 침체 경고 신호로 자주 인용됩니다.</li>
+</ul>
+<p>다만 역전이 곧바로 침체를 뜻하지는 않습니다. 역전부터 침체까지의 간격은 과거에도 짧게는 수개월, 길게는 2년 가까이 벌어졌고, 역전이 풀리는 과정(금리차가 다시 양수로 돌아오는 시기)에 오히려 침체가 시작된 적도 있습니다. 그래서 금리차 하나만 보지 말고 고용, 신용 스프레드, 실업률 같은 다른 지표와 함께 놓고 읽는 것이 좋습니다.</p>
+<h2>왜 역전이 생기나요</h2>
+<p>중앙은행이 물가를 잡으려고 기준금리를 올리면 단기 금리가 먼저 빠르게 오릅니다. 그런데 시장이 "이렇게 금리를 올리면 경기가 식고, 결국 중앙은행이 금리를 내릴 수밖에 없을 것"이라고 판단하면, 장기 금리는 그 인하 기대를 반영해 단기 금리만큼 오르지 않거나 오히려 내려갑니다. 두 움직임이 겹치면 곡선이 평평해지고, 더 진행되면 역전됩니다.</p>
+<p>즉 역전은 시장이 현재의 긴축이 오래가지 못할 것이라고 보는 상태에 가깝습니다. 그래서 역전 자체보다, 역전이 왜 생겼는지(단기 금리가 올라서인지, 장기 금리가 내려서인지)를 나눠 보는 습관이 중요합니다.</p>
+<h2>같이 보면 좋은 지표</h2>
+<p>장단기 금리차와 함께 보면 좋은 것은 신용 스프레드입니다. 금리차가 역전돼 있어도 기업이 돈을 빌리는 비용이 크게 벌어지지 않았다면, 시장은 아직 신용 경색을 걱정하지 않는다는 뜻으로 읽을 수 있습니다. 반대로 금리차가 정상으로 돌아오는 중에 신용 스프레드가 빠르게 벌어진다면 그쪽이 더 급한 신호일 수 있습니다.</p>
+<p>기대인플레이션도 함께 보세요. 장기 금리가 오르는 이유가 성장 기대 때문인지 물가 기대 때문인지에 따라 해석이 달라집니다. RTEDE 채권 페이지에서는 수익률곡선, 스프레드, 실질금리를 한 화면에서 견줘 볼 수 있습니다.</p>
+<h2>조심할 점</h2>
+<p>국채 금리는 거래일마다 움직이는 시장 가격이라, 발표 기준일 이후에도 계속 바뀝니다. 위 숫자는 FRED 발표값을 가져온 것이라 장중 실시간 호가와는 차이가 있을 수 있습니다. 중요한 판단을 하기 전에는 기준일을 확인하고, 필요하면 원자료에서 최신값을 다시 확인하세요.</p>
+<p>또 하나, 금리차의 부호만으로 경기 방향을 단정하지 마세요. 이 페이지는 곡선의 모양을 읽는 법을 설명하는 글입니다. 실제 경기 판단에는 고용·소비·기업 실적 같은 실물 지표가 함께 필요합니다.</p>
+<h2>같이 읽으면 좋은 글</h2>
+<div class="g-links">
+<a href="/credit-spread">신용 스프레드란</a>
+<a href="/rmp">연준 RMP와 채권시장</a>
+<a href="/breakeven-inflation">기대인플레이션이란</a>
+<a href="/policy-rate">기준금리 읽는 법</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/guide">가이드 전체</a>
+</div>
+<h2>자주 묻는 질문</h2>
+<h3>장단기 금리차가 음수면 경기침체가 오나요?</h3>
+<p>과거 미국에서는 역전 뒤 침체가 뒤따른 경우가 많았지만, 시차가 길고 예외도 있었습니다. 역전은 경고 신호로 읽되, 고용과 신용 스프레드 같은 다른 지표와 함께 확인하는 것이 좋습니다.</p>
+<h3>2년물과 10년물 중 어느 쪽이 더 중요한가요?</h3>
+<p>역할이 다릅니다. 2년물은 기준금리 경로에 대한 기대를, 10년물은 장기 성장과 물가 전망을 더 반영합니다. 둘의 차이가 시장이 현재 긴축을 얼마나 오래갈 것으로 보는지를 보여줍니다.</p>
+<h3>금리차 숫자가 직접 계산한 값과 조금 다른 이유는 무엇인가요?</h3>
+<p>금리차는 FRED T10Y2Y 발표값을 그대로 가져오고, 2년물·10년물은 각 시리즈의 최신 발표값을 가져옵니다. 기준일이 서로 다르면 직접 뺀 값과 소수점 아래에서 차이가 날 수 있어 각 줄 아래에 기준일을 적어 두었습니다.</p>
+<h3>수익률곡선 전체 모양은 어디서 보나요?</h3>
+<p>RTEDE 채권 페이지에서 만기별 금리를 곡선으로 확인할 수 있습니다. 이 페이지는 그중 2년물·10년물과 금리차만 따로 떼어 읽는 법을 설명합니다.</p>
+</article>
+</main>
+<footer>
+<nav>
+<a href="/guide">가이드</a>
+<a href="/yield-curve">수익률곡선 읽는 법</a>
+<a href="/credit-spread">신용 스프레드란</a>
+<a href="/vix">VIX 공포지수란</a>
+<a href="/breakeven-inflation">기대인플레이션이란</a>
+<a href="/fed-liquidity">연준 유동성 읽는 법</a>
+<a href="/policy-rate">기준금리 읽는 법</a>
+<a href="/kimchi-premium">김치프리미엄이란</a>
+<a href="/funding-rate">펀딩비란</a>
+<a href="/fear-greed">공포·탐욕 지수</a>
+<a href="/rmp">연준 RMP와 채권시장</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/privacy">개인정보처리방침</a>
+<a href="/terms">이용약관</a>
+<a href="/about">소개</a>
+</nav>
+<div class="copy">© 2026 RTEDE · 사업자 문의 메일: <a href="/cdn-cgi/l/email-protection#e98a86879d888a9da99b9d8c8d8cc78a8684"><span class="__cf_email__" data-cfemail="61020e0f150002152113150405044f020e0c">[email&#160;protected]</span></a></div>
+</footer>
+</div>
+
+<script>
+(function(){
+  var rows=document.querySelectorAll('[data-key]');
+  function fmt(v,unit){
+    if(unit==='백만달러')return (v/1000000).toFixed(2)+'조 달러';
+    if(unit==='십억달러')return (v/1000).toFixed(2)+'조 달러';
+    return v.toFixed(2)+(unit||'');
+  }
+  fetch('https://api.rtede.com/values').then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.values)throw 0;
+    rows.forEach(function(row){
+      var it=d.values[row.getAttribute('data-key')];if(!it)return;
+      row.querySelector('.kp-val').textContent=fmt(it.value,it.unit);
+      var det=row.querySelector('.kp-detail');
+      if(det&&it.date)det.textContent=it.date+' 기준 · 출처 '+it.source;
+    });
+    var t=document.getElementById('gTime');
+    if(t)t.textContent=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
+    var s=document.getElementById('gStatus');
+    if(s)s.textContent='최신 발표값으로 갱신했습니다';
+  }).catch(function(){
+    var s=document.getElementById('gStatus');
+    if(s)s.textContent='실시간 값을 불러오지 못해 아래 숫자는 조회 시각 기준입니다';
+  });
+})();
+</script>
+
+<script>
+/* RTEDE 영어 전환 보완 (자동 번역 층): 사전에 없는 한국어 문장(게시글·댓글·뉴스 제목 원문,
+   긴 지표 설명·약관·에어드랍 상세 등)까지 영어 모드에서 전부 영어로 바꾼다.
+   무료 번역 API(Google GTX)로 번역하고 기기에 캐시해 같은 문장은 다시 요청하지 않는다.
+   한국어로 되돌리면 원문을 그대로 복원한다. 입력 칸에 사용자가 쓰는 글은 건드리지 않는다. */
+(function(){"use strict";
+var LANG="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")LANG="en"}catch(e){}
+var HANGUL=/[가-힣]/;
+var cache={};try{cache=JSON.parse(localStorage.getItem("hlkrx_mt_en_v1")||"{}")}catch(e){cache={}}
+var cacheDirty=false;
+function hash(s){var h1=5381,h2=52711;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)+h2^c)>>>0}return s.length+"_"+h1.toString(36)+h2.toString(36)}
+function saveCache(){if(!cacheDirty)return;cacheDirty=false;try{var j=JSON.stringify(cache);if(j.length>600000){cache={};j="{}"}localStorage.setItem("hlkrx_mt_en_v1",j)}catch(e){}}
+setInterval(saveCache,4000);
+var tracked=[]; /* {n:node,ko,en} */
+var trackedAttrs=[]; /* {el,a,ko,en} */
+var nodeRec=new WeakMap(),attrRec=new WeakMap();
+var pending=new Map(); /* core text -> [fn(en)] */
+var queue=[],inflight=0,timer=null,retried=new Map();
+function skipEl(e){if(!e||!e.closest)return true;return !!e.closest("script,style,noscript,template,textarea,input,[contenteditable='true'],#lang-btn,#th-btn,.lang-toggle")}
+function request(core,cb){
+  var k=hash(core);
+  if(cache[k]){cb(cache[k]);return}
+  if(pending.has(core)){pending.get(core).push(cb);return}
+  pending.set(core,[cb]);queue.push(core);schedule();
+}
+function schedule(){if(timer)return;timer=setTimeout(pump,60)}
+function pump(){
+  timer=null;
+  while(inflight<3&&queue.length){
+    var batch=[],chars=0;
+    while(queue.length&&batch.length<40&&chars<1400){
+      var t=queue[0];
+      if(batch.length&&chars+t.length>1400)break;
+      batch.push(queue.shift());chars+=t.length+6;
+      if(t.length>1400)break;
+    }
+    send(batch);
+  }
+  if(queue.length)schedule();
+}
+function done(core,en){
+  var cbs=pending.get(core)||[];pending.delete(core);
+  if(en&&en!==core){cache[hash(core)]=en;cacheDirty=true}
+  cbs.forEach(function(cb){try{cb(en||core)}catch(e){}});
+}
+function send(batch){
+  inflight++;
+  var q=batch.join("\n@@@\n");
+  var url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q="+encodeURIComponent(q);
+  fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+    var out="";(d[0]||[]).forEach(function(seg){if(seg&&seg[0])out+=seg[0]});
+    var parts=out.split("@@@").map(function(x){return x.replace(/^\s+|\s+$/g,"")});
+    if(parts.length===batch.length){batch.forEach(function(t,i){done(t,parts[i])})}
+    else if(batch.length>1){batch.forEach(function(t){queue.unshift(t)});schedule()}
+    else done(batch[0],out.replace(/^\s+|\s+$/g,""));
+  }).catch(function(){
+    /* 실패하면 잠시 뒤 한 번만 다시 시도하고, 그래도 안 되면 원문을 둔다 */
+    batch.forEach(function(t){
+      var rn=(retried.get(t)||0)+1;retried.set(t,rn);if(rn>4){done(t,null)}
+      else{var cbs=pending.get(t);pending.delete(t);setTimeout(function(){pending.set(t,cbs);queue.push(t);schedule()},2000*rn)}
+    });
+  }).then(function(){inflight--;pump()});
+}
+
+function localConvert(t){
+  return t
+   .replace(/(\d{1,2})시\s*(\d{1,2})분\s*(\d{1,2})초/g,"$1:$2:$3")
+   .replace(/(\d{1,2})시\s*(\d{1,2})분/g,"$1:$2")
+   .replace(/(\d[\d,.]*)\s*조원/g,"$1T KRW")
+   .replace(/(\d[\d,.]*)\s*억원/g,"$1x100M KRW")
+   .replace(/(\d[\d,.]*)\s*만원/g,"$1x10K KRW")
+   .replace(/(\d[\d,.]*)\s*달러/g,"$$$1")
+   .replace(/(\d[\d,.]*)\s*원(?![가-힣])/g,"$1 KRW")
+   .replace(/(\d[\d,.]*)\s*조(?![가-힣])/g,"$1T")
+   .replace(/(\d[\d,.]*)\s*억(?![가-힣])/g,"$1x100M")
+   .replace(/(\d[\d,.]*)\s*만(?![가-힣])/g,"$1x10K")
+   .replace(/(\d[\d,.]*)\s*개(?![가-힣])/g,"$1")
+   .replace(/(\d[\d,.]*)\s*명(?![가-힣])/g,"$1 people")
+   .replace(/(\d[\d,.]*)\s*건(?![가-힣])/g,"$1 cases")
+   .replace(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/g,"$1-$2-$3")
+   .replace(/(\d{1,2})월\s*(\d{1,2})일/g,"$1/$2");
+}
+function procNode(n){
+  if(LANG!=="en")return;
+  var v=n.nodeValue;if(v==null||!HANGUL.test(v))return;
+  var rec=nodeRec.get(n);
+  if(rec&&v===rec.en)return;
+  if(skipEl(n.parentElement))return;
+  var m=v.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!m[2])return;
+  var core=localConvert(m[2]);
+  if(core.length>4000)core=core.slice(0,4000);
+  if(!HANGUL.test(core)){
+    var full0=m[1]+core+m[3];
+    var r0=nodeRec.get(n);
+    if(!r0){r0={n:n,ko:v,en:full0};nodeRec.set(n,r0);tracked.push(r0)}else{r0.ko=v;r0.en=full0}
+    n.nodeValue=full0;return;
+  }
+  request(core,function(en){
+    if(LANG!=="en")return;
+    if(n.nodeValue!==v)return; /* 그 사이 내용이 바뀌었으면 새 내용을 다시 처리 */
+    var full=m[1]+en+m[3];
+    var r=nodeRec.get(n);
+    if(!r){r={n:n,ko:v,en:full};nodeRec.set(n,r);tracked.push(r)}
+    else{r.ko=v;r.en=full}
+    n.nodeValue=full;
+  });
+}
+var ATTRS=["placeholder","title","aria-label","alt"];
+function procAttrs(el){
+  if(LANG!=="en"||!el.getAttribute||skipEl(el))return;
+  ATTRS.forEach(function(a){
+    var v=el.getAttribute(a);if(!v||!HANGUL.test(v))return;
+    var rec=attrRec.get(el);
+    if(rec&&rec[a]&&v===rec[a].en)return;
+    request(v,function(en){
+      if(LANG!=="en"||el.getAttribute(a)!==v)return;
+      var r=attrRec.get(el);if(!r){r={};attrRec.set(el,r)}
+      if(!r[a]){r[a]={el:el,a:a,ko:v,en:en};trackedAttrs.push(r[a])}
+      else{r[a].ko=v;r[a].en=en}
+      el.setAttribute(a,en);
+    });
+  });
+}
+function scan(root){
+  if(LANG!=="en"||!root)return;
+  if(root.nodeType===3){procNode(root);return}
+  if(root.nodeType!==1&&root.nodeType!==9)return;
+  if(root.nodeType===1)procAttrs(root);
+  var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  var nodes=[],t;while(t=tw.nextNode())nodes.push(t);
+  if(nodes.length>60){
+    var vis=[],hid=[];
+    nodes.forEach(function(n){var e=n.parentElement;var v=false;try{v=!!(e&&(e.offsetParent!==null||e.getClientRects().length))}catch(x){} (v?vis:hid).push(n)});
+    vis.forEach(procNode);
+    var idx=0;(function chunk(){var end=Math.min(idx+400,hid.length);for(;idx<end;idx++)procNode(hid[idx]);if(idx<hid.length)setTimeout(chunk,400)})();
+  }else nodes.forEach(procNode);
+  if(root.querySelectorAll){
+    var els=root.querySelectorAll("[placeholder],[title],[aria-label],[alt]");
+    for(var i=0;i<els.length;i++)procAttrs(els[i]);
+  }
+  if(HANGUL.test(document.title)){
+    var tk=document.title;
+    request(tk,function(en){if(LANG==="en"&&document.title===tk)document.title=en});
+  }
+}
+function restore(){
+  tracked.forEach(function(r){if(r.n.isConnected&&r.n.nodeValue===r.en)r.n.nodeValue=r.ko});
+  trackedAttrs.forEach(function(r){if(r.el.isConnected&&r.el.getAttribute(r.a)===r.en)r.el.setAttribute(r.a,r.ko)});
+}
+var scanTimer=null;
+function scanSoon(){if(scanTimer)return;scanTimer=setTimeout(function(){scanTimer=null;scan(document.body)},250)}
+var mo=new MutationObserver(function(ms){
+  if(LANG!=="en")return;
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData")procNode(m.target);
+    else if(m.type==="attributes")procAttrs(m.target);
+    else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);
+  }
+});
+function check(){
+  var nl="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")nl="en"}catch(e){}
+  if(nl===LANG)return;
+  LANG=nl;
+  if(LANG==="en")scanSoon();else restore();
+}
+function start(){
+  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+  if(LANG==="en")scanSoon();
+  window.addEventListener("storage",function(e){if(e.key==="hlkrx_lang")check()});
+  setInterval(check,500);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><script>/* 테마 통일: 메인과 같은 선택을 따른다 (?theme= > 저장값 > 첫 방문 다크) */(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=(q==='dark'||q==='light')?q:localStorage.getItem('hlkrx_theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연준 유동성 읽는 법 — 총자산·지급준비금·TGA·역레포 | RTEDE</title>
+<meta name="description" content="연준 총자산, 은행 지급준비금, 재무부 잔고(TGA), 역레포 잔액 지금 값을 확인하고, 이 네 숫자가 시장 유동성을 어떻게 늘리고 줄이는지 설명합니다.">
+<link rel="canonical" href="https://rtede.com/fed-liquidity">
+<meta property="og:type" content="article">
+<meta property="og:title" content="연준 유동성 읽는 법 — 총자산·지급준비금·TGA·역레포 | RTEDE">
+<meta property="og:description" content="연준 총자산, 은행 지급준비금, 재무부 잔고(TGA), 역레포 잔액 지금 값을 확인하고, 이 네 숫자가 시장 유동성을 어떻게 늘리고 줄이는지 설명합니다.">
+<meta property="og:url" content="https://rtede.com/fed-liquidity">
+<meta property="og:site_name" content="RTEDE">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#f4f6f8;--card:#ffffff;--text:#191c20;--muted:#6b7280;--line:#e4e7ec;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{padding:8px 0 20px}
+.logo{font-size:22px;font-weight:600;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 20px}
+h1{font-size:23px;margin:0 0 16px;line-height:1.4}
+h2{font-size:17px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.formula{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 14px;font-size:15px;text-align:center}
+ul{margin:0 0 14px;padding-left:20px}
+li{margin-bottom:6px}
+footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+footer a{color:var(--accent);text-decoration:none}
+.copy{color:var(--muted);font-size:13px}
+html[data-theme="dark"]{--bg:#0c1220;--card:#1e2126;--text:#e9ebee;--muted:#9aa1ab;--line:#2d3138;--accent:#7aa2ff}
+
+.kp-live{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px;background:var(--bg)}
+.kp-live h2{margin:0 0 4px;font-size:17px}
+.kp-live .kp-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.kp-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.kp-row:first-of-type{border-top:none}
+.kp-name{font-weight:700;font-size:16px;min-width:86px}
+.kp-val{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.kp-pos{color:#d92d20}.kp-neg{color:#2563eb}
+.kp-detail{color:var(--muted);font-size:13px;width:100%}
+.kp-meta{color:var(--muted);font-size:13px;margin:10px 0 0}
+.kp-meta a{color:var(--accent);text-decoration:none}
+.kp-bar{height:8px;border-radius:4px;background:linear-gradient(to right,#2563eb,#7aa2ff 45%,#c9ced6 55%,#ff7a6b 75%,#d92d20);position:relative;margin:6px 0 2px;width:100%}
+.kp-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--text);transform:translate(-50%,-50%)}
+html[data-theme="dark"] .kp-pos{color:#ff7a6b} html[data-theme="dark"] .kp-neg{color:#7aa2ff}
+</style>
+<style>
+.g-chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 2px}
+.g-chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12.5px;cursor:pointer;color:var(--text);background:transparent;font-weight:600}
+.g-chip.on{background:var(--bg);font-weight:800}
+.g-chart{position:relative;margin-top:4px}
+.g-tip{display:none;position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--text);z-index:3;white-space:nowrap}
+.g-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.g-links a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--accent);text-decoration:none}
+h3{font-size:15px;margin:20px 0 6px}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "순유동성은 공식 지표인가요?", "acceptedAnswer": {"@type": "Answer", "text": "아닙니다. 연준 총자산에서 역레포 잔액과 재무부 잔고(TGA)를 뺀 RTEDE 자체 계산입니다. 구성 시리즈와 산정 방식은 데이터 출처 페이지에 적어 두었습니다."}}, {"@type": "Question", "name": "TGA 잔고가 늘면 왜 시장 돈이 줄어드나요?", "acceptedAnswer": {"@type": "Answer", "text": "정부 계좌에 돈이 쌓인 만큼 은행 시스템과 시장에서 돈이 빠져나간 셈이기 때문입니다. 정부가 지출해 잔고가 줄면 그 돈이 시장으로 돌아옵니다."}}, {"@type": "Question", "name": "역레포 잔액이 줄면 좋은 것인가요?", "acceptedAnswer": {"@type": "Answer", "text": "연준에 맡겨 둔 돈이 국채 등 다른 곳으로 이동하고 있다는 뜻으로 읽을 수 있습니다. 다만 이동하는 곳이 어디인지에 따라 해석이 달라지므로 다른 숫자와 함께 봐야 합니다."}}, {"@type": "Question", "name": "숫자들은 얼마나 자주 갱신되나요?", "acceptedAnswer": {"@type": "Answer", "text": "연준 총자산·지급준비금·재무부 잔고는 주간, 역레포는 매일, M2는 월간 발표입니다. 위 칸 각 줄 아래에 기준일을 적어 두었습니다."}}]}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="https://rtede.com"><span style="border-bottom:2.5px solid #0d9488;font-weight:800">RTE<span style="color:#0d9488">DE</span></span></a></header>
+<main>
+<article>
+<h1>연준 유동성 읽는 법 — 돈줄이 풀리는지 조이는지 보는 네 숫자</h1>
+<section class="kp-live" aria-label="지금 연준 유동성 숫자">
+<h2>지금 연준 유동성 숫자</h2>
+<p class="kp-sub">연준 총자산이 늘면 시장에 돈이 풀리는 방향, 재무부 잔고와 역레포에 돈이 쌓이면 시장 돈이 흡수되는 방향으로 읽습니다.</p>
+<div class="kp-row" data-key="WALCL">
+<span class="kp-name">연준 총자산</span>
+<span class="kp-val">6.75조 달러</span>
+<span class="kp-detail">2026-12-16 기준 · 출처 FRED WALCL</span>
+</div>
+<div class="kp-row" data-key="WRESBAL">
+<span class="kp-name">은행 지급준비금</span>
+<span class="kp-val">3.00조 달러</span>
+<span class="kp-detail">2026-12-16 기준 · 출처 FRED WRESBAL</span>
+</div>
+<div class="kp-row" data-key="WTREGEN">
+<span class="kp-name">재무부 잔고(TGA)</span>
+<span class="kp-val">0.85조 달러</span>
+<span class="kp-detail">2026-12-16 기준 · 출처 FRED WTREGEN</span>
+</div>
+<div class="kp-row" data-key="RRPONTSYD">
+<span class="kp-name">역레포 잔액</span>
+<span class="kp-val">0.00조 달러</span>
+<span class="kp-detail">2026-12-24 기준 · 출처 FRED RRPONTSYD</span>
+</div>
+<div class="kp-row" data-key="M2SL">
+<span class="kp-name">미국 M2 통화량</span>
+<span class="kp-val">23.62조 달러</span>
+<span class="kp-detail">2026-11-01 기준 · 출처 FRED M2SL</span>
+</div>
+<p class="kp-meta">조회 시각 <span id="gTime">2026-12-26 KST</span> · <span id="gStatus">실시간 값 불러오는 중 — 표시 숫자는 조회 시각 기준</span><br>
+출처: 미국 연방준비제도 경제 데이터(FRED) 발표값을 RTEDE 서버가 주기적으로 모아 표시합니다. 지표마다 기준일이 다를 수 있어 각 줄 아래에 기준일과 출처 시리즈를 적었습니다. 이 글은 지표 읽는 법을 설명하는 것이며 특정 자산의 매수·매도를 권하지 않습니다.</p>
+</section>
+<h2>왜 이 숫자들을 보나요</h2>
+<p>주식과 코인 같은 자산 가격은 기업의 실적이나 코인의 쓰임만으로 움직이지 않습니다. 시장에 돈이 얼마나 풀려 있는지도 가격에 영향을 줍니다. 미국에서는 그 돈줄의 중심에 연방준비제도(연준)가 있고, 연준이 매주 발표하는 대차대조표 숫자들이 유동성의 방향을 보여줍니다.</p>
+<p>이 페이지는 그중 가장 자주 인용되는 네 숫자와 통화량 M2를 모아 읽는 법을 설명합니다. 각 숫자는 발표 주기가 달라 기준일이 서로 다릅니다. 연준 총자산과 지급준비금, 재무부 잔고는 주간, 역레포는 매일, M2는 월간 발표입니다. 위 칸 각 줄 아래에 기준일을 적어 둔 이유입니다.</p>
+<h2>연준 총자산 — 돈줄의 본체</h2>
+<p>연준 총자산은 연준이 보유한 국채와 주택저당증권 등의 합계입니다. 연준이 채권을 사들이면 그 대금이 은행 시스템에 지급준비금 형태로 들어가 시장 유동성이 늘어납니다. 반대로 보유 채권이 만기 상환되고 재투자하지 않으면(양적긴축) 총자산이 줄고 유동성이 흡수됩니다.</p>
+<p>그래서 총자산의 절대 크기보다 방향과 속도를 봅니다. 몇 달에 걸쳐 꾸준히 늘고 있는지, 줄고 있는지, 멈춰 있는지가 시장 분위기를 읽는 단서가 됩니다. 다만 총자산이 는다고 자산 가격이 반드시 오르는 것은 아닙니다. 늘어난 돈이 어디에 머무는지도 함께 봐야 합니다.</p>
+<h2>지급준비금·TGA·역레포 — 돈이 머무는 곳</h2>
+<ul>
+<li><b>은행 지급준비금.</b> 은행들이 연준에 맡겨 둔 돈입니다. 이 잔액이 넉넉하면 은행 간 자금 거래가 안정되고, 너무 줄면 단기 금리가 튀는 자금 경색이 나타날 수 있습니다.</li>
+<li><b>재무부 잔고(TGA).</b> 미국 재무부가 연준에 열어 둔 정부 계좌입니다. 세금이 걷히거나 국채를 발행해 이 계좌에 돈이 쌓이면, 그만큼 시장과 은행 시스템에서 돈이 빠져나간 셈이 됩니다. 반대로 정부가 지출해 잔고가 줄면 돈이 시장으로 돌아옵니다.</li>
+<li><b>역레포 잔액.</b> 머니마켓펀드 등이 연준에 하룻밤 맡기는 돈입니다. 여기에 돈이 쌓이면 그만큼 시장을 돌아다니지 않는 돈이 늘어난 것이고, 잔액이 줄면 그 돈이 국채나 다른 자산으로 이동하고 있다는 뜻으로 읽을 수 있습니다.</li>
+</ul>
+<p>RTEDE 거시경제 화면의 순유동성은 연준 총자산에서 역레포와 재무부 잔고를 뺀 자체 계산값입니다. 공식 지표는 아니지만, 돈이 풀리는 방향인지 흡수되는 방향인지를 한 숫자로 견주는 데 씁니다. 계산에 쓴 시리즈는 데이터 출처 페이지에 적어 두었습니다.</p>
+<h2>M2 통화량은 무엇이 다른가요</h2>
+<p>M2는 현금과 예금처럼 시중에 돌아다니는 돈의 양을 재는 통화량 지표입니다. 연준 총자산이 중앙은행의 장부라면, M2는 가계와 기업이 실제로 들고 있는 돈에 가깝습니다. 둘은 같은 방향으로 움직일 때가 많지만, 은행 대출이 늘거나 줄면 M2만 따로 움직이기도 합니다.</p>
+<p>물가와 관련지어 볼 때는 M2의 증가 속도를 봅니다. 돈의 양이 실물 경제 성장보다 훨씬 빠르게 늘면 물가 압력으로 이어질 수 있다는 해석이 있지만, 그 관계가 항상 일정하게 나타나는 것은 아닙니다.</p>
+<h2>같이 보면 좋은 지표</h2>
+<p>신용 스프레드와 함께 보세요. 유동성이 풀리는데도 스프레드가 벌어진다면 돈이 약한 기업까지 닿지 않고 있다는 뜻일 수 있습니다. 기준금리와 SOFR 같은 단기 금리도 연결됩니다. 지급준비금이 줄어 단기 자금 금리가 튀기 시작하면 유동성 숫자의 변화가 실제 시장 금리로 번지고 있다는 신호입니다.</p>
+<p>연준의 준비금 관리 매입(RMP)처럼 총자산이 늘어나는 이유가 양적완화와 다른 경우도 있습니다. RMP 가이드에서 그 차이를 따로 설명했습니다.</p>
+<h2>조심할 점</h2>
+<p>주간 발표 숫자는 기준일 이후의 변화를 반영하지 않습니다. 특히 재무부 잔고는 세금 납부 시기와 국채 발행 일정에 따라 짧은 기간에도 크게 출렁이므로, 한 번의 발표만으로 방향을 단정하지 마세요.</p>
+<p>또 유동성과 자산 가격의 관계는 경향이지 법칙이 아닙니다. 실적, 금리, 규제 같은 다른 재료가 더 크게 작용하는 시기도 많습니다. 이 글은 돈줄의 방향을 읽는 법에 대한 설명입니다.</p>
+<h2>같이 읽으면 좋은 글</h2>
+<div class="g-links">
+<a href="/rmp">연준 RMP와 채권시장</a>
+<a href="/credit-spread">신용 스프레드란</a>
+<a href="/policy-rate">기준금리 읽는 법</a>
+<a href="/stablecoin-supply">스테이블코인 공급량</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/guide">가이드 전체</a>
+</div>
+<h2>자주 묻는 질문</h2>
+<h3>순유동성은 공식 지표인가요?</h3>
+<p>아닙니다. 연준 총자산에서 역레포 잔액과 재무부 잔고(TGA)를 뺀 RTEDE 자체 계산입니다. 구성 시리즈와 산정 방식은 데이터 출처 페이지에 적어 두었습니다.</p>
+<h3>TGA 잔고가 늘면 왜 시장 돈이 줄어드나요?</h3>
+<p>정부 계좌에 돈이 쌓인 만큼 은행 시스템과 시장에서 돈이 빠져나간 셈이기 때문입니다. 정부가 지출해 잔고가 줄면 그 돈이 시장으로 돌아옵니다.</p>
+<h3>역레포 잔액이 줄면 좋은 것인가요?</h3>
+<p>연준에 맡겨 둔 돈이 국채 등 다른 곳으로 이동하고 있다는 뜻으로 읽을 수 있습니다. 다만 이동하는 곳이 어디인지에 따라 해석이 달라지므로 다른 숫자와 함께 봐야 합니다.</p>
+<h3>숫자들은 얼마나 자주 갱신되나요?</h3>
+<p>연준 총자산·지급준비금·재무부 잔고는 주간, 역레포는 매일, M2는 월간 발표입니다. 위 칸 각 줄 아래에 기준일을 적어 두었습니다.</p>
+</article>
+</main>
+<footer>
+<nav>
+<a href="/guide">가이드</a>
+<a href="/yield-curve">수익률곡선 읽는 법</a>
+<a href="/credit-spread">신용 스프레드란</a>
+<a href="/vix">VIX 공포지수란</a>
+<a href="/breakeven-inflation">기대인플레이션이란</a>
+<a href="/fed-liquidity">연준 유동성 읽는 법</a>
+<a href="/policy-rate">기준금리 읽는 법</a>
+<a href="/kimchi-premium">김치프리미엄이란</a>
+<a href="/funding-rate">펀딩비란</a>
+<a href="/fear-greed">공포·탐욕 지수</a>
+<a href="/rmp">연준 RMP와 채권시장</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/privacy">개인정보처리방침</a>
+<a href="/terms">이용약관</a>
+<a href="/about">소개</a>
+</nav>
+<div class="copy">© 2026 RTEDE · 사업자 문의 메일: <a href="/cdn-cgi/l/email-protection#e98a86879d888a9da99b9d8c8d8cc78a8684"><span class="__cf_email__" data-cfemail="61020e0f150002152113150405044f020e0c">[email&#160;protected]</span></a></div>
+</footer>
+</div>
+
+<script>
+(function(){
+  var rows=document.querySelectorAll('[data-key]');
+  function fmt(v,unit){
+    if(unit==='백만달러')return (v/1000000).toFixed(2)+'조 달러';
+    if(unit==='십억달러')return (v/1000).toFixed(2)+'조 달러';
+    return v.toFixed(2)+(unit||'');
+  }
+  fetch('https://api.rtede.com/values').then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.values)throw 0;
+    rows.forEach(function(row){
+      var it=d.values[row.getAttribute('data-key')];if(!it)return;
+      row.querySelector('.kp-val').textContent=fmt(it.value,it.unit);
+      var det=row.querySelector('.kp-detail');
+      if(det&&it.date)det.textContent=it.date+' 기준 · 출처 '+it.source;
+    });
+    var t=document.getElementById('gTime');
+    if(t)t.textContent=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
+    var s=document.getElementById('gStatus');
+    if(s)s.textContent='최신 발표값으로 갱신했습니다';
+  }).catch(function(){
+    var s=document.getElementById('gStatus');
+    if(s)s.textContent='실시간 값을 불러오지 못해 아래 숫자는 조회 시각 기준입니다';
+  });
+})();
+</script>
+
+<script>
+/* RTEDE 영어 전환 보완 (자동 번역 층): 사전에 없는 한국어 문장(게시글·댓글·뉴스 제목 원문,
+   긴 지표 설명·약관·에어드랍 상세 등)까지 영어 모드에서 전부 영어로 바꾼다.
+   무료 번역 API(Google GTX)로 번역하고 기기에 캐시해 같은 문장은 다시 요청하지 않는다.
+   한국어로 되돌리면 원문을 그대로 복원한다. 입력 칸에 사용자가 쓰는 글은 건드리지 않는다. */
+(function(){"use strict";
+var LANG="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")LANG="en"}catch(e){}
+var HANGUL=/[가-힣]/;
+var cache={};try{cache=JSON.parse(localStorage.getItem("hlkrx_mt_en_v1")||"{}")}catch(e){cache={}}
+var cacheDirty=false;
+function hash(s){var h1=5381,h2=52711;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)+h2^c)>>>0}return s.length+"_"+h1.toString(36)+h2.toString(36)}
+function saveCache(){if(!cacheDirty)return;cacheDirty=false;try{var j=JSON.stringify(cache);if(j.length>600000){cache={};j="{}"}localStorage.setItem("hlkrx_mt_en_v1",j)}catch(e){}}
+setInterval(saveCache,4000);
+var tracked=[]; /* {n:node,ko,en} */
+var trackedAttrs=[]; /* {el,a,ko,en} */
+var nodeRec=new WeakMap(),attrRec=new WeakMap();
+var pending=new Map(); /* core text -> [fn(en)] */
+var queue=[],inflight=0,timer=null,retried=new Map();
+function skipEl(e){if(!e||!e.closest)return true;return !!e.closest("script,style,noscript,template,textarea,input,[contenteditable='true'],#lang-btn,#th-btn,.lang-toggle")}
+function request(core,cb){
+  var k=hash(core);
+  if(cache[k]){cb(cache[k]);return}
+  if(pending.has(core)){pending.get(core).push(cb);return}
+  pending.set(core,[cb]);queue.push(core);schedule();
+}
+function schedule(){if(timer)return;timer=setTimeout(pump,60)}
+function pump(){
+  timer=null;
+  while(inflight<3&&queue.length){
+    var batch=[],chars=0;
+    while(queue.length&&batch.length<40&&chars<1400){
+      var t=queue[0];
+      if(batch.length&&chars+t.length>1400)break;
+      batch.push(queue.shift());chars+=t.length+6;
+      if(t.length>1400)break;
+    }
+    send(batch);
+  }
+  if(queue.length)schedule();
+}
+function done(core,en){
+  var cbs=pending.get(core)||[];pending.delete(core);
+  if(en&&en!==core){cache[hash(core)]=en;cacheDirty=true}
+  cbs.forEach(function(cb){try{cb(en||core)}catch(e){}});
+}
+function send(batch){
+  inflight++;
+  var q=batch.join("\n@@@\n");
+  var url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q="+encodeURIComponent(q);
+  fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+    var out="";(d[0]||[]).forEach(function(seg){if(seg&&seg[0])out+=seg[0]});
+    var parts=out.split("@@@").map(function(x){return x.replace(/^\s+|\s+$/g,"")});
+    if(parts.length===batch.length){batch.forEach(function(t,i){done(t,parts[i])})}
+    else if(batch.length>1){batch.forEach(function(t){queue.unshift(t)});schedule()}
+    else done(batch[0],out.replace(/^\s+|\s+$/g,""));
+  }).catch(function(){
+    /* 실패하면 잠시 뒤 한 번만 다시 시도하고, 그래도 안 되면 원문을 둔다 */
+    batch.forEach(function(t){
+      var rn=(retried.get(t)||0)+1;retried.set(t,rn);if(rn>4){done(t,null)}
+      else{var cbs=pending.get(t);pending.delete(t);setTimeout(function(){pending.set(t,cbs);queue.push(t);schedule()},2000*rn)}
+    });
+  }).then(function(){inflight--;pump()});
+}
+
+function localConvert(t){
+  return t
+   .replace(/(\d{1,2})시\s*(\d{1,2})분\s*(\d{1,2})초/g,"$1:$2:$3")
+   .replace(/(\d{1,2})시\s*(\d{1,2})분/g,"$1:$2")
+   .replace(/(\d[\d,.]*)\s*조원/g,"$1T KRW")
+   .replace(/(\d[\d,.]*)\s*억원/g,"$1x100M KRW")
+   .replace(/(\d[\d,.]*)\s*만원/g,"$1x10K KRW")
+   .replace(/(\d[\d,.]*)\s*달러/g,"$$$1")
+   .replace(/(\d[\d,.]*)\s*원(?![가-힣])/g,"$1 KRW")
+   .replace(/(\d[\d,.]*)\s*조(?![가-힣])/g,"$1T")
+   .replace(/(\d[\d,.]*)\s*억(?![가-힣])/g,"$1x100M")
+   .replace(/(\d[\d,.]*)\s*만(?![가-힣])/g,"$1x10K")
+   .replace(/(\d[\d,.]*)\s*개(?![가-힣])/g,"$1")
+   .replace(/(\d[\d,.]*)\s*명(?![가-힣])/g,"$1 people")
+   .replace(/(\d[\d,.]*)\s*건(?![가-힣])/g,"$1 cases")
+   .replace(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/g,"$1-$2-$3")
+   .replace(/(\d{1,2})월\s*(\d{1,2})일/g,"$1/$2");
+}
+function procNode(n){
+  if(LANG!=="en")return;
+  var v=n.nodeValue;if(v==null||!HANGUL.test(v))return;
+  var rec=nodeRec.get(n);
+  if(rec&&v===rec.en)return;
+  if(skipEl(n.parentElement))return;
+  var m=v.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!m[2])return;
+  var core=localConvert(m[2]);
+  if(core.length>4000)core=core.slice(0,4000);
+  if(!HANGUL.test(core)){
+    var full0=m[1]+core+m[3];
+    var r0=nodeRec.get(n);
+    if(!r0){r0={n:n,ko:v,en:full0};nodeRec.set(n,r0);tracked.push(r0)}else{r0.ko=v;r0.en=full0}
+    n.nodeValue=full0;return;
+  }
+  request(core,function(en){
+    if(LANG!=="en")return;
+    if(n.nodeValue!==v)return; /* 그 사이 내용이 바뀌었으면 새 내용을 다시 처리 */
+    var full=m[1]+en+m[3];
+    var r=nodeRec.get(n);
+    if(!r){r={n:n,ko:v,en:full};nodeRec.set(n,r);tracked.push(r)}
+    else{r.ko=v;r.en=full}
+    n.nodeValue=full;
+  });
+}
+var ATTRS=["placeholder","title","aria-label","alt"];
+function procAttrs(el){
+  if(LANG!=="en"||!el.getAttribute||skipEl(el))return;
+  ATTRS.forEach(function(a){
+    var v=el.getAttribute(a);if(!v||!HANGUL.test(v))return;
+    var rec=attrRec.get(el);
+    if(rec&&rec[a]&&v===rec[a].en)return;
+    request(v,function(en){
+      if(LANG!=="en"||el.getAttribute(a)!==v)return;
+      var r=attrRec.get(el);if(!r){r={};attrRec.set(el,r)}
+      if(!r[a]){r[a]={el:el,a:a,ko:v,en:en};trackedAttrs.push(r[a])}
+      else{r[a].ko=v;r[a].en=en}
+      el.setAttribute(a,en);
+    });
+  });
+}
+function scan(root){
+  if(LANG!=="en"||!root)return;
+  if(root.nodeType===3){procNode(root);return}
+  if(root.nodeType!==1&&root.nodeType!==9)return;
+  if(root.nodeType===1)procAttrs(root);
+  var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  var nodes=[],t;while(t=tw.nextNode())nodes.push(t);
+  if(nodes.length>60){
+    var vis=[],hid=[];
+    nodes.forEach(function(n){var e=n.parentElement;var v=false;try{v=!!(e&&(e.offsetParent!==null||e.getClientRects().length))}catch(x){} (v?vis:hid).push(n)});
+    vis.forEach(procNode);
+    var idx=0;(function chunk(){var end=Math.min(idx+400,hid.length);for(;idx<end;idx++)procNode(hid[idx]);if(idx<hid.length)setTimeout(chunk,400)})();
+  }else nodes.forEach(procNode);
+  if(root.querySelectorAll){
+    var els=root.querySelectorAll("[placeholder],[title],[aria-label],[alt]");
+    for(var i=0;i<els.length;i++)procAttrs(els[i]);
+  }
+  if(HANGUL.test(document.title)){
+    var tk=document.title;
+    request(tk,function(en){if(LANG==="en"&&document.title===tk)document.title=en});
+  }
+}
+function restore(){
+  tracked.forEach(function(r){if(r.n.isConnected&&r.n.nodeValue===r.en)r.n.nodeValue=r.ko});
+  trackedAttrs.forEach(function(r){if(r.el.isConnected&&r.el.getAttribute(r.a)===r.en)r.el.setAttribute(r.a,r.ko)});
+}
+var scanTimer=null;
+function scanSoon(){if(scanTimer)return;scanTimer=setTimeout(function(){scanTimer=null;scan(document.body)},250)}
+var mo=new MutationObserver(function(ms){
+  if(LANG!=="en")return;
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData")procNode(m.target);
+    else if(m.type==="attributes")procAttrs(m.target);
+    else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);
+  }
+});
+function check(){
+  var nl="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")nl="en"}catch(e){}
+  if(nl===LANG)return;
+  LANG=nl;
+  if(LANG==="en")scanSoon();else restore();
+}
+function start(){
+  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+  if(LANG==="en")scanSoon();
+  window.addEventListener("storage",function(e){if(e.key==="hlkrx_lang")check()});
+  setInterval(check,500);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body>
+</html>

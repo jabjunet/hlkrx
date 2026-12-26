@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><script>/* 테마 통일: 메인과 같은 선택을 따른다 (?theme= > 저장값 > 첫 방문 다크) */(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=(q==='dark'||q==='light')?q:localStorage.getItem('hlkrx_theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기준금리 읽는 법 — 실효 연방기금금리와 SOFR | RTEDE</title>
+<meta name="description" content="미국 실효 연방기금금리와 SOFR 지금 값을 확인하고, 기준금리가 대출·채권·환율로 번지는 경로와 금리 인상·인하를 읽을 때 같이 봐야 할 숫자를 설명합니다.">
+<link rel="canonical" href="https://rtede.com/policy-rate">
+<meta property="og:type" content="article">
+<meta property="og:title" content="기준금리 읽는 법 — 실효 연방기금금리와 SOFR | RTEDE">
+<meta property="og:description" content="미국 실효 연방기금금리와 SOFR 지금 값을 확인하고, 기준금리가 대출·채권·환율로 번지는 경로와 금리 인상·인하를 읽을 때 같이 봐야 할 숫자를 설명합니다.">
+<meta property="og:url" content="https://rtede.com/policy-rate">
+<meta property="og:site_name" content="RTEDE">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#f4f6f8;--card:#ffffff;--text:#191c20;--muted:#6b7280;--line:#e4e7ec;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{padding:8px 0 20px}
+.logo{font-size:22px;font-weight:600;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 20px}
+h1{font-size:23px;margin:0 0 16px;line-height:1.4}
+h2{font-size:17px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.formula{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 14px;font-size:15px;text-align:center}
+ul{margin:0 0 14px;padding-left:20px}
+li{margin-bottom:6px}
+footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+footer a{color:var(--accent);text-decoration:none}
+.copy{color:var(--muted);font-size:13px}
+html[data-theme="dark"]{--bg:#0c1220;--card:#1e2126;--text:#e9ebee;--muted:#9aa1ab;--line:#2d3138;--accent:#7aa2ff}
+
+.kp-live{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px;background:var(--bg)}
+.kp-live h2{margin:0 0 4px;font-size:17px}
+.kp-live .kp-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.kp-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.kp-row:first-of-type{border-top:none}
+.kp-name{font-weight:700;font-size:16px;min-width:86px}
+.kp-val{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.kp-pos{color:#d92d20}.kp-neg{color:#2563eb}
+.kp-detail{color:var(--muted);font-size:13px;width:100%}
+.kp-meta{color:var(--muted);font-size:13px;margin:10px 0 0}
+.kp-meta a{color:var(--accent);text-decoration:none}
+.kp-bar{height:8px;border-radius:4px;background:linear-gradient(to right,#2563eb,#7aa2ff 45%,#c9ced6 55%,#ff7a6b 75%,#d92d20);position:relative;margin:6px 0 2px;width:100%}
+.kp-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--text);transform:translate(-50%,-50%)}
+html[data-theme="dark"] .kp-pos{color:#ff7a6b} html[data-theme="dark"] .kp-neg{color:#7aa2ff}
+</style>
+<style>
+.g-chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 2px}
+.g-chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12.5px;cursor:pointer;color:var(--text);background:transparent;font-weight:600}
+.g-chip.on{background:var(--bg);font-weight:800}
+.g-chart{position:relative;margin-top:4px}
+.g-tip{display:none;position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--text);z-index:3;white-space:nowrap}
+.g-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.g-links a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--accent);text-decoration:none}
+h3{font-size:15px;margin:20px 0 6px}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<style>
+/* 얇은 스크롤바 (2026-12-13 사용자 지시: 스크롤바 다시 보이게) */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,150,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(128,140,150,.55);border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "실효 연방기금금리와 기준금리 목표는 무엇이 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "목표 범위는 연준이 정하는 구간이고, 실효 연방기금금리는 은행 간 실제 거래에서 형성된 평균 금리입니다. 보통 목표 범위 안에서 움직입니다."}}, {"@type": "Question", "name": "SOFR와 실효 연방기금금리는 왜 같이 보나요?", "acceptedAnswer": {"@type": "Answer", "text": "둘 다 하룻밤 자금 금리지만 SOFR는 국채 담보 거래 기준입니다. 간격이 벌어지면 단기 자금 사정이 빡빡해지고 있다는 신호로 읽을 수 있습니다."}}, {"@type": "Question", "name": "금리 인하가 발표되면 주가는 오르나요?", "acceptedAnswer": {"@type": "Answer", "text": "항상 그렇지는 않습니다. 인하 이유가 경기 침체 대응이면 오히려 주가가 내리는 경우도 있고, 이미 기대가 반영돼 있었다면 발표 직후 되돌림이 나오기도 합니다."}}, {"@type": "Question", "name": "숫자의 출처는 어디인가요?", "acceptedAnswer": {"@type": "Answer", "text": "FRED DFF(실효 연방기금금리), SOFR, DGS2(2년물) 시리즈입니다. 각 줄 아래에 기준일을 적어 두었습니다."}}]}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="https://rtede.com"><span style="border-bottom:2.5px solid #0d9488;font-weight:800">RTE<span style="color:#0d9488">DE</span></span></a></header>
+<main>
+<article>
+<h1>기준금리 읽는 법 — 돈값의 기준이 시장으로 번지는 경로</h1>
+<section class="kp-live" aria-label="지금 미국 단기 금리">
+<h2>지금 미국 단기 금리</h2>
+<p class="kp-sub">실효 연방기금금리는 은행끼리 하룻밤 돈을 빌릴 때 실제로 적용된 금리로, 연준이 정한 목표 범위 안에서 움직입니다.</p>
+<div class="kp-row" data-key="DFF">
+<span class="kp-name">실효 연방기금금리</span>
+<span class="kp-val">4.14%</span>
+<span class="kp-detail">2026-12-22 기준 · 출처 FRED DFF</span>
+</div>
+<div class="kp-row" data-key="SOFR">
+<span class="kp-name">SOFR</span>
+<span class="kp-val">4.19%</span>
+<span class="kp-detail">2026-12-23 기준 · 출처 FRED SOFR</span>
+</div>
+<div class="kp-row" data-key="DGS2">
+<span class="kp-name">미국 2년물 금리</span>
+<span class="kp-val">4.85%</span>
+<span class="kp-detail">2026-12-22 기준 · 출처 FRED DGS2</span>
+</div>
+<p class="kp-meta">조회 시각 <span id="gTime">2026-12-26 KST</span> · <span id="gStatus">실시간 값 불러오는 중 — 표시 숫자는 조회 시각 기준</span><br>
+출처: 미국 연방준비제도 경제 데이터(FRED) 발표값을 RTEDE 서버가 주기적으로 모아 표시합니다. 지표마다 기준일이 다를 수 있어 각 줄 아래에 기준일과 출처 시리즈를 적었습니다. 이 글은 지표 읽는 법을 설명하는 것이며 특정 자산의 매수·매도를 권하지 않습니다.</p>
+</section>
+<h2>기준금리란</h2>
+<p>기준금리는 중앙은행이 정하는 돈값의 기준입니다. 미국에서는 연방준비제도(연준)가 연방기금금리의 목표 범위를 정하고, 은행끼리 하룻밤 자금을 거래하는 실제 금리가 그 범위 안에서 움직이도록 공개시장조작으로 조절합니다. 위 칸의 실효 연방기금금리는 그 실제 거래 금리의 평균입니다.</p>
+<p>기준금리가 오르면 은행이 돈을 구하는 값이 비싸지고, 대출금리와 예금금리, 회사채 금리까지 차례로 따라 오르는 경향이 있습니다. 반대로 기준금리가 내리면 돈 빌리는 값이 싸져 소비와 투자가 늘기 쉬운 환경이 됩니다. 그래서 기준금리 결정은 주식·채권·환율·코인까지 거의 모든 자산 가격에 영향을 주는 재료로 취급됩니다.</p>
+<h2>SOFR는 무엇인가요</h2>
+<p>SOFR는 국채를 담보로 하룻밤 돈을 빌릴 때 적용되는 금리의 평균으로, 뉴욕연준이 매일 발표합니다. 과거에 쓰이던 LIBOR를 대체해 대출과 파생상품의 기준금리로 널리 쓰입니다. 담보가 있는 거래라 실효 연방기금금리와 비슷하게 움직이지만, 자금 사정이 빡빡해지면 둘의 간격이 벌어지기도 합니다.</p>
+<p>RTEDE 채권 페이지에서는 SOFR와 연준이 은행 준비금에 주는 금리(IORB)의 차이로 레포 시장의 압력을 판단합니다. 단기 자금 금리가 평소보다 튀면 은행 시스템에 돈이 부족하다는 신호로 읽을 수 있기 때문입니다.</p>
+<h2>금리 인상과 인하는 어떻게 읽나요</h2>
+<ul>
+<li><b>인상 국면.</b> 물가를 잡으려는 긴축입니다. 대출 이자 부담이 커지고, 미래 이익을 현재 가치로 환산하는 할인율이 올라 성장주 같은 자산에 부담이 되는 경향이 있습니다.</li>
+<li><b>동결 국면.</b> 방향을 정하지 않고 지표를 더 보겠다는 신호입니다. 이때는 결정 자체보다, 앞으로의 경로를 어떻게 말하는지(점도표와 기자회견 발언)가 시장을 더 움직입니다.</li>
+<li><b>인하 국면.</b> 경기 둔화에 대응하거나 물가 안정이 확인될 때 나타납니다. 다만 인하 이유가 경기 침체 때문이면, 인하 소식에도 자산 가격이 내리는 경우가 있습니다.</li>
+</ul>
+<p>그래서 금리 결정 뉴스를 읽을 때는 방향만이 아니라 이유를 함께 봐야 합니다. 같은 인하라도 물가가 잡혀서 하는 인하와 경기가 나빠져서 하는 인하는 시장 해석이 정반대가 될 수 있습니다.</p>
+<h2>2년물 금리와 같이 보는 이유</h2>
+<p>미국 2년물 국채 금리는 앞으로 2년간 기준금리가 어떻게 움직일지에 대한 시장의 기대를 반영합니다. 기준금리가 그대로인데 2년물 금리만 내려간다면, 시장이 앞으로 인하가 올 것으로 예상하기 시작했다는 뜻으로 읽을 수 있습니다. 반대로 2년물 금리가 오르면 인하 기대가 밀리거나 추가 인상 가능성이 반영되는 쪽입니다.</p>
+<p>위 칸에서 실효 연방기금금리와 2년물 금리를 나란히 보여주는 이유가 이것입니다. 지금의 돈값과 시장이 예상하는 앞으로의 돈값을 견주면, 금리 뉴스에 대한 시장의 해석을 숫자로 확인할 수 있습니다.</p>
+<h2>한국 투자자에게 왜 중요한가요</h2>
+<p>미국 기준금리는 원·달러 환율을 통해 한국 자산에도 영향을 줍니다. 미국 금리가 높게 유지되면 달러 자산의 매력이 커져 원화 약세 압력이 생기기 쉽고, 이는 수입 물가와 외국인 자금 흐름에 영향을 줍니다. 한국은행의 기준금리 결정도 미국 금리와의 간격을 의식할 수밖에 없는 이유입니다.</p>
+<p>RTEDE 거시경제 화면에서는 나라별 기준금리와 그 이력을 함께 보여줍니다. 미국 금리만 보지 말고 한국, 유럽, 일본 금리의 방향을 견주면 환율 움직임의 배경을 이해하기 쉬워집니다.</p>
+<h2>조심할 점</h2>
+<p>기준금리는 결정 회의가 있는 날에만 바뀌지만, 시장 금리는 매일 움직입니다. 발표값의 기준일을 확인하고, 회의 일정은 RTEDE 일정 캘린더에서 함께 확인하세요.</p>
+<p>또 금리 방향만으로 자산 가격을 단정하지 마세요. 이미 시장에 반영된 기대와 실제 결정이 얼마나 어긋나는지가 단기 움직임을 정하는 경우가 많습니다. 이 글은 금리 숫자를 읽는 법에 대한 설명입니다.</p>
+<h2>같이 읽으면 좋은 글</h2>
+<div class="g-links">
+<a href="/yield-curve">수익률곡선 읽는 법</a>
+<a href="/breakeven-inflation">기대인플레이션이란</a>
+<a href="/fed-liquidity">연준 유동성 읽는 법</a>
+<a href="/usd-krw">원·달러 환율 지금 얼마인가</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/guide">가이드 전체</a>
+</div>
+<h2>자주 묻는 질문</h2>
+<h3>실효 연방기금금리와 기준금리 목표는 무엇이 다른가요?</h3>
+<p>목표 범위는 연준이 정하는 구간이고, 실효 연방기금금리는 은행 간 실제 거래에서 형성된 평균 금리입니다. 보통 목표 범위 안에서 움직입니다.</p>
+<h3>SOFR와 실효 연방기금금리는 왜 같이 보나요?</h3>
+<p>둘 다 하룻밤 자금 금리지만 SOFR는 국채 담보 거래 기준입니다. 간격이 벌어지면 단기 자금 사정이 빡빡해지고 있다는 신호로 읽을 수 있습니다.</p>
+<h3>금리 인하가 발표되면 주가는 오르나요?</h3>
+<p>항상 그렇지는 않습니다. 인하 이유가 경기 침체 대응이면 오히려 주가가 내리는 경우도 있고, 이미 기대가 반영돼 있었다면 발표 직후 되돌림이 나오기도 합니다.</p>
+<h3>숫자의 출처는 어디인가요?</h3>
+<p>FRED DFF(실효 연방기금금리), SOFR, DGS2(2년물) 시리즈입니다. 각 줄 아래에 기준일을 적어 두었습니다.</p>
+</article>
+</main>
+<footer>
+<nav>
+<a href="/guide">가이드</a>
+<a href="/yield-curve">수익률곡선 읽는 법</a>
+<a href="/credit-spread">신용 스프레드란</a>
+<a href="/vix">VIX 공포지수란</a>
+<a href="/breakeven-inflation">기대인플레이션이란</a>
+<a href="/fed-liquidity">연준 유동성 읽는 법</a>
+<a href="/policy-rate">기준금리 읽는 법</a>
+<a href="/kimchi-premium">김치프리미엄이란</a>
+<a href="/funding-rate">펀딩비란</a>
+<a href="/fear-greed">공포·탐욕 지수</a>
+<a href="/rmp">연준 RMP와 채권시장</a>
+<a href="/data">데이터 출처와 산출 기준</a>
+<a href="/privacy">개인정보처리방침</a>
+<a href="/terms">이용약관</a>
+<a href="/about">소개</a>
+</nav>
+<div class="copy">© 2026 RTEDE · 사업자 문의 메일: <a href="/cdn-cgi/l/email-protection#e98a86879d888a9da99b9d8c8d8cc78a8684"><span class="__cf_email__" data-cfemail="61020e0f150002152113150405044f020e0c">[email&#160;protected]</span></a></div>
+</footer>
+</div>
+
+<script>
+(function(){
+  var rows=document.querySelectorAll('[data-key]');
+  function fmt(v,unit){
+    if(unit==='백만달러')return (v/1000000).toFixed(2)+'조 달러';
+    if(unit==='십억달러')return (v/1000).toFixed(2)+'조 달러';
+    return v.toFixed(2)+(unit||'');
+  }
+  fetch('https://api.rtede.com/values').then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.values)throw 0;
+    rows.forEach(function(row){
+      var it=d.values[row.getAttribute('data-key')];if(!it)return;
+      row.querySelector('.kp-val').textContent=fmt(it.value,it.unit);
+      var det=row.querySelector('.kp-detail');
+      if(det&&it.date)det.textContent=it.date+' 기준 · 출처 '+it.source;
+    });
+    var t=document.getElementById('gTime');
+    if(t)t.textContent=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
+    var s=document.getElementById('gStatus');
+    if(s)s.textContent='최신 발표값으로 갱신했습니다';
+  }).catch(function(){
+    var s=document.getElementById('gStatus');
+    if(s)s.textContent='실시간 값을 불러오지 못해 아래 숫자는 조회 시각 기준입니다';
+  });
+})();
+</script>
+
+<script>
+/* RTEDE 영어 전환 보완 (자동 번역 층): 사전에 없는 한국어 문장(게시글·댓글·뉴스 제목 원문,
+   긴 지표 설명·약관·에어드랍 상세 등)까지 영어 모드에서 전부 영어로 바꾼다.
+   무료 번역 API(Google GTX)로 번역하고 기기에 캐시해 같은 문장은 다시 요청하지 않는다.
+   한국어로 되돌리면 원문을 그대로 복원한다. 입력 칸에 사용자가 쓰는 글은 건드리지 않는다. */
+(function(){"use strict";
+var LANG="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")LANG="en"}catch(e){}
+var HANGUL=/[가-힣]/;
+var cache={};try{cache=JSON.parse(localStorage.getItem("hlkrx_mt_en_v1")||"{}")}catch(e){cache={}}
+var cacheDirty=false;
+function hash(s){var h1=5381,h2=52711;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)+h2^c)>>>0}return s.length+"_"+h1.toString(36)+h2.toString(36)}
+function saveCache(){if(!cacheDirty)return;cacheDirty=false;try{var j=JSON.stringify(cache);if(j.length>600000){cache={};j="{}"}localStorage.setItem("hlkrx_mt_en_v1",j)}catch(e){}}
+setInterval(saveCache,4000);
+var tracked=[]; /* {n:node,ko,en} */
+var trackedAttrs=[]; /* {el,a,ko,en} */
+var nodeRec=new WeakMap(),attrRec=new WeakMap();
+var pending=new Map(); /* core text -> [fn(en)] */
+var queue=[],inflight=0,timer=null,retried=new Map();
+function skipEl(e){if(!e||!e.closest)return true;return !!e.closest("script,style,noscript,template,textarea,input,[contenteditable='true'],#lang-btn,#th-btn,.lang-toggle")}
+function request(core,cb){
+  var k=hash(core);
+  if(cache[k]){cb(cache[k]);return}
+  if(pending.has(core)){pending.get(core).push(cb);return}
+  pending.set(core,[cb]);queue.push(core);schedule();
+}
+function schedule(){if(timer)return;timer=setTimeout(pump,60)}
+function pump(){
+  timer=null;
+  while(inflight<3&&queue.length){
+    var batch=[],chars=0;
+    while(queue.length&&batch.length<40&&chars<1400){
+      var t=queue[0];
+      if(batch.length&&chars+t.length>1400)break;
+      batch.push(queue.shift());chars+=t.length+6;
+      if(t.length>1400)break;
+    }
+    send(batch);
+  }
+  if(queue.length)schedule();
+}
+function done(core,en){
+  var cbs=pending.get(core)||[];pending.delete(core);
+  if(en&&en!==core){cache[hash(core)]=en;cacheDirty=true}
+  cbs.forEach(function(cb){try{cb(en||core)}catch(e){}});
+}
+function send(batch){
+  inflight++;
+  var q=batch.join("\n@@@\n");
+  var url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q="+encodeURIComponent(q);
+  fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+    var out="";(d[0]||[]).forEach(function(seg){if(seg&&seg[0])out+=seg[0]});
+    var parts=out.split("@@@").map(function(x){return x.replace(/^\s+|\s+$/g,"")});
+    if(parts.length===batch.length){batch.forEach(function(t,i){done(t,parts[i])})}
+    else if(batch.length>1){batch.forEach(function(t){queue.unshift(t)});schedule()}
+    else done(batch[0],out.replace(/^\s+|\s+$/g,""));
+  }).catch(function(){
+    /* 실패하면 잠시 뒤 한 번만 다시 시도하고, 그래도 안 되면 원문을 둔다 */
+    batch.forEach(function(t){
+      var rn=(retried.get(t)||0)+1;retried.set(t,rn);if(rn>4){done(t,null)}
+      else{var cbs=pending.get(t);pending.delete(t);setTimeout(function(){pending.set(t,cbs);queue.push(t);schedule()},2000*rn)}
+    });
+  }).then(function(){inflight--;pump()});
+}
+
+function localConvert(t){
+  return t
+   .replace(/(\d{1,2})시\s*(\d{1,2})분\s*(\d{1,2})초/g,"$1:$2:$3")
+   .replace(/(\d{1,2})시\s*(\d{1,2})분/g,"$1:$2")
+   .replace(/(\d[\d,.]*)\s*조원/g,"$1T KRW")
+   .replace(/(\d[\d,.]*)\s*억원/g,"$1x100M KRW")
+   .replace(/(\d[\d,.]*)\s*만원/g,"$1x10K KRW")
+   .replace(/(\d[\d,.]*)\s*달러/g,"$$$1")
+   .replace(/(\d[\d,.]*)\s*원(?![가-힣])/g,"$1 KRW")
+   .replace(/(\d[\d,.]*)\s*조(?![가-힣])/g,"$1T")
+   .replace(/(\d[\d,.]*)\s*억(?![가-힣])/g,"$1x100M")
+   .replace(/(\d[\d,.]*)\s*만(?![가-힣])/g,"$1x10K")
+   .replace(/(\d[\d,.]*)\s*개(?![가-힣])/g,"$1")
+   .replace(/(\d[\d,.]*)\s*명(?![가-힣])/g,"$1 people")
+   .replace(/(\d[\d,.]*)\s*건(?![가-힣])/g,"$1 cases")
+   .replace(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/g,"$1-$2-$3")
+   .replace(/(\d{1,2})월\s*(\d{1,2})일/g,"$1/$2");
+}
+function procNode(n){
+  if(LANG!=="en")return;
+  var v=n.nodeValue;if(v==null||!HANGUL.test(v))return;
+  var rec=nodeRec.get(n);
+  if(rec&&v===rec.en)return;
+  if(skipEl(n.parentElement))return;
+  var m=v.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!m[2])return;
+  var core=localConvert(m[2]);
+  if(core.length>4000)core=core.slice(0,4000);
+  if(!HANGUL.test(core)){
+    var full0=m[1]+core+m[3];
+    var r0=nodeRec.get(n);
+    if(!r0){r0={n:n,ko:v,en:full0};nodeRec.set(n,r0);tracked.push(r0)}else{r0.ko=v;r0.en=full0}
+    n.nodeValue=full0;return;
+  }
+  request(core,function(en){
+    if(LANG!=="en")return;
+    if(n.nodeValue!==v)return; /* 그 사이 내용이 바뀌었으면 새 내용을 다시 처리 */
+    var full=m[1]+en+m[3];
+    var r=nodeRec.get(n);
+    if(!r){r={n:n,ko:v,en:full};nodeRec.set(n,r);tracked.push(r)}
+    else{r.ko=v;r.en=full}
+    n.nodeValue=full;
+  });
+}
+var ATTRS=["placeholder","title","aria-label","alt"];
+function procAttrs(el){
+  if(LANG!=="en"||!el.getAttribute||skipEl(el))return;
+  ATTRS.forEach(function(a){
+    var v=el.getAttribute(a);if(!v||!HANGUL.test(v))return;
+    var rec=attrRec.get(el);
+    if(rec&&rec[a]&&v===rec[a].en)return;
+    request(v,function(en){
+      if(LANG!=="en"||el.getAttribute(a)!==v)return;
+      var r=attrRec.get(el);if(!r){r={};attrRec.set(el,r)}
+      if(!r[a]){r[a]={el:el,a:a,ko:v,en:en};trackedAttrs.push(r[a])}
+      else{r[a].ko=v;r[a].en=en}
+      el.setAttribute(a,en);
+    });
+  });
+}
+function scan(root){
+  if(LANG!=="en"||!root)return;
+  if(root.nodeType===3){procNode(root);return}
+  if(root.nodeType!==1&&root.nodeType!==9)return;
+  if(root.nodeType===1)procAttrs(root);
+  var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  var nodes=[],t;while(t=tw.nextNode())nodes.push(t);
+  if(nodes.length>60){
+    var vis=[],hid=[];
+    nodes.forEach(function(n){var e=n.parentElement;var v=false;try{v=!!(e&&(e.offsetParent!==null||e.getClientRects().length))}catch(x){} (v?vis:hid).push(n)});
+    vis.forEach(procNode);
+    var idx=0;(function chunk(){var end=Math.min(idx+400,hid.length);for(;idx<end;idx++)procNode(hid[idx]);if(idx<hid.length)setTimeout(chunk,400)})();
+  }else nodes.forEach(procNode);
+  if(root.querySelectorAll){
+    var els=root.querySelectorAll("[placeholder],[title],[aria-label],[alt]");
+    for(var i=0;i<els.length;i++)procAttrs(els[i]);
+  }
+  if(HANGUL.test(document.title)){
+    var tk=document.title;
+    request(tk,function(en){if(LANG==="en"&&document.title===tk)document.title=en});
+  }
+}
+function restore(){
+  tracked.forEach(function(r){if(r.n.isConnected&&r.n.nodeValue===r.en)r.n.nodeValue=r.ko});
+  trackedAttrs.forEach(function(r){if(r.el.isConnected&&r.el.getAttribute(r.a)===r.en)r.el.setAttribute(r.a,r.ko)});
+}
+var scanTimer=null;
+function scanSoon(){if(scanTimer)return;scanTimer=setTimeout(function(){scanTimer=null;scan(document.body)},250)}
+var mo=new MutationObserver(function(ms){
+  if(LANG!=="en")return;
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData")procNode(m.target);
+    else if(m.type==="attributes")procAttrs(m.target);
+    else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);
+  }
+});
+function check(){
+  var nl="ko";try{if(localStorage.getItem("hlkrx_lang")==="en")nl="en"}catch(e){}
+  if(nl===LANG)return;
+  LANG=nl;
+  if(LANG==="en")scanSoon();else restore();
+}
+function start(){
+  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+  if(LANG==="en")scanSoon();
+  window.addEventListener("storage",function(e){if(e.key==="hlkrx_lang")check()});
+  setInterval(check,500);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body>
+</html>
