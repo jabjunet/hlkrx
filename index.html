@@ -37930,12 +37930,18 @@ new MutationObserver(function(){run()}).observe(document.body,{childList:true,su
 .rt-pt-msg{font-size:12px;color:var(--mut,#68727e);min-height:16px}
 .rt-lg-extra{display:flex;gap:6px;margin-top:8px}.rt-lg-extra button{flex:1;font:inherit;font-size:13px;border:1px solid var(--bd,#e4e7eb);background:var(--sf,#fff);color:var(--tx,#1a1e24);border-radius:10px;padding:10px 6px;cursor:pointer}
 .pfcard .rt-pt{margin:10px 0;padding:10px 11px;text-align:left}.pfcard .rt-pt h3{font-size:13px}.pfcard .rt-pt-cell b{font-size:15px}.pfcard .rt-pt button{font-size:12px;padding:5px 10px}
+.rt-wd{border:1px solid var(--bd,#e4e7eb);border-radius:12px;padding:10px 11px;margin:8px 0 2px;background:var(--sf2,#f1f3f5)}
+.rt-wd h4{font-size:12.5px;margin:0 0 6px}
+.rt-wd label{display:block;font-size:11px;color:var(--mut,#68727e);margin:7px 0 3px}
+.rt-wd input,.rt-wd select{width:100%;box-sizing:border-box;border:1px solid var(--bd,#d8dee6);border-radius:9px;padding:7px 9px;font-size:12.5px;background:var(--sf,#fff);color:inherit}
+.rt-wd .rt-wd-note{font-size:11px;color:var(--mut,#68727e);line-height:1.55;margin:7px 0 0}
+.rt-wd .rt-wd-list{font-size:11.5px;color:var(--mut,#68727e);line-height:1.6;margin:7px 0 0}
 @media(max-width:760px){.rt-pt{margin:10px 0;padding:11px 12px}.rt-pt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rt-pt-cell{padding:7px 8px}.rt-pt-cell b{font-size:14px}}
 </style>
 <script id="rt-points-js">
 (function(){
 "use strict";
-var state={user:null,point:null,coin:null,streak:null,last:"",unlocked:{},charge:1000,ready:false};
+var state={user:null,point:null,coin:null,streak:null,last:"",unlocked:{},charge:1000,ready:false,withdraw:{},wdBusy:false};
 /* ===== PG 연동 키 자리 (토스페이먼츠) =====
    PG 계약과 사업자 등록이 끝나면 아래 빈 문자열에 토스페이먼츠 클라이언트 키를 넣으세요.
    키가 비어 있으면 결제 도입 예정 안내만 뜨고 실제 결제는 열리지 않습니다. 키를 임의로 만들지 마세요.
@@ -37956,13 +37962,14 @@ function draw(){
  if(s)s.textContent=state.user?fmt(state.streak)+"일":"로그인 필요";
  if(b){b.disabled=!state.user||state.last===today();b.textContent=state.last===today()?"오늘 기록 완료":"오늘 기록 남기기 (+10개)"}
  if(l)l.textContent=state.user?"계정에 장부가 저장돼요.":"로그인하면 포인트 장부가 계정에 저장돼요.";
+ drawWithdraw();
 }
 function listen(){
  try{
   if(typeof firebase==="undefined"||!firebase.auth){setTimeout(listen,800);return}
   if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
   firebase.auth().onAuthStateChanged(function(u){
-   state.user=u||null;if(state.__ref){try{state.__ref.off()}catch(e){}state.__ref=null}state.point=null;state.coin=null;state.streak=null;state.last="";state.unlocked={};draw();
+   state.user=u||null;if(state.__ref){try{state.__ref.off()}catch(e){}state.__ref=null}state.point=null;state.coin=null;state.streak=null;state.last="";state.unlocked={};state.withdraw={};draw();
    if(!u)return;
    var r=ref();if(!r)return;state.__ref=r;
    r.on("value",function(snap){
@@ -37977,6 +37984,7 @@ function listen(){
     state.streak=typeof v.streakDays==="number"?v.streakDays:0;
     state.last=String(v.lastRecordDate||"");
     state.unlocked=(v.unlockedSeries&&typeof v.unlockedSeries==="object")?v.unlockedSeries:{};
+    state.withdraw=(v.withdrawRequests&&typeof v.withdrawRequests==="object")?v.withdrawRequests:{};
     state.ready=true;draw();wrapFree();addSpendButtons();if(!state.__payHandled){state.__payHandled=true;handlePayReturn()}
    },function(){msg("장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.")});
   });
@@ -37992,8 +38000,21 @@ function boxHtml(){
  +'<div class="rt-pt-row rt-pt-charge" aria-label="포인트 충전 금액"><span class="rt-pt-amt">'
  +[500,1000].map(function(n){return '<button type="button" data-rt-charge="'+n+'"'+(n===1000?' class="on"':'')+'>'+n.toLocaleString("ko-KR")+'원</button>'}).join("")
  +'<input type="number" id="rt-pt-custom" min="500" max="100000" step="100" inputmode="numeric" placeholder="직접 입력(원)" aria-label="직접 입력 충전 금액(원)" style="width:104px;border:1px solid var(--bd,#d8dee6);border-radius:9px;padding:6px 8px;font-size:12px;background:transparent;color:inherit">'
- +'</span><button type="button" id="rt-pt-charge-btn" class="rt-pt-primary">포인트 충전</button></div>'
- +'<p style="font-size:11px;color:var(--mut,#68727e);margin:4px 0 0">1P=1원 · 직접 입력은 500원부터 100,000원까지 100원 단위로 정할 수 있어요. 실제 결제는 도입 예정이에요. 포인트 출금은 최소 5,000P(5,000원)부터 신청할 수 있어요. 출금 기능은 도입 예정이에요.</p>'
+ +'</span><button type="button" id="rt-pt-charge-btn" class="rt-pt-primary">포인트 충전</button><button type="button" id="rt-pt-withdraw-btn" aria-expanded="false">출금 신청</button></div>'
+ +'<div class="rt-wd" id="rt-wd-panel" hidden>'
+ +'<h4>포인트 출금 신청</h4>'
+ +'<p class="rt-wd-note" style="margin:0">최소 5,000P부터 신청할 수 있어요. <span id="rt-wd-avail"></span> 실제 지급은 도입 예정이라 지금은 신청만 접수돼요.</p>'
+ +'<label for="rt-wd-amount">출금 금액(P)</label><input type="number" id="rt-wd-amount" min="5000" step="1" inputmode="numeric" placeholder="5,000 이상">'
+ +'<label for="rt-wd-bank">은행</label><select id="rt-wd-bank"><option value="">은행을 골라 주세요</option>'
+ +["국민은행","신한은행","우리은행","하나은행","농협은행","기업은행","카카오뱅크","토스뱅크","케이뱅크","SC제일은행","씨티은행","새마을금고","신협","우체국","부산은행","대구은행","광주은행","전북은행","경남은행","제주은행","수협은행","산업은행"].map(function(b){return '<option value="'+b+'">'+b+'</option>'}).join("")
+ +'</select>'
+ +'<label for="rt-wd-account">계좌번호</label><input type="text" id="rt-wd-account" inputmode="numeric" autocomplete="off" placeholder="숫자만 입력해 주세요">'
+ +'<label for="rt-wd-holder">예금주</label><input type="text" id="rt-wd-holder" autocomplete="off" placeholder="예금주 이름">'
+ +'<div class="rt-pt-row" style="margin:10px 0 0"><button type="button" id="rt-wd-submit" class="rt-pt-primary">신청 접수하기</button></div>'
+ +'<p class="rt-wd-note">신청하면 접수 기록이 계정에 남아요. 접수 중인 금액만큼은 다시 신청할 수 없어요. 계좌 정보는 지급 확인에만 써요.</p>'
+ +'<div class="rt-wd-list" id="rt-wd-list"></div>'
+ +'</div>'
+ +'<p style="font-size:11px;color:var(--mut,#68727e);margin:4px 0 0">1P=1원 · 직접 입력은 500원부터 100,000원까지 100원 단위로 정할 수 있어요. 실제 결제는 도입 예정이에요. 포인트 출금은 최소 5,000P(5,000원)부터 신청할 수 있어요. 실제 지급은 도입 예정이라 지금은 신청만 접수돼요.</p>'
  +'<div class="rt-pt-msg" id="rt-pt-msg" role="status"></div>';
 }
 function mount(){
@@ -38006,10 +38027,70 @@ function mount(){
  d.querySelectorAll("[data-rt-charge]").forEach(function(b){b.addEventListener("click",function(){state.charge=Number(b.getAttribute("data-rt-charge"));d.querySelectorAll("[data-rt-charge]").forEach(function(x){x.classList.toggle("on",x===b)});msg(state.charge.toLocaleString("ko-KR")+"P 충전을 골랐어요.")})});
  var cust=document.getElementById("rt-pt-custom");if(cust)cust.addEventListener("input",function(){var v=Number(cust.value);if(v>0){state.charge=v;d.querySelectorAll("[data-rt-charge]").forEach(function(x){x.classList.remove("on")});msg(v.toLocaleString("ko-KR")+"원("+v.toLocaleString("ko-KR")+"P) 충전을 정했어요.")}});
  document.getElementById("rt-pt-charge-btn").addEventListener("click",charge);
+ var wdBtn=document.getElementById("rt-pt-withdraw-btn");
+ if(wdBtn)wdBtn.addEventListener("click",function(){var panel=document.getElementById("rt-wd-panel");if(!panel)return;panel.hidden=!panel.hidden;wdBtn.setAttribute("aria-expanded",panel.hidden?"false":"true");if(!panel.hidden){drawWithdraw();var a=document.getElementById("rt-wd-amount");if(a)a.focus()}});
+ var wdSubmit=document.getElementById("rt-wd-submit");
+ if(wdSubmit)wdSubmit.addEventListener("click",submitWithdraw);
  var recBtn=document.getElementById("rt-pt-record");if(recBtn)recBtn.addEventListener("click",record);
  d.querySelectorAll("[data-rt-burn]").forEach(function(b){b.addEventListener("click",function(){burn(b.getAttribute("data-rt-burn"),b)})});
  d.querySelectorAll("[data-rt-login]").forEach(function(b){b.addEventListener("click",function(){login(b.getAttribute("data-rt-login"))})});
  draw();return true;
+}
+
+function withdrawPending(){
+ var sum=0,w=state.withdraw||{};
+ Object.keys(w).forEach(function(k){var r=w[k]||{};if(r.status==="접수"&&typeof r.amount==="number")sum+=r.amount});
+ return sum;
+}
+function withdrawAvail(){
+ if(!state.user||typeof state.point!=="number")return null;
+ return Math.max(0,state.point-withdrawPending());
+}
+function drawWithdraw(){
+ var av=document.getElementById("rt-wd-avail"),list=document.getElementById("rt-wd-list");
+ if(av){var a=withdrawAvail();av.textContent=!state.user?"로그인하면 신청할 수 있어요.":(a===null?"보유 포인트를 불러오는 중이에요.":"지금 신청할 수 있는 금액은 "+fmt(a)+"P예요.")}
+ if(list){
+  var w=state.withdraw||{},rows=Object.keys(w).map(function(k){return w[k]}).filter(function(r){return r&&typeof r.amount==="number"}).sort(function(x,y){return (y.ts||0)-(x.ts||0)}).slice(0,3);
+  list.innerHTML=rows.length?("최근 신청<br>"+rows.map(function(r){var d=r.ts?new Date(r.ts):null;var ds=d?(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")):"";return ds+" · "+fmt(r.amount)+"P · "+String(r.bank||"")+" · "+String(r.status||"접수")}).join("<br>")):"";
+ }
+}
+function submitWithdraw(){
+ if(state.wdBusy)return;
+ if(!state.user){msg("출금 신청은 로그인한 뒤 할 수 있어요.");return}
+ var amountEl=document.getElementById("rt-wd-amount"),bankEl=document.getElementById("rt-wd-bank"),acctEl=document.getElementById("rt-wd-account"),holderEl=document.getElementById("rt-wd-holder");
+ var amount=Math.floor(Number(amountEl?amountEl.value:0));
+ var bank=bankEl?String(bankEl.value||"").trim():"";
+ var account=acctEl?String(acctEl.value||"").replace(/[^0-9]/g,""):"";
+ var holder=holderEl?String(holderEl.value||"").trim():"";
+ if(!amount||amount<5000){msg("출금 금액은 최소 5,000P부터 신청할 수 있어요.");return}
+ var avail=withdrawAvail();
+ if(avail===null){msg("보유 포인트를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.");return}
+ if(amount>avail){msg("신청할 수 있는 금액은 "+fmt(avail)+"P까지예요. 접수 중인 신청이 있으면 그만큼 빼고 계산해요.");return}
+ if(!bank){msg("은행을 골라 주세요.");return}
+ if(account.length<8||account.length>20){msg("계좌번호를 숫자 8자리부터 20자리까지로 입력해 주세요.");return}
+ if(holder.length<2){msg("예금주 이름을 입력해 주세요.");return}
+ if(!window.confirm(fmt(amount)+"P 출금을 신청할까요?\n"+bank+" · 계좌 끝자리 "+account.slice(-4)+" · "+holder+"\n실제 지급은 도입 예정이라 지금은 신청만 접수돼요."))return;
+ var r=ref();if(!r){msg("계정에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+ var key=r.child("withdrawRequests").push().key;
+ var req={amount:amount,bank:bank,account:account,holder:holder,status:"접수",ts:Date.now()};
+ state.wdBusy=true;
+ var btn=document.getElementById("rt-wd-submit");if(btn){btn.disabled=true;btn.textContent="접수 중…"}
+ r.transaction(function(v){
+  v=v||{};
+  var bal=typeof v.pointBalance==="number"?v.pointBalance:0;
+  var pend=0,wr=(v.withdrawRequests&&typeof v.withdrawRequests==="object")?v.withdrawRequests:{};
+  Object.keys(wr).forEach(function(k){var x=wr[k]||{};if(x.status==="접수"&&typeof x.amount==="number")pend+=x.amount});
+  if(amount>Math.max(0,bal-pend))return;
+  wr[key]=req;v.withdrawRequests=wr;
+  return v;
+ },function(err,committed){
+  state.wdBusy=false;
+  var b=document.getElementById("rt-wd-submit");if(b){b.disabled=false;b.textContent="신청 접수하기"}
+  if(err){msg("출금 신청을 접수하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
+  if(!committed){msg("신청할 수 있는 금액을 넘었어요. 보유 포인트와 접수 중인 신청을 확인해 주세요.");return}
+  try{r.child("pointLedger").push({type:"withdraw-request",amount:0,requestedAmount:amount,bank:bank,status:"접수",ts:Date.now()})}catch(e){}
+  msg(fmt(amount)+"P 출금 신청이 접수됐어요. 실제 지급은 도입 예정이에요.");
+ });
 }
 
 function loadToss(cb){
