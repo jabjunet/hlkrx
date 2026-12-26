@@ -38372,7 +38372,7 @@ function spend(price,title,btn){
   btn.disabled=false;
   if(err){msg("차감하지 못했어요. 잠시 후 다시 시도해 주세요.");return}
   if(!committed){msg(already?"이미 연 지표예요. 다시 차감되지 않았어요.":"포인트가 부족해 차감되지 않았어요.");if(already)setTimeout(function(){location.reload()},400);return}
-  var creatorShare=Math.floor(price*0.7),opShare=price-creatorShare;
+  var creatorShare=Math.floor(price*0.9),opShare=price-creatorShare; /* 지표 거래 수수료 10%, 작성자 90% */
   try{r.child("pointLedger").push({type:"series-unlock",series:sel.key||"",title:title,amount:-price,creatorShare:creatorShare,operatorShare:opShare,ts:Date.now()})}catch(e){}
   if(sel.uid&&sel.uid!==state.user.uid&&creatorShare>0){
    try{
@@ -38393,7 +38393,7 @@ function addSpendButtons(){
   if(txt.indexOf("무료·유료 구분")===-1)return;
   var m=/(\d[\d,]*)\s*포인트/.exec(txt);
   if(!m)return;
-  var price=Number(m[1].replace(/,/g,""));
+  var price=Math.min(10000,Number(m[1].replace(/,/g,""))); /* 지표 가격 상한 10,000P */
   if(!price)return;
   var h2=document.querySelector("main h2");
   var title=h2?h2.textContent.trim():"커뮤니티 지표";
