@@ -8049,6 +8049,13 @@ sync();
 #p-chart .vt-tabs{display:grid;grid-template-columns:1fr 1fr 1.3fr;border-bottom:1px solid var(--bd)}
 #p-chart .vt-tabs button{min-height:34px;padding:4px 6px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mut);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-bottom:-1px}
 #p-chart .vt-tabs button[aria-pressed="true"]{color:var(--tx);border-bottom-color:var(--ac)}
+#p-chart .vt-modecard{display:block;width:100%;text-align:left;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit}
+#p-chart .vt-modecard[aria-pressed="true"]{border-color:var(--ac)}
+#p-chart .vt-modecard b{font-size:13.5px}
+#p-chart .vt-modecard span{display:block;font-size:12px;color:var(--mut);margin-top:3px;line-height:1.5}
+#p-chart .vt-condmenu{border:1px solid var(--bd);border-radius:10px;background:var(--sf2);padding:6px;margin-top:6px}
+#p-chart .vt-condmenu button{display:flex;justify-content:space-between;width:100%;border:0;background:none;color:var(--tx);font:inherit;font-size:13px;font-weight:700;padding:8px 10px;border-radius:7px;cursor:pointer;text-align:left}
+#p-chart .vt-condmenu button small{color:var(--mut);font-weight:600}
 #p-chart .vt-sidetoggle{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 #p-chart .vt-sidetoggle .vt-buy,#p-chart .vt-sidetoggle .vt-sell{min-height:38px;border:1px solid var(--bd);border-radius:9px;background:var(--sf2);color:var(--mut);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
 #p-chart .vt-sidetoggle .vt-buy[aria-pressed="true"]{background:#15965a;border-color:#15965a;color:#fff}
@@ -8794,12 +8801,12 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="vt-order" id="vt-order-panel" aria-label="가상매매 주문">
 <div class="vt-order-hd"><b>주문 패널</b><button type="button" class="vt-order-close" id="vt-order-close" aria-label="주문 패널 닫기">✕</button></div>
 <div class="vt-toprow"><button type="button" class="vt-topbtn" id="vt-margin-btn" title="증거금 방식">Cross</button><button type="button" class="vt-topbtn" id="vt-lev-btn" aria-expanded="false" aria-controls="vt-lev-panel" title="레버리지">20x</button><button type="button" class="vt-topbtn" id="vt-set-btn" aria-expanded="false" aria-controls="vt-set-panel" title="설정">S</button></div>
-<div class="vt-levpanel" id="vt-set-panel" hidden><div class="vt-kv"><span>모의매매 설정</span><button type="button" class="vt-reset" id="vt-reset">초기화</button></div><p class="vt-lnote" style="margin:6px 0 0">Cross·Isolated 표시는 방식 선택이에요. 모의매매 증거금·청산 계산은 두 방식 모두 같은 기준으로 계산돼요.</p></div>
+<div class="vt-levpanel" id="vt-set-panel" hidden><div class="vt-kv"><span>모의매매 설정</span><button type="button" class="vt-reset" id="vt-reset">초기화</button></div><button type="button" class="vt-modecard" data-vt-assetmode="single" aria-pressed="true"><b>Single-Asset Mode</b><span>종목의 증거금 자산 하나로만 거래해요. 같은 자산 포지션끼리 손익이 상쇄되고 Cross·Isolated를 모두 쓸 수 있어요.</span></button><button type="button" class="vt-modecard" data-vt-assetmode="multi" aria-pressed="false"><b>Multi-Assets Mode</b><span>여러 증거금 자산을 함께 써요. 자산이 달라도 손익이 상쇄되고 Cross만 쓸 수 있어요.</span></button><p class="vt-lnote" style="margin:8px 0 0">모의매매에서는 증거금·청산 계산이 두 모드 모두 같은 기준으로 계산돼요. Multi-Assets를 고르면 증거금 방식이 Cross로 맞춰져요.</p></div>
 <div class="vt-levpanel" id="vt-lev-panel" hidden>
 <div class="vt-levctl"><input type="range" id="vt-lev-range" min="1" max="100" step="1" value="20" aria-label="레버리지 슬라이더"><div class="vt-in vt-levin"><input type="number" id="vt-lev-num" min="1" max="100" step="1" value="20" inputmode="numeric" aria-label="레버리지 직접 입력"><span class="u">x</span></div></div>
 <div class="vt-levscale"><span>1x</span><span>100x</span></div>
 </div>
-<div class="vt-tabs" role="group" aria-label="주문 종류"><button type="button" data-vt-type="limit" aria-pressed="true">Limit</button><button type="button" data-vt-type="market" aria-pressed="false">Market</button><button type="button" data-vt-type="conditional" aria-pressed="false">Conditional ▾</button></div>
+<div class="vt-tabs" role="group" aria-label="주문 종류"><button type="button" data-vt-type="limit" aria-pressed="true">Limit</button><button type="button" data-vt-type="market" aria-pressed="false">Market</button><button type="button" data-vt-type="conditional" aria-pressed="false">Conditional ▾</button></div><div class="vt-condmenu" id="vt-cond-menu" hidden><button type="button" data-vt-cond="conditional">Conditional <small>✓ 발동가 주문</small></button><button type="button" data-vt-cond="trailing">Trailing Stop <small>준비 중</small></button><button type="button" data-vt-cond="postonly">Post Only <small>준비 중</small></button><button type="button" data-vt-cond="twap">TWAP <small>준비 중</small></button><button type="button" data-vt-cond="scaled">Scaled Order <small>준비 중</small></button></div>
 <div class="vt-kv"><span>가용 (Available)</span><b><span id="vt-avbl">100,000.00 USDT</span></b></div>
 <div class="vt-kv"><span>현재 포지션</span><b id="vt-curpos">0.0000 BTC</b></div>
 <div class="vt-fld" id="vt-price-fld"><div class="vt-in"><span class="vt-inlbl">가격 (USDT)</span><input type="text" inputmode="decimal" id="vt-oprice" placeholder="지정가" aria-label="주문 가격"><button type="button" id="vt-pcur" title="현재가 (Mid)">Mid</button></div></div>
@@ -26856,7 +26863,7 @@ levNum.addEventListener("change",function(){levNum.value=String(lev);setLev(lev,
 /* 위 줄 Cross·S 버튼: Cross는 증거금 방식 표시 전환, S는 설정 패널(초기화) 여닫기 */
 var marginBtn=gel("vt-margin-btn"),setBtn=gel("vt-set-btn"),setPanel=gel("vt-set-panel");
 if(marginBtn)marginBtn.addEventListener("click",function(){marginBtn.textContent=(marginBtn.textContent==="Cross"?"Isolated":"Cross")});
-if(setBtn&&setPanel)setBtn.addEventListener("click",function(){var open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute("aria-expanded",String(open))});
+if(setBtn&&setPanel)setBtn.addEventListener("click",function(){var open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute("aria-expanded",String(open))}); sec.querySelectorAll("[data-vt-assetmode]").forEach(function(b){b.addEventListener("click",function(){sec.querySelectorAll("[data-vt-assetmode]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});if(b.getAttribute("data-vt-assetmode")==="multi"&&marginBtn)marginBtn.textContent="Cross"})}); var condMenu=gel("vt-cond-menu"),condBtn=sec.querySelector('[data-vt-type="conditional"]'); if(condBtn&&condMenu)condBtn.addEventListener("click",function(){condMenu.hidden=!condMenu.hidden}); sec.querySelectorAll("[data-vt-cond]").forEach(function(b){b.addEventListener("click",function(){if(condMenu)condMenu.hidden=true;if(b.getAttribute("data-vt-cond")!=="conditional"&&typeof omsg==="function")omsg(b.textContent.trim().split(" ")[0]+" 주문은 준비 중이에요. 지금은 Conditional 발동가 주문만 돼요","err")})});
 /* 비율 슬라이더: 가용 잔고 × 레버리지 대비 %만큼 금액·수량을 채운다
    (예전 25/50/75/최대 버튼과 같은 계산, 슬라이더·숫자 입력으로 직접) */
 var pctRange=gel("vt-pct-range"),pctNum=gel("vt-pct-num");
