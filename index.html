@@ -22804,10 +22804,18 @@ function saveProf(p){try{localStorage.setItem(PKEY,JSON.stringify(p));return tru
 var PROF_OWNER_KEY="hlkrx_prof_uid",profSuspect=null;
 function profOwner(){try{return localStorage.getItem(PROF_OWNER_KEY)||""}catch(e){return""}}
 function setProfOwner(uid){try{if(uid)localStorage.setItem(PROF_OWNER_KEY,uid);else localStorage.removeItem(PROF_OWNER_KEY)}catch(e){}}
-function profPlaceholder(u,nick){var n=String(nick||"").trim()||String((u&&u.displayName)||"").trim();if(!n&&/^kakao:/.test(String((u&&u.uid)||"")))n="카카오 사용자";if(!n&&/^naver:/.test(String((u&&u.uid)||"")))n="네이버 사용자";return n}
+/* 처음 로그인해 아직 닉네임이 없는 계정은 지표·데이터·차트·숫자와 관련된
+   이름 중 하나를 무작위로 골라 뒤에 네 자리 숫자를 붙인 임시 닉네임으로 표시한다.
+   한 번 정해진 임시 닉네임은 프로필에 저장돼 그대로 유지되고, 사용자가 직접 정한
+   닉네임(custom)이나 카카오·네이버·구글 닉네임이 있으면 그 값을 바꾸지 않는다.
+   예전 임시 표시("카카오 사용자"·"네이버 사용자")만 새 임시 닉네임으로 바꾼다 */
+var TEMP_NICKS=["숫자읽는사람","차트보는사람","데이터읽는사람","지표읽는사람","그래프보는사람","숫자세는사람","차트읽는사람","데이터보는사람","지표보는사람","곡선읽는사람","추세보는사람","흐름읽는사람"];
+function tempNick(){return TEMP_NICKS[Math.floor(Math.random()*TEMP_NICKS.length)]+(1000+Math.floor(Math.random()*9000))}
+function isTempPlaceholder(n){return n==="카카오 사용자"||n==="네이버 사용자"}
+function profPlaceholder(u,nick){var n=String(nick||"").trim()||String((u&&u.displayName)||"").trim();if(!n)n=tempNick();return n}
 function resetProfFor(u,nick,suspect){var old=prof();if(suspect)profSuspect={uid:String(u.uid||""),nick:String(old.nick||"").trim(),img:effImg(old)};try{localStorage.removeItem(IKEY)}catch(e){}var np={nick:profPlaceholder(u,nick),done:1,ownerUid:String(u.uid||"")};if(u&&u.email)np.email=String(u.email);saveProf(np);setProfOwner(u.uid);return np}
 window.__hlkrxProfResetFor=function(u,nick,prevKey){if(!u||!u.uid)return;var p=prof();var owner=profOwner()||String(p.ownerUid||"");
-if(owner===String(u.uid)){if(nick&&(!String(p.nick||"").trim()||p.nick==="카카오 사용자"||p.nick==="네이버 사용자")){p.nick=String(nick);saveProf(p)}return}
+if(owner===String(u.uid)){if(nick&&(!String(p.nick||"").trim()||isTempPlaceholder(p.nick))){p.nick=String(nick);saveProf(p)}else if(isTempPlaceholder(p.nick)||(!p.custom&&!String(p.nick||"").trim())){p.nick=profPlaceholder(u,"");saveProf(p)}return}
 var foreign=false;
 if(owner&&owner!==String(u.uid))foreign=true;
 else if(prevKey&&prevKey!==String(u.uid)&&prevKey!==String(u.email||""))foreign=true;
@@ -22815,7 +22823,7 @@ else{var pEmail=String(p.email||"").trim().toLowerCase();var created=u.metadata?
 if(pEmail&&pEmail!==String(u.email||"").trim().toLowerCase())foreign=true;
 else if((p.custom||String(p.nick||"").trim()||effImg(p))&&typeof p.joinedTs==="number"&&p.joinedTs&&isFinite(created)&&created>0&&p.joinedTs<created-86400000)foreign=true}
 if(foreign)resetProfFor(u,nick,true);
-else{setProfOwner(u.uid);p.ownerUid=String(u.uid);if(nick&&!p.custom&&(!String(p.nick||"").trim()||p.nick==="카카오 사용자"||p.nick==="네이버 사용자"))p.nick=String(nick);saveProf(p)}};
+else{setProfOwner(u.uid);p.ownerUid=String(u.uid);if(nick&&!p.custom&&(!String(p.nick||"").trim()||isTempPlaceholder(p.nick)))p.nick=String(nick);else if(isTempPlaceholder(p.nick)||(!p.custom&&!String(p.nick||"").trim()))p.nick=profPlaceholder(u,"");saveProf(p)}};
 /* 사용자가 직접 골라 저장한 프로필 사진은 별도 키(hlkrx_uimg)에 따로 보관한다.
    이 키가 있으면(사진을 지워 빈 값으로 저장한 경우 포함) 그 값이 항상 우선하고,
    로그인 동기화·구글 계정 사진·기본값이 이 사진을 덮어쓰지 못한다 */
@@ -22924,7 +22932,7 @@ p.custom=1;p.done=1;p.ownerUid=String(u.uid||"");saveProf(p);setProfOwner(u.uid)
 /* 계정에 저장된 사진도 직접 고른 사진(data URL)일 때만 복원한다:
    http 주소(구글 계정 사진)가 저장돼 있으면 사이트 프로필 사진으로 치지 않는다 */
 var sImg=(s&&typeof s.img==="string"&&s.img.indexOf("data:")===0)?s.img:"";
-var sn=s?String(s.nick||"").trim():"";
+var sn=s?String(s.nick||"").trim():"";if(isTempPlaceholder(sn))sn="";
 if((sn||sImg)&&!p.custom){
 /* 이 기기에서 직접 저장한 프로필이 없을 때만 계정 프로필로 복원한다:
    직접 저장한 프로필이 있으면 그쪽이 최신이므로 계정 쪽을 그 값으로 되려 갱신한다 */
@@ -22978,10 +22986,9 @@ var ui=uImg();
 if(ui!==null){p.img=ui}
 else{
 if(isWebImg(p.img))p.img="";
-if(!p.custom&&!String(p.nick||"").trim()&&u.displayName)p.nick=String(u.displayName);
+if(!p.custom&&(!String(p.nick||"").trim()||isTempPlaceholder(p.nick))&&u.displayName)p.nick=String(u.displayName);
 }
-if(!String(p.nick||"").trim()&&/^kakao:/.test(String(u.uid||"")))p.nick="카카오 사용자";
-if(!String(p.nick||"").trim()&&/^naver:/.test(String(u.uid||"")))p.nick="네이버 사용자";
+if(isTempPlaceholder(p.nick)||(!p.custom&&!String(p.nick||"").trim()))p.nick=profPlaceholder(u,"");
 if(email)p.email=email;else if(p.email)delete p.email;
 p.done=1;saveProf(p);
 srvPushAcct(u);
@@ -38046,6 +38053,9 @@ function boxHtml(){
  +'<h4>포인트 출금 신청</h4>'
  +'<p class="rt-wd-note" style="margin:0">최소 5,000P부터 신청할 수 있어요. <span id="rt-wd-avail"></span> 실제 지급은 도입 예정이라 지금은 신청만 접수돼요.</p>'
  +'<label for="rt-wd-amount">출금 금액(P)</label><input type="number" id="rt-wd-amount" min="5000" step="1" inputmode="numeric" placeholder="5,000 이상">'
+ +'<div class="rt-pt-amt" aria-label="출금 금액 선택" style="margin-top:6px">'
+ +[5000,10000,30000].map(function(n){return '<button type="button" data-rt-wd-amt="'+n+'">'+n.toLocaleString("ko-KR")+'원</button>'}).join("")
+ +'</div>'
  +'<label for="rt-wd-bank">은행</label><select id="rt-wd-bank"><option value="">은행을 골라 주세요</option>'
  +["국민은행","신한은행","우리은행","하나은행","농협은행","기업은행","카카오뱅크","토스뱅크","케이뱅크","SC제일은행","씨티은행","새마을금고","신협","우체국","부산은행","대구은행","광주은행","전북은행","경남은행","제주은행","수협은행","산업은행"].map(function(b){return '<option value="'+b+'">'+b+'</option>'}).join("")
  +'</select>'
@@ -38070,6 +38080,8 @@ function mount(){
  document.getElementById("rt-pt-charge-btn").addEventListener("click",charge);
  var wdBtn=document.getElementById("rt-pt-withdraw-btn");
  if(wdBtn)wdBtn.addEventListener("click",function(){var panel=document.getElementById("rt-wd-panel");if(!panel)return;panel.hidden=!panel.hidden;wdBtn.setAttribute("aria-expanded",panel.hidden?"false":"true");if(!panel.hidden){drawWithdraw();var a=document.getElementById("rt-wd-amount");if(a)a.focus()}});
+ d.querySelectorAll("[data-rt-wd-amt]").forEach(function(b){b.addEventListener("click",function(){var a=document.getElementById("rt-wd-amount");if(a){a.value=b.getAttribute("data-rt-wd-amt");a.focus()}d.querySelectorAll("[data-rt-wd-amt]").forEach(function(x){x.classList.toggle("on",x===b)})})});
+ var wdAmt=document.getElementById("rt-wd-amount");if(wdAmt)wdAmt.addEventListener("input",function(){d.querySelectorAll("[data-rt-wd-amt]").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-rt-wd-amt")===wdAmt.value)})});
  var wdSubmit=document.getElementById("rt-wd-submit");
  if(wdSubmit)wdSubmit.addEventListener("click",submitWithdraw);
  var recBtn=document.getElementById("rt-pt-record");if(recBtn)recBtn.addEventListener("click",record);
