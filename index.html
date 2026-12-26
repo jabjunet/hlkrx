@@ -17194,7 +17194,17 @@ function paintRows(){
 }
 moreBtn.addEventListener("click",function(){
   if(!tblRows)return;
-  tblShown=Math.min(tblRows.length,tblShown+24);
+  /* 처음 한 번 누르면 표 아래 설명 칸을 표 위로 옮기고, 표는 한 번에 전부 펼친다 (2026-12-26 사용자 지시) */
+  try{
+    var cw=tblWrap.parentNode,card=cw&&cw.parentNode;
+    if(cw&&card&&!tblWrap.__rtDescMoved){
+      tblWrap.__rtDescMoved=true;
+      var sib=cw.nextSibling,nodes=[];
+      while(sib){var nx=sib.nextSibling;if(sib.nodeType===1)nodes.push(sib);sib=nx}
+      nodes.forEach(function(n){cw.insertBefore(n,tblWrap)});
+    }
+  }catch(e){}
+  tblShown=tblRows.length;
   paintRows();
 });
 /* --- 기간별 데이터 표: 기간 선택 (빠른 칩 + 연도 직접 설정) --- */
@@ -20501,7 +20511,7 @@ draw();
 <p class="cat-err" id="cat-err" role="alert" hidden></p>
 <div class="cat-row2"><button type="button" class="cm-cancel" id="cat-close">닫기</button></div>
 </div></div>
-<details class="dnote"><summary>데이터 갱신 안내</summary><p class="note">Hyperliquid·Binance·OKX·Bybit 가격과 펀딩비는 실시간으로 불러와 15초마다 갱신하고, 펀딩비 탭을 열어 두면 10초마다 갱신합니다. 달러/원 환율(USD/KRW)도 실시간으로 불러와 15초마다 갱신하며, 김프 계산·원화 환산·상단 달러/원 타일에 그대로 반영됩니다. 해외 탭의 실제 상장 ETF(미국·국내) 가격은 TradingView 기준으로 불러와 1분마다 갱신하고, ETF 행 아래의 거래소 선물(Hyperliquid·Binance·OKX·Bybit) 가격은 다른 시세와 함께 15초마다 갱신합니다. 원자재 국제 시세(금·은·구리 현물, WTI 유가)도 15초마다 갱신합니다. KRX 가격과 거래량은 장중(평일 09:00–15:30)에는 30초마다 최근 체결가로 갱신하고, 장이 닫힌 동안에는 최근 거래일 종가로 표시합니다. 장이 닫힌 동안에는 해외 거래소 가격만 움직이고 김프도 그에 따라 변합니다. 국내 금·은 시세는 한국금거래소 고시(2026-11-27), 구리 국내 유통가는 한국물가정보 고시(2026년 11월) 기준이라 실시간으로 움직이지 않습니다. 역외 시세는 해외 거래소 파생상품 기준이며 실제 주식 소유권과 무관합니다. 해외 탭에서 기준 거래소를 나스닥으로 고르면 나스닥 상장 전체 종목(주식·펀드)을 TradingView 기준으로 시가총액 순으로 불러와 보여주고, 스크롤하면 이어서 더 불러오며, 섹터 버튼에서 업종을 골라(여러 개 겹쳐 선택 가능) 나눠 볼 수 있고, 불러온 종목의 나스닥 가격은 1분마다 갱신합니다. 김프·해외 탭에서는 해당 종목의 시장이 끝나 있을 때만 현재가 칸 맨 위에 가장 최근 거래일의 종가를 함께 표시하고(한국 종목은 한국 장, 미국 종목은 미국 정규장 기준), 장이 열려 있는 동안에는 표시하지 않습니다. 조회가 안 될 때는 마지막 스냅샷(2026-12-24 조회, KRX는 12/24 종가)을 보여줍니다. 지표 탭 워뇨띠 주식 포지션의 현재가·등락률은 TradingView 기준으로 1분마다 확인합니다.</p></details>
+<details class="dnote"><summary>데이터 갱신 안내</summary><p class="note">Hyperliquid·Binance·OKX·Bybit 가격과 펀딩비는 실시간으로 불러와 15초마다 갱신하고, 펀딩비 탭을 열어 두면 10초마다 갱신합니다. 달러/원 환율(USD/KRW)도 실시간으로 불러와 15초마다 갱신하며, 김프 계산·원화 환산·상단 달러/원 타일에 그대로 반영됩니다. 해외 탭의 실제 상장 ETF(미국·국내) 가격은 TradingView 기준으로 불러와 1분마다 갱신하고, ETF 행 아래의 거래소 선물(Hyperliquid·Binance·OKX·Bybit) 가격은 다른 시세와 함께 15초마다 갱신합니다. 원자재 국제 시세(금·은·구리 현물, WTI 유가)도 15초마다 갱신합니다. KRX 가격과 거래량은 장중(평일 09:00–15:30)에는 30초마다 최근 체결가로 갱신하고, 장이 닫힌 동안에는 최근 거래일 종가로 표시합니다. 장이 닫힌 동안에는 해외 거래소 가격만 움직이고 김프도 그에 따라 변합니다. 국내 금·은 시세는 한국금거래소 고시(2026-11-27), 구리 국내 유통가는 한국물가정보 고시(2026년 11월) 기준이라 실시간으로 움직이지 않습니다. 역외 시세는 해외 거래소 파생상품 기준이며 실제 주식 소유권과 무관합니다. 해외 탭에서 기준 거래소를 나스닥으로 고르면 나스닥 상장 전체 종목(주식·펀드)을 TradingView 기준으로 시가총액 순으로 불러와 보여주고, 스크롤하면 이어서 더 불러오며, 섹터 버튼에서 업종을 골라(여러 개 겹쳐 선택 가능) 나눠 볼 수 있고, 불러온 종목의 나스닥 가격은 1분마다 갱신합니다. 김프·해외 탭에서는 해당 종목의 시장이 끝나 있을 때만 현재가 칸 맨 위에 가장 최근 거래일의 종가를 함께 표시하고(한국 종목은 한국 장, 미국 종목은 미국 정규장 기준), 장이 열려 있는 동안에는 표시하지 않습니다. 조회가 안 될 때는 마지막 스냅샷(2026-12-24 조회, KRX는 12/24 종가)을 보여줍니다. 지표 탭 워뇨띠 주식 포지션의 현재가·등락률은 TradingView 기준으로 1분마다 확인합니다. 사이트 데이터는 서버에도 기록됩니다. 거시경제 지표 101개는 30분마다 수집해 과거 값까지 쌓고, 암호화폐 주요 가격과 김프는 1분, 주식 주요 종목은 5분, 뉴스는 10분마다 기록합니다. 기록에는 값과 함께 출처, 기준일, 수집·기록 시각, 산출 기준이 함께 저장됩니다. 기업용 데이터 API는 /api 페이지에서 안내하며, 판매가 가능한 출처의 데이터만 제공합니다.</p></details>
 <footer class="sitefoot">
 <nav aria-label="약관 및 방침"><a href="/privacy">개인정보처리방침</a><i aria-hidden="true">·</i><a href="/terms">이용약관</a><i aria-hidden="true">·</i><a href="/terms#point-product">포인트 상품</a><i aria-hidden="true">·</i><button type="button" id="legal-contact-open">문의</button><i aria-hidden="true">·</i><a href="guide">가이드</a><i aria-hidden="true">·</i><a href="/about">소개</a></nav>
 <p>© 2026 RTEDE</p>
@@ -29401,7 +29411,7 @@ function makeTable(host,cfg){
       load();
     });
   });
-  moreBtn.addEventListener("click",function(){shown=Math.min(rows.length,shown+30);paint()});
+  moreBtn.addEventListener("click",function(){if(rows)shown=rows.length;paint()});
   load();
   return {refresh:function(){load()},setPeriod:function(p){period=p;load()},bindChart:bindChart,setOpen:setOpen,isOpen:function(){return tblOpen}};
 }
