@@ -27642,20 +27642,33 @@ function qdOf(sym){return metaOf(sym).qd}
 function heldSyms(){var seen={},out=[];
 for(var s in state.positions)if(!seen[s]){seen[s]=1;out.push(s)}
 state.orders.forEach(function(o){if(o&&o.sym&&!seen[o.sym]){seen[o.sym]=1;out.push(o.sym)}});
-return out.slice(0,10)}
-var trades=[],lastDepthTs=0,lastTradeTs=0,ws=null,wsRetry=0,started=false,pollN=0;
+return out}
+var trades=[],lastDepthTs=0,lastTradeTs=0,ws=null,wsRetry=0,wsRetryT=0,started=false,pollN=0;
 function defState(){return{cash:100000,carryPnl:0,positions:{},orders:[],history:[],lastSym:"",updatedAt:0}}
 var state=defState();
 function toArr(x){if(!x)return[];if(Array.isArray(x))return x;return Object.keys(x).sort().map(function(k){return x[k]})}
+function num(v){return typeof v==="number"&&isFinite(v)?v:NaN}
 function sanitize(o){
 var s=defState();if(!o||typeof o!=="object")return s;
-if(typeof o.cash==="number"&&isFinite(o.cash))s.cash=o.cash;
-if(typeof o.carryPnl==="number"&&isFinite(o.carryPnl))s.carryPnl=o.carryPnl;
-if(typeof o.updatedAt==="number"&&isFinite(o.updatedAt))s.updatedAt=o.updatedAt;
-if(o.positions&&typeof o.positions==="object")s.positions=o.positions;
+if(isFinite(num(o.cash)))s.cash=Math.max(0,o.cash);
+if(isFinite(num(o.carryPnl)))s.carryPnl=o.carryPnl;
+if(isFinite(num(o.updatedAt)))s.updatedAt=o.updatedAt;
+if(o.positions&&typeof o.positions==="object"){for(var k in o.positions){var q=o.positions[k];
+if(!/^[A-Z0-9]+USDT$/.test(k)||!q||typeof q!=="object")continue;
+if(q.side!=="long"&&q.side!=="short")continue;
+if(!(num(q.qty)>0)||!(num(q.entry)>0)||!(num(q.margin)>=0))continue;
+s.positions[k]={side:q.side,qty:q.qty,entry:q.entry,margin:q.margin,
+lev:q.margin>0?Math.min(100,Math.max(1,q.entry*q.qty/q.margin)):(isFinite(num(q.lev))?Math.min(100,Math.max(1,q.lev)):1),
+tp:num(q.tp)>0?q.tp:0,sl:num(q.sl)>0?q.sl:0,ts:isFinite(num(q.ts))?q.ts:0}}}
 if(typeof o.lastSym==="string"&&/^[A-Z0-9]+USDT$/.test(o.lastSym))s.lastSym=o.lastSym;
-s.orders=toArr(o.orders).filter(function(x){return x&&x.sym&&x.price>0&&x.qty>0});
-s.history=toArr(o.history).slice(0,100);
+s.orders=toArr(o.orders).filter(function(x){return x&&/^[A-Z0-9]+USDT$/.test(x.sym||"")&&(x.side==="long"||x.side==="short")&&num(x.price)>0&&num(x.qty)>0}).map(function(x){
+return{id:String(x.id||("o"+Math.random().toString(36).slice(2))),sym:x.sym,side:x.side,type:x.type==="conditional"?"conditional":"limit",
+triggerDir:x.triggerDir==="up"?"up":"down",reduceOnly:!!x.reduceOnly,price:x.price,qty:x.qty,
+lev:isFinite(num(x.lev))?Math.min(100,Math.max(1,x.lev)):20,tp:num(x.tp)>0?x.tp:0,sl:num(x.sl)>0?x.sl:0,
+ts:isFinite(num(x.ts))?x.ts:0,waitCash:!!x.waitCash}});
+s.history=toArr(o.history).filter(function(h){return h&&/^[A-Z0-9]+USDT$/.test(h.sym||"")&&num(h.qty)>=0&&num(h.price)>0}).slice(0,100).map(function(h){
+return{ts:isFinite(num(h.ts))?h.ts:0,sym:h.sym,action:String(h.action||"").slice(0,40),side:h.side==="short"?"short":"long",
+qty:h.qty,price:h.price,pnl:isFinite(num(h.pnl))?h.pnl:0,fee:isFinite(num(h.fee))?h.fee:0,note:String(h.note||"").slice(0,60)}});
 return s}
 function lsLoadKey(k){try{var v=localStorage.getItem(k);if(v)return sanitize(JSON.parse(v))}catch(e){}return null}
 function lsLoad(){return lsLoadKey(LSK)||defState()}
@@ -27689,8 +27702,8 @@ if(typeof FIREBASE_CONFIG==="undefined")return;
 firebase.initializeApp(FIREBASE_CONFIG)}
 firebase.auth().onAuthStateChanged(function(u){
 var note=gel("vt-lnote");
-if(u){fbUser=u;remoteReady=false;
-if(note)note.textContent="구글 계정에 저장돼요 — 다른 기기에서 로그인해도 이어집니다.";
+if(u){fbUser=u;remoteReady=false;rankLastPush=0;rankLastKey="";
+if(note)note.textContent="로그인 계정에 저장돼요 — 다른 기기에서 로그인해도 이어집니다.";
 var db=fbDb();if(!db){remoteReady=true;return}
 var backup=lsLoadKey(LSK+":"+u.uid),pending=localDirty?state:null;
 db.ref("profiles/"+u.uid+"/vtrade").once("value").then(function(snap){
@@ -27699,10 +27712,10 @@ var v=snap.val(),remote=v?sanitize(v):null,best=remote;
 state=best||defState();
 remoteReady=true;lsSave();
 if(best!==remote)save();else localDirty=false;
-renderAll();rankRender()}).catch(function(){
+renderAll();rankRender();if(state.lastSym&&state.lastSym!==cur)setSym(state.lastSym,false)}).catch(function(){
 var best=pending||backup;if(best)state=best;
 remoteReady=true;lsSave();renderAll();rankRender()})}
-else{if(fbUser){fbUser=null;remoteReady=false;localDirty=false;rankLastKey="";state=lsLoad();renderAll();rankRender()}
+else{if(fbUser){fbUser=null;remoteReady=false;localDirty=false;rankLastKey="";rankLastPush=0;state=lsLoad();renderAll();rankRender()}
 if(note)note.textContent="비로그인 상태예요 — 기록은 이 기기에 저장됩니다. 로그인하면 다른 기기에서도 이어집니다."}
 })}catch(e){}}
 /* ---------- 표시 도우미 ---------- */
@@ -27716,38 +27729,45 @@ function tstr(ts){var d=new Date(ts);function p2(z){return(z<10?"0":"")+z}return
 function dstr2(ts){var d=new Date(ts);return (d.getMonth()+1)+"/"+d.getDate()+" "+tstr(ts)}
 function base(sym){return sym.replace("USDT","")}
 function liqOf(pos){if(!pos||pos.lev<=1.0001)return 0;return pos.side==="long"?pos.entry*(1-1/pos.lev):pos.entry*(1+1/pos.lev)}
-function upnlOf(sym,price){var pos=state.positions[sym];if(!pos||price==null)return 0;return (price-pos.entry)*pos.qty*(pos.side==="long"?1:-1)}
+function upnlOf(sym,price){var pos=state.positions[sym];if(!pos||price==null)return 0;return Math.max((price-pos.entry)*pos.qty*(pos.side==="long"?1:-1),-pos.margin)}
 function equity(){var e=state.cash;for(var s in state.positions){var pos=state.positions[s];e+=pos.margin+upnlOf(s,Pof(s).last!=null?Pof(s).last:pos.entry)}return e}
 /* 잔고를 100,000으로 다시 채워도 총수익률이 0으로 돌아가지 않게, 다시 채우기 전까지의 누적 손익(carryPnl)을 총 자산에 더해 계산한다. 마이너스면 마이너스, 플러스면 플러스 그대로 이어진다 */
 function carryPnl(){return typeof state.carryPnl==="number"&&isFinite(state.carryPnl)?state.carryPnl:0}
 function totalEquity(){return equity()+carryPnl()}
 function totalPct(){return(totalEquity()-100000)/1000}
 function omsg(txt,cls){var m=gel("vt-omsg");if(!m)return;m.textContent=txt||"";m.className="vt-omsg"+(cls?" "+cls:"")}
+function pnum(v){return parseFloat(String(v==null?"":v).replace(/,/g,""))}
+function marketPrice(sym){var d=Pof(sym),now=Date.now();if(d.last>0&&d.lastTs&&now-d.lastTs<20000)return d.last;if(d.mark>0&&d.markTs&&now-d.markTs<20000)return d.mark;if(d.last>0&&!d.lastTs)return d.last;fetchSnap(sym);return null}
 /* ---------- 체결 엔진 ---------- */
 var seq=1;
 function hist(sym,action,side,qty,price,pnl,fee,note){
 state.history.unshift({ts:Date.now(),sym:sym,action:action,side:side,qty:qty,price:price,pnl:pnl,fee:fee,note:note||""});
 if(state.history.length>100)state.history.length=100}
 function closePosition(sym,closeQty,price,reason){
-var pos=state.positions[sym];if(!pos||closeQty<=0)return;
+var pos=state.positions[sym];if(!pos||!(closeQty>0)||!(price>0))return;
 closeQty=Math.min(closeQty,pos.qty);
 var fee=closeQty*price*FEE;
 var gross=(price-pos.entry)*closeQty*(pos.side==="long"?1:-1);
 var marginPart=pos.margin*(closeQty/pos.qty);
-var pnl=Math.max(gross,-marginPart)-fee;
 var proceeds=Math.max(0,marginPart+gross-fee);
+var pnl=proceeds-marginPart;
 state.cash+=proceeds;
 pos.qty-=closeQty;pos.margin-=marginPart;
 hist(sym,reason||"종료",pos.side,closeQty,price,pnl,fee,reason||"");
-if(pos.qty<=1e-9)delete state.positions[sym];
+if(pos.qty<=1e-9){delete state.positions[sym];state.orders=state.orders.filter(function(o){return !(o.reduceOnly&&o.sym===sym)})}
 save()}
 function liquidate(sym,price){
 var pos=state.positions[sym];if(!pos)return;
 hist(sym,"청산",pos.side,pos.qty,price,-pos.margin,0,"청산가 도달");
-delete state.positions[sym];save();
+delete state.positions[sym];state.orders=state.orders.filter(function(o){return !(o.reduceOnly&&o.sym===sym)});save();
 omsg(sym+" 포지션이 청산됐어요 (청산가 도달)","err")}
 function execute(sym,side,qty,price,lv,tp,sl,srcLabel){
+if(!(qty>0)||!(price>0)||!(lv>=1))return false;
 var pos=state.positions[sym];
+if(pos&&pos.side!==side&&qty>pos.qty){var rq=qty-pos.qty,rm=rq*price/lv+rq*price*FEE;
+var cfee=pos.qty*price*FEE,cgross=(price-pos.entry)*pos.qty*(pos.side==="long"?1:-1);
+var cproc=Math.max(0,pos.margin+cgross-cfee);
+if(state.cash+cproc<rm-1e-9){omsg("가용 잔고가 부족해요 (필요 증거금 "+n2(rm)+" USDT)","err");return false}}
 if(pos&&pos.side!==side){
 var cq=Math.min(qty,pos.qty);
 closePosition(sym,cq,price,srcLabel==="지정가"?"지정가 반대 주문":"반대 주문");
@@ -27762,6 +27782,7 @@ pos.entry=(pos.entry*pos.qty+price*qty)/nq;
 pos.qty=nq;pos.margin+=margin;
 pos.lev=(pos.entry*pos.qty)/pos.margin;
 if(tp)pos.tp=tp;if(sl)pos.sl=sl;
+if(pos.side==="long"){if(pos.tp&&pos.tp<=price)pos.tp=0;if(pos.sl&&pos.sl>=price)pos.sl=0}else{if(pos.tp&&pos.tp>=price)pos.tp=0;if(pos.sl&&pos.sl<=price)pos.sl=0}
 hist(sym,srcLabel+" 추가",side,qty,price,0,fee,"")}
 else{
 state.positions[sym]={side:side,qty:qty,entry:price,margin:margin,lev:lv,tp:tp||0,sl:sl||0,ts:Date.now()};
@@ -27772,14 +27793,21 @@ if(p==null||!isFinite(p)||p<=0)return;
 var changed=false;
 /* 지정가 체결 감시 */
 for(var i=state.orders.length-1;i>=0;i--){
-var o=state.orders[i];if(o.sym!==sym)continue;
-var fill=(o.side==="long"&&p<=o.price)||(o.side==="short"&&p>=o.price);
+var o=state.orders[i];if(!o||o.sym!==sym)continue;
+var fill=o.type==="conditional"?(o.triggerDir==="up"?p>=o.price:p<=o.price):((o.side==="long"&&p<=o.price)||(o.side==="short"&&p>=o.price));
 if(o.reduceOnly){var rp=state.positions[sym];
 if(!rp||rp.side===o.side){state.orders.splice(i,1);changed=true;continue}
 if(fill){state.orders.splice(i,1);changed=true;
 closePosition(sym,Math.min(o.qty,rp.qty),o.price,"지정가 청산");omsg(sym+" 지정가 청산 체결 @ "+fpS(o.price,sym),"ok");continue}}
-if(fill){state.orders.splice(i,1);changed=true;
-execute(sym,o.side,o.qty,o.price,o.lev,o.tp,o.sl,"지정가")}}
+if(fill){var fp2=o.type==="conditional"?p:(o.side==="long"?Math.min(o.price,p):Math.max(o.price,p));
+var cpos=state.positions[sym],oq2=o.qty;
+if(cpos&&cpos.side!==o.side)oq2=Math.max(0,o.qty-Math.min(o.qty,cpos.qty));
+var need2=oq2>0?oq2*fp2/o.lev+oq2*fp2*FEE:0,avail2=state.cash;
+if(cpos&&cpos.side!==o.side&&o.qty>cpos.qty){var cf2=cpos.qty*fp2*FEE,cg2=(fp2-cpos.entry)*cpos.qty*(cpos.side==="long"?1:-1);avail2+=Math.max(0,cpos.margin+cg2-cf2)}
+if(need2>avail2+1e-9){if(!o.waitCash){o.waitCash=true;save();omsg(sym+" 주문은 가용 잔고가 부족해 대기 중이에요","err")}continue}
+if(o.waitCash)o.waitCash=false;
+state.orders.splice(i,1);changed=true;
+execute(sym,o.side,o.qty,fp2,o.lev,o.tp,o.sl,o.type==="conditional"?"조건":"지정가")}}
 var pos=state.positions[sym];
 if(pos){
 var lq=liqOf(pos);
@@ -27833,7 +27861,7 @@ function renderBottom(){
 var _ae=document.activeElement;
 if(_ae&&_ae.tagName==="INPUT"&&gel("vt-b-pos")&&gel("vt-b-pos").contains(_ae))return;
 var np=Object.keys(state.positions).length,no=state.orders.length;
-var bk=np+"|"+no+"|"+state.history.length+"|"+Object.keys(state.positions).map(function(s){var p=Pof(s).last;return s+":"+(p!=null?p.toFixed(2):"")}).join(",");
+var bk=np+"|"+no+"|"+state.history.length+"|"+(state.updatedAt||0)+"|"+Object.keys(state.positions).map(function(s){var p=Pof(s).last;return s+":"+(p!=null?String(p):"")}).join(",");
 if(bk===_botKey)return;_botKey=bk;
 gel("vt-n-pos").textContent=np?"("+np+")":"";
 gel("vt-n-open").textContent=no?"("+no+")":"";
@@ -27855,7 +27883,9 @@ ph+="<tr><td><b>"+s+"</b> <span style='color:var(--mut)'>"+pos.lev.toFixed(1)+"x
 '<button type="button" class="vt-close" data-vt-tpsl-save="'+s+'">TP·SL 저장</button>'+
 '<label>지정가 청산 <input type="text" inputmode="decimal" data-vt-limit-in="'+s+'" placeholder="팔 가격"></label>'+
 '<button type="button" class="vt-close" data-vt-limit-close="'+s+'">지정가로 팔기</button></div></td></tr>'}
+var _keep={};gel("vt-b-pos").querySelectorAll("input[data-vt-tp-in],input[data-vt-sl-in],input[data-vt-limit-in]").forEach(function(el){var a=el.hasAttribute("data-vt-tp-in")?"tp":el.hasAttribute("data-vt-sl-in")?"sl":"limit";_keep[a+":"+el.getAttribute("data-vt-"+a+"-in")]=el.value});
 gel("vt-b-pos").innerHTML=ph+"</tbody></table>";
+gel("vt-b-pos").querySelectorAll("input[data-vt-tp-in],input[data-vt-sl-in],input[data-vt-limit-in]").forEach(function(el){var a=el.hasAttribute("data-vt-tp-in")?"tp":el.hasAttribute("data-vt-sl-in")?"sl":"limit";var k=a+":"+el.getAttribute("data-vt-"+a+"-in");if(k in _keep)el.value=_keep[k]});
 /* 미체결 */
 var oh='<table class="vt-tbl"><thead><tr><th>종목</th><th>방향</th><th>종류</th><th>주문가</th><th>수량</th><th>레버리지</th><th>주문 시각</th><th></th></tr></thead><tbody>';
 if(!no)oh+='<tr><td colspan="8" style="text-align:left;color:var(--mut)">미체결 주문이 없어요.</td></tr>';
@@ -27899,6 +27929,7 @@ else{top.textContent="아직 없음";
 list.innerHTML='<div class="vt-rank-empty">아직 순위가 없어요. 로그인하고 가상매매를 시작하면 여기에 올라가요.</div>'}}
 function rankPush(){
 if(!fbUser||!remoteReady)return;
+for(var rs in state.positions){if(Pof(rs).last==null){fetchSnap(rs);return}}
 var eq=totalEquity();if(!isFinite(eq))return;
 var nick=rankNick(),key=nick+"|"+eq.toFixed(2),now=Date.now();
 if(key===rankLastKey)return;
@@ -27926,7 +27957,7 @@ function schedBook(a,b){_pendBook=[a,b];if(_bookT)return;_bookT=setTimeout(funct
 function schedTrades(){if(_tradesT)return;_tradesT=setTimeout(function(){_tradesT=0;renderTrades();renderInfo()},150)}
 function schedInfo(){if(_infoT)return;_infoT=setTimeout(function(){_infoT=0;renderInfo()},200)}
 /* ---------- 데이터: fstream 웹소켓 + REST 폴백 ---------- */
-function wsClose(){if(ws){try{ws.onclose=null;ws.close()}catch(e){}ws=null}}
+function wsClose(){if(wsRetryT){clearTimeout(wsRetryT);wsRetryT=0}if(ws){try{ws.onclose=null;ws.close()}catch(e){}ws=null}}
 function wsConnect(){
 wsClose();if(sec.hidden)return;
 var low=cur.toLowerCase();
@@ -27935,42 +27966,45 @@ var sock;try{sock=new WebSocket(url)}catch(e){return}
 ws=sock;
 sock.onopen=function(){wsRetry=0};
 sock.onmessage=function(ev){
-try{var m=JSON.parse(ev.data);if(!m||!m.data)return;var d=m.data,st=m.stream||"";
+if(ws!==sock)return;
+try{var m=JSON.parse(ev.data);if(!m||!m.data)return;var d=m.data,st=m.stream||"";if(st.indexOf(low+"@")!==0)return;
 if(st.indexOf("@depth")>=0){
 var asks=d.asks||d.a||[],bids=d.bids||d.b||[];
 if(asks.length||bids.length){lastDepthTs=Date.now();schedBook(asks,bids)}}
 else if(st.indexOf("@aggTrade")>=0){
 var p=parseFloat(d.p);if(!isFinite(p))return;
 lastTradeTs=Date.now();
-Pof(cur).last=p;
+Pof(cur).last=p;Pof(cur).lastTs=lastTradeTs;
 trades.unshift({p:p,q:parseFloat(d.q),ts:d.T||Date.now(),m:!!d.m});
 if(trades.length>40)trades.length=40;
 schedTrades();onPrice(cur,p)}
 else if(st.indexOf("@markPrice")>=0){
-Pof(cur).mark=parseFloat(d.p);Pof(cur).fund=parseFloat(d.r);
+Pof(cur).mark=parseFloat(d.p);Pof(cur).markTs=Date.now();Pof(cur).fund=parseFloat(d.r);
 Pof(cur).nextFund=d.T||0;schedInfo()}
 }catch(e){}};
 sock.onclose=function(){if(ws!==sock)return;ws=null;
-if(!sec.hidden)setTimeout(wsConnect,Math.min(1500+wsRetry*1500,8000));wsRetry++};
+if(!sec.hidden){if(wsRetryT)clearTimeout(wsRetryT);wsRetryT=setTimeout(function(){wsRetryT=0;wsConnect()},Math.min(1500+wsRetry*1500,8000))}wsRetry++};
 sock.onerror=function(){try{sock.close()}catch(e){}}}
 function api(path){var H=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com","https://www.binance.com"];function go(i){return fetch(H[i]+path).then(function(r){if(!r.ok)throw new Error("fapi "+r.status);return r.json()}).catch(function(e){if(i+1<H.length)return go(i+1);throw e})}return go(0)}
 function fetchSnap(sym){
+var _d=Pof(sym);if(_d.snapAt&&Date.now()-_d.snapAt<2500)return;_d.snapAt=Date.now();
 api("/fapi/v1/ticker/24hr?symbol="+sym).then(function(j){
-Pof(sym).last=parseFloat(j.lastPrice);Pof(sym).high=parseFloat(j.highPrice);Pof(sym).low=parseFloat(j.lowPrice);
+Pof(sym).last=parseFloat(j.lastPrice);Pof(sym).lastTs=Date.now();Pof(sym).high=parseFloat(j.highPrice);Pof(sym).low=parseFloat(j.lowPrice);
 Pof(sym).vol=parseFloat(j.volume);Pof(sym).volq=parseFloat(j.quoteVolume);Pof(sym).chg=parseFloat(j.priceChangePercent);
 if(sym===cur){renderInfo();renderPanel();renderBottom()}
 if(Pof(sym).last)onPrice(sym,Pof(sym).last)}).catch(function(){});
 api("/fapi/v1/premiumIndex?symbol="+sym).then(function(j){
-Pof(sym).mark=parseFloat(j.markPrice);Pof(sym).fund=parseFloat(j.lastFundingRate);Pof(sym).nextFund=j.nextFundingTime||0;
+Pof(sym).mark=parseFloat(j.markPrice);Pof(sym).markTs=Date.now();Pof(sym).fund=parseFloat(j.lastFundingRate);Pof(sym).nextFund=j.nextFundingTime||0;
 if(sym===cur)renderInfo()}).catch(function(){})}
 function fetchBookTrades(){
 if(sec.hidden)return;
-if(Date.now()-lastDepthTs>4000)api("/fapi/v1/depth?symbol="+cur+"&limit=20").then(function(j){
-lastDepthTs=Date.now();renderBook(j.asks||[],j.bids||[])}).catch(function(){});
-if(Date.now()-lastTradeTs>4000)api("/fapi/v1/aggTrades?symbol="+cur+"&limit=20").then(function(j){
-lastTradeTs=Date.now();
+var sym=cur;
+if(Date.now()-lastDepthTs>4000)api("/fapi/v1/depth?symbol="+sym+"&limit=20").then(function(j){
+if(sym!==cur)return;lastDepthTs=Date.now();renderBook(j.asks||[],j.bids||[])}).catch(function(){});
+if(Date.now()-lastTradeTs>4000)api("/fapi/v1/aggTrades?symbol="+sym+"&limit=20").then(function(j){
+if(sym!==cur)return;lastTradeTs=Date.now();
 trades=j.slice().reverse().map(function(t){return{p:parseFloat(t.p),q:parseFloat(t.q),ts:t.T,m:!!t.m}});
-if(j.length){Pof(cur).last=parseFloat(j[j.length-1].p);onPrice(cur,Pof(cur).last)}
+if(j.length){Pof(sym).last=parseFloat(j[j.length-1].p);Pof(sym).lastTs=Date.now();onPrice(sym,Pof(sym).last)}
 renderTrades();renderInfo()}).catch(function(){})}
 /* ---------- 종목 전환 ----------
    어느 종목이든 전환할 수 있다. 차트 쪽 전환은 __tvSetSym으로 정밀도를
@@ -28043,7 +28077,7 @@ pkList.innerHTML=list.map(function(s){
 var t=TICK[s],m=metaOf(s),chg=t?t.chg:null;
 var cls=chg>0?"tv-up":chg<0?"tv-dn":"";
 return '<button type="button" class="vt-pk-row" data-pk="'+s+'" aria-pressed="'+String(s===cur)+'">'+
-'<span class="vt-pk-l"><b>'+s+(m.stock?'<span class="vt-tag">주식</span>':"")+'</b><small>'+nameOf(s)+(t&&t.qv!=null?" · 거래대금 $"+fvol(t.qv):"")+'</small></span>'+
+'<span class="vt-pk-l"><b>'+s+(m.stock?'<span class="vt-tag">주식</span>':"")+'</b><small>'+rankEsc(nameOf(s))+(t&&t.qv!=null?" · 거래대금 $"+fvol(t.qv):"")+'</small></span>'+
 '<span class="vt-pk-r"><b>'+(t&&t.last!=null?fpS(t.last,s):"—")+'</b><small class="'+cls+'">'+(chg!=null?(chg>0?"+":"")+chg.toFixed(2)+"%":"—")+'</small></span></button>'}).join("");
 pkList.scrollTop=st}
 function pkRefresh(){loadTickers().then(function(){if(pkMenu&&!pkMenu.hidden)pkRender()})}
@@ -28079,12 +28113,12 @@ document.addEventListener("click",function(e){
 if(pkMenu&&!pkMenu.hidden&&!e.target.closest(".vt-sym"))pkClose()});
 /* ---------- 주문 패널 배선 ---------- */
 function refPrice(){
-if(otype!=="market"){var v=parseFloat(gel("vt-oprice").value);if(isFinite(v)&&v>0)return v}
+if(otype!=="market"){var v=pnum(gel("vt-oprice").value);if(isFinite(v)&&v>0)return v}
 return Pof(cur).last||null}
 function syncAmt(fromQty){
 var rp=refPrice();if(!rp)return;
-if(fromQty){var q=parseFloat(gel("vt-qty").value);gel("vt-amt").value=isFinite(q)?(q*rp).toFixed(2):""}
-else{var a=parseFloat(gel("vt-amt").value);gel("vt-qty").value=isFinite(a)?String(parseFloat((a/rp).toFixed(qdOf(cur)))):""}}
+if(fromQty){var q=pnum(gel("vt-qty").value);if(isFinite(q))gel("vt-amt").value=(q*rp).toFixed(2)}
+else{var a=pnum(gel("vt-amt").value);gel("vt-qty").value=isFinite(a)?String(parseFloat((a/rp).toFixed(qdOf(cur)))):""}}
 sec.querySelectorAll("[data-vt-type]").forEach(function(b){b.addEventListener("click",function(){
 otype=b.getAttribute("data-vt-type");
 sec.querySelectorAll("[data-vt-type]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
@@ -28109,7 +28143,7 @@ levNum.addEventListener("change",function(){levNum.value=String(lev);setLev(lev,
 /* 위 줄 Cross·S 버튼: Cross는 증거금 방식 표시 전환, S는 설정 패널(초기화) 여닫기 */
 var marginBtn=gel("vt-margin-btn"),setBtn=gel("vt-set-btn"),setPanel=gel("vt-set-panel");
 if(marginBtn)marginBtn.addEventListener("click",function(){marginBtn.textContent=(marginBtn.textContent==="Cross"?"Isolated":"Cross")});
-if(setBtn&&setPanel)setBtn.addEventListener("click",function(){var open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute("aria-expanded",String(open))}); sec.querySelectorAll("[data-vt-assetmode]").forEach(function(b){b.addEventListener("click",function(){sec.querySelectorAll("[data-vt-assetmode]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});if(b.getAttribute("data-vt-assetmode")==="multi"&&marginBtn)marginBtn.textContent="Cross"})}); var condMenu=gel("vt-cond-menu"),condBtn=sec.querySelector('[data-vt-type="conditional"]'); if(condBtn&&condMenu)condBtn.addEventListener("click",function(){condMenu.hidden=!condMenu.hidden}); sec.querySelectorAll("[data-vt-cond]").forEach(function(b){b.addEventListener("click",function(){if(condMenu)condMenu.hidden=true;if(b.getAttribute("data-vt-cond")!=="conditional"&&typeof omsg==="function")omsg(b.textContent.trim().split(" ")[0]+" 주문은 준비 중이에요. 지금은 Conditional 발동가 주문만 돼요","err")})});
+if(setBtn&&setPanel)setBtn.addEventListener("click",function(){var open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute("aria-expanded",String(open))}); sec.querySelectorAll("[data-vt-assetmode]").forEach(function(b){b.addEventListener("click",function(){sec.querySelectorAll("[data-vt-assetmode]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});if(b.getAttribute("data-vt-assetmode")==="multi"&&marginBtn)marginBtn.textContent="Cross"})}); var condMenu=gel("vt-cond-menu"),condBtn=sec.querySelector('[data-vt-type="conditional"]'); if(condBtn&&condMenu)condBtn.addEventListener("click",function(){condMenu.hidden=!condMenu.hidden}); sec.querySelectorAll("[data-vt-cond]").forEach(function(b){b.addEventListener("click",function(){if(condMenu)condMenu.hidden=true;if(b.getAttribute("data-vt-cond")!=="conditional"){var lb=sec.querySelector('[data-vt-type="limit"]');if(lb)lb.click();omsg(b.textContent.trim().split(" ")[0]+" 주문은 준비 중이에요. 지금은 Conditional 발동가 주문만 돼요","err")}})});
 /* 비율 슬라이더: 가용 잔고 × 레버리지 대비 %만큼 금액·수량을 채운다
    (예전 25/50/75/최대 버튼과 같은 계산, 슬라이더·숫자 입력으로 직접) */
 var pctRange=gel("vt-pct-range"),pctNum=gel("vt-pct-num");
@@ -28122,7 +28156,7 @@ if(src===pctRange&&pctNum)pctNum.value=String(n);
 if(src===pctNum&&pctRange)pctRange.value=String(n);
 if(n<=0)return;
 var rp=refPrice();if(!rp){omsg("현재가를 아직 불러오지 못했어요","err");return}
-gel("vt-amt").value=(state.cash*lev*(n/100)).toFixed(2);syncAmt(false)}
+gel("vt-amt").value=(state.cash*(n/100)/(1/lev+FEE)).toFixed(2);syncAmt(false)}
 if(pctRange)pctRange.addEventListener("input",function(){setPct(pctRange.value,pctRange)});
 if(pctNum){pctNum.addEventListener("input",function(){if(pctNum.value!=="")setPct(pctNum.value,pctNum)});
 pctNum.addEventListener("change",function(){setPct(pctNum.value,pctNum)})}
@@ -28142,23 +28176,25 @@ var r=e.target.closest?e.target.closest("[data-vt-book]"):null;
 if(r&&sec.contains(r)){gel("vt-oprice").value=r.getAttribute("data-vt-book");
 if(otype!=="limit")sec.querySelector('[data-vt-type="limit"]').click();
 syncAmt(true)}});
+var lastPlaceAt=0;
 function placeOrder(side){
+var nowP=Date.now();if(nowP-lastPlaceAt<300)return;lastPlaceAt=nowP;
 omsg("");
-var qty=parseFloat(gel("vt-qty").value);
-if(!isFinite(qty)||qty<=0){var rp0=refPrice();var amt=parseFloat(gel("vt-amt").value);
+var qty=pnum(gel("vt-qty").value);
+if(!isFinite(qty)||qty<=0){var rp0=refPrice();var amt=pnum(gel("vt-amt").value);
 if(rp0&&isFinite(amt)&&amt>0)qty=amt/rp0}
 if(!isFinite(qty)||qty<=0){omsg("수량이나 금액을 입력해 주세요","err");return}
 var mm=metaOf(cur);
-if(mm.step>0){qty=Math.floor(qty/mm.step+1e-9)*mm.step;qty=parseFloat(qty.toFixed(8))}
+if(mm.step>0){qty=Math.floor(qty/mm.step+1e-7)*mm.step;qty=parseFloat(qty.toFixed(8))}
 if(mm.minQty>0&&qty<mm.minQty-1e-12){omsg("최소 주문 수량은 "+fqS(mm.minQty,cur)+" "+base(cur)+"예요","err");return}
 var tpslChk=gel("vt-tpsl-on");
 var tp=0,sl=0;
 if(!tpslChk||tpslChk.checked){
-tp=parseFloat(gel("vt-tp").value);tp=isFinite(tp)&&tp>0?tp:0;
-sl=parseFloat(gel("vt-sl").value);sl=isFinite(sl)&&sl>0?sl:0}
+tp=pnum(gel("vt-tp").value);tp=isFinite(tp)&&tp>0?tp:0;
+sl=pnum(gel("vt-sl").value);sl=isFinite(sl)&&sl>0?sl:0}
 if(otype==="market"){
-var p=Pof(cur).last;
-if(!p){omsg("현재가를 아직 불러오지 못했어요","err");return}
+var p=marketPrice(cur);
+if(!p){omsg("현재가가 오래돼 주문을 멈췄어요. 시세를 다시 불러오고 있어요","err");return}
 if(mm.minNot>0&&qty*p<mm.minNot){omsg("최소 주문 금액은 "+mm.minNot+" USDT예요","err");return}
 if(tp||sl){
 if(side==="long"&&((tp&&tp<=p)||(sl&&sl>=p))){omsg("롱 TP는 현재가보다 높게, SL은 낮게 넣어 주세요","err");return}
@@ -28168,7 +28204,7 @@ if(pos&&pos.side!==side)openQty=Math.max(0,qty-Math.min(qty,pos.qty));
 if(openQty>0&&state.cash<openQty*p/lev+openQty*p*FEE-1e-9){omsg("가용 잔고가 부족해요","err");return}
 if(execute(cur,side,qty,p,lev,tp,sl,"시장가"))omsg((side==="long"?"롱":"숏")+" 시장가 체결 · "+fq(qty)+" "+base(cur)+" @ "+fp(p),"ok")}
 else{
-var lp=parseFloat(gel("vt-oprice").value);
+var lp=pnum(gel("vt-oprice").value);
 if(!isFinite(lp)||lp<=0){omsg("지정가를 입력해 주세요","err");return}
 if(mm.tick>0)lp=parseFloat((Math.round(lp/mm.tick)*mm.tick).toFixed(8));
 if(mm.minNot>0&&qty*lp<mm.minNot){omsg("최소 주문 금액은 "+mm.minNot+" USDT예요","err");return}
@@ -28178,11 +28214,13 @@ if(side==="short"&&((tp&&tp>=lp)||(sl&&sl<=lp))){omsg("숏 TP는 주문가보다
 var pos2=state.positions[cur],oq=qty;
 if(pos2&&pos2.side!==side)oq=Math.max(0,qty-Math.min(qty,pos2.qty));
 if(oq>0&&state.cash<oq*lp/lev+oq*lp*FEE-1e-9){omsg("가용 잔고가 부족해요","err");return}
-state.orders.push({id:"o"+Date.now()+"-"+(seq++),sym:cur,side:side,type:"limit",price:lp,qty:qty,lev:lev,tp:tp,sl:sl,ts:Date.now()});
+var oid="o"+Date.now()+"-"+(seq++);
+state.orders.push({id:oid,sym:cur,side:side,type:otype==="conditional"?"conditional":"limit",triggerDir:Pof(cur).last&&lp<Pof(cur).last?"down":"up",price:lp,qty:qty,lev:lev,tp:tp,sl:sl,ts:Date.now()});
 save();renderAll();
-omsg((side==="long"?"롱":"숏")+(otype==="conditional"?" 조건 주문 접수 · 발동가 ":" 지정가 주문 접수 · ")+""+fq(qty)+" "+base(cur)+" @ "+fp(lp)+" — 가격이 닿으면 체결돼요","ok");
 if(Pof(cur).last)onPrice(cur,Pof(cur).last);
-renderAll()}}
+renderAll();
+if(state.orders.some(function(o){return o.id===oid}))omsg((side==="long"?"롱":"숏")+(otype==="conditional"?" 조건 주문 접수 · 발동가 ":" 지정가 주문 접수 · ")+""+fq(qty)+" "+base(cur)+" @ "+fp(lp)+" — 가격이 닿으면 체결돼요","ok");
+else omsg((side==="long"?"롱":"숏")+" 주문이 바로 체결됐어요 · "+fq(qty)+" "+base(cur),"ok")}}
 /* 주문 실행은 아래 Buy/Long·Sell/Short 버튼이 맡는다 (위 배선 참고) */
 var resetArm=false,resetT=0;
 gel("vt-reset").addEventListener("click",function(){
@@ -28190,7 +28228,7 @@ var b=this;
 if(!resetArm){resetArm=true;b.textContent="정말 초기화?";b.classList.add("arm");
 clearTimeout(resetT);resetT=setTimeout(function(){resetArm=false;b.textContent="초기화";b.classList.remove("arm")},3000);return}
 clearTimeout(resetT);resetArm=false;b.textContent="초기화";b.classList.remove("arm");
-var keepPnl=totalEquity()-100000;state=defState();state.carryPnl=keepPnl;rankLastPush=0;rankLastKey="";save();renderAll();rankRender();omsg("가상 잔고 100,000 USDT로 다시 채웠어요. 총수익률은 그대로예요","ok")});
+var keepPnl=totalEquity()-100000;state=defState();state.carryPnl=keepPnl;rankLastPush=0;rankLastKey="";_botKey="";save();renderAll();rankRender();omsg("가상 잔고 100,000 USDT로 다시 채웠어요. 총수익률은 그대로예요","ok")});
 /* ---------- 하단 패널 배선 ---------- */
 sec.querySelectorAll("[data-vt-tab]").forEach(function(b){b.addEventListener("click",function(){
 tab=b.getAttribute("data-vt-tab");
@@ -28200,9 +28238,10 @@ gel("vt-b-pos").addEventListener("click",function(e){
 var sv=e.target.closest?e.target.closest("[data-vt-tpsl-save]"):null;
 if(sv){var ssym=sv.getAttribute("data-vt-tpsl-save"),spos=state.positions[ssym];if(!spos)return;
 var tpEl=gel("vt-b-pos").querySelector('[data-vt-tp-in="'+ssym+'"]'),slEl=gel("vt-b-pos").querySelector('[data-vt-sl-in="'+ssym+'"]');
-var ntp=parseFloat(tpEl&&tpEl.value),nsl=parseFloat(slEl&&slEl.value);
+var ntp=pnum(tpEl&&tpEl.value),nsl=pnum(slEl&&slEl.value);
 ntp=isFinite(ntp)&&ntp>0?ntp:0;nsl=isFinite(nsl)&&nsl>0?nsl:0;
 var cp=Pof(ssym).last;
+if(!cp){fetchSnap(ssym);omsg(ssym+" 현재가를 불러오는 중이에요. 잠시 뒤 다시 저장해 주세요","err");return}
 if(cp){if(spos.side==="long"&&((ntp&&ntp<=cp)||(nsl&&nsl>=cp))){omsg("롱 TP는 현재가보다 높게, SL은 낮게 넣어 주세요","err");return}
 if(spos.side==="short"&&((ntp&&ntp>=cp)||(nsl&&nsl<=cp))){omsg("숏 TP는 현재가보다 낮게, SL은 높게 넣어 주세요","err");return}}
 spos.tp=ntp;spos.sl=nsl;save();_botKey="";renderAll();
@@ -28210,10 +28249,11 @@ omsg(ssym+" TP·SL을 저장했어요"+(ntp||nsl?" (TP "+(ntp?fpS(ntp,ssym):"—
 var lc=e.target.closest?e.target.closest("[data-vt-limit-close]"):null;
 if(lc){var lsym=lc.getAttribute("data-vt-limit-close"),lpos=state.positions[lsym];if(!lpos)return;
 var lpEl=gel("vt-b-pos").querySelector('[data-vt-limit-in="'+lsym+'"]');
-var lprice=parseFloat(lpEl&&lpEl.value);
+var lprice=pnum(lpEl&&lpEl.value);
 if(!isFinite(lprice)||lprice<=0){omsg("지정가 청산 가격을 입력해 주세요","err");return}
 var lmm=metaOf(lsym);if(lmm.tick>0)lprice=parseFloat((Math.round(lprice/lmm.tick)*lmm.tick).toFixed(8));
 var lcp=Pof(lsym).last;
+if(!lcp){fetchSnap(lsym);omsg(lsym+" 현재가를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요","err");return}
 if(lcp){if(lpos.side==="long"&&lprice<=lcp){omsg("롱 지정가 청산은 현재가보다 높게 넣어 주세요. 바로 팔려면 시장가로 팔기를 눌러 주세요","err");return}
 if(lpos.side==="short"&&lprice>=lcp){omsg("숏 지정가 청산은 현재가보다 낮게 넣어 주세요. 바로 팔려면 시장가로 팔기를 눌러 주세요","err");return}}
 state.orders=state.orders.filter(function(o){return !(o.reduceOnly&&o.sym===lsym)});
@@ -28223,11 +28263,11 @@ omsg(lsym+" 지정가 청산 접수 · "+fqS(lpos.qty,lsym)+" "+base(lsym)+" @ "
 var c=e.target.closest?e.target.closest("[data-vt-close],[data-vt-half]"):null;if(!c)return;
 var sym=c.getAttribute("data-vt-close")||c.getAttribute("data-vt-half");
 var pos=state.positions[sym];if(!pos)return;
-var price=Pof(sym).last;
-if(!price){omsg(sym+" 현재가를 불러오지 못해 종료할 수 없어요","err");return}
+var price=marketPrice(sym);
+if(!price){omsg(sym+" 현재가가 오래돼 종료를 멈췄어요. 시세를 다시 불러오고 있어요","err");return}
 var q=c.hasAttribute("data-vt-half")?pos.qty/2:pos.qty;
 closePosition(sym,q,price,c.hasAttribute("data-vt-half")?"50% 종료":"종료");
-omsg(sym+" 포지션 "+(c.hasAttribute("data-vt-half")?"50% ":"")+"종료 @ "+fp(price),"ok");
+omsg(sym+" 포지션 "+(c.hasAttribute("data-vt-half")?"50% ":"")+"종료 @ "+fpS(price,sym),"ok");
 renderAll()});
 gel("vt-b-open").addEventListener("click",function(e){
 var c=e.target.closest?e.target.closest("[data-vt-cancel]"):null;if(!c)return;
