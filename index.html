@@ -8179,6 +8179,21 @@ sync();
 #p-chart .vt-toprow{display:grid;grid-template-columns:1.2fr 1fr .55fr;gap:5px}
 #p-chart .vt-topbtn{min-height:28px;padding:2px 8px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:6px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 #p-chart .vt-topbtn[aria-expanded="true"]{border-color:var(--ac)}
+#p-chart .vt-rank{border:1px solid var(--bd);background:var(--sf2);border-radius:8px;overflow:hidden}
+#p-chart .vt-rank-hd{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:4px 8px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-align:left}
+#p-chart .vt-rank-top{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-weight:700;text-align:right}
+#p-chart .vt-rank-chev{flex:none;color:var(--mut);font-size:11px;transition:transform .18s ease}
+#p-chart .vt-rank-hd[aria-expanded="true"] .vt-rank-chev{transform:rotate(180deg)}
+#p-chart .vt-rank-list{border-top:1px solid var(--bd);padding:4px 8px 6px}
+#p-chart .vt-rank-row{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:12px;min-width:0}
+#p-chart .vt-rank-row+.vt-rank-row{border-top:1px solid var(--bd)}
+#p-chart .vt-rank-no{flex:none;width:18px;text-align:center;font-weight:800;color:var(--mut)}
+#p-chart .vt-rank-row.me .vt-rank-no,#p-chart .vt-rank-row.me .vt-rank-nick{color:var(--ac)}
+#p-chart .vt-rank-nick{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#p-chart .vt-rank-val{flex:none;text-align:right;line-height:1.25}
+#p-chart .vt-rank-val b{display:block;font-size:12px}
+#p-chart .vt-rank-val span{display:block;font-size:10.5px;color:var(--mut)}
+#p-chart .vt-rank-empty,#p-chart .vt-rank-note{font-size:11px;color:var(--mut);line-height:1.45;padding:4px 0 2px}
 #p-chart .vt-tabs{display:grid;grid-template-columns:1fr 1fr 1.3fr;border-bottom:1px solid var(--bd)}
 #p-chart .vt-tabs button{min-height:28px;padding:2px 4px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mut);font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:-1px}
 #p-chart .vt-tabs button[aria-pressed="true"]{color:var(--tx);border-bottom-color:var(--ac)}
@@ -8937,6 +8952,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 </div>
 <div class="vt-order" id="vt-order-panel" aria-label="가상매매 주문">
 <div class="vt-order-hd"><b>주문 패널</b><button type="button" class="vt-order-close" id="vt-order-close" aria-label="주문 패널 닫기">✕</button></div>
+<div class="vt-rank" id="vt-rank"><button type="button" class="vt-rank-hd" id="vt-rank-toggle" aria-expanded="false" aria-controls="vt-rank-list" title="트레이딩 대회 순위 펼치기"><span>트레이딩 대회 순위</span><span class="vt-rank-top" id="vt-rank-top">불러오는 중…</span><span class="vt-rank-chev" aria-hidden="true">▾</span></button><div class="vt-rank-list" id="vt-rank-list" hidden><div class="vt-rank-empty">아직 순위가 없어요. 로그인하고 가상매매를 시작하면 여기에 올라가요.</div></div></div>
 <div class="vt-toprow"><button type="button" class="vt-topbtn" id="vt-margin-btn" title="증거금 방식">Cross</button><button type="button" class="vt-topbtn" id="vt-lev-btn" aria-expanded="false" aria-controls="vt-lev-panel" title="레버리지">20x</button><button type="button" class="vt-topbtn" id="vt-set-btn" aria-expanded="false" aria-controls="vt-set-panel" title="설정">S</button></div>
 <div class="vt-levpanel" id="vt-set-panel" hidden><div class="vt-kv"><span>모의매매 설정</span><button type="button" class="vt-reset" id="vt-reset">초기화</button></div><button type="button" class="vt-modecard" data-vt-assetmode="single" aria-pressed="true"><b>Single-Asset Mode</b><span>종목의 증거금 자산 하나로만 거래해요. 같은 자산 포지션끼리 손익이 상쇄되고 Cross·Isolated를 모두 쓸 수 있어요.</span></button><button type="button" class="vt-modecard" data-vt-assetmode="multi" aria-pressed="false"><b>Multi-Assets Mode</b><span>여러 증거금 자산을 함께 써요. 자산이 달라도 손익이 상쇄되고 Cross만 쓸 수 있어요.</span></button><p class="vt-lnote" style="margin:8px 0 0">모의매매에서는 증거금·청산 계산이 두 모드 모두 같은 기준으로 계산돼요. Multi-Assets를 고르면 증거금 방식이 Cross로 맞춰져요.</p></div>
 <div class="vt-levpanel" id="vt-lev-panel" hidden>
@@ -27670,8 +27686,8 @@ var v=snap.val();
 if(v)state=sanitize(v);
 remoteReady=true;
 if(!v)save();
-renderAll()}).catch(function(){remoteReady=true;renderAll()})}
-else{if(fbUser){fbUser=null;remoteReady=false;state=lsLoad();renderAll()}
+renderAll();rankRender()}).catch(function(){remoteReady=true;renderAll();rankRender()})}
+else{if(fbUser){fbUser=null;remoteReady=false;rankLastKey="";state=lsLoad();renderAll();rankRender()}
 if(note)note.textContent="비로그인 상태예요 — 기록은 이 기기에 저장됩니다. 로그인하면 다른 기기에서도 이어집니다."}
 })}catch(e){}}
 /* ---------- 표시 도우미 ---------- */
@@ -27786,7 +27802,7 @@ gel("vt-avbl").textContent=n2(state.cash)+" USDT";
 var cp=gel("vt-curpos");if(cp){var cpos=state.positions[cur];cp.textContent=cpos?fq(cpos.qty)+" "+base(cur)+" · "+(cpos.side==="long"?"롱":"숏"):"0.0000 "+base(cur)}
 gel("vt-equity").textContent=n2(equity())+" USDT";
 var u=0;for(var s in state.positions)u+=upnlOf(s,Pof(s).last!=null?Pof(s).last:state.positions[s].entry);
-var ue=gel("vt-upnl");ue.textContent=(u>0?"+":"")+n2(u)+" USDT";ue.style.color=u>0?"var(--up)":u<0?"var(--dn)":""}
+var ue=gel("vt-upnl");ue.textContent=(u>0?"+":"")+n2(u)+" USDT";ue.style.color=u>0?"var(--up)":u<0?"var(--dn)":"";rankPush()}
 var _botKey="";
 function renderBottom(){
 var np=Object.keys(state.positions).length,no=state.orders.length;
@@ -27825,6 +27841,50 @@ hh+="<tr><td>"+dstr2(h.ts)+"</td><td><b>"+h.sym+"</b></td><td>"+h.action+"</td><
 '<td style="color:'+(h.pnl>0?"var(--up)":h.pnl<0?"var(--dn)":"")+'">'+(h.pnl>0?"+":"")+n2(h.pnl)+"</td><td>"+n2(h.fee)+"</td></tr>"});
 gel("vt-b-hist").innerHTML=hh+"</tbody></table>"}
 function renderAll(){renderInfo();renderPanel();renderBottom()}
+/* ---------- 트레이딩 대회 순위 ----------
+   로그인한 사람의 총 자산(가상 잔고 100,000 USDT 기준)을 tradeRank/{uid}에
+   올리고, 총 자산이 큰 순서로 10등까지 보여준다. 접힌 상태에서는 1위만
+   보이고, 순위표를 누르면 아래로 10등까지 펼쳐진다. 다시 누르면 접힌다.
+   비로그인 상태에서도 순위는 볼 수 있고, 참가(순위 등록)는 로그인해야 된다 */
+var rankRows=[],rankOpen=false,rankFailed=false,rankLastPush=0,rankLastKey="";
+function rankEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rankNick(){try{var p=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");var n=String((p&&p.nick)||"").trim();if(n)return n.slice(0,40)}catch(e){}
+return String((fbUser&&fbUser.displayName)||"익명").slice(0,40)}
+function rankPct(eq){return(eq-100000)/1000}
+function rankPctTxt(eq){var p=rankPct(eq);return(p>0?"+":"")+p.toFixed(2)+"%"}
+function rankRender(){
+var top=gel("vt-rank-top"),list=gel("vt-rank-list");if(!top||!list)return;
+if(rankRows.length){var r0=rankRows[0];
+top.textContent="1위 "+r0.nick+" "+rankPctTxt(r0.equity);
+list.innerHTML=rankRows.slice(0,10).map(function(r,i){
+var me=fbUser&&r.uid===fbUser.uid;
+return '<div class="vt-rank-row'+(me?" me":"")+'"><span class="vt-rank-no">'+(i+1)+'</span><span class="vt-rank-nick">'+rankEsc(r.nick)+(me?" (나)":"")+'</span><span class="vt-rank-val"><b style="color:'+(r.equity>100000?"var(--up)":r.equity<100000?"var(--dn)":"")+'">'+rankPctTxt(r.equity)+'</b><span>'+n2(r.equity)+' USDT</span></span></div>'}).join("")+
+'<div class="vt-rank-note">가상 잔고 100,000 USDT 기준 총 자산 순위예요.'+(fbUser?"":" 로그인하면 나도 순위에 올라가요.")+'</div>'}
+else if(rankFailed){top.textContent=fbUser?"내 자산 "+rankPctTxt(equity()):"—";
+list.innerHTML='<div class="vt-rank-empty">순위를 불러오지 못했어요.'+(fbUser?" 내 총 자산은 "+n2(equity())+" USDT ("+rankPctTxt(equity())+")예요.":" 로그인하고 가상매매를 시작하면 여기에 올라가요.")+'</div>'}
+else{top.textContent="아직 없음";
+list.innerHTML='<div class="vt-rank-empty">아직 순위가 없어요. 로그인하고 가상매매를 시작하면 여기에 올라가요.</div>'}}
+function rankPush(){
+if(!fbUser||!remoteReady)return;
+var eq=equity();if(!isFinite(eq))return;
+var nick=rankNick(),key=nick+"|"+eq.toFixed(2),now=Date.now();
+if(key===rankLastKey)return;
+if(now-rankLastPush<15000)return;
+var db=fbDb();if(!db)return;
+rankLastPush=now;rankLastKey=key;
+try{var pr=db.ref("tradeRank/"+fbUser.uid).set({nick:nick,equity:Math.round(eq*100)/100,pnl:Math.round((eq-100000)*100)/100,pct:Math.round(rankPct(eq)*100)/100,ts:Date.now()});
+if(pr&&pr.catch)pr.catch(function(){rankLastKey=""})}catch(e){rankLastKey=""}}
+function rankInit(){
+var btn=gel("vt-rank-toggle"),list=gel("vt-rank-list");
+if(btn&&list)btn.addEventListener("click",function(){rankOpen=!rankOpen;list.hidden=!rankOpen;btn.setAttribute("aria-expanded",String(rankOpen));btn.title=rankOpen?"트레이딩 대회 순위 접기":"트레이딩 대회 순위 펼치기"});
+var db=fbDb();if(!db){rankFailed=true;rankRender();return}
+try{db.ref("tradeRank").orderByChild("equity").limitToLast(10).on("value",function(snap){
+var rows=[];snap.forEach(function(ch){var v=ch.val()||{};
+if(typeof v.equity==="number"&&isFinite(v.equity))rows.push({uid:ch.key,nick:String(v.nick||"익명").slice(0,40),equity:v.equity})});
+rows.sort(function(a,b){return b.equity-a.equity});
+rankRows=rows;rankFailed=false;rankRender()},
+function(){rankFailed=true;rankRender()})}catch(e){rankFailed=true;rankRender()}}
+rankInit();
 /* 체결·호가가 초당 여러 번 와도 화면 그리기는 150ms에 한 번으로 묶는다 */
 var _pendBook=null,_bookT=0,_tradesT=0,_infoT=0;
 function schedBook(a,b){_pendBook=[a,b];if(_bookT)return;_bookT=setTimeout(function(){_bookT=0;if(_pendBook)renderBook(_pendBook[0],_pendBook[1])},150)}
