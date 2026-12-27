@@ -27845,7 +27845,8 @@ function renderAll(){renderInfo();renderPanel();renderBottom()}
    로그인한 사람의 총 자산(가상 잔고 100,000 USDT 기준)을 tradeRank/{uid}에
    올리고, 총 자산이 큰 순서로 10등까지 보여준다. 접힌 상태에서는 1위만
    보이고, 순위표를 누르면 아래로 10등까지 펼쳐진다. 다시 누르면 접힌다.
-   비로그인 상태에서도 순위는 볼 수 있고, 참가(순위 등록)는 로그인해야 된다 */
+   비로그인 상태에서도 순위는 볼 수 있고, 참가(순위 등록)는 로그인해야 된다.
+   순위는 처음 한 번 불러온 뒤 5분마다 갱신한다(내 자산 등록도 5분 간격) */
 var rankRows=[],rankOpen=false,rankFailed=false,rankLastPush=0,rankLastKey="";
 function rankEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function rankNick(){try{var p=JSON.parse(localStorage.getItem("hlkrx_prof")||"{}");var n=String((p&&p.nick)||"").trim();if(n)return n.slice(0,40)}catch(e){}
@@ -27859,7 +27860,7 @@ top.textContent="1위 "+r0.nick+" "+rankPctTxt(r0.equity);
 list.innerHTML=rankRows.slice(0,10).map(function(r,i){
 var me=fbUser&&r.uid===fbUser.uid;
 return '<div class="vt-rank-row'+(me?" me":"")+'"><span class="vt-rank-no">'+(i+1)+'</span><span class="vt-rank-nick">'+rankEsc(r.nick)+(me?" (나)":"")+'</span><span class="vt-rank-val"><b style="color:'+(r.equity>100000?"var(--up)":r.equity<100000?"var(--dn)":"")+'">'+rankPctTxt(r.equity)+'</b><span>'+n2(r.equity)+' USDT</span></span></div>'}).join("")+
-'<div class="vt-rank-note">가상 잔고 100,000 USDT 기준 총 자산 순위예요.'+(fbUser?"":" 로그인하면 나도 순위에 올라가요.")+'</div>'}
+'<div class="vt-rank-note">가상 잔고 100,000 USDT 기준 총 자산 순위예요. 5분마다 갱신돼요.'+(fbUser?"":" 로그인하면 나도 순위에 올라가요.")+'</div>'}
 else if(rankFailed){top.textContent=fbUser?"내 자산 "+rankPctTxt(equity()):"—";
 list.innerHTML='<div class="vt-rank-empty">순위를 불러오지 못했어요.'+(fbUser?" 내 총 자산은 "+n2(equity())+" USDT ("+rankPctTxt(equity())+")예요.":" 로그인하고 가상매매를 시작하면 여기에 올라가요.")+'</div>'}
 else{top.textContent="아직 없음";
@@ -27869,21 +27870,23 @@ if(!fbUser||!remoteReady)return;
 var eq=equity();if(!isFinite(eq))return;
 var nick=rankNick(),key=nick+"|"+eq.toFixed(2),now=Date.now();
 if(key===rankLastKey)return;
-if(now-rankLastPush<15000)return;
+if(now-rankLastPush<300000)return;
 var db=fbDb();if(!db)return;
 rankLastPush=now;rankLastKey=key;
 try{var pr=db.ref("tradeRank/"+fbUser.uid).set({nick:nick,equity:Math.round(eq*100)/100,pnl:Math.round((eq-100000)*100)/100,pct:Math.round(rankPct(eq)*100)/100,ts:Date.now()});
 if(pr&&pr.catch)pr.catch(function(){rankLastKey=""})}catch(e){rankLastKey=""}}
-function rankInit(){
-var btn=gel("vt-rank-toggle"),list=gel("vt-rank-list");
-if(btn&&list)btn.addEventListener("click",function(){rankOpen=!rankOpen;list.hidden=!rankOpen;btn.setAttribute("aria-expanded",String(rankOpen));btn.title=rankOpen?"트레이딩 대회 순위 접기":"트레이딩 대회 순위 펼치기"});
+function rankFetch(){
 var db=fbDb();if(!db){rankFailed=true;rankRender();return}
-try{db.ref("tradeRank").orderByChild("equity").limitToLast(10).on("value",function(snap){
+try{db.ref("tradeRank").orderByChild("equity").limitToLast(10).once("value").then(function(snap){
 var rows=[];snap.forEach(function(ch){var v=ch.val()||{};
 if(typeof v.equity==="number"&&isFinite(v.equity))rows.push({uid:ch.key,nick:String(v.nick||"익명").slice(0,40),equity:v.equity})});
 rows.sort(function(a,b){return b.equity-a.equity});
-rankRows=rows;rankFailed=false;rankRender()},
-function(){rankFailed=true;rankRender()})}catch(e){rankFailed=true;rankRender()}}
+rankRows=rows;rankFailed=false;rankRender()}).catch(function(){rankFailed=true;rankRender()})}catch(e){rankFailed=true;rankRender()}}
+function rankInit(){
+var btn=gel("vt-rank-toggle"),list=gel("vt-rank-list");
+if(btn&&list)btn.addEventListener("click",function(){rankOpen=!rankOpen;list.hidden=!rankOpen;btn.setAttribute("aria-expanded",String(rankOpen));btn.title=rankOpen?"트레이딩 대회 순위 접기":"트레이딩 대회 순위 펼치기"});
+rankFetch();
+setInterval(function(){rankPush();rankFetch()},300000)}
 rankInit();
 /* 체결·호가가 초당 여러 번 와도 화면 그리기는 150ms에 한 번으로 묶는다 */
 var _pendBook=null,_bookT=0,_tradesT=0,_infoT=0;
