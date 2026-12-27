@@ -8268,7 +8268,7 @@ sync();
 #p-chart .vt-side-tag{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:800;color:#fff}
 #p-chart .vt-side-tag.long{background:#15965a}
 #p-chart .vt-side-tag.short{background:#d93a49}
-#p-chart .vt-close{min-height:28px;padding:3px 10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-left:5px}
+#p-chart .vt-posctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}#p-chart .vt-posctl label{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px;font-weight:700}#p-chart .vt-posctl input{width:110px;min-height:28px;padding:3px 7px;border:1px solid var(--bd);border-radius:7px;background:var(--sf2);color:var(--tx);font:inherit;font-size:12px}#p-chart .vt-close{min-height:28px;padding:3px 10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-left:5px}
 #p-chart .vt-bempty{padding:12px 10px;font-size:12.5px;color:var(--mut)}
 @media(max-width:1240px){
 #p-chart .tv-body{flex-wrap:wrap}
@@ -27755,6 +27755,10 @@ var changed=false;
 for(var i=state.orders.length-1;i>=0;i--){
 var o=state.orders[i];if(o.sym!==sym)continue;
 var fill=(o.side==="long"&&p<=o.price)||(o.side==="short"&&p>=o.price);
+if(o.reduceOnly){var rp=state.positions[sym];
+if(!rp||rp.side===o.side){state.orders.splice(i,1);changed=true;continue}
+if(fill){state.orders.splice(i,1);changed=true;
+closePosition(sym,Math.min(o.qty,rp.qty),o.price,"지정가 청산");omsg(sym+" 지정가 청산 체결 @ "+fpS(o.price,sym),"ok");continue}}
 if(fill){state.orders.splice(i,1);changed=true;
 execute(sym,o.side,o.qty,o.price,o.lev,o.tp,o.sl,"지정가")}}
 var pos=state.positions[sym];
@@ -27805,6 +27809,8 @@ var u=0;for(var s in state.positions)u+=upnlOf(s,Pof(s).last!=null?Pof(s).last:s
 var ue=gel("vt-upnl");ue.textContent=(u>0?"+":"")+n2(u)+" USDT";ue.style.color=u>0?"var(--up)":u<0?"var(--dn)":"";rankPush()}
 var _botKey="";
 function renderBottom(){
+var _ae=document.activeElement;
+if(_ae&&_ae.tagName==="INPUT"&&gel("vt-b-pos")&&gel("vt-b-pos").contains(_ae))return;
 var np=Object.keys(state.positions).length,no=state.orders.length;
 var bk=np+"|"+no+"|"+state.history.length+"|"+Object.keys(state.positions).map(function(s){var p=Pof(s).last;return s+":"+(p!=null?p.toFixed(2):"")}).join(",");
 if(bk===_botKey)return;_botKey=bk;
@@ -27822,7 +27828,12 @@ ph+="<tr><td><b>"+s+"</b> <span style='color:var(--mut)'>"+pos.lev.toFixed(1)+"x
 "<td>"+fqS(pos.qty,s)+" "+base(s)+"</td><td>"+fpS(pos.entry,s)+"</td><td>"+fpS(price,s)+"</td>"+
 '<td style="color:'+(u>0?"var(--up)":u<0?"var(--dn)":"")+'"><b>'+(u>0?"+":"")+n2(u)+"</b> ("+(pct>0?"+":"")+pct.toFixed(2)+"%)</td>"+
 "<td>"+(lq>0?fpS(lq,s):"—")+"</td><td>"+(pos.tp?fpS(pos.tp,s):"—")+" / "+(pos.sl?fpS(pos.sl,s):"—")+"</td>"+
-'<td><button type="button" class="vt-close" data-vt-half="'+s+'">50% 종료</button><button type="button" class="vt-close" data-vt-close="'+s+'">종료</button></td></tr>'}
+'<td><button type="button" class="vt-close" data-vt-half="'+s+'">50% 팔기</button><button type="button" class="vt-close" data-vt-close="'+s+'">시장가로 팔기</button></td></tr>'+
+'<tr><td colspan="9"><div class="vt-posctl"><label>TP <input type="text" inputmode="decimal" data-vt-tp-in="'+s+'" value="'+(pos.tp?pos.tp:"")+'" placeholder="익절가"></label>'+
+'<label>SL <input type="text" inputmode="decimal" data-vt-sl-in="'+s+'" value="'+(pos.sl?pos.sl:"")+'" placeholder="손절가"></label>'+
+'<button type="button" class="vt-close" data-vt-tpsl-save="'+s+'">TP·SL 저장</button>'+
+'<label>지정가 청산 <input type="text" inputmode="decimal" data-vt-limit-in="'+s+'" placeholder="팔 가격"></label>'+
+'<button type="button" class="vt-close" data-vt-limit-close="'+s+'">지정가로 팔기</button></div></td></tr>'}
 gel("vt-b-pos").innerHTML=ph+"</tbody></table>";
 /* 미체결 */
 var oh='<table class="vt-tbl"><thead><tr><th>종목</th><th>방향</th><th>종류</th><th>주문가</th><th>수량</th><th>레버리지</th><th>주문 시각</th><th></th></tr></thead><tbody>';
@@ -27830,7 +27841,7 @@ if(!no)oh+='<tr><td colspan="8" style="text-align:left;color:var(--mut)">미체�
 state.orders.forEach(function(o){
 oh+="<tr><td><b>"+o.sym+"</b></td>"+
 '<td><span class="vt-side-tag '+o.side+'">'+(o.side==="long"?"롱":"숏")+"</span></td>"+
-"<td>지정가</td><td>"+fpS(o.price,o.sym)+"</td><td>"+fqS(o.qty,o.sym)+" "+base(o.sym)+"</td><td>"+o.lev+"x</td><td>"+dstr2(o.ts)+"</td>"+
+"<td>"+(o.reduceOnly?"지정가 청산":"지정가")+"</td><td>"+fpS(o.price,o.sym)+"</td><td>"+fqS(o.qty,o.sym)+" "+base(o.sym)+"</td><td>"+o.lev+"x</td><td>"+dstr2(o.ts)+"</td>"+
 '<td><button type="button" class="vt-close" data-vt-cancel="'+o.id+'">취소</button></td></tr>'});
 gel("vt-b-open").innerHTML=oh+"</tbody></table>";
 /* 기록 */
@@ -28165,6 +28176,29 @@ tab=b.getAttribute("data-vt-tab");
 sec.querySelectorAll("[data-vt-tab]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
 gel("vt-b-pos").hidden=tab!=="pos";gel("vt-b-open").hidden=tab!=="open";gel("vt-b-hist").hidden=tab!=="hist"})});
 gel("vt-b-pos").addEventListener("click",function(e){
+var sv=e.target.closest?e.target.closest("[data-vt-tpsl-save]"):null;
+if(sv){var ssym=sv.getAttribute("data-vt-tpsl-save"),spos=state.positions[ssym];if(!spos)return;
+var tpEl=gel("vt-b-pos").querySelector('[data-vt-tp-in="'+ssym+'"]'),slEl=gel("vt-b-pos").querySelector('[data-vt-sl-in="'+ssym+'"]');
+var ntp=parseFloat(tpEl&&tpEl.value),nsl=parseFloat(slEl&&slEl.value);
+ntp=isFinite(ntp)&&ntp>0?ntp:0;nsl=isFinite(nsl)&&nsl>0?nsl:0;
+var cp=Pof(ssym).last;
+if(cp){if(spos.side==="long"&&((ntp&&ntp<=cp)||(nsl&&nsl>=cp))){omsg("롱 TP는 현재가보다 높게, SL은 낮게 넣어 주세요","err");return}
+if(spos.side==="short"&&((ntp&&ntp>=cp)||(nsl&&nsl<=cp))){omsg("숏 TP는 현재가보다 낮게, SL은 높게 넣어 주세요","err");return}}
+spos.tp=ntp;spos.sl=nsl;save();_botKey="";renderAll();
+omsg(ssym+" TP·SL을 저장했어요"+(ntp||nsl?" (TP "+(ntp?fpS(ntp,ssym):"—")+" / SL "+(nsl?fpS(nsl,ssym):"—")+")":" (해제)"),"ok");return}
+var lc=e.target.closest?e.target.closest("[data-vt-limit-close]"):null;
+if(lc){var lsym=lc.getAttribute("data-vt-limit-close"),lpos=state.positions[lsym];if(!lpos)return;
+var lpEl=gel("vt-b-pos").querySelector('[data-vt-limit-in="'+lsym+'"]');
+var lprice=parseFloat(lpEl&&lpEl.value);
+if(!isFinite(lprice)||lprice<=0){omsg("지정가 청산 가격을 입력해 주세요","err");return}
+var lmm=metaOf(lsym);if(lmm.tick>0)lprice=parseFloat((Math.round(lprice/lmm.tick)*lmm.tick).toFixed(8));
+var lcp=Pof(lsym).last;
+if(lcp){if(lpos.side==="long"&&lprice<=lcp){omsg("롱 지정가 청산은 현재가보다 높게 넣어 주세요. 바로 팔려면 시장가로 팔기를 눌러 주세요","err");return}
+if(lpos.side==="short"&&lprice>=lcp){omsg("숏 지정가 청산은 현재가보다 낮게 넣어 주세요. 바로 팔려면 시장가로 팔기를 눌러 주세요","err");return}}
+state.orders=state.orders.filter(function(o){return !(o.reduceOnly&&o.sym===lsym)});
+state.orders.push({id:"o"+Date.now()+"-"+(seq++),sym:lsym,side:lpos.side==="long"?"short":"long",type:"limit",reduceOnly:true,price:lprice,qty:lpos.qty,lev:lpos.lev,tp:0,sl:0,ts:Date.now()});
+save();_botKey="";renderAll();
+omsg(lsym+" 지정가 청산 접수 · "+fqS(lpos.qty,lsym)+" "+base(lsym)+" @ "+fpS(lprice,lsym)+" — 가격이 닿으면 팔려요","ok");return}
 var c=e.target.closest?e.target.closest("[data-vt-close],[data-vt-half]"):null;if(!c)return;
 var sym=c.getAttribute("data-vt-close")||c.getAttribute("data-vt-half");
 var pos=state.positions[sym];if(!pos)return;
