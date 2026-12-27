@@ -40574,5 +40574,131 @@ document.addEventListener("click",function(){setTimeout(syncAll,60);},true);
  .cxvbar{max-width:100%}
 }
 </style>
+
+<style>
+/* 모바일 다른 페이지 겹침·잘림 정리 (2026-12-27)
+   홈·국내/해외지표·부동산·차트·더보기·커뮤니티를 둘러보고,
+   글자가 겹치거나 잘리거나 화면 끝에 붙는 곳만 모바일에서 바로잡는다.
+   데스크톱 배치는 건드리지 않는다. */
+@media(max-width:760px){
+ /* 헤더: 검색 결과창이 오른쪽 밖으로 잘리지 않게, 로고 부제가 시세 띠를 밀지 않게 */
+ .hd2 .gsres{left:auto;right:0;width:min(330px,calc(100vw - 16px))}
+ .hd2 .brand-sub{font-size:7.5px!important;line-height:1!important;letter-spacing:.04em}
+ /* 홈: 전역 칸 여백 규칙이 만든 간격 어긋남 정리 */
+ #ph .aib{margin:0!important;padding:10px 12px 8px!important}
+ #veiTrust{margin:0!important;padding:0!important}
+ #veiTrust .vt-box{margin:0!important;padding:12px 14px!important}
+ #veiTrust .vt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #p-kr,#p-usstock,#p-bond,#p-macro{margin:0!important;padding:0!important;position:relative}
+ #krLoading,#usLoading{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
+ /* AI 브리핑 칩: 이름과 값을 두 줄로 나눠 잘리지 않게 */
+ .aib .aib-chip{flex-direction:column;align-items:center;gap:1px;padding:5px 2px!important}
+ .aib .aib-chip .aib-cn,.aib .aib-chip .aib-cv{line-height:1.15;white-space:nowrap}
+ /* 홈 뉴스: 행 높이와 제목·출처 줄 정리 */
+ #ph .hmatt .hmnews .hnwr{padding:7px 2px;white-space:normal}
+ #ph .hmatt .hmnews .hnwr .nt1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #ph .hmatt .hmnews .hnwr .nt2{display:block;margin:2px 0 0}
+ /* 지수 타일: 오른쪽 페이드 제거, 이름 말줄임, 빈 오른쪽 채우기 */
+ #ph .ixtiles{-webkit-mask-image:none;mask-image:none}
+ #ph .ixt{flex:1 0 104px!important}
+ #ph .ixt small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ /* 글로벌 비교 표: 가로 스크롤해도 지표 이름이 남게 */
+ .gc-table th:first-child,.gc-table td:first-child{position:sticky;left:0;z-index:1;background:var(--sf);box-shadow:1px 0 0 var(--bd)}
+ /* 상세 화면 글자가 화면 끝에 붙지 않게 */
+ .bxdv-card{padding-left:10px!important;padding-right:10px!important}
+ .am-detail{padding:12px 10px 40px!important}
+ .pp-head{padding:0 8px}
+ .pp-title{min-width:0;overflow-wrap:anywhere}
+ /* 부동산: 온도 라벨 겹침, 탭 눌림, 핵심 숫자 넘침, 머리줄 눌림 */
+ #p-estate .estg-bar,#period-page .estg-bar{margin-top:32px!important}
+ #p-estate .flip-tabs{flex-wrap:wrap}
+ #p-estate .flip-tabs button{flex:1 1 30%;font-size:12px;padding:10px 2px}
+ #p-estate .flip-profit span{white-space:normal;line-height:1.45}
+ .ests-big small{white-space:normal;flex:0 1 auto;max-width:55%;word-break:keep-all}
+ .ests-big .ests-big-main{flex:1 1 auto}
+ #p-estate .est-rhead{flex-wrap:wrap;row-gap:2px}
+ #p-estate .est-rname{white-space:nowrap}
+ .estc-now{flex:1 1 100%;margin-left:0;font-size:12px}
+ .estc-now b{font-size:14px}
+ /* 국내 타일 긴 값 잘림 방지 */
+ #p-kridx .kxtiles .ixt:nth-child(6) b{font-size:14px!important}
+ /* 차트: 설정 행·내 지표 행·설정 패널이 밖으로 넘치지 않게 */
+ #p-chart .tv-ovs-row{flex-wrap:wrap}
+ #p-chart .tv-ovs-row .lb{flex-basis:64px}
+ #p-chart .tv-ovs-widths{flex:1 1 180px}
+ #p-chart .tv-ovs-w{flex:1;min-width:0}
+ #p-chart .tv-ovs-row select{flex:1 1 120px;min-width:0}
+ #p-chart .tv-ind-nav{width:96px;padding:6px 4px}
+ #p-chart .tv-ind-nav button{font-size:12.5px;padding:7px 6px}
+ #p-chart .tv-ind-content{padding:4px 8px 8px}
+ #p-chart [data-my-list]>div{flex-wrap:wrap}
+ #p-chart [data-my-list]>div>span:nth-child(2){flex:1 1 70px!important}
+ #p-chart [data-my-list] .tv-barbtn{padding:4px 7px;font-size:12.5px}
+ #p-chart .tv-cfg-nav{width:96px}
+ #p-chart .tv-cfg-row select{flex:0 1 132px;min-width:0}
+ #p-chart .tv-cfg-row input[type="range"]{flex:1 1 90px;width:auto;min-width:0}
+ #p-chart .tv-ovbar{gap:1px;padding:3px}
+ #p-chart .tv-ovbtn{min-width:28px;padding:0 2px}
+ #p-chart .tv-ovsep{margin:0 1px}
+ #p-chart .tv-countdown{top:46px}
+ /* 더보기 일정: 태그 글자와 시간 칸 겹침 방지 */
+ #p-tax .caltag,#p-tax .am-cal-ev{font-size:9px!important}
+ #p-tax .caltm{flex:0 0 62px;width:62px}
+ /* 계산기: 목록과 입력 칸이 눌리지 않게 한 열로 */
+ .am-split{grid-template-columns:1fr}
+ .am-side{display:flex;flex-wrap:wrap;gap:2px}
+ .am-side .am-grp{display:none}
+ .am-side button{width:auto}
+ /* 커뮤니티 글 팝업: 안쪽 스크롤 겹침 제거, 긴 이름 줄바꿈 */
+ .pv-body,.pv-clist{max-height:none;overflow:visible}
+ .pv-row{flex-wrap:wrap}
+ .cmsg-hd b{min-width:0;overflow-wrap:anywhere}
+ #pv-title{overflow-wrap:anywhere}
+ #pk .cm-rv{white-space:normal}
+}
+@media(max-width:900px){
+ /* 홈 위쪽 칸 순서와 공식 보고서·글로벌 비교 칸 위치 */
+ .hmatt #hmatt-calbox{order:1}
+ .hmatt .aib{order:2}
+ .hmatt #hmatt-recentbox{order:3}
+ .hmatt .hmrelcmp{order:4}
+ .hmatt .hmnews{order:5}
+ #ph{grid-template-areas:"tick" "att" "trust" "gc" "main"}
+ #veiTrust{grid-area:trust}
+ #gc-box{grid-area:gc}
+}
+@media(max-width:520px){
+ /* 국내·해외 지표 행: 긴 값이 이름 열로 넘치지 않게 */
+ #p-kridx .k5row{grid-template-columns:minmax(0,1fr) 112px 80px}
+ #p-usidx .u5row:not(.u5spd .u5row){grid-template-columns:minmax(0,1fr) 112px 80px}
+ #p-kridx .k5vv b,#p-usidx .u5vv b{font-size:12px}
+ #p-kridx .k5m,#p-usidx .u5m{font-size:11.5px}
+ /* 지표 상세 통계 칸 2열로 */
+ .spd-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:400px){
+ .mc{grid-template-columns:24px minmax(0,1fr) auto;column-gap:7px}
+ .mc-ic{width:24px;height:24px}
+ .mc-v{font-size:13px}
+ .hmatt-row>span{min-width:0}
+ .hmatt-row>b{flex:none}
+ .ixcats{gap:4px}
+ .ixcats button{padding:4px 7px;font-size:11.5px}
+}
+@media(min-width:721px) and (max-width:760px){
+ /* 이 구간에서만 지수 띠가 이중 박스로 보이는 것 정리 */
+ #ph .ixstrip{background:none;border:0;box-shadow:none;padding:0}
+ #ph .ixcats{background:none;padding:0;overflow-x:auto}
+ #ph .ixcats button{background:var(--sf);border:1px solid var(--bd);color:var(--mut)}
+ #ph .ixcats button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--acx)}
+ /* 차트 도구 열이 차트보다 길어지지 않게 */
+ #p-chart .tv-tools{max-height:calc(100dvh - 180px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+ #p-chart .tv-tools::-webkit-scrollbar{display:none}
+}
+/* 자석 메뉴는 body에 붙는데 차트 안 스타일만 있어 안 보이던 것 */
+body>.tv-magmenu{position:fixed;z-index:10003;width:min(232px,calc(100vw - 16px));box-sizing:border-box;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.3);padding:6px}
+body>.tv-magmenu[hidden]{display:none!important}
+body>.tv-magmenu button{display:flex;flex-wrap:wrap;width:100%;align-items:center;gap:2px 8px;border:0;border-radius:8px;background:none;color:var(--tx);font:inherit;font-size:13px;font-weight:600;padding:8px 10px;cursor:pointer;text-align:left;box-sizing:border-box}
+</style>
 </body>
 </html>
