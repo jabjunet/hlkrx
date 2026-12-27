@@ -28015,6 +28015,8 @@ function pkRefresh(){loadTickers().then(function(){if(pkMenu&&!pkMenu.hidden)pkR
 function pkOpen(){
 if(!pkMenu)return;
 pkMenu.hidden=false;
+/* 종목 검색창이 정보 줄(.vt-info 높이 58px·overflow-y:hidden) 안에 잘리지 않게 화면 기준으로 띄워 종목 버튼 아래에 붙인다 (2026-12-27) */
+try{var anchor=gel("vt-sym")||gel("vt-sym-btn");if(anchor&&window.innerWidth>760){var r=anchor.getBoundingClientRect();var w=Math.min(430,window.innerWidth-20);pkMenu.style.position="fixed";pkMenu.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+"px";pkMenu.style.top=Math.max(10,Math.min(r.bottom+6,window.innerHeight-120))+"px";pkMenu.style.zIndex="1400";pkMenu.style.maxHeight="calc(100dvh - 20px)"}}catch(e){}
 var b=gel("vt-sym-btn");if(b)b.setAttribute("aria-expanded","true");
 if(pkQ){pkQ.value="";setTimeout(function(){try{pkQ.focus()}catch(e){}},40)}
 pkRender();
