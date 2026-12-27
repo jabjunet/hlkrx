@@ -27644,34 +27644,43 @@ for(var s in state.positions)if(!seen[s]){seen[s]=1;out.push(s)}
 state.orders.forEach(function(o){if(o&&o.sym&&!seen[o.sym]){seen[o.sym]=1;out.push(o.sym)}});
 return out.slice(0,10)}
 var trades=[],lastDepthTs=0,lastTradeTs=0,ws=null,wsRetry=0,started=false,pollN=0;
-function defState(){return{cash:100000,carryPnl:0,positions:{},orders:[],history:[],lastSym:""}}
+function defState(){return{cash:100000,carryPnl:0,positions:{},orders:[],history:[],lastSym:"",updatedAt:0}}
 var state=defState();
 function toArr(x){if(!x)return[];if(Array.isArray(x))return x;return Object.keys(x).sort().map(function(k){return x[k]})}
 function sanitize(o){
 var s=defState();if(!o||typeof o!=="object")return s;
 if(typeof o.cash==="number"&&isFinite(o.cash))s.cash=o.cash;
 if(typeof o.carryPnl==="number"&&isFinite(o.carryPnl))s.carryPnl=o.carryPnl;
+if(typeof o.updatedAt==="number"&&isFinite(o.updatedAt))s.updatedAt=o.updatedAt;
 if(o.positions&&typeof o.positions==="object")s.positions=o.positions;
 if(typeof o.lastSym==="string"&&/^[A-Z0-9]+USDT$/.test(o.lastSym))s.lastSym=o.lastSym;
 s.orders=toArr(o.orders).filter(function(x){return x&&x.sym&&x.price>0&&x.qty>0});
 s.history=toArr(o.history).slice(0,100);
 return s}
-function lsLoad(){try{var v=localStorage.getItem(LSK);if(v)return sanitize(JSON.parse(v))}catch(e){}return defState()}
+function lsLoadKey(k){try{var v=localStorage.getItem(k);if(v)return sanitize(JSON.parse(v))}catch(e){}return null}
+function lsLoad(){return lsLoadKey(LSK)||defState()}
 state=lsLoad();
-/* ---------- 저장: 계정(Firebase) / 기기(localStorage) ---------- */
-var fbUser=null,remoteReady=false,saveT=0;
+/* ---------- 저장: 계정(Firebase) + 기기 백업(localStorage) ----------
+   새로고침 직후 로그인 확인이 끝나기 전에 체결하거나, Firebase 저장이
+   끝나기 전에 새로고침하면 포지션이 사라지던 문제 방지:
+   ① 모든 변경을 기기에 즉시 백업(계정별 키) ② updatedAt으로 더 새
+   기록을 골라 오래된 원격 기록이 새 포지션을 덮지 않게 한다 */
+var fbUser=null,remoteReady=false,localDirty=false;
+function lsKey(){return fbUser?LSK+":"+fbUser.uid:LSK}
+function lsSave(){try{localStorage.setItem(lsKey(),JSON.stringify(state))}catch(e){}}
 function fbDb(){try{
 if(typeof firebase==="undefined"||!firebase.database)return null;
 if(!firebase.apps||!firebase.apps.length){
 if(typeof FIREBASE_CONFIG==="undefined")return null;
 firebase.initializeApp(FIREBASE_CONFIG)}
 return firebase.database()}catch(e){return null}}
-function save(){
-if(fbUser){if(!remoteReady)return;
-clearTimeout(saveT);saveT=setTimeout(function(){
-var db=fbDb();if(!db||!fbUser)return;
-try{db.ref("profiles/"+fbUser.uid+"/vtrade").set(state)}catch(e){}},400)}
-else{try{localStorage.setItem(LSK,JSON.stringify(state))}catch(e){}}}
+function remoteSave(){if(!fbUser||!remoteReady)return;var db=fbDb();if(!db)return;
+try{var pr=db.ref("profiles/"+fbUser.uid+"/vtrade").set(state);if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+function save(){state.updatedAt=Date.now();localDirty=true;lsSave();remoteSave()}
+function flushSave(){lsSave();remoteSave()}
+window.addEventListener("pagehide",flushSave);
+window.addEventListener("beforeunload",flushSave);
+document.addEventListener("visibilitychange",function(){if(document.hidden)flushSave()});
 function bindAuth(){
 try{
 if(typeof firebase==="undefined"||!firebase.auth)return;
@@ -27683,13 +27692,17 @@ var note=gel("vt-lnote");
 if(u){fbUser=u;remoteReady=false;
 if(note)note.textContent="구글 계정에 저장돼요 — 다른 기기에서 로그인해도 이어집니다.";
 var db=fbDb();if(!db){remoteReady=true;return}
+var backup=lsLoadKey(LSK+":"+u.uid),pending=localDirty?state:null;
 db.ref("profiles/"+u.uid+"/vtrade").once("value").then(function(snap){
-var v=snap.val();
-if(v)state=sanitize(v);
-remoteReady=true;
-if(!v)save();
-renderAll();rankRender()}).catch(function(){remoteReady=true;renderAll();rankRender()})}
-else{if(fbUser){fbUser=null;remoteReady=false;rankLastKey="";state=lsLoad();renderAll();rankRender()}
+var v=snap.val(),remote=v?sanitize(v):null,best=remote;
+[backup,pending].forEach(function(c){if(c&&(!best||(c.updatedAt||0)>(best.updatedAt||0)))best=c});
+state=best||defState();
+remoteReady=true;lsSave();
+if(best!==remote)save();else localDirty=false;
+renderAll();rankRender()}).catch(function(){
+var best=pending||backup;if(best)state=best;
+remoteReady=true;lsSave();renderAll();rankRender()})}
+else{if(fbUser){fbUser=null;remoteReady=false;localDirty=false;rankLastKey="";state=lsLoad();renderAll();rankRender()}
 if(note)note.textContent="비로그인 상태예요 — 기록은 이 기기에 저장됩니다. 로그인하면 다른 기기에서도 이어집니다."}
 })}catch(e){}}
 /* ---------- 표시 도우미 ---------- */
