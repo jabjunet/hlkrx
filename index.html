@@ -33831,9 +33831,12 @@ var _fs=(location.hash||'').replace(/^#\/?/,'').split(/[?&#]/)[0];if(window.__fl
 #p-chart .vt-spark{flex:none;width:64px;height:26px;display:inline-flex;align-items:center;justify-content:center}
 #p-chart .vt-spark svg{display:block}
 #p-chart .vt-recent{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--bd)}
-#p-chart .vt-recent span{font-size:11px;font-weight:700;color:var(--mut);margin-right:2px}
-#p-chart .vt-recent button{min-height:24px;padding:2px 8px;border:1px solid var(--bd);border-radius:999px;background:none;color:var(--tx);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
-#p-chart .vt-recent button:hover{border-color:var(--ac);color:var(--ac)}
+#p-chart .vt-recent>span:first-child{font-size:11px;font-weight:700;color:var(--mut);margin-right:2px}
+#p-chart .vt-recent-chip{display:inline-flex;flex:none;width:fit-content;align-items:center;gap:1px;border:1px solid var(--bd);border-radius:999px;padding:1px 3px 1px 8px}
+#p-chart .vt-recent-chip:hover{border-color:var(--ac)}
+#p-chart .vt-recent-chip button{display:inline-flex;flex:none;width:auto;min-height:22px;align-items:center;justify-content:center;padding:1px 2px;border:0;border-radius:999px;background:none;color:var(--tx);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+#p-chart .vt-recent-chip button:hover{color:var(--ac);background:none}
+#p-chart .vt-recent-chip .vt-recent-x{width:18px;min-width:18px;padding:0;color:var(--mut);font-size:13px;line-height:1}
 @media(max-width:720px){#p-chart .vt-spark{width:48px}}
 </style>
 <script>
@@ -33955,9 +33958,14 @@ if(!bar){bar=document.createElement("span");bar.className="vt-recent";
 var hd=pkMenu.querySelector(".vt-pk-hd");
 if(hd&&hd.nextSibling)pkMenu.insertBefore(bar,hd.nextSibling);else pkMenu.appendChild(bar)}
 bar.innerHTML="<span>최근 본 종목</span>"+recent.map(function(sym){
-return '<button type="button" data-recent="'+sym+'">'+sym.replace(/USDT$/,"")+'</button>'}).join("")}
+var label=sym.replace(/USDT$/,"");
+return '<span class="vt-recent-chip"><button type="button" data-recent="'+sym+'">'+label+'</button><button type="button" class="vt-recent-x" data-recent-del="'+sym+'" aria-label="'+label+' 지우기" title="지우기">×</button></span>'}).join("")}
 if(pkMenu){
 pkMenu.addEventListener("click",function(e){
+var del=e.target.closest?e.target.closest("[data-recent-del]"):null;
+if(del){e.preventDefault();e.stopPropagation();
+lsSet("rtede_recent_syms",lsGet("rtede_recent_syms",[]).filter(function(x){return x!==del.getAttribute("data-recent-del")}));
+renderRecent();return}
 var rec=e.target.closest?e.target.closest("[data-recent]"):null;
 if(rec&&pkQ){pkQ.value=rec.getAttribute("data-recent");
 pkQ.dispatchEvent(new Event("input",{bubbles:true}));
