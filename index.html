@@ -8976,6 +8976,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="vt-eq">
 <div class="r"><span>총 자산 (미실현 포함)</span><b id="vt-equity">—</b></div>
 <div class="r"><span>미실현 손익</span><b id="vt-upnl">—</b></div>
+<div class="r"><span>총수익률</span><b id="vt-totalpct">—</b></div>
 <div class="r"><span>수수료</span><span>0.05% · 체결 시 차감</span></div>
 </div>
 <p class="vt-lnote" id="vt-lnote">비로그인 상태예요 — 기록은 이 기기에 저장됩니다. 로그인하면 다른 기기에서도 이어집니다.</p>
@@ -27643,12 +27644,13 @@ for(var s in state.positions)if(!seen[s]){seen[s]=1;out.push(s)}
 state.orders.forEach(function(o){if(o&&o.sym&&!seen[o.sym]){seen[o.sym]=1;out.push(o.sym)}});
 return out.slice(0,10)}
 var trades=[],lastDepthTs=0,lastTradeTs=0,ws=null,wsRetry=0,started=false,pollN=0;
-function defState(){return{cash:100000,positions:{},orders:[],history:[],lastSym:""}}
+function defState(){return{cash:100000,carryPnl:0,positions:{},orders:[],history:[],lastSym:""}}
 var state=defState();
 function toArr(x){if(!x)return[];if(Array.isArray(x))return x;return Object.keys(x).sort().map(function(k){return x[k]})}
 function sanitize(o){
 var s=defState();if(!o||typeof o!=="object")return s;
 if(typeof o.cash==="number"&&isFinite(o.cash))s.cash=o.cash;
+if(typeof o.carryPnl==="number"&&isFinite(o.carryPnl))s.carryPnl=o.carryPnl;
 if(o.positions&&typeof o.positions==="object")s.positions=o.positions;
 if(typeof o.lastSym==="string"&&/^[A-Z0-9]+USDT$/.test(o.lastSym))s.lastSym=o.lastSym;
 s.orders=toArr(o.orders).filter(function(x){return x&&x.sym&&x.price>0&&x.qty>0});
@@ -27703,6 +27705,10 @@ function base(sym){return sym.replace("USDT","")}
 function liqOf(pos){if(!pos||pos.lev<=1.0001)return 0;return pos.side==="long"?pos.entry*(1-1/pos.lev):pos.entry*(1+1/pos.lev)}
 function upnlOf(sym,price){var pos=state.positions[sym];if(!pos||price==null)return 0;return (price-pos.entry)*pos.qty*(pos.side==="long"?1:-1)}
 function equity(){var e=state.cash;for(var s in state.positions){var pos=state.positions[s];e+=pos.margin+upnlOf(s,Pof(s).last!=null?Pof(s).last:pos.entry)}return e}
+/* 잔고를 100,000으로 다시 채워도 총수익률이 0으로 돌아가지 않게, 다시 채우기 전까지의 누적 손익(carryPnl)을 총 자산에 더해 계산한다. 마이너스면 마이너스, 플러스면 플러스 그대로 이어진다 */
+function carryPnl(){return typeof state.carryPnl==="number"&&isFinite(state.carryPnl)?state.carryPnl:0}
+function totalEquity(){return equity()+carryPnl()}
+function totalPct(){return(totalEquity()-100000)/1000}
 function omsg(txt,cls){var m=gel("vt-omsg");if(!m)return;m.textContent=txt||"";m.className="vt-omsg"+(cls?" "+cls:"")}
 /* ---------- 체결 엔진 ---------- */
 var seq=1;
@@ -27806,7 +27812,9 @@ gel("vt-avbl").textContent=n2(state.cash)+" USDT";
 var cp=gel("vt-curpos");if(cp){var cpos=state.positions[cur];cp.textContent=cpos?fq(cpos.qty)+" "+base(cur)+" · "+(cpos.side==="long"?"롱":"숏"):"0.0000 "+base(cur)}
 gel("vt-equity").textContent=n2(equity())+" USDT";
 var u=0;for(var s in state.positions)u+=upnlOf(s,Pof(s).last!=null?Pof(s).last:state.positions[s].entry);
-var ue=gel("vt-upnl");ue.textContent=(u>0?"+":"")+n2(u)+" USDT";ue.style.color=u>0?"var(--up)":u<0?"var(--dn)":"";rankPush()}
+var ue=gel("vt-upnl");ue.textContent=(u>0?"+":"")+n2(u)+" USDT";ue.style.color=u>0?"var(--up)":u<0?"var(--dn)":"";
+var tpct=totalPct(),tpe=gel("vt-totalpct");if(tpe){tpe.textContent=(tpct>0?"+":"")+tpct.toFixed(2)+"%";tpe.style.color=tpct>0?"var(--up)":tpct<0?"var(--dn)":""}
+rankPush()}
 var _botKey="";
 function renderBottom(){
 var _ae=document.activeElement;
@@ -27871,14 +27879,14 @@ top.textContent="1위 "+r0.nick+" "+rankPctTxt(r0.equity);
 list.innerHTML=rankRows.slice(0,10).map(function(r,i){
 var me=fbUser&&r.uid===fbUser.uid;
 return '<div class="vt-rank-row'+(me?" me":"")+'"><span class="vt-rank-no">'+(i+1)+'</span><span class="vt-rank-nick">'+rankEsc(r.nick)+(me?" (나)":"")+'</span><span class="vt-rank-val"><b style="color:'+(r.equity>100000?"var(--up)":r.equity<100000?"var(--dn)":"")+'">'+rankPctTxt(r.equity)+'</b><span>'+n2(r.equity)+' USDT</span></span></div>'}).join("")+
-'<div class="vt-rank-note">가상 잔고 100,000 USDT 기준 총 자산 순위예요. 5분마다 갱신돼요.'+(fbUser?"":" 로그인하면 나도 순위에 올라가요.")+'</div>'}
-else if(rankFailed){top.textContent=fbUser?"내 자산 "+rankPctTxt(equity()):"—";
-list.innerHTML='<div class="vt-rank-empty">순위를 불러오지 못했어요.'+(fbUser?" 내 총 자산은 "+n2(equity())+" USDT ("+rankPctTxt(equity())+")예요.":" 로그인하고 가상매매를 시작하면 여기에 올라가요.")+'</div>'}
+'<div class="vt-rank-note">가상 잔고 100,000 USDT 기준 총 자산 순위예요. 잔고를 다시 채워도 총수익률은 그대로예요. 5분마다 갱신돼요.'+(fbUser?"":" 로그인하면 나도 순위에 올라가요.")+'</div>'}
+else if(rankFailed){top.textContent=fbUser?"내 자산 "+rankPctTxt(totalEquity()):"—";
+list.innerHTML='<div class="vt-rank-empty">순위를 불러오지 못했어요.'+(fbUser?" 내 총 자산은 "+n2(totalEquity())+" USDT ("+rankPctTxt(totalEquity())+")예요.":" 로그인하고 가상매매를 시작하면 여기에 올라가요.")+'</div>'}
 else{top.textContent="아직 없음";
 list.innerHTML='<div class="vt-rank-empty">아직 순위가 없어요. 로그인하고 가상매매를 시작하면 여기에 올라가요.</div>'}}
 function rankPush(){
 if(!fbUser||!remoteReady)return;
-var eq=equity();if(!isFinite(eq))return;
+var eq=totalEquity();if(!isFinite(eq))return;
 var nick=rankNick(),key=nick+"|"+eq.toFixed(2),now=Date.now();
 if(key===rankLastKey)return;
 if(now-rankLastPush<300000)return;
@@ -28169,7 +28177,7 @@ var b=this;
 if(!resetArm){resetArm=true;b.textContent="정말 초기화?";b.classList.add("arm");
 clearTimeout(resetT);resetT=setTimeout(function(){resetArm=false;b.textContent="초기화";b.classList.remove("arm")},3000);return}
 clearTimeout(resetT);resetArm=false;b.textContent="초기화";b.classList.remove("arm");
-state=defState();save();renderAll();omsg("가상 잔고 100,000 USDT로 초기화했어요","ok")});
+var keepPnl=totalEquity()-100000;state=defState();state.carryPnl=keepPnl;rankLastPush=0;rankLastKey="";save();renderAll();rankRender();omsg("가상 잔고 100,000 USDT로 다시 채웠어요. 총수익률은 그대로예요","ok")});
 /* ---------- 하단 패널 배선 ---------- */
 sec.querySelectorAll("[data-vt-tab]").forEach(function(b){b.addEventListener("click",function(){
 tab=b.getAttribute("data-vt-tab");
