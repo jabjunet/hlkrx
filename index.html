@@ -5300,7 +5300,7 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 #lst-board .lst-ex small{font-size:10.5px;color:var(--mut);font-weight:600;white-space:nowrap}
 #lst-board .lst-row{display:block;padding:5px 0;border-bottom:1px dashed var(--bd);text-decoration:none;color:var(--tx)}
 #lst-board .lst-row:last-child{border-bottom:none}
-#lst-board .lst-t{font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lst-board .lst-t{font-size:11.5px;line-height:1.35;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lst-board .lst-m{font-size:10.5px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
 #lst-board .lst-m b{color:var(--tx)}
 #lst-board .lst-up{color:var(--up);font-weight:700}#lst-board .lst-dn{color:var(--dn);font-weight:700}
@@ -5309,7 +5309,7 @@ load();setInterval(function(){if(!document.hidden)load()},7*60000);
 @media(max-width:520px){#lst-board{padding:8px 10px 6px}#lst-board .lst-grid{gap:8px}}
 </style>
 <div id="lst-board" aria-label="상장 현황판">
-<div class="lst-hd"><span class="lst-ti">상장 현황판</span><span class="lst-sub">거래소 상장 공지를 1분마다 확인해요 · 제목을 누르면 공지 원문으로 가요</span><span class="lst-sub" id="lst-updated"></span></div>
+<div class="lst-hd"><span class="lst-ti">상장 현황판</span><span class="lst-sub">신규 상장 공지만 1분마다 확인해요 · 제목을 누르면 공지 원문으로 가요</span><span class="lst-sub" id="lst-updated"></span></div>
 <div class="lst-grid">
 <div class="lst-col"><div class="lst-ex">업비트<small id="lst-st-upbit">확인 중</small></div><div id="lst-upbit"><div class="lst-empty">불러오는 중…</div></div></div>
 <div class="lst-col"><div class="lst-ex">빗썸<small id="lst-st-bithumb">확인 중</small></div><div id="lst-bithumb"><div class="lst-empty">불러오는 중…</div></div></div>
@@ -5371,38 +5371,41 @@ function loadPrices(allSyms){
    uniq.forEach(function(x){PRICE[x]={krw:krw[x]||null,usd:usd[x]||null,
     kimp:(krw[x]&&usd[x]&&usdtKrw)?(krw[x]/(usd[x]*usdtKrw)-1)*100:null}});
   })})}
-function isListingKr(t){return/(거래지원 안내|신규 거래지원|마켓 추가|디지털 자산 추가|원화 마켓|거래 개시|상장 안내|거래지원 개시)/.test(t)&&!/(종료|유의|중단|상장폐지|지원 종료)/.test(t)}
-function upbit(){return fj("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=30&category=trade").then(function(j){
+function isListingKr(t){return/(신규 거래지원|거래지원 안내|디지털 자산 추가|신규 상장|상장 안내|상장 예정)/.test(t)&&!/(변경|연기|취소|종료|유의|중단|상장폐지|지원 종료|점검|마켓 추가|거래쌍|입출금)/.test(t)}
+function koTitle(t){var m=String(t||"").match(/Binance Will List (.+?) \(([A-Z0-9]+)\)/i);
+ if(m)return m[1].trim()+"("+m[2]+") 바이낸스 상장 예정";
+ return String(t||"").replace(/Binance Will List/gi,"바이낸스 상장 예정").replace(/Binance Adds New/gi,"바이낸스 신규 추가").replace(/Binance Will Add/gi,"바이낸스 추가 예정").replace(/Spot Trading Pairs/gi,"현물 거래쌍").replace(/Zero Maker Fee Promotion/gi,"메이커 수수료 무료 행사").replace(/on Binance Spot/gi,"바이낸스 현물").replace(/on Binance/gi,"바이낸스")}
+function upbit(){return fj("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=50&category=trade").then(function(j){
  var list=(j&&j.data&&(j.data.notices||j.data.announcements))||j.notices||j.announcements||[];
  return list.filter(function(n){return isListingKr(n.title||"")}).map(function(n){var ss=syms(n.title);
   return{title:n.title,ts:n.first_listed_at||n.created_at||n.listed_at,url:"https://upbit.com/service_center/notice?id="+n.id,sym:ss[0]}})}); }
 function bithumb(){return fj("https://api.bithumb.com/v1/notices?count=50").then(function(j){
  return (j||[]).filter(function(n){return isListingKr(n.title||"")}).map(function(n){var ss=syms(n.title);
   return{title:n.title,ts:(n.published_at||"").replace(" ","T"),url:n.pc_url||"https://feed.bithumb.com",sym:ss[0]}})}); }
-function binance(){return fj("https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=48&pageNo=1&pageSize=20").then(function(j){
+function binance(){return fj("https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=48&pageNo=1&pageSize=50").then(function(j){
  var arts=(j&&j.data&&j.data.articles)||[];
- return arts.filter(function(a){return/(Will List|Will Add|Adds New|List .* on Binance Spot|Spot Trading Pairs)/i.test(a.title)&&!/(Collateral|Earn|VIP Loan|Margin & Futures$)/i.test(a.title)})
+ return arts.filter(function(a){return/Binance Will List .+ \([A-Z0-9]+\)/i.test(a.title)&&!/(Futures|Perpetual|Alpha|Earn|Launchpool|Collateral|VIP Loan|Margin|Trading Pairs|Stock|Tokenized)/i.test(a.title)})
  .map(function(a){var ss=syms(a.title),dm=a.title.match(/(\d{4}-\d{2}-\d{2})/);
-  return{title:a.title,ts:dm?dm[1]+"T00:00:00":null,url:"https://www.binance.com/en/support/announcement/detail/"+a.code,sym:ss[0]}})}); }
+  return{title:koTitle(a.title),ts:dm?dm[1]+"T00:00:00":null,url:"https://www.binance.com/en/support/announcement/detail/"+a.code,sym:ss[0]}})}); }
 function coinbase(){return fj("https://api.exchange.coinbase.com/products").then(function(j){
  var ids=(j||[]).filter(function(p){return p.status==="online"&&!p.trading_disabled}).map(function(p){return p.id});
  var known=null,fresh=[];
- try{known=JSON.parse(localStorage.getItem("rtedeCbKnown")||"null");fresh=JSON.parse(localStorage.getItem("rtedeCbNew")||"[]")}catch(e){}
+ try{known=JSON.parse(localStorage.getItem("rtedeCbKnown")||"null");fresh=JSON.parse(localStorage.getItem("rtedeCbNew2")||"[]")}catch(e){}
  if(!known){try{localStorage.setItem("rtedeCbKnown",JSON.stringify(ids))}catch(e){}
   return{items:[],empty:"공식 마켓 목록 기준 기록을 시작했어요. 새 마켓이 생기면 여기에 떠요."}}
- var seen={};known.forEach(function(x){seen[x]=1});
- ids.forEach(function(id){if(!seen[id])fresh.unshift({id:id,at:Date.now()})});
+ var seen={},seenBase={};known.forEach(function(x){seen[x]=1;seenBase[String(x).split("-")[0]]=1});
+ ids.forEach(function(id){if(!seen[id]&&!seenBase[id.split("-")[0]])fresh.unshift({id:id,at:Date.now()})});
  fresh=fresh.slice(0,10);
- try{localStorage.setItem("rtedeCbKnown",JSON.stringify(ids));localStorage.setItem("rtedeCbNew",JSON.stringify(fresh))}catch(e){}
- return{items:fresh.map(function(f){return{title:f.id+" 마켓이 새로 열렸어요",ts:f.at,
+ try{localStorage.setItem("rtedeCbKnown",JSON.stringify(ids));localStorage.setItem("rtedeCbNew2",JSON.stringify(fresh))}catch(e){}
+ return{items:fresh.map(function(f){return{title:f.id.split("-")[0]+" 코인베이스 상장 감지",ts:f.at,
   url:"https://www.coinbase.com/price/"+f.id.split("-")[0].toLowerCase(),sym:f.id.split("-")[0]}}),
-  empty:"새로 열린 마켓이 아직 없어요. 공식 마켓 목록에서 감지해요."}})}
+  empty:"최근 신규 상장이 없어요. 공식 마켓 목록에서 감지해요."}})}
 function load(){if(busy)return;var pa=document.getElementById("pa");if(pa&&pa.hidden)return;busy=true;
  var jobs=[["upbit",upbit],["bithumb",bithumb],["binance",binance]];
  var results={};
  Promise.all(jobs.map(function(jb){return jb[1]().then(function(items){results[jb[0]]={ok:true,items:items};
-   try{localStorage.setItem("rtedeLst-"+jb[0],JSON.stringify(items))}catch(e){}})
-  .catch(function(){var cached=[];try{cached=JSON.parse(localStorage.getItem("rtedeLst-"+jb[0])||"[]")}catch(e){}
+   try{localStorage.setItem("rtedeLst2-"+jb[0],JSON.stringify(items))}catch(e){}})
+  .catch(function(){var cached=[];try{cached=JSON.parse(localStorage.getItem("rtedeLst2-"+jb[0])||"[]")}catch(e){}
    results[jb[0]]={ok:false,items:cached}})}))
  .then(function(){return coinbase().then(function(r){results.coinbase={ok:true,items:r.items,empty:r.empty}})
   .catch(function(){results.coinbase={ok:false,items:[]}})})
