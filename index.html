@@ -40039,7 +40039,7 @@ window.RT_EARN={daily:{coin:10,point:10,label:"하루 첫 접속"},post:{coin:50
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function yesterday(){var d=new Date(Date.now()-864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function toast(t){try{var e=document.getElementById("rt-earn-toast");if(!e){e=document.createElement("div");e.id="rt-earn-toast";e.setAttribute("role","status");e.style.cssText="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;background:#0f766e;color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center";document.body.appendChild(e)}e.textContent=t;e.style.opacity="1";clearTimeout(e.__t);e.__t=setTimeout(function(){e.style.opacity="0"},3200)}catch(err){}}
-var busy={};
+var busy={},lastDailyDate="";
 window.__rtEarn=function(kind){
  try{
   var rule=window.RT_EARN[kind];if(!rule)return;
@@ -40061,6 +40061,7 @@ window.__rtEarn=function(kind){
    return v;
   },function(err,committed){
    busy[key]=false;
+   if(kind==="daily")lastDailyDate=err?"":t;
    if(err||!committed)return;
    try{r.child("pointLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.point,date:t,ts:Date.now()})}catch(e){}
    try{r.child("coinLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.coin,date:t,ts:Date.now()})}catch(e){}
@@ -40068,11 +40069,33 @@ window.__rtEarn=function(kind){
   });
  }catch(e){}
 };
+function tryDaily(){
+ try{
+  if(typeof firebase==="undefined"||!firebase.auth)return;
+  if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
+  if(!firebase.auth().currentUser)return;
+  var t=today();
+  if(lastDailyDate===t)return;
+  window.__rtEarn("daily");
+ }catch(e){}
+}
 function watch(){
  try{
   if(typeof firebase==="undefined"||!firebase.auth){setTimeout(watch,800);return}
   if(!firebase.apps.length&&typeof FIREBASE_CONFIG!=="undefined")firebase.initializeApp(FIREBASE_CONFIG);
-  firebase.auth().onAuthStateChanged(function(u){if(u)setTimeout(function(){window.__rtEarn("daily")},600)});
+  firebase.auth().onAuthStateChanged(function(u){
+   if(!u){lastDailyDate="";return}
+   lastDailyDate="";
+   setTimeout(tryDaily,600);
+   setTimeout(function(){lastDailyDate="";tryDaily()},4000);
+  });
+  /* 자정(00시)이 지나면 새로 들어온 것과 같게 하루 첫 접속 적립을 다시 시도한다.
+     화면을 켜 둔 채 날짜가 바뀌어도, 잠자기 뒤 돌아와도 날짜를 확인한다.
+     실제 중복 방지는 계정 earnLog 날짜 확인이 맡는다. */
+  setInterval(tryDaily,60000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)tryDaily()});
+  window.addEventListener("focus",tryDaily);
+  window.addEventListener("pageshow",tryDaily);
  }catch(e){setTimeout(watch,1200)}
 }
 watch();
