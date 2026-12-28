@@ -372,13 +372,13 @@ function kpCopyText(t,btn){
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fallback);else fallback();
 }
 function kpFreqOf(data){
- if(!data||data.length<3)return '직접 기록';
+ if(!data||data.length<3)return '올린 사람이 직접 적어요';
  var gaps=[];
  for(var i=1;i<data.length;i++){var g=(new Date(data[i][0])-new Date(data[i-1][0]))/864e5;if(g>0)gaps.push(g)}
- if(!gaps.length)return '직접 기록';
+ if(!gaps.length)return '올린 사람이 직접 적어요';
  gaps.sort(function(a,b){return a-b});
  var m=gaps[Math.floor(gaps.length/2)];
- if(m<=2)return '일별';if(m<=10)return '주별';if(m<=45)return '월별';if(m<=120)return '분기별';return '연별';
+ if(m<=2)return '날마다';if(m<=10)return '주마다';if(m<=45)return '달마다';if(m<=120)return '석 달마다';return '해마다';
 }
 function kpAuthorCount(u){
  if(!userItems)return 1;
@@ -396,6 +396,23 @@ function kpAccessOf(u){
 }
 function kpCleanSrc(src){
  return String(src||'').replace(/\s*\[RTEDE-FORMULA:[^\]]+\]/,'').replace(/\s*\[RTEDE-MAKER:[^\]]+\]/,'').replace(/\s*\[RTEDE-ACCESS:[^\]]+\]/,'').replace(/[\s·]+$/,'').replace(/^[\s·]+/,'').trim();
+}
+function kpEasySrc(src){
+ var t=kpCleanSrc(src);
+ var m=t.match(/^(공식 지표 조합|내 지표 만들기)\s+(.+?)\s*·\s*식:\s*(.+)$/);
+ if(m){
+  var codes=m[2].match(/[abc]=/g), n=codes?codes.length:2;
+  var expr=m[3].replace(/\s*·\s*공식 지표가 (갱신되면 같이 다시 계산돼요|바뀌면 같이 바뀌어요)\s*$/,'').trim();
+  var cnt=n===1?'하나':(n===3?'세 개':'두 개');
+  var how='섞어';
+  if(/^[abc]\s*-\s*[abc]$/.test(expr))how='빼서';
+  else if(/^[abc]\s*\+\s*[abc]$/.test(expr))how='더해서';
+  else if(/^\(?[abc]\s*\+\s*[abc]\)?\s*\/\s*2$/.test(expr))how='더해 평균 내서';
+  else if(/^[abc]\s*\/\s*[abc](\s*\*\s*100)?$/.test(expr))how='나눠서';
+  else if(n===1)how='바꿔서';
+  return '공식 지표 '+cnt+'를 '+how+' 만든 지표예요. 공식 지표가 바뀌면 같이 바뀌어요.';
+ }
+ return t.replace(/\s*·\s*공식 지표가 갱신되면 같이 다시 계산돼요\s*$/,'. 공식 지표가 바뀌면 같이 바뀌어요.').trim();
 }
 function kpAccessLabel(u){
  var a=kpAccessOf(u);
@@ -562,13 +579,13 @@ function kpAccessMarker(){
 }
 function kpTrustHtml(u){
  var formula=!!u.formula||/\[(RTEDE-FORMULA|RTEDE-MAKER):/.test(String(u.src||''));
- var srcTxt=kpCleanSrc(u.src);
- var basis=/\[RTEDE-MAKER:/.test(String(u.src||''))?'내 지표 만들기 식 공개':(formula?'공식 지표 수식 공개':'설명에 산출 기준 공개');
- var freq=formula?'공식 지표 갱신 때':kpFreqOf(u.data);
+ var srcTxt=kpEasySrc(u.src);
+ var basis=/\[RTEDE-MAKER:/.test(String(u.src||''))?'만드는 법을 적어 뒀어요':(formula?'공식 지표를 섞어 만들었어요':'설명에 적어 뒀어요');
+ var freq=formula?'공식 지표가 바뀔 때':kpFreqOf(u.data);
  var h='<div class="stats" style="margin:12px 0">';
  var _pf=pfOf(u);h+='<div class="stat"><div class="k">올린 사람</div><div class="v" style="font-size:15px">'+pfNameHtml(u,26)+' · 올린 지표 '+kpAuthorCount(u)+'개'+(_pf.bio?'<div style="font-size:12px;color:var(--muted);font-weight:400;margin-top:3px">'+esc(_pf.bio)+'</div>':'')+'</div></div>';
- h+='<div class="stat"><div class="k">산출 기준</div><div class="v" style="font-size:15px">'+basis+'</div></div>';
- h+='<div class="stat"><div class="k">갱신 주기</div><div class="v" style="font-size:15px">'+freq+'</div></div>';
+ h+='<div class="stat"><div class="k">어떻게 만들었나</div><div class="v" style="font-size:15px">'+basis+'</div></div>';
+ h+='<div class="stat"><div class="k">언제 바뀌나</div><div class="v" style="font-size:15px">'+freq+'</div></div>';
  h+='<div class="stat"><div class="k">출처</div><div class="v" style="font-size:15px">'+(srcTxt?esc(srcTxt):'직접 만든 지표')+'</div></div>';
  h+='</div>';
  h+='<p class="info" style="margin:6px 0">무료·유료 구분은 올린 사람이 정해요. 수익을 약속하는 지표는 올릴 수 없어요.</p>';
@@ -586,7 +603,7 @@ function detailHtml(u){
  h+=kpAccessHtml(u);
  h+=chartHtml(fd.locked?Object.assign({},u,{data:fd.data}):u);
  h+='<p class="udesc" style="margin:12px 0 6px">'+esc(u.desc)+'</p>';
- var srcHtml='',cleanSrc=kpCleanSrc(u.src);
+ var srcHtml='',cleanSrc=kpEasySrc(u.src);
  if(cleanSrc){srcHtml=esc(cleanSrc);if(/^https?:\/\/[^\s]+$/.test(cleanSrc))srcHtml='<a href="'+esc(cleanSrc)+'" target="_blank" rel="noopener noreferrer" style="color:var(--teal)">'+esc(cleanSrc)+'</a>'}
  h+='<p class="info" style="margin:6px 0">'+(srcHtml?'출처: '+srcHtml:'')+(srcHtml&&u.unit?' · ':'')+(u.unit?'단위: '+esc(u.unit):'')+'</p>';
  if(fd.data&&fd.data.length){
@@ -1801,7 +1818,7 @@ function ecRefreshFormulaItems(items,onDone){
   targets.forEach(function(u){
    var mk=ecParseMakerSrc(u.src),f=ecParseFormulaSrc(u.src);
    var r=mk?ecComputeMaker(mk.ids,mk.recipe):ecComputeFormula(f.ids,f.expr);
-   u.src=String(u.src).replace(/\s*\[(RTEDE-FORMULA|RTEDE-MAKER):[^\]]+\]/,'')+' · 공식 지표가 갱신되면 같이 다시 계산돼요';
+   u.src=String(u.src).replace(/\s*\[(RTEDE-FORMULA|RTEDE-MAKER):[^\]]+\]/,'')+' · 공식 지표가 바뀌면 같이 바뀌어요';
    if(r.err||!r.data||!r.data.length)return;
    var last=r.data[r.data.length-1];
    if(!u.data||!u.data.length||u.data[u.data.length-1][0]!==last[0]||u.value!==last[1])changed=true;
