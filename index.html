@@ -8647,7 +8647,13 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
    DOM 이동은 </section> 뒤 스크립트가 matchMedia(720px)로 수행하고,
    넓어지면 원래 자리로 되돌린다 — 이동이 없어도 기존 레이아웃으로 동작한다 */
 #p-chart .tv-subbar{display:none}
-#p-chart .vt-stabs{display:none}
+#p-chart .vt-stabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--bd)}
+#p-chart .vt-stabs button{flex:1 1 0;min-height:32px;padding:4px 6px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#p-chart .vt-stabs button[aria-pressed="true"]{color:var(--tx);border-bottom-color:var(--ac)}
+#p-chart .vt-side .vt-hd{display:none}
+#p-chart .vt-side .vt-tr{display:none;border-top:0}
+#p-chart .vt-side.show-tr .vt-tr{display:block}
+#p-chart .vt-side.show-tr .vt-ob{display:none}
 @media(max-width:720px){
 #p-chart .vt-info{order:-1;gap:5px 12px;padding:10px 12px 9px;align-items:center}
 #p-chart .vt-sym{order:1;flex:1 1 100%;gap:6px}
@@ -8682,6 +8688,7 @@ main:has(>#p-chart:not([hidden])){max-width:none;padding-left:0;padding-right:0}
 #p-chart .vt-side .vt-tr{display:none}
 #p-chart .vt-side.show-tr .vt-tr{display:block}
 #p-chart .vt-side.show-tr .vt-ob{display:none}
+#p-chart .vt-tr .vt-trow:nth-child(n+15){display:none}
 #p-chart .vt-order{padding:12px 10px 14px}
 #p-chart .vt-buysell{gap:8px}
 #p-chart .vt-buy,#p-chart .vt-sell{min-height:52px;font-size:15.5px;border-radius:10px}
@@ -27897,7 +27904,7 @@ var s=0;a.forEach(function(r){s+=r[1];r[2]=s});s=0;b.forEach(function(r){s+=r[1]
 gel("vt-asks").innerHTML=rows(a.slice().reverse(),true)||'<div class="vt-empty">호가가 아직 없어요</div>';
 gel("vt-bids").innerHTML=rows(b,false)||'<div class="vt-empty">호가가 아직 없어요</div>'}
 function renderTrades(){
-gel("vt-trades").innerHTML=trades.slice(0,14).map(function(t){
+gel("vt-trades").innerHTML=trades.slice(0,26).map(function(t){
 return '<div class="vt-trow"><span class="'+(t.m?"p-up":"p-dn2")+'">'+fp(t.p)+"</span><span>"+fq(t.q)+"</span><span>"+tstr(t.ts)+"</span></div>"}).join("")||'<div class="vt-empty">체결이 아직 없어요</div>'}
 function renderPanel(){
 gel("vt-avbl").textContent=n2(state.cash)+" USDT";
@@ -28057,7 +28064,7 @@ if(sec.hidden)return;
 var sym=cur;
 if(Date.now()-lastDepthTs>4000)api("/fapi/v1/depth?symbol="+sym+"&limit=20").then(function(j){
 if(sym!==cur)return;lastDepthTs=Date.now();renderBook(j.asks||[],j.bids||[])}).catch(function(){});
-if(Date.now()-lastTradeTs>4000)api("/fapi/v1/aggTrades?symbol="+sym+"&limit=20").then(function(j){
+if(Date.now()-lastTradeTs>4000)api("/fapi/v1/aggTrades?symbol="+sym+"&limit=40").then(function(j){
 if(sym!==cur)return;lastTradeTs=Date.now();
 trades=j.slice().reverse().map(function(t){return{p:parseFloat(t.p),q:parseFloat(t.q),ts:t.T,m:!!t.m}});
 if(j.length){Pof(sym).last=parseFloat(j[j.length-1].p);Pof(sym).lastTs=Date.now();onPrice(sym,Pof(sym).last)}
