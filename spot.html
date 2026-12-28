@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>현물 가격 | RTEDE</title>
+<meta name="description" content="원유·천연가스·금·은·구리·밀·커피·D램 등 현물 가격을 한곳에서 봅니다. 항목을 누르면 차트와 최근 값을 봅니다.">
+<link rel="canonical" href="https://rtede.com/spot">
+<meta property="og:title" content="현물 가격 | RTEDE">
+<meta property="og:description" content="에너지·금속·농산물·반도체 현물 가격과 차트">
+<meta property="og:url" content="https://rtede.com/spot">
+<style>
+:root{--bg:#0c1220;--sf:#131c2e;--sf2:#1a2740;--tx:#e8eef7;--mut:#93a4bd;--bd:#243350;--ac:#56B4DC;--up:#e5484d;--dn:#3b82f6}
+html[data-theme="light"]{--bg:#f4f6f8;--sf:#ffffff;--sf2:#eef2f6;--tx:#16202e;--mut:#5b6b80;--bd:#dbe3ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif}
+a{color:inherit;text-decoration:none}
+.hd{display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.logo{font-weight:900;letter-spacing:.04em;font-size:18px}.logo em{font-style:normal;color:#2dd4bf}
+.hd nav{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mut);font-weight:600}
+.hd nav a.on{color:var(--tx);border-bottom:2px solid var(--ac);padding-bottom:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin:0 0 14px;line-height:1.6}
+h2{font-size:16px;margin:20px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.tile{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;cursor:pointer;text-align:left;color:var(--tx);font:inherit;width:100%}
+.tile:hover{border-color:var(--ac)}
+.tile small{display:block;color:var(--mut);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b{display:block;font-size:19px;letter-spacing:-.02em;margin:2px 0 0;white-space:nowrap}
+.tile .u{font-size:11px;color:var(--mut);font-weight:600}
+.tile .c{font-size:12px;font-weight:700}.up{color:var(--up)}.dn{color:var(--dn)}
+.tile canvas{width:100%;height:34px;display:block;margin-top:6px}
+.tile .dt{font-size:11px;color:var(--mut)}
+.note{color:var(--mut);font-size:12px;line-height:1.7;margin-top:22px}
+.back{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:5px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.chips button[aria-pressed="true"]{color:var(--tx);border-color:var(--ac);background:var(--sf2)}
+.chartbox{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;position:relative}
+#big{width:100%;height:320px;display:block;touch-action:pan-y}
+#tip{position:absolute;pointer-events:none;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;display:none;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.stat{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.stat small{display:block;color:var(--mut);font-size:11.5px;font-weight:700}.stat b{font-size:16px}
+table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+th,td{padding:8px 12px;font-size:13px;text-align:right;border-bottom:1px solid var(--bd)}
+th{color:var(--mut);font-weight:600}th:first-child,td:first-child{text-align:left}
+.bigprice{font-size:30px;font-weight:900;letter-spacing:-.02em}
+@media(max-width:760px){.wrap{padding:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#big{height:250px}}
+</style>
+</head>
+<body>
+<header class="hd" id="kpPageHeader">
+<a class="logo" href="/">RT<em>EDE</em></a>
+<nav>
+<a href="/">홈</a><a href="/trade">트레이드</a><a class="on" href="/spot">현물</a><a href="/bond">채권</a><a href="/macro">거시경제지표</a><a href="/series">지표</a>
+</nav>
+</header>
+<main class="wrap">
+<div id="list">
+<h1>현물</h1>
+<p class="sub">지금 바로 사고파는 가격입니다. 항목을 누르면 차트와 최근 값을 봅니다. 에너지·금속·농산물은 선물 최근월물 종가 기준(Stooq), 반도체는 TrendForce DRAMeXchange 발표값입니다.</p>
+<div id="groups"></div>
+<p class="note">값이 안 뜨는 항목은 출처에서 조회가 안 된 것입니다. 없는 값은 만들지 않습니다. 선물 가격은 현물과 조금 다를 수 있습니다.</p>
+</div>
+<div id="detail" hidden>
+<button class="back" id="back">← 현물 목록</button>
+<h1 id="dname" style="margin-top:12px"></h1>
+<div><span class="bigprice" id="dprice">—</span> <span class="u" id="dunit"></span> <span id="dchg"></span></div>
+<p class="sub" id="dbasis"></p>
+<div class="chips" id="chips"></div>
+<div class="chartbox"><canvas id="big"></canvas><div id="tip"></div></div>
+<div class="stats" id="stats"></div>
+<p class="sub" id="ddesc"></p>
+<h2>최근 값</h2>
+<table><thead><tr><th>날짜</th><th>값</th><th>전날 대비</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note" id="dsrc"></p>
+</div>
+</main>
+<script>
+(function(){
+var q=new URLSearchParams(location.search);
+if(q.get("theme")==="light")document.documentElement.setAttribute("data-theme","light");
+window.addEventListener("message",function(e){if(e.data&&e.data.rtedeLang)return;});
+/* 항목: [이름, stooq심볼, 단위, 설명] */
+var GROUPS=[
+["에너지",[
+["WTI 원유","cl.f","달러/배럴","미국 서부텍사스산 원유입니다. 세계 유가의 기준 중 하나입니다."],
+["브렌트 원유","cb.f","달러/배럴","북해산 원유입니다. 유럽과 아시아 유가의 기준입니다."],
+["천연가스","ng.f","달러/MMBtu","난방과 발전에 쓰는 가스입니다. 날씨에 따라 크게 움직입니다."],
+["난방유","ho.f","달러/갤런","겨울 난방과 디젤 수요를 보여줍니다."],
+["휘발유","rb.f","달러/갤런","미국 휘발유 도매 가격입니다."]
+]],
+["금속",[
+["금","gc.f","달러/온스","대표 안전자산입니다."],
+["은","si.f","달러/온스","귀금속이자 산업용 금속입니다."],
+["구리","hg.f","달러/파운드","경기의 온도계라고 불립니다."],
+["알루미늄","ali.f","달러/톤","자동차·캔·전선에 쓰입니다."],
+["백금","pl.f","달러/온스","자동차 촉매와 수소 산업에 쓰입니다."],
+["팔라듐","pa.f","달러/온스","자동차 배기가스 촉매에 쓰입니다."]
+]],
+["농산물",[
+["밀","zw.f","센트/부셸","빵과 면의 원료입니다."],
+["옥수수","zc.f","센트/부셸","사료와 에탄올 원료입니다."],
+["대두","zs.f","센트/부셸","식용유와 사료 원료입니다."],
+["대두유","zl.f","센트/파운드","식용유 가격입니다."],
+["커피","kc.f","센트/파운드","아라비카 커피 원두 가격입니다."],
+["설탕","sb.f","센트/파운드","원당 가격입니다."],
+["코코아","cc.f","달러/톤","초콜릿 원료입니다."],
+["면화","ct.f","센트/파운드","옷감 원료입니다."],
+["오렌지주스","oj.f","센트/파운드","냉동 농축 오렌지주스 가격입니다."],
+["귀리","zo.f","센트/부셸","곡물 가격입니다."],
+["쌀","zr.f","달러/100파운드","미국 쌀 선물 가격입니다."],
+["목재","lb.f","달러/1000보드피트","건축용 목재 가격입니다."]
+]],
+["반도체",[]]
+];
+/* 반도체: TrendForce DRAMeXchange 발표값 (2026-12-28 확인). 자동 갱신 아님 */
+var DRAM=[
+{name:"DDR5 16Gb 현물가",unit:"달러/개",desc:"지금 바로 사고파는 D램 칩 가격입니다. 2026-12-24 발표값 기준입니다.",src:"출처: TrendForce DRAMeXchange (2026-12-24 발표, 2026-12-28 확인). 자동 갱신되지 않으니 기준일을 꼭 보세요.",
+ pts:[["2026-12-01",59.43],["2026-12-21",50.83],["2026-12-23",49.50],["2026-12-24",49.17]]},
+{name:"DDR5 16Gb 계약가",unit:"달러/개",desc:"삼성전자·SK하이닉스 같은 제조사가 큰 고객과 달마다 정하는 가격입니다. 2026년 11월 값입니다.",src:"출처: TrendForce DRAMeXchange 월별 계약가 (2026-11). 자동 갱신되지 않으니 기준일을 꼭 보세요.",
+ pts:[["2026-09-30",48],["2026-10-31",50],["2026-11-30",51]]},
+{name:"DDR4 16Gb 현물가",unit:"달러/개",desc:"이전 세대 D램 칩의 현물 가격입니다. 2026-12-21 주간 평균입니다.",src:"출처: TrendForce DRAMeXchange 주간 평균 (2026-12-21 주). 자동 갱신되지 않으니 기준일을 꼭 보세요.",
+ pts:[["2026-12-21",37.97]]},
+{name:"DDR5 모듈 현물가",unit:"달러/개",desc:"D램 모듈(메모리 스틱) 현물 가격입니다. 2026-12-21 주간 평균입니다.",src:"출처: TrendForce DRAMeXchange 주간 평균 (2026-12-21 주). 자동 갱신되지 않으니 기준일을 꼭 보세요.",
+ pts:[["2026-12-21",243.61]]}
+];
+var items=[];
+GROUPS.forEach(function(g){
+ if(g[0]==="반도체"){DRAM.forEach(function(d){items.push({group:g[0],name:d.name,unit:d.unit,desc:d.desc,src:d.src,pts:d.pts,static:true})});return}
+ g[1].forEach(function(a){items.push({group:g[0],name:a[0],sym:a[1],unit:a[2],desc:a[3],pts:null})});
+});
+function fmt(v){if(v==null||!isFinite(v))return"—";var d=Math.abs(v)>=1000?0:Math.abs(v)>=100?1:2;return v.toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function chg(pts){if(!pts||pts.length<2)return null;var a=pts[pts.length-2][1],b=pts[pts.length-1][1];return a?(b/a-1)*100:null}
+function chgHtml(c){if(c==null)return'<span class="c">—</span>';return'<span class="c '+(c>=0?"up":"dn")+'">'+(c>=0?"+":"")+c.toFixed(2)+"%</span>"}
+var groupsEl=document.getElementById("groups");
+GROUPS.forEach(function(g){
+ var h=document.createElement("h2");h.textContent=g[0];groupsEl.appendChild(h);
+ var grid=document.createElement("div");grid.className="grid";grid.id="grid-"+g[0];groupsEl.appendChild(grid);
+});
+items.forEach(function(it,i){
+ var b=document.createElement("button");b.className="tile";b.type="button";
+ b.innerHTML="<small>"+it.name+"</small><b>불러오는 중</b><span class='u'>"+it.unit+"</span> <span class='c'></span><canvas></canvas><span class='dt'></span>";
+ b.addEventListener("click",function(){openDetail(i)});
+ document.getElementById("grid-"+it.group).appendChild(b);it.el=b;
+});
+function drawSpark(it){
+ var cv=it.el.querySelector("canvas");if(!cv||!it.pts||it.pts.length<2)return;
+ var dpr=window.devicePixelRatio||1,w=cv.clientWidth||150,h=34;
+ cv.width=w*dpr;cv.height=h*dpr;var x=cv.getContext("2d");x.scale(dpr,dpr);
+ var pts=it.pts.slice(-90),vs=pts.map(function(p){return p[1]});
+ var mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),rg=(mx-mn)||1;
+ x.beginPath();
+ pts.forEach(function(p,i){var px=i/(pts.length-1)*(w-4)+2,py=h-3-((p[1]-mn)/rg)*(h-8);i?x.lineTo(px,py):x.moveTo(px,py)});
+ x.strokeStyle="#56B4DC";x.lineWidth=1.3;x.stroke();
+ x.lineTo(w-2,h);x.lineTo(2,h);x.closePath();
+ var gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(86,180,220,.28)");gr.addColorStop(1,"rgba(86,180,220,0)");
+ x.fillStyle=gr;x.fill();
+}
+function paint(it){
+ var b=it.el;if(!it.pts||!it.pts.length){b.querySelector("b").textContent="조회 안 됨";b.querySelector(".dt").textContent="출처에서 값을 못 받았습니다";return}
+ var last=it.pts[it.pts.length-1];
+ b.querySelector("b").textContent=fmt(last[1]);
+ b.querySelector(".c").outerHTML=chgHtml(chg(it.pts));
+ b.querySelector(".dt").textContent=last[0]+" 기준";
+ drawSpark(it);
+}
+function load(it){
+ if(it.static){paint(it);return}
+ var url="https://stooq.com/q/d/l/?s="+encodeURIComponent(it.sym)+"&i=d";
+ fetch(url).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  var lines=t.trim().split("\n"),pts=[];
+  for(var i=1;i<lines.length;i++){var p=lines[i].split(",");var v=parseFloat(p[4]);if(p[0]&&isFinite(v))pts.push([p[0],v])}
+  it.pts=pts;paint(it);
+ }).catch(function(){it.pts=[];paint(it)});
+}
+items.forEach(load);
+/* 상세 */
+var cur=null,period=365;
+var PERIODS=[["6개월",182],["1년",365],["3년",1095],["5년",1825],["전체",0]];
+var chipsEl=document.getElementById("chips");
+PERIODS.forEach(function(p){
+ var b=document.createElement("button");b.textContent=p[0];b.setAttribute("aria-pressed",String(p[1]===period));
+ b.addEventListener("click",function(){period=p[1];chipsEl.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});drawBig()});
+ chipsEl.appendChild(b);
+});
+function openDetail(i){
+ cur=items[i];
+ document.getElementById("list").hidden=true;document.getElementById("detail").hidden=false;
+ window.scrollTo(0,0);
+ document.getElementById("dname").textContent=cur.name;
+ document.getElementById("dunit").textContent=cur.unit;
+ document.getElementById("ddesc").textContent=cur.desc||"";
+ document.getElementById("dsrc").textContent=cur.src||"출처: Stooq 선물 최근월물 일별 종가. 현물과 조금 다를 수 있습니다.";
+ if(!cur.pts||!cur.pts.length){
+  document.getElementById("dprice").textContent="조회 안 됨";
+  document.getElementById("dbasis").textContent="출처에서 값을 못 받았습니다.";
+  document.getElementById("stats").innerHTML="";document.getElementById("rows").innerHTML="";
+  var cv=document.getElementById("big"),x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);return;
+ }
+ var last=cur.pts[cur.pts.length-1];
+ document.getElementById("dprice").textContent=fmt(last[1]);
+ document.getElementById("dchg").innerHTML=chgHtml(chg(cur.pts));
+ document.getElementById("dbasis").textContent=last[0]+" 기준 · 전날 대비";
+ drawBig();
+ var vs=cur.pts.map(function(p){return p[1]});
+ var mx=Math.max.apply(null,vs),mn=Math.min.apply(null,vs),avg=vs.reduce(function(a,b){return a+b},0)/vs.length;
+ document.getElementById("stats").innerHTML=
+  "<div class='stat'><small>역대 최고</small><b>"+fmt(mx)+"</b></div>"+
+  "<div class='stat'><small>역대 최저</small><b>"+fmt(mn)+"</b></div>"+
+  "<div class='stat'><small>평균</small><b>"+fmt(avg)+"</b></div>"+
+  "<div class='stat'><small>자료 시작</small><b>"+cur.pts[0][0]+"</b></div>";
+ var rows=cur.pts.slice(-12).reverse(),html="";
+ rows.forEach(function(p,i){
+  var prev=cur.pts[cur.pts.length-2-i],c=prev?(p[1]/prev[1]-1)*100:null;
+  html+="<tr><td>"+p[0]+"</td><td>"+fmt(p[1])+"</td><td>"+chgHtml(c)+"</td></tr>";
+ });
+ document.getElementById("rows").innerHTML=html;
+}
+document.getElementById("back").addEventListener("click",function(){
+ document.getElementById("detail").hidden=true;document.getElementById("list").hidden=false;window.scrollTo(0,0);
+ items.forEach(drawSpark);
+});
+function visiblePts(){
+ if(!cur||!cur.pts)return[];
+ if(!period)return cur.pts;
+ var last=new Date(cur.pts[cur.pts.length-1][0]).getTime(),cut=last-period*86400000;
+ var p=cur.pts.filter(function(x){return new Date(x[0]).getTime()>=cut});
+ return p.length>=2?p:cur.pts;
+}
+function drawBig(){
+ var cv=document.getElementById("big");if(!cv||!cur)return;
+ var pts=visiblePts();if(pts.length<1)return;
+ var dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ cv.width=w*dpr;cv.height=h*dpr;var x=cv.getContext("2d");x.scale(dpr,dpr);
+ var vs=pts.map(function(p){return p[1]}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),rg=(mx-mn)||1;
+ var padL=8,padR=64,padT=18,padB=24,W=w-padL-padR,H=h-padT-padB;
+ function PX(i){return padL+(pts.length===1?W/2:i/(pts.length-1)*W)}
+ function PY(v){return padT+H-((v-mn)/rg)*H}
+ var mut=getComputedStyle(document.documentElement).getPropertyValue("--mut")||"#93a4bd";
+ x.font="11px sans-serif";x.fillStyle=mut;
+ [mx,(mx+mn)/2,mn].forEach(function(v){x.fillText(fmt(v),w-padR+8,PY(v)+4);
+  x.strokeStyle="rgba(147,164,189,.18)";x.beginPath();x.moveTo(padL,PY(v));x.lineTo(padL+W,PY(v));x.stroke();});
+ x.fillText(pts[0][0],padL,h-6);
+ var ld=pts[pts.length-1][0];x.fillText(ld,padL+W-x.measureText(ld).width,h-6);
+ /* 면 채우기 + 부드러운 선 */
+ function path(){
+  x.beginPath();
+  pts.forEach(function(p,i){
+   var px=PX(i),py=PY(p[1]);
+   if(i===0)x.moveTo(px,py);
+   else{var qx=PX(i-1),qy=PY(pts[i-1][1]);x.quadraticCurveTo(qx,qy,(qx+px)/2,(qy+py)/2);if(i===pts.length-1)x.lineTo(px,py)}
+  });
+ }
+ path();x.lineTo(PX(pts.length-1),padT+H);x.lineTo(PX(0),padT+H);x.closePath();
+ var gr=x.createLinearGradient(0,padT,0,padT+H);gr.addColorStop(0,"rgba(86,180,220,.30)");gr.addColorStop(1,"rgba(86,180,220,0)");
+ x.fillStyle=gr;x.fill();
+ path();x.strokeStyle="#56B4DC";x.lineWidth=1.3;x.stroke();
+ var imx=vs.indexOf(mx),imn=vs.indexOf(mn);
+ x.fillStyle="#56B4DC";x.font="bold 11px sans-serif";
+ x.fillText("최고 "+fmt(mx),Math.min(PX(imx),w-padR-70),PY(mx)-6);
+ x.fillText("최저 "+fmt(mn),Math.min(PX(imn),w-padR-70),PY(mn)+14);
+ x.beginPath();x.arc(PX(pts.length-1),PY(vs[vs.length-1]),3,0,7);x.fill();
+ cv._pts=pts;cv._geo={padL:padL,W:W};
+}
+var big=document.getElementById("big"),tip=document.getElementById("tip");
+function hover(e){
+ var pts=big._pts;if(!pts||!pts.length)return;
+ var r=big.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+ var g=big._geo,i=Math.round((cx-g.padL)/g.W*(pts.length-1));
+ i=Math.max(0,Math.min(pts.length-1,i));
+ tip.style.display="block";tip.textContent=pts[i][0]+" · "+fmt(pts[i][1]);
+ tip.style.left=Math.min(cx+10,r.width-130)+"px";tip.style.top="10px";
+}
+big.addEventListener("mousemove",hover);
+big.addEventListener("touchmove",hover,{passive:true});
+big.addEventListener("mouseleave",function(){tip.style.display="none"});
+window.addEventListener("resize",function(){if(cur&&!document.getElementById("detail").hidden)drawBig();items.forEach(drawSpark)});
+})();
+</script>
+</body>
+</html>
