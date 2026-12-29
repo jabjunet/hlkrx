@@ -23046,13 +23046,15 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)mmFe
 </script>
 
 <script>window.__upQ=(function(){
-var last=0,chain=Promise.resolve();
-return function(fn){
+var last=0,chain=Promise.resolve(),inflight={};
+return function(fn,url){
+if(url&&inflight[url])return inflight[url];
 var p=chain.then(function(){
-var wait=Math.max(0,350-(Date.now()-last));
+var wait=Math.max(0,1100-(Date.now()-last));
 return new Promise(function(res){setTimeout(res,wait)}).then(function(){last=Date.now();return fn()});
 });
 chain=p.then(function(){},function(){});
+if(url){inflight[url]=p;var clean=function(){if(inflight[url]===p)delete inflight[url]};p.then(clean,clean)}
 return p;
 };
 })();
@@ -23066,7 +23068,7 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw,u);
 return raw();
 }
 function cachedMk(){
@@ -23074,7 +23076,7 @@ try{var j=JSON.parse(localStorage.getItem("rtede_krx_mk1")||"null");if(j&&j.ts&&
 return null;
 }
 function loadSnap(){
-try{var j=JSON.parse(localStorage.getItem("rtede_krx_snap1")||"null");if(j&&j.ts&&now-j.ts<7200000&&Array.isArray(j.rows)&&j.rows.length){
+try{var j=JSON.parse(localStorage.getItem("rtede_krx_snap1")||"null");if(j&&j.ts&&now-j.ts<86400000&&Array.isArray(j.rows)&&j.rows.length){
 return{tickers:j.rows.map(function(r){return{market:r[0],trade_price:r[1],acc_trade_price_24h:r[2]}}),names:j.names||{},stale:1};
 }}catch(e){}
 return null;
@@ -23087,7 +23089,7 @@ function getChunk(c){
 function attempt(n){
 return jget("https://api.upbit.com/v1/ticker?markets="+c.join(",")).then(function(p){
 if(Array.isArray(p)&&p.length)return p;
-if(n<2)return new Promise(function(res){setTimeout(res,2000*(n+1))}).then(function(){return attempt(n+1)});
+if(n<1)return new Promise(function(res){setTimeout(res,3000)}).then(function(){return attempt(n+1)});
 return null;
 });
 }
@@ -23096,7 +23098,7 @@ return attempt(0);
 var chunks=[];for(var i=0;i<mk.length;i+=100)chunks.push(mk.slice(i,i+100));
 var out=[],chain=Promise.resolve();
 chunks.forEach(function(c,ci){
-chain=chain.then(function(){return new Promise(function(res){setTimeout(res,ci?400:0)})}).then(function(){return getChunk(c)}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
+chain=chain.then(function(){return new Promise(function(res){setTimeout(res,ci?1200:0)})}).then(function(){return getChunk(c)}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
 });
 return chain.then(function(){
 var got={};out.forEach(function(t){got[t.market]=1});
@@ -23105,7 +23107,7 @@ if(missing.length&&missing.length<mk.length){
 var mc=[];for(var i=0;i<missing.length;i+=100)mc.push(missing.slice(i,i+100));
 var ch2=Promise.resolve();
 mc.forEach(function(c){
-ch2=ch2.then(function(){return new Promise(function(res){setTimeout(res,800)})}).then(function(){return getChunk(c)}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
+ch2=ch2.then(function(){return new Promise(function(res){setTimeout(res,1500)})}).then(function(){return getChunk(c)}).then(function(p){if(Array.isArray(p))out=out.concat(p)});
 });
 return ch2.then(function(){return out});
 }
@@ -23114,13 +23116,13 @@ return out;
 }
 function once(){
 var c=cachedMk();
-if(c)return fetchTickers(c.mk).then(function(ts){if(ts.length>=c.mk.length*0.4)saveSnap(ts,c.names||{});return ts.length?{tickers:ts,names:c.names||{}}:null});
+if(c)return fetchTickers(c.mk).then(function(ts){if(ts.length>0)saveSnap(ts,c.names||{});return ts.length?{tickers:ts,names:c.names||{}}:null});
 return jget("https://api.upbit.com/v1/market/all?isDetails=false").then(function(ms){
 if(Array.isArray(ms)){
 var names={},mk=[];
 ms.forEach(function(m){if(m&&String(m.market).indexOf("KRW-")===0){mk.push(m.market);names[m.market]=m.korean_name||""}});
 try{localStorage.setItem("rtede_krx_mk1",JSON.stringify({ts:Date.now(),mk:mk,names:names}))}catch(e){}
-return fetchTickers(mk).then(function(ts){if(ts.length>=mk.length*0.4)saveSnap(ts,names);return ts.length?{tickers:ts,names:names}:null});
+return fetchTickers(mk).then(function(ts){if(ts.length>0)saveSnap(ts,names);return ts.length?{tickers:ts,names:names}:null});
 }
 return jget("https://api.bithumb.com/public/ticker/ALL_KRW").then(function(d){
 if(!d||!d.data)return null;
@@ -23171,7 +23173,7 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw,u);
 return raw();
 }
 function upbitAll(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){return r?r.tickers:null})}
@@ -23192,7 +23194,7 @@ return false;
 }
 function legA(){
 return Promise.all([
-jget("https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH,KRW-XRP,KRW-SOL,KRW-USDT"),
+upbitAll(),
 bnPrices(),
 jget("https://open.er-api.com/v6/latest/USD")
 ]).then(function(rs){
@@ -23231,10 +23233,10 @@ shEl.setAttribute("data-ok","1");
 if(volEl){var bp=btcKrw>0?btcKrw:(S.btcKrw>0?S.btcKrw:(S.bnBtc>0&&S.fx>0?S.bnBtc*S.fx:0));if(bp>0)volEl.textContent=fvK(sum*bp)}
 return true;
 }
-Promise.all([pgRetry(1),pgRetry(2),jget("https://api.upbit.com/v1/ticker?markets=KRW-BTC")]).then(function(rs){
+Promise.all([pgRetry(1),pgRetry(2),upbitAll()]).then(function(rs){
 var found={};
 [rs[0],rs[1]].forEach(function(p2){if(Array.isArray(p2))p2.forEach(function(e){if(e&&e.id)found[e.id]=Number(e.trade_volume_24h_btc)})});
-var btcKrw=(Array.isArray(rs[2])&&rs[2][0])?Number(rs[2][0].trade_price):0;
+var btcKrw=0;(Array.isArray(rs[2])?rs[2]:[]).forEach(function(t){if(t.market==="KRW-BTC")btcKrw=Number(t.trade_price)||0});
 if(draw(found,btcKrw))return;
 return Promise.all([
 upbitAll().then(function(ts){
@@ -29201,16 +29203,16 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-function upbitData(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){map[String(t.market).replace("KRW-","")]={price:Number(t.trade_price)||0,vol:Number(t.acc_trade_price_24h)||0,name:r.names[t.market]||""}});return Object.keys(map).length?map:null})}
+function upbitData(){if(!window.__krxUp)return Promise.resolve(null);return Promise.race([window.__krxUp(),new Promise(function(res){setTimeout(function(){res(null)},7000)})]).then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){map[String(t.market).replace("KRW-","")]={price:Number(t.trade_price)||0,vol:Number(t.acc_trade_price_24h)||0,name:r.names[t.market]||""}});return Object.keys(map).length?map:null})}
 function load(){
 Promise.all([upbitData(),jget("https://api.bithumb.com/public/ticker/ALL_KRW"),jget("https://open.er-api.com/v6/latest/USD")]).then(function(rs){
-var up=rs[0];if(!up){if(!load._rt){load._rt=1;setTimeout(load,4000)}tb.innerHTML='<tr><td colspan="6">불러오지 못했어요</td></tr>';return}var bt={};
+var up=rs[0]||{},upKnown=!!rs[0];if(!upKnown&&!(rs[1]&&rs[1].data)){if(!load._rt){load._rt=1;setTimeout(load,4000)}tb.innerHTML='<tr><td colspan="6">불러오지 못했어요</td></tr>';return}if(!upKnown&&!load._rt){load._rt=1;setTimeout(load,15000)}var bt={};
 if(rs[1]&&rs[1].data)Object.keys(rs[1].data).forEach(function(k){if(k==="date")return;bt[k]={price:Number(rs[1].data[k].closing_price)||0,vol:Number(rs[1].data[k].acc_trade_value_24H)||0}});
 var fx=rs[2]&&rs[2].rates?Number(rs[2].rates.KRW):0;
 var syms={},upOnly=0,btOnly=0;
 Object.keys(up).forEach(function(s){syms[s]=1;if(!bt[s])upOnly++});
 Object.keys(bt).forEach(function(s){syms[s]=1;if(!up[s])btOnly++});
-if(sumEl){var totO=upOnly+btOnly,pu=totO?upOnly/totO*100:0,pb=totO?btOnly/totO*100:0;sumEl.innerHTML='<div class="konly-r"><span>업비트만 상장</span><b>'+upOnly+'종목</b><span class="konly-p">'+pu.toFixed(1)+'%</span></div><div class="konly-r"><span>빗썸만 상장</span><b>'+btOnly+'종목</b><span class="konly-p">'+pb.toFixed(1)+'%</span></div><div class="konly-bar"><i class="u" style="width:'+pu.toFixed(1)+'%"></i><i class="b" style="width:'+pb.toFixed(1)+'%"></i></div><div class="konly-n">종목별 가격은 아래 표에서 확인</div>';}
+if(sumEl&&upKnown){var totO=upOnly+btOnly,pu=totO?upOnly/totO*100:0,pb=totO?btOnly/totO*100:0;sumEl.innerHTML='<div class="konly-r"><span>업비트만 상장</span><b>'+upOnly+'종목</b><span class="konly-p">'+pu.toFixed(1)+'%</span></div><div class="konly-r"><span>빗썸만 상장</span><b>'+btOnly+'종목</b><span class="konly-p">'+pb.toFixed(1)+'%</span></div><div class="konly-bar"><i class="u" style="width:'+pu.toFixed(1)+'%"></i><i class="b" style="width:'+pb.toFixed(1)+'%"></i></div><div class="konly-n">종목별 가격은 아래 표에서 확인</div>';}
 var list=Object.keys(syms).map(function(s){return{s:s,u:up[s]||null,b:bt[s]||null,vol:((up[s]?up[s].vol:0)+(bt[s]?bt[s].vol:0))}});
 list.sort(function(a,b){return b.vol-a.vol});
 var top=list.slice(0,10);
@@ -29225,7 +29227,7 @@ return jget("https://api.binance.com/api/v3/ticker/price?symbol="+r.s+"USDT");
 var bn={};ds.forEach(function(d,di){if(d&&d.price)bn[top[di].s+"USDT"]=Number(d.price)});
 tb.innerHTML=top.map(function(r){
 var nm=(r.u&&r.u.name)?r.u.name+" ":"";
-var upx=r.u?fmtP(r.u.price):"— 미상장",bpx=r.b?fmtP(r.b.price):"— 미상장";
+var upx=r.u?fmtP(r.u.price):(upKnown?"— 미상장":"—"),bpx=r.b?fmtP(r.b.price):"— 미상장";
 var diff="—";
 if(r.u&&r.b&&r.u.price>0&&r.b.price>0){var d=r.u.price-r.b.price;diff='<span class="kr1-pill">'+(d>=0?"업비트 +":"빗썸 +")+fmtP(Math.abs(d))+"</span>"}
 var base=r.u?r.u.price:(r.b?r.b.price:0),bp=bn[r.s+"USDT"]||0,kp="—",kpc="";
@@ -29261,7 +29263,7 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw,u);
 return raw();
 }
 function upbitAll(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){map[t.market]={p:Number(t.trade_price),n:r.names[t.market]||""}});return Object.keys(map).length?map:null})}
@@ -29343,12 +29345,12 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},20000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw,u);
 return raw();
 }
 function load(){
 Promise.all([
-jget("https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH,KRW-XRP,KRW-SOL,KRW-USDT"),
+(window.__krxUp?window.__krxUp().then(function(r){return r?r.tickers:null}):Promise.resolve(null)),
 jget("https://api.bithumb.com/public/ticker/ALL_KRW"),
 jget("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D").then(function(d){if(Array.isArray(d)&&d.length)return d;return jget("https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%2C%22XRPUSDT%22%2C%22SOLUSDT%22%5D")}),
 jget("https://open.er-api.com/v6/latest/USD")
@@ -29461,7 +29463,7 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw,u);
 return raw();
 }
 function upStable(){if(!window.__krxUp)return Promise.resolve(null);return window.__krxUp().then(function(r){if(!r)return null;var map={};r.tickers.forEach(function(t){var s=String(t.market).slice(4);if(STABLES.indexOf(s)>=0)map[s]=Number(t.acc_trade_price_24h)||0});return map})}
@@ -29507,7 +29509,7 @@ var ctl=("AbortController" in window)?new AbortController():null;
 var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
 return fetch(u,ctl?{signal:ctl.signal}:undefined).then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error("http");return r.json()}).catch(function(){if(to)clearTimeout(to);return null});
 }
-if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw);
+if(u.indexOf("api.upbit.com")>-1&&window.__upQ)return window.__upQ(raw,u);
 return raw();
 }
 function fpK(v){v=Number(v);if(!isFinite(v)||!(v>0))return "—";if(v>=1)return v.toLocaleString("en-US",{maximumFractionDigits:2});if(v>=0.01)return v.toLocaleString("en-US",{maximumFractionDigits:4});return v.toLocaleString("en-US",{maximumFractionDigits:8})}
