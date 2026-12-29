@@ -4250,6 +4250,8 @@ return {btns:btns,bind:bind};
 /* 포지션 칸 하리 구성: 전부 닫기 열 + 닫기 패널은 표 위에 떠서 다 보임 */
 #p-chart .vt-closeall{background:none;border:0;color:#2ee6c8;font:inherit;font-weight:700;cursor:pointer;padding:0;white-space:nowrap}
 #p-chart .vt-closeall:hover{text-decoration:underline}
+#p-chart .vt-pos-sym{background:none;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0}
+#p-chart .vt-pos-sym:hover{text-decoration:underline}
 #p-chart #vt-b-pos{position:relative}
 #p-chart .vt-pospanel{position:fixed;right:316px;bottom:400px;z-index:999;background:var(--sf,#121826);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;box-shadow:0 14px 36px rgba(0,0,0,.45);max-width:min(680px,calc(100vw - 24px));box-sizing:border-box}
 #p-chart .vt-pospanel[hidden]{display:none!important}
@@ -28005,7 +28007,7 @@ for(var s in state.positions){var pos=state.positions[s];
 var price=Pof(s).last!=null?Pof(s).last:pos.entry;
 var u=upnlOf(s,price),pct=pos.margin>0?u/pos.margin*100:0;
 var lq=liqOf(pos);
-ph+='<tr><td><b>'+s+'</b> <span style="color:var(--mut)">'+pos.lev.toFixed(1)+'x</span> <span class="vt-side-tag '+pos.side+'">'+(pos.side==="long"?"롱":"숏")+'</span></td>'+
+ph+='<tr><td><button type="button" class="vt-pos-sym" data-vt-pos-sym="'+s+'" title="'+s+' 차트로 이동">'+s+'</button> <span style="color:var(--mut)">'+pos.lev.toFixed(1)+'x</span> <span class="vt-side-tag '+pos.side+'">'+(pos.side==="long"?"롱":"숏")+'</span></td>'+
 '<td>'+fqS(pos.qty,s)+' '+base(s)+'</td><td>'+n2(pos.qty*price)+' USDT</td><td>'+fpS(pos.entry,s)+'</td><td>'+fpS(price,s)+'</td>'+
 '<td style="color:'+(u>0?"var(--up)":u<0?"var(--dn)":"")+'"><b>'+(u>0?"+":"")+n2(u)+' ('+(pct>0?"+":"")+pct.toFixed(2)+'%)</b></td>'+
 '<td>'+(lq>0?fpS(lq,s):"—")+'</td><td>'+n2(pos.margin)+' USDT</td><td>—</td><td style="white-space:nowrap"><button type="button" class="vt-closeall" data-vt-close-pct="100" data-vt-close-sym="'+s+'" title="포지션 전부 닫기">전부 닫기</button></td><td style="white-space:nowrap"><button type="button" class="vt-tpsl-edit" data-vt-pos-toggle="'+s+'" title="TP/SL·비율로 닫기 설정">'+(pos.tp?fpS(pos.tp,s):"—")+' / '+(pos.sl?fpS(pos.sl,s):"—")+' ✎</button></td></tr>';
@@ -28383,6 +28385,8 @@ tab=b.getAttribute("data-vt-tab");
 sec.querySelectorAll("[data-vt-tab]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
 ["bal","pos","open","hist","fund","ord"].forEach(function(k){gel("vt-b-"+k).hidden=tab!==k})})});
 gel("vt-b-pos").addEventListener("click",function(e){
+var psb=e.target.closest?e.target.closest("[data-vt-pos-sym]"):null;
+if(psb){setSym(psb.getAttribute("data-vt-pos-sym"));return}
 var sv=e.target.closest?e.target.closest("[data-vt-tpsl-save]"):null;
 if(sv){var ssym=sv.getAttribute("data-vt-tpsl-save"),spos=state.positions[ssym];if(!spos)return;
 var tpEl=gel("vt-b-pos").querySelector('[data-vt-tp-in="'+ssym+'"]'),slEl=gel("vt-b-pos").querySelector('[data-vt-sl-in="'+ssym+'"]');
