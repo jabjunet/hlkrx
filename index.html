@@ -4228,8 +4228,8 @@ return {btns:btns,bind:bind};
  #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .tv-tools{grid-column:1;grid-row:1;height:auto!important;min-height:0}
  #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .tv-main{grid-column:2;grid-row:1;min-width:0!important;width:auto!important}
  #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .tv-chart{height:clamp(440px,56svh,660px)!important}
- #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .vt-side{grid-column:3;grid-row:1;width:auto!important;min-height:0;max-height:calc(clamp(440px,56svh,660px) + 74px);overflow-y:auto}
- #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .vt-order{grid-column:4;grid-row:1;width:auto!important;min-height:0;max-height:calc(clamp(440px,56svh,660px) + 74px);overflow-y:auto}
+ #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .vt-side{grid-column:3;grid-row:1;width:auto!important;min-height:0;max-height:none;overflow-y:visible}
+ #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .vt-order{grid-column:4;grid-row:1;width:auto!important;min-height:0;max-height:none;overflow-y:visible}
  #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .tv-tools{max-height:calc(clamp(440px,56svh,660px) + 74px);overflow-y:auto;scrollbar-width:none}
  #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .tv-body>.vt-bottom{grid-column:1/4;grid-row:2;width:100%;height:120px;max-height:120px;overflow:hidden}
  #p-chart .tv-stage:not(:fullscreen):not(.is-fs) .vt-btabs{padding:0 8px}
@@ -8254,7 +8254,7 @@ sync();
 #p-chart .vt-toprow{display:grid;grid-template-columns:1.2fr 1fr .55fr;gap:5px}
 #p-chart .vt-topbtn{min-height:28px;padding:2px 8px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:6px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 #p-chart .vt-topbtn[aria-expanded="true"]{border-color:var(--ac)}
-#p-chart .vt-rank{border:1px solid var(--bd);background:var(--sf2);border-radius:8px;overflow:hidden}
+#p-chart .vt-rank{display:block!important;flex:none;border:1px solid var(--bd);background:var(--sf2);border-radius:8px;overflow:hidden}
 #p-chart .vt-rank-hd{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:4px 8px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-align:left}
 #p-chart .vt-rank-top{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-weight:700;text-align:right}
 #p-chart .vt-rank-chev{flex:none;color:var(--mut);font-size:11px;transition:transform .18s ease}
@@ -15384,6 +15384,7 @@ if(t.closest("[data-indset],[data-indhelp],[data-my-box],input,select,textarea,l
 var row=t.closest(".tv-irow");if(!row)return;
 var b=row.querySelector("[data-ind],[data-xind]");if(!b)return;
 if(t.closest("[data-ind]")===b&&b.getAttribute("data-ind-bound"))return;
+if(t.closest("[data-xind]")===b)return;
 e.stopPropagation();e.preventDefault();
 if(b.hasAttribute("data-xind")){b.click();return}
 toggleIndBtn(b)},true)})();
@@ -35556,7 +35557,7 @@ if(indPanel&&!indPanel.classList.contains("tv-ind-modal")){
     ["추세",["ma","ema","ichimoku","supertrend","donchian","keltner","pivot","sar"]],
     ["모멘텀",["rsi","macd","stoch","cci","adx","wr","roc","ao","trix","psy","mtm"]],
     ["변동성",["bb","atr"]],
-    ["거래량",["vol","obv","mfi","vr","emv","vwap","oi","cvd"]],["지표만들기",["ownmy"]]];
+    ["거래량",["vol","obv","mfi","vr","emv","vwap","oi","cvd","bubble"]],["지표만들기",["ownmy"]]];
   CATS.forEach(function(cat,ci){
     var b=document.createElement("button");b.type="button";b.textContent=cat[0];
     b.setAttribute("aria-pressed",ci===0?"true":"false");
