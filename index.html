@@ -9010,13 +9010,19 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 </div>
 <div class="vt-bottom">
 <div class="vt-btabs" role="group" aria-label="포지션 패널">
+<button type="button" class="vt-btab" data-vt-tab="bal" aria-pressed="false">잔고 <span class="n">(1)</span></button>
 <button type="button" class="vt-btab" data-vt-tab="pos" aria-pressed="true">포지션 <span class="n" id="vt-n-pos"></span></button>
 <button type="button" class="vt-btab" data-vt-tab="open" aria-pressed="false">미체결 주문 <span class="n" id="vt-n-open"></span></button>
 <button type="button" class="vt-btab" data-vt-tab="hist" aria-pressed="false">체결 기록</button>
+<button type="button" class="vt-btab" data-vt-tab="fund" aria-pressed="false">펀딩 기록</button>
+<button type="button" class="vt-btab" data-vt-tab="ord" aria-pressed="false">주문 기록</button>
 </div>
+<div class="vt-bbody" id="vt-b-bal" hidden></div>
 <div class="vt-bbody" id="vt-b-pos"></div>
 <div class="vt-bbody" id="vt-b-open" hidden></div>
 <div class="vt-bbody" id="vt-b-hist" hidden></div>
+<div class="vt-bbody" id="vt-b-fund" hidden></div>
+<div class="vt-bbody" id="vt-b-ord" hidden></div>
 </div>
 </div>
 <div class="vt-side">
@@ -27990,7 +27996,16 @@ if(!state.history.length)hh+='<tr><td colspan="7" style="text-align:left;color:v
 state.history.forEach(function(h){
 hh+="<tr><td>"+dstr2(h.ts)+"</td><td><b>"+h.sym+"</b></td><td>"+h.action+"</td><td>"+fqS(h.qty,h.sym)+" "+base(h.sym)+"</td><td>"+fpS(h.price,h.sym)+"</td>"+
 '<td style="color:'+(h.pnl>0?"var(--up)":h.pnl<0?"var(--dn)":"")+'">'+(h.pnl>0?"+":"")+n2(h.pnl)+"</td><td>"+n2(h.fee)+"</td></tr>"});
-gel("vt-b-hist").innerHTML=hh+"</tbody></table>"}
+gel("vt-b-hist").innerHTML=hh+"</tbody></table>";
+/* 잔고·펀딩·주문 기록 */
+var _mg=0,_up=0;for(var _s in state.positions){_mg+=state.positions[_s].margin||0;_up+=upnlOf(_s,Pof(_s).last!=null?Pof(_s).last:state.positions[_s].entry)}
+gel("vt-b-bal").innerHTML='<table class="vt-tbl"><thead><tr><th>자산</th><th>총 자산</th><th>쓸 수 있는 잔고</th><th>포지션 증거금</th><th>미실현 손익</th></tr></thead><tbody><tr><td><b>USDT</b></td><td>'+n2(totalEquity())+'</td><td>'+n2(state.cash)+'</td><td>'+n2(_mg)+'</td><td style="color:'+(_up>0?"var(--up)":_up<0?"var(--dn)":"")+'">'+(_up>0?"+":"")+n2(_up)+'</td></tr></tbody></table>';
+gel("vt-b-fund").innerHTML='<table class="vt-tbl"><thead><tr><th>시각</th><th>종목</th><th>펀딩비</th></tr></thead><tbody><tr><td colspan="3" style="text-align:left;color:var(--mut)">펀딩 기록이 없어요. 가상매매에서는 펀딩비를 주고받지 않아요.</td></tr></tbody></table>';
+var oh2='<table class="vt-tbl"><thead><tr><th>시각</th><th>종목</th><th>내역</th><th>수량</th><th>가격</th><th>상태</th></tr></thead><tbody>';
+if(!state.orders.length&&!state.history.length)oh2+='<tr><td colspan="6" style="text-align:left;color:var(--mut)">주문 기록이 없어요.</td></tr>';
+state.orders.forEach(function(o){oh2+="<tr><td>"+dstr2(o.ts)+"</td><td><b>"+o.sym+"</b></td><td>"+(o.side==="long"?"롱":"숏")+" "+(o.reduceOnly?"지정가 청산":"지정가")+"</td><td>"+fqS(o.qty,o.sym)+" "+base(o.sym)+"</td><td>"+fpS(o.price,o.sym)+"</td><td>미체결</td></tr>"});
+state.history.forEach(function(h){oh2+="<tr><td>"+dstr2(h.ts)+"</td><td><b>"+h.sym+"</b></td><td>"+h.action+"</td><td>"+fqS(h.qty,h.sym)+" "+base(h.sym)+"</td><td>"+fpS(h.price,h.sym)+"</td><td>체결</td></tr>"});
+gel("vt-b-ord").innerHTML=oh2+"</tbody></table>"}
 function renderAll(){renderInfo();renderPanel();renderBottom()}
 /* ---------- 트레이딩 대회 순위 ----------
    로그인한 사람의 총 자산(가상 잔고 100,000 USDT 기준)을 tradeRank/{uid}에
@@ -28322,7 +28337,7 @@ var keepPnl=totalEquity()-100000;state=defState();state.carryPnl=keepPnl;rankLas
 sec.querySelectorAll("[data-vt-tab]").forEach(function(b){b.addEventListener("click",function(){
 tab=b.getAttribute("data-vt-tab");
 sec.querySelectorAll("[data-vt-tab]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
-gel("vt-b-pos").hidden=tab!=="pos";gel("vt-b-open").hidden=tab!=="open";gel("vt-b-hist").hidden=tab!=="hist"})});
+["bal","pos","open","hist","fund","ord"].forEach(function(k){gel("vt-b-"+k).hidden=tab!==k})})});
 gel("vt-b-pos").addEventListener("click",function(e){
 var sv=e.target.closest?e.target.closest("[data-vt-tpsl-save]"):null;
 if(sv){var ssym=sv.getAttribute("data-vt-tpsl-save"),spos=state.positions[ssym];if(!spos)return;
