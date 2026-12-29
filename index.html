@@ -9102,7 +9102,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 <div class="r"><span>총수익률</span><b id="vt-totalpct">—</b></div>
 <div class="r"><span>수수료</span><span>0.05% · 체결 시 차감</span></div>
 </div>
-<button type="button" id="vt-refill" hidden style="width:100%;margin:8px 0;padding:11px;border:0;border-radius:9px;background:#15965a;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer">시드 다시 충전 · 100,000 USDT 받기</button>
+<div id="vt-refill-box" style="margin:8px 0;padding:10px;border:1px solid var(--bd);border-radius:10px"><div style="font-size:13px;font-weight:800;margin-bottom:8px">시드 충전</div><div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" data-vt-refill-pick="10000" style="flex:1;padding:7px 0;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">10,000</button><button type="button" data-vt-refill-pick="50000" style="flex:1;padding:7px 0;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">50,000</button><button type="button" data-vt-refill-pick="100000" style="flex:1;padding:7px 0;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">100,000</button></div><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="vt-refill-amt" value="100,000" aria-label="충전 금액 직접 입력" style="flex:1;min-width:0;padding:9px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:right"><span style="align-self:center;font-size:12px;color:var(--mut)">USDT</span><button type="button" id="vt-refill" style="padding:9px 16px;border:0;border-radius:8px;background:#15965a;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer">충전하기</button></div><div style="margin-top:7px;color:var(--mut);font-size:11.5px;line-height:1.45">고른 금액만큼 쓸 수 있는 잔고에 더해져요. 총수익률과 대회 순위는 충전으로 바뀌지 않아요.</div></div>
 <p class="vt-lnote" id="vt-lnote">비로그인 상태예요 — 기록은 이 기기에 저장됩니다. 로그인하면 다른 기기에서도 이어집니다.</p>
 </div>
 </div>
@@ -28044,7 +28044,7 @@ gel("vt-equity").textContent=n2(equity())+" USDT";
 var u=0;for(var s in state.positions)u+=upnlOf(s,Pof(s).last!=null?Pof(s).last:state.positions[s].entry);
 var ue=gel("vt-upnl");ue.textContent=(u>0?"+":"")+n2(u)+" USDT";ue.style.color=u>0?"var(--up)":u<0?"var(--dn)":"";
 var tpct=totalPct(),tpe=gel("vt-totalpct");if(tpe){tpe.textContent=(tpct>0?"+":"")+tpct.toFixed(2)+"%";tpe.style.color=tpct>0?"var(--up)":tpct<0?"var(--dn)":""}
-var _rf=gel("vt-refill");if(_rf)_rf.hidden=!(equity()<=1000);
+/* 시드 충전 칸은 항상 보인다 (금액을 직접 고르는 방식) */
 rankPush()}
 var _botKey="";
 var _posOpenSym="";
@@ -28102,7 +28102,7 @@ hh+="<tr><td>"+dstr2(h.ts)+"</td><td><b>"+h.sym+"</b></td><td>"+h.action+"</td><
 gel("vt-b-hist").innerHTML=hh+"</tbody></table>";
 /* 잔고·펀딩·주문 기록 */
 var _mg=0,_up=0;for(var _s in state.positions){_mg+=state.positions[_s].margin||0;_up+=upnlOf(_s,Pof(_s).last!=null?Pof(_s).last:state.positions[_s].entry)}
-gel("vt-b-bal").innerHTML='<table class="vt-tbl"><thead><tr><th>자산</th><th>총 자산</th><th>쓸 수 있는 잔고</th><th>포지션 증거금</th><th>미실현 손익</th></tr></thead><tbody><tr><td><b>USDT</b></td><td>'+n2(totalEquity())+'</td><td>'+n2(state.cash)+'</td><td>'+n2(_mg)+'</td><td style="color:'+(_up>0?"var(--up)":_up<0?"var(--dn)":"")+'">'+(_up>0?"+":"")+n2(_up)+'</td></tr></tbody></table>'+(equity()<=1000?'<button type="button" data-vt-refill="1" style="margin:10px 0;padding:11px 18px;border:0;border-radius:9px;background:#15965a;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer">시드 다시 충전 · 100,000 USDT 받기</button><div style="color:var(--mut);font-size:12px">시드를 거의 다 잃었어요. 다시 충전하면 쓸 수 있는 잔고가 100,000 USDT로 채워져요. 총수익률과 대회 순위는 지금까지의 손익을 이어서 계산해요.</div>':"");
+gel("vt-b-bal").innerHTML='<table class="vt-tbl"><thead><tr><th>자산</th><th>총 자산</th><th>쓸 수 있는 잔고</th><th>포지션 증거금</th><th>미실현 손익</th></tr></thead><tbody><tr><td><b>USDT</b></td><td>'+n2(totalEquity())+'</td><td>'+n2(state.cash)+'</td><td>'+n2(_mg)+'</td><td style="color:'+(_up>0?"var(--up)":_up<0?"var(--dn)":"")+'">'+(_up>0?"+":"")+n2(_up)+'</td></tr></tbody></table>'+'<div style="margin:12px 0 4px;font-size:13px;font-weight:800">시드 충전</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" data-vt-refill="10000" style="padding:9px 16px;border:0;border-radius:9px;background:#15965a;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer">10,000 USDT 충전</button><button type="button" data-vt-refill="50000" style="padding:9px 16px;border:0;border-radius:9px;background:#15965a;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer">50,000 USDT 충전</button><button type="button" data-vt-refill="100000" style="padding:9px 16px;border:0;border-radius:9px;background:#15965a;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer">100,000 USDT 충전</button></div><div style="color:var(--mut);font-size:12px">직접 입력은 오른쪽 주문 칸 시드 충전에서 할 수 있어요. 총수익률과 대회 순위는 충전으로 바뀌지 않아요.</div>';
 gel("vt-b-fund").innerHTML='<table class="vt-tbl"><thead><tr><th>시각</th><th>종목</th><th>펀딩비</th></tr></thead><tbody><tr><td colspan="3" style="text-align:left;color:var(--mut)">펀딩 기록이 없어요. 가상매매에서는 펀딩비를 주고받지 않아요.</td></tr></tbody></table>';
 var oh2='<table class="vt-tbl"><thead><tr><th>시각</th><th>종목</th><th>내역</th><th>수량</th><th>가격</th><th>상태</th></tr></thead><tbody>';
 if(!state.orders.length&&!state.history.length)oh2+='<tr><td colspan="6" style="text-align:left;color:var(--mut)">주문 기록이 없어요.</td></tr>';
@@ -28374,15 +28374,19 @@ if(tpslOn&&tpslFields)tpslOn.addEventListener("change",function(){tpslFields.hid
 var buyB=gel("vt-buy"),sellB=gel("vt-sell");
 if(buyB)buyB.addEventListener("click",function(){placeOrder("long")});
 if(sellB)sellB.addEventListener("click",function(){placeOrder("short")});
-/* 시드 재충전: 총 자산이 1,000 USDT 이하로 떨어지면 100,000으로 다시 채운다.
-   충전 전까지의 누적 손익은 carryPnl에 남겨 총수익률·대회 순위가 0으로 돌아가지 않게 한다 */
-function refillSeed(){var eq=equity();
-if(eq>1000){omsg("잔고가 아직 남아 있어요. 시드를 거의 다 잃으면 다시 충전할 수 있어요","err");return}
-state.carryPnl=carryPnl()+eq-100000;state.positions={};state.orders=[];state.cash=100000;
-hist(cur,"시드 충전","long",0,Pof(cur).last||0,0,0,"100,000 USDT 다시 충전");
-save();_botKey="";renderAll();omsg("시드 100,000 USDT를 다시 충전했어요","ok")}
-var refillB=gel("vt-refill");if(refillB)refillB.addEventListener("click",refillSeed);
-document.addEventListener("click",function(e){var b=e.target.closest?e.target.closest("[data-vt-refill]"):null;if(b)refillSeed()});
+/* 시드 충전: 금액을 직접 골라(10,000·50,000·100,000·직접 입력) 언제든 쓸 수 있는 잔고에 더한다.
+   충전한 만큼 carryPnl에서 빼서 총수익률·대회 순위가 충전으로 부풀지 않게 한다. 포지션·미체결 주문은 그대로 둔다 */
+function refillSeed(amt){amt=Math.floor(pnum(amt));
+if(!isFinite(amt)||amt<100){omsg("충전 금액은 100 USDT 이상으로 넣어 주세요","err");return}
+if(amt>10000000){omsg("한 번에 10,000,000 USDT까지 충전할 수 있어요","err");return}
+state.cash+=amt;state.carryPnl=carryPnl()-amt;
+hist(cur,"시드 충전","long",0,Pof(cur).last||0,0,0,n2(amt)+" USDT 충전");
+save();_botKey="";renderAll();omsg("시드 "+n2(amt)+" USDT를 충전했어요","ok")}
+var refillB=gel("vt-refill");if(refillB)refillB.addEventListener("click",function(){var a=gel("vt-refill-amt");refillSeed(a?a.value:0)});
+document.addEventListener("click",function(e){if(!e.target.closest)return;
+var pk=e.target.closest("[data-vt-refill-pick]");
+if(pk){var a=gel("vt-refill-amt");if(a)a.value=Number(pk.getAttribute("data-vt-refill-pick")).toLocaleString("en-US");return}
+var b=e.target.closest("[data-vt-refill]");if(b)refillSeed(b.getAttribute("data-vt-refill"))});
 gel("vt-qty").addEventListener("input",function(){syncAmt(true)});
 gel("vt-amt").addEventListener("input",function(){syncAmt(false)});
 gel("vt-oprice").addEventListener("input",function(){if(otype!=="market")syncAmt(true)});
