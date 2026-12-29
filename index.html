@@ -17961,9 +17961,9 @@ function renderSurge(){
   surgeEl.style.display="";
 }
 
-/* 기간별 데이터 표는 차트 아래에 처음부터 보인다 (2026-12-25 사용자 지시).
-   차트 클릭은 확대·이동·툴팁 조작에만 쓴다. 최근 12개 무료·전체 100포인트 게이트는 그대로 적용된다. */
-var tblOpen=true;
+/* 기간별 데이터 표는 차트 아래에 붙이지 않는다 (2026-12-29 사용자 지시로 원래 방식 복귀).
+   차트를 누르거나 기간별 데이터 버튼을 누르면 상세 창에서 뜬다. 끌어서 이동한 경우는 열지 않는다. */
+var tblOpen=false;tblWrap.style.display="none";
 function tblTitle(){
   var n=chartEl;
   for(var i=0;i<7&&n;i++){
@@ -17974,12 +17974,19 @@ function tblTitle(){
   return "기간별 데이터";
 }
 function setTblOpen(o){
-  /* 접기 기능 제거 (2026-12-25 사용자 지시): 표는 항상 보인다 */
+  if(chartEl.closest&&chartEl.closest("#bxdv")){tblOpen=true;tblWrap.style.display="";return}
   tblOpen=true;
-  tblWrap.style.display="";
-  if(o&&tblWrap.scrollIntoView)tblWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+  if(window.__periodPage)window.__periodPage.open(tblWrap,tblTitle(),function(){tblOpen=false});
+  else tblWrap.style.display="";
 }
-chartEl.title="";
+chartEl.title="차트를 누르면 기간별 데이터가 열려요";
+(function(){var dn=null;
+ chartEl.addEventListener("pointerdown",function(e){dn={x:e.clientX,y:e.clientY,t:Date.now()}});
+ chartEl.addEventListener("click",function(e){
+   if(e.target&&e.target.closest&&e.target.closest("button,select,input,a"))return;
+   if(dn&&(Math.abs(e.clientX-dn.x)>6||Math.abs(e.clientY-dn.y)>6||Date.now()-dn.t>600))return;
+   setTblOpen(true);
+ });})();
 var tblBtn=rangebar.querySelector(".kpc-tblbtn");if(tblBtn)tblBtn.addEventListener("click",function(e){e.stopPropagation();setTblOpen(true)});
 var tblBody=tblWrap.querySelector("tbody"),tblRangeEl=tblWrap.querySelector(".kpc-tblrange"),
     tblNoteEl=tblWrap.querySelector(".kpc-tblnote"),moreBtn=tblWrap.querySelector(".kpc-more");
@@ -30369,22 +30376,29 @@ function makeTable(host,cfg){
    +'<p class="kpc-tempty" style="display:none">고른 기간에 데이터가 없어요. 기간을 넓혀서 다시 골라보세요.</p>'
    +'<button type="button" class="kpc-more" style="display:none"></button>';
   host.appendChild(wrap);
-  /* 기간별 데이터 표는 차트 아래에 처음부터 보인다 (2026-12-25 사용자 지시).
-     최근 12개 무료·전체 100포인트 게이트는 그대로 적용된다. */
-  var tblOpen=true;
+  /* 기간별 데이터 표는 차트 아래에 붙이지 않는다 (2026-12-29 원래 방식 복귀):
+     차트를 누르거나 버튼을 누르면 상세 창에서 뜬다. */
+  wrap.style.display="none";
+  var tblOpen=false;
   function setOpen(o){
-    /* 접기 기능 제거 (2026-12-25 사용자 지시): 표는 항상 보인다 */
     tblOpen=true;
-    wrap.style.display="";
     if(cfg.onToggle)cfg.onToggle(true);
-    if(o&&wrap.scrollIntoView)wrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+    if(window.__periodPage)window.__periodPage.open(wrap,cfg.title||"기간별 데이터",function(){tblOpen=false;if(cfg.onToggle)cfg.onToggle(false)});
+    else wrap.style.display="";
   }
   function bindChart(chartEl){
     if(!chartEl||chartEl.__tblBound)return;chartEl.__tblBound=true;
-    chartEl.title="";
+    chartEl.title="차트를 누르면 기간별 데이터가 열려요";
     var tb=document.createElement("button");tb.type="button";tb.className="kpc-tblbtn kpc-tblbtn-top";tb.textContent="기간별 데이터";
     tb.addEventListener("click",function(e){e.stopPropagation();setOpen(true)});
     if(chartEl.parentNode)chartEl.parentNode.insertBefore(tb,chartEl);
+    var dn=null;
+    chartEl.addEventListener("pointerdown",function(e){dn={x:e.clientX,y:e.clientY,t:Date.now()}});
+    chartEl.addEventListener("click",function(e){
+      if(e.target&&e.target.closest&&e.target.closest("button,select,input,a"))return;
+      if(dn&&(Math.abs(e.clientX-dn.x)>6||Math.abs(e.clientY-dn.y)>6||Date.now()-dn.t>600))return;
+      setOpen(true);
+    });
   }
   if(cfg.chartEl)bindChart(cfg.chartEl);
   var tbody=wrap.querySelector("tbody"),rangeEl=wrap.querySelector(".kpc-tblrange"),
@@ -30489,9 +30503,9 @@ function ymdLabel(ds){
     var card=slot.querySelector(".estc-card");if(!card)return;
     var host=card.querySelector("#estc-tbl");
     if(!host){host=document.createElement("div");host.id="estc-tbl";card.appendChild(host)}
-    if(host.__dvt){if(t)t.refresh();return}
+    if(host.__dvt){if(t){var sv=card.querySelector("svg");if(sv)t.bindChart(sv);t.refresh()}return}
     t=makeTable(host,{
-      chartEl:null,title:"집값 장기 차트 기간별 데이터",
+      chartEl:card.querySelector("svg"),title:"집값 장기 차트 기간별 데이터",
       onToggle:function(o){window.__estcTblOpen=o},
       periods:[[5,"5년"],[10,"10년"],[0,"전체"]],
       defPeriod:0,cols:["날짜","지수","전기 대비"],
@@ -36906,7 +36920,8 @@ if(window.MutationObserver&&(ti||sub)){
 /* 모바일 차트 가독성 (2026-12-22): 옆 숫자는 차트 코드에서 작게 그리고,
    기간 칩·통계 칸을 작게 가로로 붙인다. 기간별 데이터는 차트 클릭 대신
    위에 작은 버튼으로 연다(모바일만). 데스크톱은 그대로다. */
-.kpc-tblbtn{display:none}
+.kpc-tblbtn{display:inline-flex;align-items:center;margin-left:auto;border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.kpc-tblbtn-top{display:flex;width:fit-content;margin:0 0 6px auto}
 @media(max-width:760px){
  .kpc-tblbtn{display:inline-flex;align-items:center;margin-left:auto;border:1px solid var(--bd);background:var(--sf);color:var(--mut);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;min-height:28px;white-space:nowrap}
  .kpc-tblbtn-top{display:flex;width:fit-content;margin:0 0 6px auto}
@@ -39940,9 +39955,8 @@ new MutationObserver(function(){drawAll()}).observe(document.documentElement,{ch
 .rt-histwrap .rt-hist-note{font-size:11.5px;color:var(--mut);line-height:1.55;margin:8px 0 0}
 </style>
 <script>
-/* 차트 아래 기간별 데이터 표 공용 생성기 (2026-12-25).
-   표는 차트 아래에 처음부터 보이고, 최근 12개를 넘는 행은 아래
-   메인 게이트(rt-main-gate-js)가 로그인 전에는 가린다. 로그인하면 전부 보인다. */
+/* 기간별 데이터 표 공용 생성기: 표는 차트 아래에 붙이지 않고
+   차트나 기간별 데이터 버튼을 누르면 상세 창에서 뜬다 (2026-12-29 원래 방식 복귀). */
 window.__rtHistTable=function(host,title,cols,rows,note){
  try{
   if(!host||!rows||rows.length<2)return;
@@ -39953,6 +39967,31 @@ window.__rtHistTable=function(host,title,cols,rows,note){
    +'<table class="kpc-tbl"><thead><tr>'+cols.map(function(c){return "<th>"+esc(c)+"</th>"}).join("")+'</tr></thead><tbody>'
    +rows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+esc(c)+"</td>"}).join("")+"</tr>"}).join("")
    +'</tbody></table>'+(note?'<p class="rt-hist-note">'+esc(note)+'</p>':"");
+   wrap.style.display="none";host.__rtHistTitle=title;
+   if(!host.__rtHistBtn){
+    host.__rtHistBtn=true;
+    var btn=document.createElement("button");btn.type="button";btn.className="kpc-tblbtn kpc-tblbtn-top";btn.textContent="기간별 데이터";
+    host.insertBefore(btn,wrap);
+    function openTbl(){
+     if(wrap.closest&&wrap.closest("#bxdv")){wrap.style.display="";return}
+     if(window.__periodPage)window.__periodPage.open(wrap,host.__rtHistTitle||title);
+     else wrap.style.display="";
+    }
+    btn.addEventListener("click",function(e){e.stopPropagation();openTbl()});
+    var prev=host.previousElementSibling;
+    var chartEl=(prev&&prev.querySelector?prev.querySelector("svg,canvas"):null)||(prev&&(prev.tagName==="svg"||prev.tagName==="CANVAS")?prev:null);
+    if(!chartEl){var scope=host.parentElement||host;chartEl=scope.querySelector?scope.querySelector("svg,canvas"):null}
+    if(chartEl&&!chartEl.__rtHistBound){
+     chartEl.__rtHistBound=true;chartEl.title="차트를 누르면 기간별 데이터가 열려요";
+     var dn=null;
+     chartEl.addEventListener("pointerdown",function(e){dn={x:e.clientX,y:e.clientY,t:Date.now()}});
+     chartEl.addEventListener("click",function(e){
+      if(e.target&&e.target.closest&&e.target.closest("button,select,input,a"))return;
+      if(dn&&(Math.abs(e.clientX-dn.x)>6||Math.abs(e.clientY-dn.y)>6||Date.now()-dn.t>600))return;
+      openTbl();
+     });
+    }
+   }
  }catch(e){}
 };
 /* 일별 pts({t:ms,v})를 각 달 마지막 관측값으로 묶어 최신순 행으로 */
