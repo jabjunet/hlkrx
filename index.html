@@ -8338,6 +8338,7 @@ sync();
 #p-chart .vt-bbody{padding:2px 8px 6px}
 #p-chart .vt-postbl{min-width:0;width:100%}
 #p-chart .vt-postbl td{padding:5px 8px;font-size:12.5px}
+.vt-tpsl-edit{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
 #p-chart .vt-posclose{min-height:26px;padding:2px 10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);border-radius:6px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 #p-chart .vt-posexpand td{padding:6px 8px;background:var(--sf2)}
 #p-chart .vt-posctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -27956,18 +27957,18 @@ if(bk===_botKey)return;_botKey=bk;
 gel("vt-n-pos").textContent=np?"("+np+")":"";
 gel("vt-n-open").textContent=no?"("+no+")":"";
 /* 포지션: 한 줄 표, 닫기 누르면 비율·TP/SL만 작게 펼침 */
-var ph='<table class="vt-tbl vt-postbl"><thead><tr><th>종목</th><th>수량</th><th>진입가</th><th>현재가</th><th>손익</th><th>청산가</th><th>TP / SL</th><th></th></tr></thead><tbody>';
-if(!np)ph+='<tr><td colspan="8" style="text-align:left;color:var(--mut)">포지션이 없어요.</td></tr>';
+var ph='<table class="vt-tbl vt-postbl"><thead><tr><th>종목</th><th>수량</th><th>포지션 가치</th><th>진입가</th><th>현재가</th><th>손익 (%)</th><th>청산가</th><th>증거금</th><th>펀딩</th><th>TP / SL</th></tr></thead><tbody>';
+if(!np)ph+='<tr><td colspan="10" style="text-align:left;color:var(--mut)">포지션이 없어요.</td></tr>';
 for(var s in state.positions){var pos=state.positions[s];
 var price=Pof(s).last!=null?Pof(s).last:pos.entry;
 var u=upnlOf(s,price),pct=pos.margin>0?u/pos.margin*100:0;
 var lq=liqOf(pos);
 ph+='<tr><td><b>'+s+'</b> <span style="color:var(--mut)">'+pos.lev.toFixed(1)+'x</span> <span class="vt-side-tag '+pos.side+'">'+(pos.side==="long"?"롱":"숏")+'</span></td>'+
-'<td>'+fqS(pos.qty,s)+' '+base(s)+'</td><td>'+fpS(pos.entry,s)+'</td><td>'+fpS(price,s)+'</td>'+
+'<td>'+fqS(pos.qty,s)+' '+base(s)+'</td><td>'+n2(pos.qty*price)+' USDT</td><td>'+fpS(pos.entry,s)+'</td><td>'+fpS(price,s)+'</td>'+
 '<td style="color:'+(u>0?"var(--up)":u<0?"var(--dn)":"")+'"><b>'+(u>0?"+":"")+n2(u)+' ('+(pct>0?"+":"")+pct.toFixed(2)+'%)</b></td>'+
-'<td>'+(lq>0?fpS(lq,s):"—")+'</td><td>'+(pos.tp?fpS(pos.tp,s):"—")+' / '+(pos.sl?fpS(pos.sl,s):"—")+'</td>'+
-'<td><button type="button" class="vt-posclose" data-vt-pos-toggle="'+s+'">닫기 ▾</button></td></tr>'+
-'<tr class="vt-posexpand" data-vt-pos-expand="'+s+'" hidden><td colspan="8"><div class="vt-posctl"><span class="lbl">닫기</span>'+
+'<td>'+(lq>0?fpS(lq,s):"—")+'</td><td>'+n2(pos.margin)+' USDT</td><td>—</td><td><button type="button" class="vt-tpsl-edit" data-vt-pos-toggle="'+s+'" title="TP/SL·닫기 설정">'+(pos.tp?fpS(pos.tp,s):"—")+' / '+(pos.sl?fpS(pos.sl,s):"—")+' ✎</button></td></tr>'+
+
+'<tr class="vt-posexpand" data-vt-pos-expand="'+s+'" hidden><td colspan="10"><div class="vt-posctl"><span class="lbl">닫기</span>'+
 '<button type="button" class="vt-ratio" data-vt-close-pct="25" data-vt-close-sym="'+s+'">25%</button>'+
 '<button type="button" class="vt-ratio" data-vt-close-pct="50" data-vt-close-sym="'+s+'">50%</button>'+
 '<button type="button" class="vt-ratio" data-vt-close-pct="75" data-vt-close-sym="'+s+'">75%</button>'+
