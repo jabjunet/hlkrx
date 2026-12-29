@@ -18051,7 +18051,7 @@ moreBtn.addEventListener("click",function(){
       nodes.forEach(function(n){cw.insertBefore(n,tblWrap)});
     }
   }catch(e){}
-  tblShown=tblRows.length;
+  tblShown=Math.min(tblRows.length,tblShown+24); /* 한 번에 전부 펼치지 않고 24개씩 */
   paintRows();
 });
 /* --- 기간별 데이터 표: 기간 선택 (빠른 칩 + 연도 직접 설정) --- */
@@ -18070,7 +18070,7 @@ function applyTblFilter(){
   if(!tblRowsAll){tblRows=null;return}
   if(!tblRange)tblRows=tblRowsAll.slice();
   else tblRows=tblRowsAll.filter(function(r){return r.t>=tblRange.t0&&r.t<=tblRange.t1});
-  tblShown=Math.min(24,tblRows.length);
+  tblShown=Math.min(12,tblRows.length); /* 2026-12-29: 옆 칸과 균형 맞추게 처음 12개만 */
   paintRows();
   updateTblRangeLabel();
 }
