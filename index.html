@@ -2,6 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* 국내거래소 값은 서버(api.rtede.com/domestic)에서 먼저 읽고, 실패하면 기존 직접 호출 */
+(function(){var of=window.fetch;if(!of||window.__rtedeDomestic)return;window.__rtedeDomestic=1;
+window.fetch=function(u,o){try{var url=String(u&&u.url||u);
+var m=null;
+if(url.indexOf('api.upbit.com/v1/ticker')>-1){var q=url.split('markets=')[1]||'';m='https://api.rtede.com/domestic/upbit-ticker?markets='+q;}
+else if(url.indexOf('api.upbit.com/v1/market/all')>-1)m='https://api.rtede.com/domestic/upbit-markets';
+else if(url.indexOf('api.bithumb.com/public/ticker/ALL_KRW')>-1)m='https://api.rtede.com/domestic/bithumb';
+if(m)return of(m).then(function(r){if(!r.ok)throw 0;return r;}).catch(function(){return of(u,o);});
+}catch(e){}return of(u,o);};})();</script>
+
 <script>if(location.hostname==="jabjunet.pages.dev"){location.replace("https://rtede.com"+location.pathname+location.search+location.hash);}</script>
 <script>(function(){try{var t=localStorage.getItem("hlkrx_theme");/* 저장된 테마가 있으면 그 선택을, 없으면(첫 방문) 기기·OS 설정과 무관하게 무조건 다크 모드로 시작한다 */document.documentElement.setAttribute("data-theme",(t==="dark"||t==="light")?t:"dark");var l=localStorage.getItem("hlkrx_lang");if(l==="en"){document.documentElement.setAttribute("lang","en");document.documentElement.setAttribute("data-lang","en")}}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
