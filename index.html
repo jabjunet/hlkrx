@@ -27966,7 +27966,7 @@ var lq=liqOf(pos);
 ph+='<tr><td><b>'+s+'</b> <span style="color:var(--mut)">'+pos.lev.toFixed(1)+'x</span> <span class="vt-side-tag '+pos.side+'">'+(pos.side==="long"?"롱":"숏")+'</span></td>'+
 '<td>'+fqS(pos.qty,s)+' '+base(s)+'</td><td>'+n2(pos.qty*price)+' USDT</td><td>'+fpS(pos.entry,s)+'</td><td>'+fpS(price,s)+'</td>'+
 '<td style="color:'+(u>0?"var(--up)":u<0?"var(--dn)":"")+'"><b>'+(u>0?"+":"")+n2(u)+' ('+(pct>0?"+":"")+pct.toFixed(2)+'%)</b></td>'+
-'<td>'+(lq>0?fpS(lq,s):"—")+'</td><td>'+n2(pos.margin)+' USDT</td><td>—</td><td style="white-space:nowrap"><button type="button" class="vt-tpsl-edit" data-vt-pos-toggle="'+s+'" title="TP/SL·닫기 설정">'+(pos.tp?fpS(pos.tp,s):"—")+' / '+(pos.sl?fpS(pos.sl,s):"—")+' ✎</button> <button type="button" class="vt-posclose" data-vt-pos-toggle="'+s+'" title="비율로 닫기">닫기</button></td></tr>'+
+'<td>'+(lq>0?fpS(lq,s):"—")+'</td><td>'+n2(pos.margin)+' USDT</td><td>—</td><td style="white-space:nowrap"><button type="button" class="vt-tpsl-edit" data-vt-pos-toggle="'+s+'" title="TP/SL·닫기 설정">'+(pos.tp?fpS(pos.tp,s):"—")+' / '+(pos.sl?fpS(pos.sl,s):"—")+' ✎</button> <button type="button" class="vt-posclose" data-vt-pos-toggle="'+s+'" title="비율로 닫기">✕</button></td></tr>'+
 
 '<tr class="vt-posexpand" data-vt-pos-expand="'+s+'" hidden><td colspan="10"><div class="vt-posctl"><span class="lbl">닫기</span>'+
 '<button type="button" class="vt-ratio" data-vt-close-pct="25" data-vt-close-sym="'+s+'">25%</button>'+
@@ -31672,7 +31672,7 @@ function perTrendInit(root){
    var host=document.createElement("div");root.appendChild(host);
    window.__rtHistTable(host,"PER 추이 기간별 데이터",["날짜","PER"],
     window.__rtMonthly(pts,function(v){return fmtV(v)+"배"}),
-    "각 달 마지막 관측값입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+    "각 달 마지막 관측값입니다. 최근 36개까지 로그인 없이, 전체는 로그인하면 그냥 볼 수 있어요.");
   }
  }catch(e){}
 }
@@ -31830,7 +31830,7 @@ function minerBox(sym,name,host,boxId){
     }
     window.__rtHistTable(host,(name||sym)+" 채굴자 수익 기간별 데이터",
      ["날짜","채굴자 수익(7일 평균)","가격"],rows,
-     "30일 간격 관측값입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+     "30일 간격 관측값입니다. 최근 36개까지 로그인 없이, 전체는 로그인하면 그냥 볼 수 있어요.");
    }
   }catch(e){}
  }
@@ -32227,7 +32227,7 @@ function liChartInit(root){
     if(!host){host=document.createElement("div");host.setAttribute("data-li-hist","1");root.appendChild(host)}
     window.__rtHistTable(host,def.label.split(" (")[0]+" 기간별 데이터",
      ["날짜","값"],window.__rtMonthly(def.pts,function(v){return liFmtV(v,def.dec)+(def.unit||"")}),
-     "각 달 마지막 관측값입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+     "각 달 마지막 관측값입니다. 최근 36개까지 로그인 없이, 전체는 로그인하면 그냥 볼 수 있어요.");
    }
   }catch(e){}
   if(rangeEl){
@@ -33235,7 +33235,7 @@ function wireEtfCharts(){
    if(window.__rtHistTable)window.__rtHistTable(host,
     coin+" "+(kind==="bar"?"일별 순유입":"누적 흐름")+" 기간별 데이터",
     ["날짜","일별 순유입","누적"],rows,
-    "표 값은 위 차트와 같은 ETF 흐름 시계열입니다. 최근 12개는 무료, 전체는 100포인트로 열 수 있어요.");
+    "표 값은 위 차트와 같은 ETF 흐름 시계열입니다. 최근 36개까지 로그인 없이, 전체는 로그인하면 그냥 볼 수 있어요.");
   });
  }catch(e){}
  if(!window.__etfRz){window.__etfRz=1;var rzT=null;window.addEventListener("resize",function(){
@@ -39908,7 +39908,7 @@ new MutationObserver(function(){drawAll()}).observe(document.documentElement,{ch
 @media(max-width:520px){#pf-ov{padding:12px}#pf-ov .lgbox{width:min(440px,calc(100vw - 24px))!important;max-width:min(440px,calc(100vw - 24px))!important}}
 </style>
 
-<!-- 메인 기간별 데이터 표 100포인트 게이트 (2026-12-24): 최근 12행 무료, 전체는 지표당 100포인트.
+<!-- 메인 기간별 데이터 표 로그인 게이트 (2026-12-29): 최근 36행은 로그인 없이, 전체는 로그인하면 그냥 본다.
      기존 포인트 장부(profiles/{uid}.pointBalance·pointLedger·unlockedSeries) 재사용, 한 번 연 지표는 재차감 없음.
      운영자(OPERATOR_EMAIL 일치 계정)는 게이트 없이 전부 본다. 게이트가 실패해도 차트·최신 값은 그대로 보인다. -->
 <style id="rt-main-gate-style">
@@ -39930,7 +39930,7 @@ new MutationObserver(function(){drawAll()}).observe(document.documentElement,{ch
 <script>
 /* 차트 아래 기간별 데이터 표 공용 생성기 (2026-12-25).
    표는 차트 아래에 처음부터 보이고, 최근 12개를 넘는 행은 아래
-   메인 게이트(rt-main-gate-js)가 100포인트로 가린다. 운영자는 무료. */
+   메인 게이트(rt-main-gate-js)가 로그인 전에는 가린다. 로그인하면 전부 보인다. */
 window.__rtHistTable=function(host,title,cols,rows,note){
  try{
   if(!host||!rows||rows.length<2)return;
@@ -39989,7 +39989,7 @@ function gateEl(wrap){
   return g;
  }
  g=document.createElement("div");g.className="rt-gate";
- g.innerHTML='<button type="button" class="rt-gate-btn">전체 역대 수치 열기 · 100포인트</button><p class="rt-gate-msg" role="status"></p>';
+ g.innerHTML='<button type="button" class="rt-gate-btn">로그인하고 전체 역대 수치 보기</button><p class="rt-gate-msg" role="status"></p>';
  var tbl=wrap.querySelector("table");
  if(tbl&&tbl.parentNode)tbl.parentNode.insertBefore(g,tbl.nextSibling);else wrap.appendChild(g);
  var gb=g.querySelector(".rt-gate-btn");gb.__rtBound=true;gb.addEventListener("click",function(){unlock(wrap)});
@@ -40014,7 +40014,7 @@ function apply(wrap){
   var m=/남은\s*([0-9,]+)개/.exec(more.textContent||"");
   if(m)wrap.__rtTotal=rows.length+parseInt(m[1].replace(/,/g,""),10);
   var total=Math.max(rows.length,wrap.__rtTotal||0);
-  var open=isOp()||!!unlocked[keyFor(wrap)];
+  var open=isOp()||!!user;
   var g=wrap.querySelector(".rt-gate");
   var hasPaid=total>FREE_MAX;
   wrap.dataset.rtLocked=(!open&&hasPaid)?"1":"";
@@ -40037,9 +40037,9 @@ function apply(wrap){
   if(!hasPaid){setDisp(g,"none");return}
   g=gateEl(wrap);setDisp(g,"");
   var btn=g.querySelector(".rt-gate-btn"),msg=g.querySelector(".rt-gate-msg");
-  if(!authReady){setText(btn,"전체 역대 수치 열기 · 100포인트");setText(msg,"최근 "+FREE_MAX+"개까지는 무료예요. 그 이전 전체 역대 수치는 지표당 100포인트로 열 수 있고, 한 번 연 지표는 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요.")}
-  else if(!user){setText(btn,"로그인하고 전체 역대 수치 열기 · 100포인트");setText(msg,"최근 "+FREE_MAX+"개까지는 무료예요. 로그인 후 포인트로 그 이전 전체를 열 수 있어요. 실제 현금 결제는 아직 도입 예정이에요.")}
-  else{setText(btn,"전체 역대 수치 열기 · 100포인트");setText(msg,"최근 "+FREE_MAX+"개까지는 무료예요. 보유 포인트 "+(balance==null?"—":balance.toLocaleString("ko-KR"))+"P예요. 열면 100포인트가 차감되고, 이 지표는 다음부터 다시 차감하지 않아요. 실제 현금 결제는 아직 도입 예정이에요.")}
+  if(!authReady){setText(btn,"로그인하고 전체 역대 수치 보기");setText(msg,"최근 "+FREE_MAX+"개까지는 로그인 없이 볼 수 있어요. 로그인하면 그 이전 전체 역대 수치도 그냥 볼 수 있어요.")}
+  else if(!user){setText(btn,"로그인하고 전체 역대 수치 보기");setText(msg,"최근 "+FREE_MAX+"개까지는 로그인 없이 볼 수 있어요. 로그인하면 그 이전 전체 역대 수치도 그냥 볼 수 있어요.")}
+  else{setText(btn,"전체 역대 수치 보기");setText(msg,"로그인했으니 전체 역대 수치를 그냥 볼 수 있어요.")}
  }catch(e){}
 }
 function applyAll(){document.querySelectorAll(".kpc-tblwrap,.dvt-tblwrap,.rt-histwrap").forEach(apply)}
@@ -40048,7 +40048,7 @@ function watch(wrap){
  wrap.addEventListener("click",function(e){
   var b=e.target&&e.target.closest?e.target.closest(".kpc-more"):null;
   if(!b||!wrap.contains(b))return;
-  var open=isOp()||!!unlocked[keyFor(wrap)];
+  var open=isOp()||!!user;
   if(open)return;
   if((wrap.__rtShown||FREE)<FREE_MAX){wrap.__rtShown=FREE_MAX;setTimeout(function(){apply(wrap)},0)}
  },true);
@@ -40074,21 +40074,7 @@ function unlock(wrap){
   return;
  }
  var r=ref();if(!r){msg.textContent="포인트 장부를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.";return}
- if(!confirm(title+" 전체 역대 수치를 100포인트로 열까요?"+(balance==null?"":"\n보유 "+balance.toLocaleString("ko-KR")+"P → "+(balance-PRICE).toLocaleString("ko-KR")+"P")))return;
- btn.disabled=true;
- r.transaction(function(cur){
-  cur=cur||{};cur.unlockedSeries=cur.unlockedSeries||{};
-  if(cur.unlockedSeries[key])return cur;
-  var b=typeof cur.pointBalance==="number"?cur.pointBalance:0;
-  if(b<PRICE)return;
-  cur.pointBalance=b-PRICE;cur.unlockedSeries[key]=true;return cur;
- },function(err,committed){
-  btn.disabled=false;
-  if(err){msg.textContent="차감하지 못했어요. 잠시 후 다시 시도해 주세요.";return}
-  if(!committed){msg.textContent="포인트가 부족해요. 프로필에서 포인트 수량과 충전 화면을 확인해 주세요. 실제 현금 결제는 아직 도입 예정이에요.";return}
-  try{r.child("pointLedger").push({type:"history-unlock-main",series:key,title:title,amount:-PRICE,ts:Date.now()})}catch(e){}
-  unlocked[key]=true;applyAll();
- });
+ applyAll();
 }
 function listen(){
  try{
