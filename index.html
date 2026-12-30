@@ -9402,6 +9402,8 @@ document.getElementById('bot-auto').addEventListener('click',function(){
  if(ab)ab.addEventListener('click',function(){safety.alerts=true;saveSafety();
   if(window.Notification&&Notification.permission==='default')Notification.requestPermission().then(function(){alertLabel();botNotify('봇 알림','진입·종료·중단을 알려드립니다')});
   else{alertLabel();botNotify('봇 알림','진입·종료·중단을 알려드립니다')}});
+ var tt=document.getElementById('bot-trades-toggle');
+ if(tt)tt.addEventListener('click',function(){var box=document.getElementById('bot-trades-box');var open=box&&box.style.display!=='none';if(box)box.style.display=open?'none':'block';tt.textContent=open?'거래내역 보기 ▼':'거래내역 접기 ▲';tt.setAttribute('aria-expanded',open?'false':'true')});
  var ta=document.getElementById('bot-trades-all');
  if(ta)ta.addEventListener('click',function(){showAllTrades=!showAllTrades;ta.textContent=showAllTrades?'최근 4개만 보기':'전체 기록 보기';renderAll()});
  var tc=document.getElementById('bot-trades-csv');
@@ -9481,8 +9483,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· <span id="bot-lev-method">신호형</span> · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
-<div class="bot-sec">거래 기록 <button type="button" class="bot-btn2" id="bot-trades-all">전체 기록 보기</button> <button type="button" class="bot-btn2" id="bot-trades-csv">기록 내려받기</button></div>
-<div class="bot-trades" id="bot-trades"></div>
+<div class="bot-sec">거래 기록 <button type="button" class="bot-btn2" id="bot-trades-toggle" aria-expanded="false" aria-controls="bot-trades-box">거래내역 보기 ▼</button></div>
+<div id="bot-trades-box" style="display:none"><div class="bot-sec" style="margin-top:2px"><button type="button" class="bot-btn2" id="bot-trades-all">전체 기록 보기</button> <button type="button" class="bot-btn2" id="bot-trades-csv">기록 내려받기</button></div>
+<div class="bot-trades" id="bot-trades"></div></div>
 <div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동을 켜면 서버에서 실행돼 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다. (로그인 계정에 저장)</div>
 </div>
 </div>
