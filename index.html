@@ -18799,7 +18799,7 @@ moreBtn.addEventListener("click",function(){
       nodes.forEach(function(n){cw.insertBefore(n,tblWrap)});
     }
   }catch(e){}
-  tblShown=Math.min(tblRows.length,tblShown+24); /* 한 번에 전부 펼치지 않고 24개씩 */
+  tblShown=tblRows.length; /* 2026-12-30: 더보기 한 번으로 전부 펼친다 */
   paintRows();
 });
 /* --- 기간별 데이터 표: 기간 선택 (빠른 칩 + 연도 직접 설정) --- */
@@ -18818,7 +18818,7 @@ function applyTblFilter(){
   if(!tblRowsAll){tblRows=null;return}
   if(!tblRange)tblRows=tblRowsAll.slice();
   else tblRows=tblRowsAll.filter(function(r){return r.t>=tblRange.t0&&r.t<=tblRange.t1});
-  tblShown=Math.min(12,tblRows.length); /* 2026-12-29: 옆 칸과 균형 맞추게 처음 12개만 */
+  tblShown=Math.min(10,tblRows.length); /* 2026-12-30: 기간별 데이터는 처음 10개만 */
   paintRows();
   updateTblRangeLabel();
 }
@@ -31256,7 +31256,7 @@ function makeTable(host,cfg){
   if(cfg.chartEl)bindChart(cfg.chartEl);
   var tbody=wrap.querySelector("tbody"),rangeEl=wrap.querySelector(".kpc-tblrange"),
       emptyEl=wrap.querySelector(".kpc-tempty"),moreBtn=wrap.querySelector(".kpc-more");
-  var period=cfg.defPeriod,rows=null,shown=30;
+  var period=cfg.defPeriod,rows=null,shown=10;
   function rowHTML(r,k){
     var tds='<td class="kpc-d">'+esc(r.label)+'</td>';
     r.vals.forEach(function(v){tds+='<td class="kpc-v">'+(v==null?"—":cfg.fmtVal(v))+'</td>'});
@@ -31290,8 +31290,8 @@ function makeTable(host,cfg){
   function load(){
     var r=null;
     try{r=cfg.getRows(period)}catch(e){r=null}
-    if(r&&typeof r.then==="function"){r.then(function(rr){rows=rr||[];shown=30;paint()}).catch(function(){rows=[];shown=30;paint()})}
-    else{rows=r||[];shown=30;paint()}
+    if(r&&typeof r.then==="function"){r.then(function(rr){rows=rr||[];shown=10;paint()}).catch(function(){rows=[];shown=10;paint()})}
+    else{rows=r||[];shown=10;paint()}
   }
   wrap.querySelectorAll("[data-trg]").forEach(function(b){
     b.addEventListener("click",function(){
@@ -31668,7 +31668,8 @@ function chart(series){
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img"><path d="'+area+'" fill="#56B4DC" opacity="0.14"/><path d="'+line+'" fill="none" stroke="#56B4DC" stroke-width="1.6" stroke-linejoin="round"/><circle cx="'+xy[imx][0]+'" cy="'+xy[imx][1]+'" r="3.5" fill="#56B4DC"/><circle cx="'+xy[imn][0]+'" cy="'+xy[imn][1]+'" r="3.5" fill="#56B4DC"/><text x="'+Math.min(xy[imx][0],W-150)+'" y="'+Math.max(xy[imx][1]-10,14)+'" font-size="13" fill="currentColor">최고 '+fmt(mx)+' · '+esc(pts[imx][0])+'</text><text x="'+Math.min(xy[imn][0],W-150)+'" y="'+Math.min(xy[imn][1]+20,H-6)+'" font-size="13" fill="currentColor">최저 '+fmt(mn)+' · '+esc(pts[imn][0])+'</text><text x="'+P+'" y="'+(H-6)+'" font-size="12" fill="currentColor" opacity=".6">'+esc(pts[0][0])+'</text><text x="'+(W-P-70)+'" y="'+(H-6)+'" font-size="12" fill="currentColor" opacity=".6">'+esc(pts[pts.length-1][0])+'</text></svg>';
 }
 function indDetail(x){
-  var rows=(x.series||[]).slice().reverse().map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+fmt(+p[1])+'</td></tr>'}).join('');
+  var rowArr=(x.series||[]).slice().reverse().map(function(p,i){return '<tr'+(i>=10?' class="am-more-row" style="display:none"':'')+'><td>'+esc(p[0])+'</td><td>'+fmt(+p[1])+'</td></tr>'});
+  var rows=rowArr.join('');
   openDetail('<p class="am-note">'+esc(x.category)+'</p><h2 style="margin:4px 0">'+esc(x.title)+'</h2>'
     +chart(x.series)
     +'<div class="am-big">'+fmt(x.value)+' <span style="font-size:15px">'+esc(x.unit||'')+'</span></div>'
@@ -31676,7 +31677,7 @@ function indDetail(x){
     +'<p class="am-note">기준일 '+esc(x.date||'—')+' · 출처 '+esc(x.source||'—')+'</p>'
     +(x.desc?'<p style="line-height:1.7">'+esc(x.desc)+'</p>':'')
     +(x.method?'<div class="am-card"><h3>산출 기준</h3><p class="am-note" style="font-size:13px">'+esc(x.method)+'</p></div>':'')
-    +(rows?'<div class="am-card"><h3>기간별 데이터</h3><table class="am-table"><tr><th>날짜</th><th>값</th></tr>'+rows+'</table></div>':'')
+    +(rows?'<div class="am-card"><h3>기간별 데이터</h3><table class="am-table"><tr><th>날짜</th><th>값</th></tr>'+rows+'</table>'+(rowArr.length>10?'<button type="button" class="kpc-more" onclick="var c=this.closest(\'.am-card\');c.querySelectorAll(\'.am-more-row\').forEach(function(r){r.style.display=\'\'});this.style.display=\'none\'">더 보기 · 남은 '+(rowArr.length-10)+'개</button>':'')+'</div>':'')
     +(x.url?'<p class="am-note">원문: <a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a></p>':''));
 }
 function card(title,sub,items,onclick){
@@ -40863,7 +40864,7 @@ window.__rtMonthly=function(pts,fmt){
 <script id="rt-main-gate-js">
 (function(){
 "use strict";
-var PRICE=100,FREE=12,FREE_MAX=36;
+var PRICE=100,FREE=10,FREE_MAX=36; /* 2026-12-30: 처음 10개, 더보기로 펼침 */
 var user=null,balance=null,unlocked={},authReady=false;
 function isOp(){try{var oe=(typeof OPERATOR_EMAIL!=="undefined"?String(OPERATOR_EMAIL||""):"").trim().toLowerCase();return !!oe&&!!user&&String(user.email||"").trim().toLowerCase()===oe}catch(e){return false}}
 function hash(s){var h=5381;s=String(s||"");for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "main_"+Math.abs(h).toString(36)}
@@ -40902,7 +40903,7 @@ function gateEl(wrap){
 }
 function moreEl(wrap){
  var b=wrap.querySelector(".kpc-more");
- if(!b){b=document.createElement("button");b.type="button";b.className="kpc-more rt-more";wrap.appendChild(b)}
+ if(!b){b=document.createElement("button");b.type="button";b.className="kpc-more rt-more";var note=wrap.querySelector(".rt-hist-note");if(note&&note.parentNode)note.parentNode.insertBefore(b,note);else wrap.appendChild(b)}
  return b;
 }
 function setText(el,t){if(el&&el.textContent!==t)el.textContent=t}
@@ -40923,18 +40924,25 @@ function apply(wrap){
   var g=wrap.querySelector(".rt-gate");
   var hasPaid=total>FREE_MAX;
   wrap.dataset.rtLocked=(!open&&hasPaid)?"1":"";
-  if(open||total<=FREE){
+  var desired=wrap.__rtShown||FREE;
+  if(total<=FREE){
    rows.forEach(function(r){r.style.display=""});
+   setDisp(g,"none");setDisp(more,"none");
+   return;
+  }
+  if(open){
+   var shownOpen=Math.min(desired,rows.length);
+   rows.forEach(function(r,i){r.style.display=i<shownOpen?"":"none"});
    setDisp(g,"none");
-   var rest=total-rows.length;
-   if(rest>0){setDisp(more,"");setText(more,"더 보기 · 남은 "+rest+"개")}
+   var restOpen=total-shownOpen;
+   if(restOpen>0){setDisp(more,"");setText(more,"더 보기 · 남은 "+restOpen+"개")}
    else setDisp(more,"none");
    return;
   }
-  var shown=Math.min(wrap.__rtShown,FREE_MAX,total);
+  var shown=Math.min(desired,FREE_MAX,total);
   rows.forEach(function(r,i){r.style.display=i<shown?"":"none"});
   if(shown<FREE_MAX&&total>shown){
-   setDisp(more,"");setText(more,"더 보기 · 무료로 "+Math.min(FREE_MAX,total)+"개까지 보기");
+   setDisp(more,"");setText(more,total<=FREE_MAX?("더 보기 · 남은 "+(total-shown)+"개"):("더 보기 · 무료로 "+FREE_MAX+"개까지 보기"));
    setDisp(g,"none");
    return;
   }
@@ -40954,7 +40962,7 @@ function watch(wrap){
   var b=e.target&&e.target.closest?e.target.closest(".kpc-more"):null;
   if(!b||!wrap.contains(b))return;
   var open=isOp()||!!user;
-  if(open)return;
+  if(open){wrap.__rtShown=1e9;setTimeout(function(){apply(wrap)},0);return}
   if((wrap.__rtShown||FREE)<FREE_MAX){wrap.__rtShown=FREE_MAX;setTimeout(function(){apply(wrap)},0)}
  },true);
  try{
