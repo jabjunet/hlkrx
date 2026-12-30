@@ -8989,7 +8989,7 @@ function __rtedeBotInit(){
 var SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','DOGEUSDT'];
 var btn=document.getElementById('bot-btn'),panel=document.getElementById('bot-panel');
 if(!btn||!panel)return;
-var timer=null,nextRun=0,botDetails={},botSel='';
+var timer=null,nextRun=0,botDetails={},botSel='',botSyms=ls('rtede_bot_syms',null);if(!Array.isArray(botSyms))botSyms=[ls('rtede_bot_sym','BTCUSDT')];botSyms=botSyms.filter(function(x){return SYMS.indexOf(x)>=0});
 var METHODS={
  signal:{name:'신호형',desc:'지표 57개 종합 점수가 ±38점을 넘으면 진입합니다 (기본값, 과거 시뮬레이션 1위 방식)',meta:'기준(신호형·수익 확대형): 진입 ±38점 · 익절 ATR 4배 · 손절 ATR 2.8배 · 익절 구간이 0.5%보다 짧으면 진입 금지 · 투입 비율 확대 · 익절가에 닿으면 절반 익절하고 나머지는 본전 손절로 더 먹습니다(반익반본) · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 수익을 크게 노리는 대신 승률은 낮아질 수 있고 미래 수익을 보장하지 않습니다.'},
  grid:{name:'그리드',desc:'최근 구간 아래쪽이면 사고 위쪽이면 파는 구간 반복 방식입니다',meta:'기준(그리드·수익 확대형): 최근 50봉 구간 아래 35%에서 롱 · 위 35%에서 숏 · 한 칸 간격 최소 0.5%(익절 구간 0.5%보다 짧으면 진입 금지) · 손절 ATR 3배 · 비율 10% 고정 · 반익반본 · 주말 신규 진입 금지. 횡보장에서만 유리할 수 있고 추세가 강하면 불리합니다.'},
@@ -9178,16 +9178,16 @@ function run(){
  if(!linked()){st.textContent='계정 연결 중…';
   ensureLinked(function(ok){if(ok)run();else st.textContent='계정 연결이 늦어지고 있어요 — 잠시 뒤 다시 눌러주세요'});
   return}
- st.textContent='판단 중…';
+ st.textContent=botSyms.length?botSyms.map(function(x){return x.replace('USDT','')}).join('·')+' 판단 중…':'판단할 종목을 골라주세요';
  if(auto)arm();
  var weekend=[0,6].indexOf(new Date().getDay())>=0;
- Promise.all(SYMS.map(function(sym){
+ Promise.all(botSyms.map(function(sym){
   return fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=1h&limit=300').then(function(r){return r.json()}).then(function(k){return {sym:sym,r:score(k)}}).catch(function(){return {sym:sym,r:null}});
  })).then(function(rows){
   var pos=positions();botDetails={};
   rows.forEach(function(x){if(x.r)lastPrices[x.sym]=x.r.price});
-  document.getElementById('bot-grid').innerHTML=rows.map(function(x){
-   if(!x.r){botDetails[x.sym]='<b>'+x.sym.replace('USDT','')+'</b> 시세 조회 실패 — 잠시 뒤 지금 판단을 다시 눌러주세요.';return '<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="'+(botSel===x.sym)+'"><span class="bot-dot w"></span><b>'+x.sym.replace('USDT','')+'</b> 조회 실패</button>'}
+  var judgedHtml={};rows.forEach(function(x){
+   if(!x.r){botDetails[x.sym]='<b>'+x.sym.replace('USDT','')+'</b> 시세 조회 실패 — 잠시 뒤 지금 판단을 다시 눌러주세요.';judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot w"></span><b>'+x.sym.replace('USDT','')+'</b> 조회 실패</button>';return}
    var r=x.r,dec=0,ratio=0,tpM=4,slM=2.8,reason='',tpDist=0;
    var rangePos=(r.price-r.lo50)/((r.hi50-r.lo50)||1);
    if(method==='grid'){
@@ -9241,17 +9241,18 @@ function run(){
    var curPnl=cur?posPnl(cur,r.price):null;
    var posTx=cur?(' · 계정 포지션 '+(cur.side>0?'롱':'숏')+' '+(Math.round(cur.ratio*10)/10)+'% · 매매자금 '+fmtMoney(cur.notional)+' USDT · 진입 '+fmtPrice(cur.entry)+' · 손익 '+fmtSigned(curPnl)+' USDT · 익절 '+fmtPrice(cur.tp)+' · 손절 '+fmtPrice(cur.sl)):'';
    botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?'진입 비율 '+ratio+'%':'진입 기준 미달')+(weekend&&dec?' · 주말이라 신규 진입 금지':'')+posTx;
-   return '<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="'+(botSel===x.sym)+'"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?' · '+ratio+'%':'')+'</button>';
-  }).join('');
+   judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?' · '+ratio+'%':'')+'</button>';
+  });
+  document.getElementById('bot-grid').innerHTML=SYMS.map(function(s){return judgedHtml[s]||'<button type="button" class="bot-chip" data-bot-sym="'+s+'" aria-pressed="false" title="누르면 켜기"><span class="bot-dot w"></span><b>'+s.replace('USDT','')+'</b> 꺼짐</button>'}).join('');
   var bd=document.getElementById('bot-detail');if(botSel&&botDetails[botSel]){bd.innerHTML=botDetails[botSel];bd.hidden=false}else{bd.hidden=true;botSel=''}
   account.lastRunAt=Date.now();saveAccount();renderAll();
-  st.textContent='마지막 판단 '+timeText(account.lastRunAt);
+  st.textContent=botSyms.length?('마지막 판단 '+timeText(account.lastRunAt)):'판단할 종목을 골라주세요';
  }).catch(function(){st.textContent='판단 실패 — 잠시 뒤 다시 눌러주세요';renderAll()});
 }
 document.getElementById('bot-grid').addEventListener('click',function(e){
  var c=e.target.closest?e.target.closest('[data-bot-sym]'):null;if(!c)return;
  var sym=c.getAttribute('data-bot-sym'),bd=document.getElementById('bot-detail');
- if(botSel===sym){botSel='';bd.hidden=true}else{botSel=sym;bd.innerHTML=botDetails[sym]||'';bd.hidden=!botDetails[sym]}
+ var ix=botSyms.indexOf(sym);if(ix>=0){botSyms.splice(ix,1);if(botSel===sym)botSel=''}else{botSyms.push(sym);botSel=sym}save('rtede_bot_syms',botSyms);run();return
  panel.querySelectorAll('[data-bot-sym]').forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-bot-sym')===botSel))});
 });
 btn.addEventListener('click',function(){
@@ -9306,7 +9307,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </div>
 <div class="bot-sec" id="bot-pos-title">지금 포지션</div>
 <div class="bot-tablewrap" id="bot-pos-wrap"></div>
-<div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 누르면 아래에 작게 요약이 뜹니다</span></div>
+<div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
 <div class="bot-line" id="bot-grid"></div>
 <div class="bot-detail" id="bot-detail" hidden></div>
 <div class="bot-sec">최근 거래</div>
