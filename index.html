@@ -9466,6 +9466,21 @@ if(seedBest)seedBest.addEventListener('click',function(){
  if(lp)lp.value=safety.lossPct;if(dp)dp.value=safety.dailyPct;if(cp)cp.value=safety.consecLimit;
  markSeed();renderAll();syncServerBot();botNotify('가장 좋은 배분 적용','비트+이더 · 전체 40% · 종목당 20% · AI 자동 · 1회 손실 한도 1.5%');run();
 });
+(function(){var btn=document.getElementById('bot-settings-confirm'),st=document.getElementById('bot-settings-saved'),box=document.getElementById('bot-settings-box');
+function dirty(){if(st){st.textContent='바뀐 설정이 있어요 — 설정 확인을 눌러 주세요';st.style.color='#f0b90b'}if(btn)btn.textContent='설정 확인'}
+if(box){box.addEventListener('input',function(e){if(e.target!==btn)dirty()});box.addEventListener('click',function(e){if(e.target!==btn&&e.target.closest&&e.target.closest('button'))dirty()})}
+if(btn)btn.addEventListener('click',function(){
+ function num(id,key,min,max){var el=document.getElementById(id);if(el){safety[key]=Math.max(min,Math.min(max,+el.value||safety[key]));el.value=safety[key]}}
+ num('bot-loss-pct','lossPct',0.1,20);num('bot-daily-pct','dailyPct',0.1,50);num('bot-liq-pct','liqPct',10,95);
+ num('bot-consec','consecLimit',1,20);num('bot-slip','slipPct',0,1);num('bot-fund','fundPct',0,1);
+ var si=document.getElementById('bot-seed-total');if(si){seed.totalPct=Math.max(5,Math.min(100,+si.value||seed.totalPct));si.value=seed.totalPct}
+ saveSafety();saveSeed();markSeed();renderAll();syncServerBot();
+ var d=new Date(),hh=('0'+d.getHours()).slice(-2),mm=('0'+d.getMinutes()).slice(-2);
+ if(st){st.textContent='설정됨 ✓ '+hh+':'+mm+' · 1회 손실 한도 '+safety.lossPct+'% · 하루 최대 손실 '+safety.dailyPct+'% · 전체 투입 '+seed.totalPct+'%';st.style.color='#19c37d'}
+ btn.textContent='설정됨 ✓';
+ botNotify('설정 확인','설정됨 · 1회 손실 한도 '+safety.lossPct+'% · 하루 최대 손실 '+safety.dailyPct+'% · 전체 투입 '+seed.totalPct+'%');
+ run();
+});})();
 markSeed();markAi();markMethod();markLev();renderAll();
 if(account.lastRunAt)document.getElementById('bot-status').textContent='마지막 판단 '+timeText(account.lastRunAt);
 ensureLinked(function(ok){renderAll();if(ok&&auto)run()});
@@ -9695,6 +9710,7 @@ document.getElementById('realbot-disconnect').addEventListener('click',function(
 <div class="bot-safety" id="bot-seed-view" style="margin-top:4px"></div>
 <div class="bot-safety" id="bot-stats2"></div>
 <div class="bot-alert" id="bot-alert"></div>
+<div class="bot-safety" style="margin-top:8px"><button type="button" class="bot-btn2" id="bot-settings-confirm" style="background:#19c37d;color:#fff;border-color:#19c37d;font-weight:700;padding:7px 16px">설정 확인</button> <span id="bot-settings-saved" style="font-weight:700;color:var(--mut)">설정값을 넣고 설정 확인을 눌러 주세요</span></div>
 </div>
 <div class="bot-sec" id="bot-pos-title">지금 포지션</div>
 <div class="bot-tablewrap" id="bot-pos-wrap"></div>
