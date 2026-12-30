@@ -8949,6 +8949,17 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 #p-chart .bot-status-pill.off .bot-pulse{background:#5b6b82;animation:none}
 @keyframes botPulse{0%{box-shadow:0 0 0 0 rgba(25,195,125,.5)}70%{box-shadow:0 0 0 7px rgba(25,195,125,0)}100%{box-shadow:0 0 0 0 rgba(25,195,125,0)}}
 #p-chart .bot-methods{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+#p-chart .bot-levs{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+#p-chart .bot-levs .bot-sub{font-weight:700}
+#p-chart .bot-levbtn{background:transparent;color:var(--tx,#e8edf5);border:1px solid var(--bd);border-radius:999px;padding:4px 9px;cursor:pointer;font:inherit;font-size:12px}
+#p-chart .bot-levbtn[aria-pressed="true"]{background:#f0b90b;border-color:#f0b90b;color:#241a00;font-weight:800}
+#p-chart .bot-levin{width:52px;background:rgba(127,150,180,.1);color:var(--tx,#e8edf5);border:1px solid var(--bd);border-radius:999px;padding:4px 8px;font:inherit;font-size:12px;text-align:center}
+#p-chart .bot-levtable{width:100%;border-collapse:collapse;margin-top:5px;font-size:12px}
+#p-chart .bot-levtable th{color:var(--mut);text-align:right;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}
+#p-chart .bot-levtable th:first-child{text-align:left}
+#p-chart .bot-levtable td{text-align:right;padding:4px 6px;border-bottom:1px solid rgba(127,150,180,.16);white-space:nowrap;font-variant-numeric:tabular-nums}
+#p-chart .bot-levtable td:first-child{text-align:left;font-weight:700}
+#p-chart .bot-levtable tr.on td{background:rgba(240,185,11,.12)}
 #p-chart .bot-mbtn{background:transparent;color:var(--tx,#e8edf5);border:1px solid var(--bd);border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:12px}
 #p-chart .bot-mbtn[aria-pressed="true"]{background:#19c37d;border-color:#19c37d;color:#06281a;font-weight:700}
 #p-chart .bot-btn2{background:rgba(127,150,180,.12);color:var(--tx,#e8eef7);border:1px solid var(--bd);border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:12px}
@@ -9000,6 +9011,13 @@ var METHODS={
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var method=ls('rtede_bot_method','signal');if(!METHODS[method])method='signal';
+var botLev=Math.max(1,Math.min(50,Math.round(+ls('rtede_bot_lev',1))||1));
+function markLev(){panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-lev')===botLev))});
+ var inp=document.getElementById('bot-lev-in');if(inp&&+inp.value!==botLev)inp.value=botLev;
+ panel.querySelectorAll('[data-lev-row]').forEach(function(r){r.classList.toggle('on',+r.getAttribute('data-lev-row')===botLev)})}
+function setLev(v){botLev=Math.max(1,Math.min(50,Math.round(+v)||1));save('rtede_bot_lev',botLev);markLev();run()}
+panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.addEventListener('click',function(){setLev(b.getAttribute('data-bot-lev'))})});
+document.getElementById('bot-lev-in').addEventListener('change',function(){setLev(this.value)});
 var auto=!!ls('rtede_bot_auto',false);
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
@@ -9094,7 +9112,7 @@ function renderAll(){
   pos.map(function(p){var price=lastPrices[p.sym],pnl=posPnl(p,price);
    var reason=(typeof p.score==='number')?((p.score>0?'+':'')+p.score+'점'+(p.longs?' · 지표 '+p.longs+'개 롱':'')):
     ((METHODS[p.method]||METHODS.signal).name+(p.adds?' · 추가 '+p.adds+'번':''));
-   return '<tr><td><b>'+p.sym.replace('USDT','')+'</b></td><td><span class="bot-pill '+(p.side>0?'l':'s')+'">'+(p.side>0?'롱':'숏')+'</span></td><td>'+(Math.round(p.ratio*10)/10)+'%</td><td>'+fmtMoney(p.notional)+' USDT</td><td>'+fmtPrice(p.entry)+'</td><td>'+fmtPrice(price)+'</td><td>'+pnlHtml(pnl,pnl!==null&&p.notional?pnl/p.notional*100:null)+'</td><td>'+fmtPrice(p.tp)+' / '+fmtPrice(p.sl)+'</td><td class="bot-sub">'+reason+'</td></tr>'}).join('')+'</table>';
+   return '<tr><td><b>'+p.sym.replace('USDT','')+'</b></td><td><span class="bot-pill '+(p.side>0?'l':'s')+'">'+(p.side>0?'롱':'숏')+'</span></td><td>'+(Math.round(p.ratio*10)/10)+'%'+(p.lev>1?' · '+Math.round(p.lev*10)/10+'배':'')+'</td><td>'+fmtMoney(p.notional)+' USDT</td><td>'+fmtPrice(p.entry)+'</td><td>'+fmtPrice(price)+'</td><td>'+pnlHtml(pnl,pnl!==null&&p.notional?pnl/p.notional*100:null)+'</td><td>'+fmtPrice(p.tp)+' / '+fmtPrice(p.sl)+'</td><td class="bot-sub">'+reason+'</td></tr>'}).join('')+'</table>';
  }
  var trades=document.getElementById('bot-trades');
  if(!account.trades.length)trades.innerHTML='<div>아직 거래 기록이 없습니다</div>';
@@ -9222,7 +9240,7 @@ function run(){
      var maxAdds=method==='combo'?2:3,adverse=cur.side>0?(cur.entry-r.price):(r.price-cur.entry);
      if(adverse>=r.atr&&(cur.adds||0)<maxAdds){
        var addRatio=method==='martin'?cur.base*Math.pow(2,(cur.adds||0)+1):cur.base;
-       var added=b.addBot({sym:x.sym,price:r.price,notional:b.equity()*addRatio/100,
+       var added=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:b.equity()*addRatio/100*botLev,
         tp:cur.entry+cur.side*r.atr*tpM,sl:cur.entry-cur.side*r.atr*slM});
        if(added){cur=added;logTrade('add',cur,null)}
      }
@@ -9230,8 +9248,8 @@ function run(){
    if(dec&&!weekend&&!cur&&!closedNow){
      if(b.hasManual(x.sym)){reason+=' · 내 포지션이 있어 봇은 진입하지 않음'}
      else{
-       cur=b.openBot({sym:x.sym,side:dec,price:r.price,ratio:ratio,base:ratio,method:method,
-        notional:b.equity()*ratio/100,score:r.score,longs:r.longs,count:r.count,
+       cur=b.openBot({sym:x.sym,side:dec,price:r.price,ratio:ratio,base:ratio,method:method,lev:botLev,
+        notional:b.equity()*ratio/100*botLev,score:r.score,longs:r.longs,count:r.count,
         tp:r.price+dec*r.atr*tpM,sl:r.price-dec*r.atr*slM,tpStep:r.atr*2});
        if(cur)logTrade('entry',cur,null);
        else reason+=' · 가용 잔고가 부족해 진입하지 않음';
@@ -9239,9 +9257,9 @@ function run(){
    }
    var shortSym=x.sym.replace('USDT','');
    var curPnl=cur?posPnl(cur,r.price):null;
-   var posTx=cur?(' · 계정 포지션 '+(cur.side>0?'롱':'숏')+' '+(Math.round(cur.ratio*10)/10)+'% · 매매자금 '+fmtMoney(cur.notional)+' USDT · 진입 '+fmtPrice(cur.entry)+' · 손익 '+fmtSigned(curPnl)+' USDT · 익절 '+fmtPrice(cur.tp)+' · 손절 '+fmtPrice(cur.sl)):'';
-   botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?'진입 비율 '+ratio+'%':'진입 기준 미달')+(weekend&&dec?' · 주말이라 신규 진입 금지':'')+posTx;
-   judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?' · '+ratio+'%':'')+'</button>';
+   var posTx=cur?(' · 계정 포지션 '+(cur.side>0?'롱':'숏')+' '+(Math.round(cur.ratio*10)/10)+'%'+(cur.lev>1?' · '+Math.round(cur.lev*10)/10+'배':'')+' · 매매자금 '+fmtMoney(cur.notional)+' USDT · 진입 '+fmtPrice(cur.entry)+' · 손익 '+fmtSigned(curPnl)+' USDT · 익절 '+fmtPrice(cur.tp)+' · 손절 '+fmtPrice(cur.sl)):'';
+   botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?'진입 비율 '+ratio+'% (증거금) · 레버리지 '+botLev+'배':'진입 기준 미달')+(weekend&&dec?' · 주말이라 신규 진입 금지':'')+posTx;
+   judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?' · '+ratio+'%'+(botLev>1?' · '+botLev+'배':''):'')+'</button>';
   });
   document.getElementById('bot-grid').innerHTML=SYMS.map(function(s){return judgedHtml[s]||'<button type="button" class="bot-chip" data-bot-sym="'+s+'" aria-pressed="false" title="누르면 켜기"><span class="bot-dot w"></span><b>'+s.replace('USDT','')+'</b> 꺼짐</button>'}).join('');
   var bd=document.getElementById('bot-detail');if(botSel&&botDetails[botSel]){bd.innerHTML=botDetails[botSel];bd.hidden=false}else{bd.hidden=true;botSel=''}
@@ -9268,7 +9286,7 @@ document.getElementById('bot-auto').addEventListener('click',function(){
  auto=!auto;save('rtede_bot_auto',auto);
  if(auto){run()}else{if(timer)clearTimeout(timer);timer=null;nextRun=0;renderAll()}
 });
-markMethod();renderAll();
+markMethod();markLev();renderAll();
 if(account.lastRunAt)document.getElementById('bot-status').textContent='마지막 판단 '+timeText(account.lastRunAt);
 ensureLinked(function(ok){renderAll();if(ok&&auto)run()});
 }
@@ -9295,6 +9313,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-mbtn" data-bot-method="martin" aria-pressed="false">마틴게일</button>
 <button type="button" class="bot-mbtn" data-bot-method="combo" aria-pressed="false">콤보</button>
 </span><span class="bot-mdesc" id="bot-method-desc"></span>
+<span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
+<button type="button" class="bot-levbtn" data-bot-lev="1" aria-pressed="true">1배</button>
+<button type="button" class="bot-levbtn" data-bot-lev="2" aria-pressed="false">2배</button>
+<button type="button" class="bot-levbtn" data-bot-lev="3" aria-pressed="false">3배</button>
+<button type="button" class="bot-levbtn" data-bot-lev="5" aria-pressed="false">5배</button>
+<button type="button" class="bot-levbtn" data-bot-lev="10" aria-pressed="false">10배</button>
+<button type="button" class="bot-levbtn" data-bot-lev="20" aria-pressed="false">20배</button>
+<input class="bot-levin" id="bot-lev-in" type="number" min="1" max="50" step="1" value="1" aria-label="레버리지 직접 입력 (1~50배)" title="1~50배 직접 입력">배
+</span>
 <button type="button" class="bot-btn2" id="bot-run">지금 판단</button>
 <button type="button" class="bot-btn2" id="bot-auto" aria-pressed="false">자동 켜기</button>
 <button type="button" class="bot-btn2" id="bot-close" aria-label="봇 칸 접기" aria-expanded="true">접기 ▲</button></div>
@@ -9310,6 +9337,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
 <div class="bot-line" id="bot-grid"></div>
 <div class="bot-detail" id="bot-detail" hidden></div>
+<div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· 신호형 · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
+<div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
+<div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
 <div class="bot-sec">최근 거래</div>
 <div class="bot-trades" id="bot-trades"></div>
 <div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동은 이 페이지가 열려 있는 동안 15분마다 판단합니다.</div>
@@ -29028,12 +29058,13 @@ else wsClose()}).observe(sec,{attributes:true,attributeFilter:["hidden"]});
 /* ---------- 봇 연동 다리: 봇이 내 가상매매 계정에 직접 주문을 넣는다 ----------
    봇 자금은 따로 있지 않고 이 계정 총자산(totalEquity)이며, 봇 포지션은
    state.positions에 bot 표시를 달고 들어가 아래 포지션 표·총자산·순위·
-   차트 라인에 그대로 반영된다. 레버리지 1배(증거금=매매자금) */
+   차트 라인에 그대로 반영된다. 레버리지는 사용자가 고르고(기본 1배),
+   비율은 증거금 비율, 매매자금=증거금×레버리지 */
 function botMapPos(sym){
 var pos=state.positions[sym];if(!pos||!pos.bot)return null;
 var eq=totalEquity();
 return{sym:sym,side:pos.side==="long"?1:-1,entry:pos.entry,qty:pos.qty,
-margin:pos.margin,notional:pos.qty*pos.entry,
+margin:pos.margin,lev:pos.lev||1,notional:pos.qty*pos.entry,
 ratio:eq>0?pos.margin/eq*100:0,base:pos.botBase||pos.botRatio||0,
 adds:pos.botAdds||0,method:pos.botMethod||"signal",score:pos.botScore,
 longs:pos.botLongs||0,count:pos.botCount||0,tp:pos.tp,sl:pos.sl,
@@ -29046,11 +29077,12 @@ botPositions:function(){var out=[];for(var k in state.positions){var m=botMapPos
 hasManual:function(sym){var p=state.positions[sym];return !!(p&&!p.bot)},
 openBot:function(o){
 if(!o||state.positions[o.sym]||!(o.price>0)||!(o.notional>0))return null;
-var notional=Math.min(o.notional,state.cash/(1+FEE));
+var lev=Math.max(1,Math.min(50,Math.round(+o.lev)||1));
+var notional=Math.min(o.notional,state.cash/(1/lev+FEE));
 if(notional<100)return null;
-var qty=notional/o.price,fee=notional*FEE,side=o.side>0?"long":"short";
-state.cash-=notional+fee;
-state.positions[o.sym]={side:side,qty:qty,entry:o.price,margin:notional,lev:1,
+var qty=notional/o.price,fee=notional*FEE,side=o.side>0?"long":"short",margin=notional/lev;
+state.cash-=margin+fee;
+state.positions[o.sym]={side:side,qty:qty,entry:o.price,margin:margin,lev:lev,
 tp:o.tp||0,sl:o.sl||0,ts:Date.now(),bot:true,botRatio:o.ratio||0,botBase:o.base||o.ratio||0,
 botMethod:o.method||"signal",botScore:(o.score==null?null:o.score),botLongs:o.longs||0,
 botCount:o.count||0,botAdds:0,botHalfDone:false,botTpStep:o.tpStep||0};
@@ -29058,12 +29090,13 @@ hist(o.sym,"봇 진입",side,qty,o.price,0,fee,"봇 "+(o.method||"signal"));
 save();_botKey="";renderAll();return botMapPos(o.sym)},
 addBot:function(o){
 var pos=state.positions[o.sym];if(!pos||!pos.bot||!(o.price>0)||!(o.notional>0))return null;
-var notional=Math.min(o.notional,state.cash/(1+FEE));
+var lev=Math.max(1,Math.min(50,Math.round(+o.lev)||pos.lev||1));
+var notional=Math.min(o.notional,state.cash/(1/lev+FEE));
 if(notional<100)return null;
-var qty=notional/o.price,fee=notional*FEE;
-state.cash-=notional+fee;
+var qty=notional/o.price,fee=notional*FEE,margin=notional/lev;
+state.cash-=margin+fee;
 pos.entry=(pos.entry*pos.qty+o.price*qty)/(pos.qty+qty);
-pos.qty+=qty;pos.margin+=notional;pos.lev=pos.entry*pos.qty/pos.margin;
+pos.qty+=qty;pos.margin+=margin;pos.lev=pos.entry*pos.qty/pos.margin;
 if(o.tp)pos.tp=o.tp;if(o.sl)pos.sl=o.sl;
 pos.botAdds=(pos.botAdds||0)+1;pos.botHalfDone=false;
 hist(o.sym,"봇 추가 진입",pos.side,qty,o.price,0,fee,"봇 "+(pos.botMethod||""));
