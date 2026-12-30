@@ -9463,7 +9463,89 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </span>
 </div>
 
-<div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 가상매매이며 실제 주문은 나가지 않습니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
+<div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 기본 가상매매이며, 실제 거래소 계정을 연결해 실제매매를 켠 경우에만 실제 주문이 나갑니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
+<div class="bot-sec">실제 거래소 연결 <button type="button" class="bot-btn2" id="realbot-toggle" aria-expanded="false">실제매매 연결 보기 ▼</button> <span class="bot-sub">각자 자기 바이낸스 선물 계정 · 기본 꺼짐</span></div>
+<div id="realbot-box" class="bot-foldbox" style="display:none">
+<div style="font-size:13px;line-height:1.7">
+<b>실제 돈으로 주문이 나가는 기능입니다.</b> 연결만으로는 주문이 나가지 않고, 아래에서 실제매매를 켜야 가상 봇 포지션을 내 실제 계정에서 따라갑니다. 봇 자동도 함께 켜져 있어야 합니다.<br>
+1) 바이낸스 API 관리에서 새 키를 만듭니다. <b>읽기 + 선물만 켜고, 출금·이체는 반드시 끕니다</b> (출금 권한이 켜진 키는 여기서 거부합니다).<br>
+2) IP 제한에 이 서버 주소 <b>223.130.139.20</b> 만 허용합니다.<br>
+3) 아래에 키를 넣고 연결합니다. 키는 이 기기나 사이트에 저장되지 않고, 서버에서 암호화해 보관합니다. 연결을 끊으면 서버에서도 지웁니다.
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+<input id="realbot-key" type="text" autocomplete="off" placeholder="API 키" style="flex:1 1 220px;min-height:34px;border-radius:10px;padding:6px 10px">
+<input id="realbot-secret" type="password" autocomplete="off" placeholder="API 시크릿" style="flex:1 1 220px;min-height:34px;border-radius:10px;padding:6px 10px">
+<label>사용할 금액 <input id="realbot-alloc" type="number" min="10" max="1000000" step="10" value="100" style="width:90px;min-height:34px;border-radius:10px;padding:6px 10px"> USDT</label>
+<button type="button" class="bot-btn2" id="realbot-connect">계정 연결</button>
+</div>
+<div id="realbot-status" style="margin-top:8px;font-size:13px;line-height:1.7">연결 상태를 확인하려면 로그인해 주세요.</div>
+<label style="display:block;margin-top:8px;font-size:13px"><input type="checkbox" id="realbot-confirm"> 실제 돈으로 주문이 나가고, 손실이 날 수 있는 것을 이해했습니다.</label>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<button type="button" class="bot-btn2" id="realbot-enable">실제매매 켜기</button>
+<button type="button" class="bot-btn2" id="realbot-closeall">긴급 중단 · 실제 포지션 전부 닫기</button>
+<button type="button" class="bot-btn2" id="realbot-disconnect">연결 끊기 (키 삭제)</button>
+</div>
+</div>
+<script>
+(function(){
+var box=document.getElementById('realbot-box');if(!box)return;
+var st=document.getElementById('realbot-status'),enabled=false;
+document.getElementById('realbot-toggle').addEventListener('click',function(){
+ var open=box.style.display==='none';box.style.display=open?'':'none';
+ this.textContent=open?'실제매매 연결 접기 ▲':'실제매매 연결 보기 ▼';
+ this.setAttribute('aria-expanded',open?'true':'false');if(open)refresh();
+});
+function token(){return new Promise(function(res,rej){
+ try{
+  if(typeof firebase==='undefined'||!firebase.auth)throw new Error('로그인이 필요합니다.');
+  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  var u=firebase.auth().currentUser;if(!u)throw new Error('먼저 로그인해 주세요.');
+  u.getIdToken().then(res,rej);
+ }catch(e){rej(e)}
+})}
+function call(path,method,body){return token().then(function(t){
+ return fetch('https://api.rtede.com'+path,{method:method||'GET',
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},
+  body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()});
+})}
+function show(j){
+ enabled=!!j.enabled;
+ document.getElementById('realbot-enable').textContent=enabled?'실제매매 끄기':'실제매매 켜기';
+ if(!j.connected){st.textContent='아직 연결된 실제 계정이 없습니다. 가상매매만 돌아갑니다.';return}
+ var t='연결됨 · 키 '+j.masked+' · 사용할 금액 '+(j.allocUsdt||100)+' USDT · 실제매매 '+(enabled?'켜짐':'꺼짐');
+ if(j.balance)t+=' · 선물 잔고 '+Math.round(j.balance.wallet)+' USDT (사용 가능 '+Math.round(j.balance.available)+')';
+ if(j.positions&&j.positions.length)t+=' · 실제 포지션 '+j.positions.map(function(p){return p.sym.replace('USDT','')+' '+p.qty}).join(', ');
+ if(j.lastError)t+=' · '+j.lastError;
+ st.textContent=t;
+}
+function refresh(){call('/realbot/status').then(show).catch(function(e){st.textContent='연결 상태 확인 실패: '+e.message+' (서버 설치 전이면 이렇게 나옵니다)'})}
+document.getElementById('realbot-connect').addEventListener('click',function(){
+ var k=document.getElementById('realbot-key'),sec=document.getElementById('realbot-secret');
+ st.textContent='연결 확인 중…';
+ call('/realbot/connect','POST',{apiKey:k.value,apiSecret:sec.value,allocUsdt:+document.getElementById('realbot-alloc').value||100})
+ .then(function(j){k.value='';sec.value='';if(!j.ok)throw new Error(j.error||'연결 실패');show(j);st.textContent+=' — 아직 실제매매는 꺼져 있습니다.'})
+ .catch(function(e){sec.value='';st.textContent='연결 실패: '+e.message});
+});
+document.getElementById('realbot-enable').addEventListener('click',function(){
+ var next=!enabled;
+ if(next&&!document.getElementById('realbot-confirm').checked){st.textContent='먼저 실제 돈 주문 확인 칸에 체크해 주세요.';return}
+ if(next&&!confirm('실제 돈으로 주문이 나갑니다. 켤까요?'))return;
+ call('/realbot/enable','POST',{enabled:next,confirm:next,allocUsdt:+document.getElementById('realbot-alloc').value||100})
+ .then(function(j){if(!j.ok)throw new Error(j.error||'실패');refresh()})
+ .catch(function(e){st.textContent='실패: '+e.message});
+});
+document.getElementById('realbot-closeall').addEventListener('click',function(){
+ if(!confirm('실제 포지션을 전부 닫고 실제매매를 끌까요?'))return;
+ call('/realbot/close-all','POST',{}).then(function(j){if(!j.ok)throw new Error(j.error||'실패');refresh()})
+ .catch(function(e){st.textContent='실패: '+e.message});
+});
+document.getElementById('realbot-disconnect').addEventListener('click',function(){
+ if(!confirm('연결을 끊고 서버의 키를 지울까요? 열려 있는 실제 포지션은 그대로 남습니다.'))return;
+ call('/realbot/disconnect','POST',{}).then(function(j){if(!j.ok)throw new Error(j.error||'실패');show({connected:false})})
+ .catch(function(e){st.textContent='실패: '+e.message});
+});
+})();
+</script>
 <div class="bot-detail" id="bot-ai-state" style="margin-top:8px"><b>AI 시장 판단</b> · 지금 판단을 누르면 시장 상황을 보고 방식과 레버리지를 자동으로 고릅니다 (최대 3배, 마틴게일은 고르지 않음)</div>
 <div class="bot-stats">
 <div class="bot-stat"><div class="k">가상 자산</div><div class="v" id="bot-equity">—</div></div>
