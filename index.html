@@ -8949,15 +8949,27 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 #p-chart .bot-meta{font-size:12px;color:var(--mut);line-height:1.6}
 #p-chart .bot-btn2{background:#1d2a3a;color:#fff;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 #p-chart .bot-pos{margin-top:10px;font-size:13px;line-height:1.7}
+#p-chart .bot-methods{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#p-chart .bot-methods .lb{font-size:13px;font-weight:800}
+#p-chart .bot-mbtn{background:transparent;color:var(--tx,#e8edf5);border:1px solid var(--bd);border-radius:999px;padding:5px 13px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700}
+#p-chart .bot-mbtn[aria-pressed="true"]{background:var(--ac,#2ebd85);border-color:var(--ac,#2ebd85);color:#06281c}
+#p-chart .bot-mdesc{font-size:12px;color:var(--mut)}
 </style>
 <div id="bot-panel" hidden>
 <div class="bot-hd"><b>자동매매봇</b><span class="bot-sub">지표 종합 점수로 롱/숏/관망 · 가상매매 (실제 주문 없음)</span>
 <button type="button" class="bot-btn2" id="bot-run">지금 판단</button>
 <button type="button" class="bot-btn2" id="bot-auto" aria-pressed="false">자동 켜기</button>
 <span class="bot-sub" id="bot-status">봇 칸을 열면 판단을 시작합니다</span></div>
+<div class="bot-methods" role="group" aria-label="어떤 봇을 쓸지 고르기"><span class="lb">어떤 봇을 쓸까요?</span>
+<button type="button" class="bot-mbtn" data-bot-method="signal" aria-pressed="true">신호형</button>
+<button type="button" class="bot-mbtn" data-bot-method="grid" aria-pressed="false">그리드</button>
+<button type="button" class="bot-mbtn" data-bot-method="dca" aria-pressed="false">분할매수</button>
+<button type="button" class="bot-mbtn" data-bot-method="martin" aria-pressed="false">마틴게일</button>
+<button type="button" class="bot-mbtn" data-bot-method="combo" aria-pressed="false">콤보</button>
+<span class="bot-mdesc" id="bot-method-desc"></span></div>
 <div class="bot-grid" id="bot-grid"></div>
 <div class="bot-pos" id="bot-pos"></div>
-<div class="bot-meta">기준: 진입 ±38점 · 익절 ATR 0.8배 · 손절 ATR 2.8배 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 과거 시뮬레이션(수수료 포함 1,000가지 조합 중 조건 만족 1위): 5년 승률 81% +2.7% · 1년 80% +1.1% · 90일 83% +0.9% · 30일 85% +1.2%. 과거 결과이며 미래 수익을 보장하지 않습니다.</div>
+<div class="bot-meta" id="bot-meta">기준: 진입 ±38점 · 익절 ATR 0.8배 · 손절 ATR 2.8배 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 과거 시뮬레이션(수수료 포함 1,000가지 조합 중 조건 만족 1위): 5년 승률 81% +2.7% · 1년 80% +1.1% · 90일 83% +0.9% · 30일 85% +1.2%. 과거 결과이며 미래 수익을 보장하지 않습니다.</div>
 </div>
 <script>
 (function(){
@@ -8965,6 +8977,22 @@ var SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','DOGEUSDT'];
 var btn=document.getElementById('bot-btn'),panel=document.getElementById('bot-panel');
 if(!btn||!panel)return;
 var timer=null,auto=false;
+var METHODS={
+ signal:{name:'신호형',desc:'지표 57개 종합 점수가 ±38점을 넘으면 진입합니다 (기본값, 과거 시뮬레이션 1위 방식)',meta:'기준(신호형): 진입 ±38점 · 익절 ATR 0.8배 · 손절 ATR 2.8배 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 과거 시뮬레이션(수수료 포함 1,000가지 조합 중 조건 만족 1위): 5년 승률 81% +2.7% · 1년 80% +1.1% · 90일 83% +0.9% · 30일 85% +1.2%. 과거 결과이며 미래 수익을 보장하지 않습니다.'},
+ grid:{name:'그리드',desc:'최근 구간 아래쪽이면 사고 위쪽이면 파는 구간 반복 방식입니다',meta:'기준(그리드): 최근 50봉 구간 아래 35%에서 롱 · 위 35%에서 숏 · 익절 ATR 0.5배(한 칸) · 손절 ATR 3배 · 비율 5% 고정 · 주말 신규 진입 금지. 과거 시뮬레이션에서는 승률 60~75%였지만 네 기간 모두 손실이었습니다. 횡보장에서만 유리할 수 있고 추세가 강하면 불리합니다.'},
+ dca:{name:'분할매수',desc:'작게 먼저 들어가고, 반대로 가면 나눠서 더 사는 방식입니다',meta:'기준(분할매수): 추세 점수 ±20점부터 비율 3%로 진입 · 반대로 ATR만큼 가면 같은 크기로 최대 3번 추가 · 익절 ATR 1.2배 · 손절 ATR 4배 · 주말 신규 진입 금지. 과거 시뮬레이션에서는 승률 94~98%로 높았지만 긴 기간에서는 크게 잃었습니다. 승률이 높아도 한 번의 큰 손실이 문제입니다.'},
+ martin:{name:'마틴게일',desc:'반대로 갈 때마다 두 배로 더 사는 고위험 방식입니다',meta:'기준(마틴게일): 추세 점수 ±20점부터 비율 2%로 진입 · 반대로 ATR만큼 갈 때마다 두 배씩 최대 3번 추가 · 익절 ATR 1.2배 · 손절 ATR 4배 · 주말 신규 진입 금지. 승률은 가장 높게 나오지만 연속으로 틀리면 손실이 빠르게 커지는 고위험 방식입니다.'},
+ combo:{name:'콤보',desc:'신호형 진입에 분할 추가와 넓은 익절을 합친 방식입니다',meta:'기준(콤보): 진입 ±38점 · 비율은 점수 강도대로 · 반대로 ATR만큼 가면 같은 크기로 최대 2번 추가 · 익절 ATR 1배 · 손절 ATR 3.2배 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 신호형과 분할매수를 합친 방식이며 과거 결과는 미래 수익을 보장하지 않습니다.'}
+};
+var method=ls('rtede_bot_method','signal');if(!METHODS[method])method='signal';
+function markMethod(){
+ panel.querySelectorAll('[data-bot-method]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-method')===method))});
+ document.getElementById('bot-method-desc').textContent=METHODS[method].desc;
+ document.getElementById('bot-meta').textContent=METHODS[method].meta;
+}
+panel.querySelectorAll('[data-bot-method]').forEach(function(b){
+ b.addEventListener('click',function(){method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
+});
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function ema(a,n){var k=2/(n+1),o=[],p=a[0];for(var i=0;i<a.length;i++){p=i?a[i]*k+p*(1-k):a[i];o.push(p)}return o}
@@ -9019,12 +9047,13 @@ function score(k){
  [3,7,14,30,60,90,120,150].forEach(function(n){add('SMA변형'+n,price-sma(c,n)[last])});
  [3,8,21,34,55,89].forEach(function(n){add('EMA변형'+n,price-ema(c,n)[last])});
  var total=pts.reduce(function(a,x){return a+x},0);
- return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length};
+ var hi50=Math.max.apply(null,h.slice(-50)),lo50=Math.min.apply(null,l.slice(-50));
+ return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length,rsi:r,hi50:hi50,lo50:lo50};
 }
 function renderPos(){
  var pos=ls('rtede_bot_pos',[]),el=document.getElementById('bot-pos');
  if(!pos.length){el.innerHTML='가상 포지션 없음';return}
- el.innerHTML='<b>가상 포지션</b><br>'+pos.map(function(p){return p.sym+' '+(p.side>0?'롱':'숏')+' 진입 '+p.entry+' · 비율 '+p.ratio+'% · 익절 '+p.tp.toFixed(4)+' · 손절 '+p.sl.toFixed(4)}).join('<br>');
+ el.innerHTML='<b>가상 포지션</b><br>'+pos.map(function(p){return p.sym+' '+(p.side>0?'롱':'숏')+' ('+((METHODS[p.method]||METHODS.signal).name)+(p.adds?' · 추가 '+p.adds+'번':'')+') 진입 '+p.entry+' · 비율 '+p.ratio+'% · 익절 '+p.tp.toFixed(4)+' · 손절 '+p.sl.toFixed(4)}).join('<br>');
 }
 function run(){
  var st=document.getElementById('bot-status');st.textContent='판단 중…';
@@ -9035,16 +9064,38 @@ function run(){
   var pos=ls('rtede_bot_pos',[]);
   document.getElementById('bot-grid').innerHTML=rows.map(function(x){
    if(!x.r)return '<div class="bot-card"><b>'+x.sym+'</b><div class="bot-meta">시세 조회 실패</div></div>';
-   var r=x.r,dec=r.score>=38?1:r.score<=-38?-1:0;
-   var ratio=dec?Math.max(2,Math.min(20,Math.round(Math.abs(r.score)/5))):0;
+   var r=x.r,dec=0,ratio=0,tpM=0.8,slM=2.8,reason='';
+   var rangePos=(r.price-r.lo50)/((r.hi50-r.lo50)||1);
+   if(method==='grid'){
+     dec=rangePos<=0.35?1:rangePos>=0.65?-1:0;ratio=dec?5:0;tpM=0.5;slM=3;
+     reason='구간 위치 '+Math.round(rangePos*100)+'% (아래 35% 롱 · 위 35% 숏)';
+   }else if(method==='dca'||method==='martin'){
+     dec=r.score>=20?1:r.score<=-20?-1:0;ratio=dec?(method==='martin'?2:3):0;tpM=1.2;slM=4;
+     reason='추세 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±20점)';
+   }else{
+     dec=r.score>=38?1:r.score<=-38?-1:0;
+     ratio=dec?Math.max(2,Math.min(20,Math.round(Math.abs(r.score)/5))):0;
+     if(method==='combo'){tpM=1;slM=3.2}
+     reason='종합 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±38점)';
+   }
    var cls=dec>0?'bot-long':dec<0?'bot-short':'bot-wait';
    var label=dec>0?'롱':dec<0?'숏':'관망';
    // TP/SL check + entry (paper)
    pos=pos.filter(function(p){if(p.sym!==x.sym)return true;var hit=p.side>0?(r.price>=p.tp||r.price<=p.sl):(r.price<=p.tp||r.price>=p.sl);return !hit});
-   if(dec&&!weekend&&!pos.some(function(p){return p.sym===x.sym})){
-     pos.push({sym:x.sym,side:dec,entry:r.price,ratio:ratio,tp:r.price+dec*r.atr*0.8,sl:r.price-dec*r.atr*2.8,at:Date.now()});
+   var cur=pos.filter(function(p){return p.sym===x.sym})[0];
+   if(cur&&!weekend&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
+     var maxAdds=method==='combo'?2:3,adverse=cur.side>0?(cur.entry-r.price):(r.price-cur.entry);
+     if(adverse>=r.atr&&(cur.adds||0)<maxAdds){
+       var addRatio=method==='martin'?cur.base*Math.pow(2,(cur.adds||0)+1):cur.base;
+       cur.entry=(cur.entry*cur.ratio+r.price*addRatio)/(cur.ratio+addRatio);
+       cur.ratio+=addRatio;cur.adds=(cur.adds||0)+1;
+       cur.tp=cur.entry+cur.side*r.atr*tpM;cur.sl=cur.entry-cur.side*r.atr*slM;
+     }
    }
-   return '<div class="bot-card"><b>'+x.sym+'</b> <span class="'+cls+'">'+label+'</span><div class="bot-score '+cls+'">'+(r.score>0?'+':'')+r.score+'점</div><div class="bot-meta">현재가 '+r.price+'<br>지표 '+r.count+'개 · 롱 '+r.longs+' / 숏 '+r.shorts+'<br>'+(dec?'진입 비율 '+ratio+'%':'진입 기준 ±38점 미달')+(weekend&&dec?'<br>주말이라 신규 진입 금지':'')+'</div></div>';
+   if(dec&&!weekend&&!cur){
+     pos.push({sym:x.sym,side:dec,entry:r.price,ratio:ratio,base:ratio,adds:0,method:method,tp:r.price+dec*r.atr*tpM,sl:r.price-dec*r.atr*slM,at:Date.now()});
+   }
+   return '<div class="bot-card"><b>'+x.sym+'</b> <span class="'+cls+'">'+label+'</span><div class="bot-score '+cls+'">'+(r.score>0?'+':'')+r.score+'점</div><div class="bot-meta">현재가 '+r.price+'<br>지표 '+r.count+'개 · 롱 '+r.longs+' / 숏 '+r.shorts+'<br>'+reason+'<br>'+(dec?'진입 비율 '+ratio+'%':'진입 기준 미달')+(weekend&&dec?'<br>주말이라 신규 진입 금지':'')+'</div></div>';
   }).join('');
   save('rtede_bot_pos',pos);renderPos();
   st.textContent='마지막 판단 '+new Date().toLocaleTimeString('ko-KR');
@@ -9059,7 +9110,7 @@ document.getElementById('bot-auto').addEventListener('click',function(){
  auto=!auto;this.textContent=auto?'자동 끄기':'자동 켜기';this.setAttribute('aria-pressed',auto?'true':'false');
  if(auto){run();timer=setInterval(run,15*60*1000)}else if(timer){clearInterval(timer);timer=null}
 });
-renderPos();
+markMethod();renderPos();
 })();
 </script>
 <div class="vt-info" aria-label="종목 정보">
