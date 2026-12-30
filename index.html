@@ -9483,7 +9483,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 3) 키는 이 기기나 사이트에 저장되지 않고, 서버에서 암호화해 보관합니다. 연결을 끊으면 서버에서도 지웁니다. 하리에서는 사용할 금액이 USDC 기준입니다.
 </div>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+<div id="realbot-inputs" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
 <input id="realbot-key" type="text" autocomplete="off" placeholder="API 키" style="flex:1 1 220px;min-height:34px;border-radius:10px;padding:6px 10px">
 <input id="realbot-secret" type="password" autocomplete="off" placeholder="API 시크릿" style="flex:1 1 220px;min-height:34px;border-radius:10px;padding:6px 10px">
 <input id="realbot-hl-address" type="text" autocomplete="off" placeholder="하리 본 지갑 주소 (0x…)" style="display:none;flex:1 1 220px;min-height:34px;border-radius:10px;padding:6px 10px">
@@ -9491,9 +9491,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <label>사용할 금액 <input id="realbot-alloc" type="number" min="10" max="1000000" step="10" value="100" style="width:90px;min-height:34px;border-radius:10px;padding:6px 10px"> <span id="realbot-alloc-unit">USDT</span></label>
 <button type="button" class="bot-btn2" id="realbot-connect">계정 연결</button>
 </div>
+<div id="realbot-connected" style="display:none;margin-top:8px;padding:12px;border:1px solid rgba(45,212,191,.5);border-radius:12px;background:rgba(45,212,191,.07)">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+<div style="font-size:15px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#2dd4bf;margin-right:7px"></span><b id="realbot-card-title">연결됨</b> <span id="realbot-card-masked" style="opacity:.75;font-size:13px"></span></div>
+<span id="realbot-card-state" style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid rgba(45,212,191,.6)">실제매매 꺼짐</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<div style="flex:1 1 140px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.12)"><div style="font-size:11px;opacity:.7">잔고</div><div id="realbot-card-balance" style="font-size:16px;font-weight:700">—</div></div>
+<div style="flex:1 1 140px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.12)"><div style="font-size:11px;opacity:.7">사용 가능</div><div id="realbot-card-available" style="font-size:16px;font-weight:700">—</div></div>
+<div style="flex:1 1 180px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.12)"><div style="font-size:11px;opacity:.7">실제 포지션</div><div id="realbot-card-positions" style="font-size:14px;font-weight:700">없음</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
+<label>사용할 금액 <input id="realbot-alloc2" type="number" min="10" max="1000000" step="10" value="100" style="width:90px;min-height:34px;border-radius:10px;padding:6px 10px"> <span id="realbot-alloc2-unit">USDT</span></label>
+<button type="button" class="bot-btn2" id="realbot-alloc-apply">금액 적용</button>
+<button type="button" class="bot-btn2" id="realbot-change-key">키 바꾸기</button>
+</div>
+<div id="realbot-card-note" style="margin-top:8px;font-size:12px;opacity:.8"></div>
+</div>
 <div id="realbot-status" style="margin-top:8px;font-size:13px;line-height:1.7">연결 상태를 확인하려면 로그인해 주세요.</div>
-<label style="display:block;margin-top:8px;font-size:13px"><input type="checkbox" id="realbot-confirm"> 실제 돈으로 주문이 나가고, 손실이 날 수 있는 것을 이해했습니다.</label>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<label id="realbot-confirm-wrap" style="display:none;margin-top:8px;font-size:13px"><input type="checkbox" id="realbot-confirm"> 실제 돈으로 주문이 나가고, 손실이 날 수 있는 것을 이해했습니다.</label>
+<div id="realbot-actions" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px">
 <button type="button" class="bot-btn2" id="realbot-enable">실제매매 켜기</button>
 <button type="button" class="bot-btn2" id="realbot-closeall">긴급 중단 · 실제 포지션 전부 닫기</button>
 <button type="button" class="bot-btn2" id="realbot-disconnect">연결 끊기 (키 삭제)</button>
@@ -9502,7 +9519,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>
 (function(){
 var box=document.getElementById('realbot-box');if(!box)return;
-var st=document.getElementById('realbot-status'),enabled=false,exchange='binance';
+var st=document.getElementById('realbot-status'),enabled=false,exchange='binance',connected=false,formOverride=false;
 function exName(){return exchange==='hyperliquid'?'하이퍼리퀴드':'바이낸스'}
 function setExchange(ex){exchange=ex;
  document.getElementById('realbot-ex-binance').setAttribute('aria-pressed',ex==='binance'?'true':'false');
@@ -9514,7 +9531,8 @@ function setExchange(ex){exchange=ex;
  document.getElementById('realbot-hl-address').style.display=ex==='hyperliquid'?'':'none';
  document.getElementById('realbot-hl-key').style.display=ex==='hyperliquid'?'':'none';
  document.getElementById('realbot-alloc-unit').textContent=ex==='hyperliquid'?'USDC':'USDT';
- refresh();}
+ document.getElementById('realbot-alloc2-unit').textContent=ex==='hyperliquid'?'USDC':'USDT';
+ formOverride=false;connected=false;applyView();st.style.display='';st.textContent='연결 상태 확인 중…';refresh();}
 document.getElementById('realbot-ex-binance').addEventListener('click',function(){setExchange('binance')});
 document.getElementById('realbot-ex-hyperliquid').addEventListener('click',function(){setExchange('hyperliquid')});
 document.getElementById('realbot-toggle').addEventListener('click',function(){
@@ -9536,44 +9554,68 @@ function call(path,method,body){return token().then(function(t){
   body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()});
 })}
 function show(j){
- enabled=!!j.enabled;
+ enabled=!!j.enabled;connected=!!j.connected;if(connected)formOverride=false;
  document.getElementById('realbot-enable').textContent=enabled?'실제매매 끄기':'실제매매 켜기';
- if(!j.connected){st.textContent=exName()+'에 아직 연결된 실제 계정이 없습니다. 가상매매만 돌아갑니다.';return}
- var t=exName()+' 연결됨 · '+(exchange==='hyperliquid'?'지갑 ':'키 ')+j.masked+' · 사용할 금액 '+(j.allocUsdt||100)+' '+(exchange==='hyperliquid'?'USDC':'USDT')+' · 실제매매 '+(enabled?'켜짐':'꺼짐');
- if(j.balance)t+=' · 잔고 '+Math.round(j.balance.wallet)+' '+(exchange==='hyperliquid'?'USDC':'USDT')+' (사용 가능 '+Math.round(j.balance.available)+')';
- if(j.positions&&j.positions.length)t+=' · 실제 포지션 '+j.positions.map(function(p){return p.sym.replace('USDT','')+' '+p.qty}).join(', ');
- if(j.lastError)t+=' · '+j.lastError;
- st.textContent=t;
+ applyView();
+ if(!connected){st.style.display='';st.textContent=exName()+'에 아직 연결된 실제 계정이 없습니다. 가상매매만 돌아갑니다.';return}
+ var unit=exchange==='hyperliquid'?'USDC':'USDT';
+ document.getElementById('realbot-card-title').textContent=exName()+' 연결됨';
+ document.getElementById('realbot-card-masked').textContent=(exchange==='hyperliquid'?'지갑 ':'키 ')+(j.masked||'');
+ var badge=document.getElementById('realbot-card-state');
+ badge.textContent=enabled?'실제매매 켜짐':'실제매매 꺼짐';
+ badge.style.color=enabled?'#2dd4bf':'#f0b90b';
+ badge.style.borderColor=enabled?'rgba(45,212,191,.6)':'rgba(240,185,11,.6)';
+ document.getElementById('realbot-card-balance').textContent=j.balance?Math.round(j.balance.wallet)+' '+unit:'—';
+ document.getElementById('realbot-card-available').textContent=j.balance?Math.round(j.balance.available)+' '+unit:'—';
+ document.getElementById('realbot-card-positions').textContent=(j.positions&&j.positions.length)?j.positions.map(function(p){return p.sym.replace('USDT','')+' '+p.qty}).join(', '):'없음';
+ if(j.allocUsdt){document.getElementById('realbot-alloc').value=j.allocUsdt;document.getElementById('realbot-alloc2').value=j.allocUsdt}
+ document.getElementById('realbot-card-note').textContent=j.lastError?j.lastError:(enabled?'봇 자동이 켜져 있으면 가상 봇 포지션을 실제 계정에서 따라갑니다.':'연결만 된 상태입니다. 아래 실제매매 켜기를 눌러야 실제 주문이 나갑니다.');
+ st.style.display='none';st.textContent='';
 }
-function refresh(){call('/realbot/status','POST',{exchange:exchange}).then(show).catch(function(e){st.textContent='연결 상태 확인 실패: '+e.message+' (서버 설치 전이면 이렇게 나옵니다)'})}
+function applyView(){
+ var form=!connected||formOverride;
+ document.getElementById('realbot-guide-'+exchange).style.display=form?'':'none';
+ document.getElementById('realbot-guide-'+(exchange==='binance'?'hyperliquid':'binance')).style.display='none';
+ document.getElementById('realbot-inputs').style.display=form?'flex':'none';
+ document.getElementById('realbot-connected').style.display=connected&&!formOverride?'':'none';
+ document.getElementById('realbot-actions').style.display=connected?'flex':'none';
+ document.getElementById('realbot-confirm-wrap').style.display=connected&&!enabled?'block':'none';
+}
+function refresh(){call('/realbot/status','POST',{exchange:exchange}).then(show).catch(function(e){st.style.display='';st.textContent='연결 상태 확인 실패: '+e.message+' (서버 설치 전이면 이렇게 나옵니다)'})}
 document.getElementById('realbot-connect').addEventListener('click',function(){
  var k=document.getElementById('realbot-key'),sec=document.getElementById('realbot-secret');
  var ha=document.getElementById('realbot-hl-address'),hk=document.getElementById('realbot-hl-key');
- st.textContent='연결 확인 중…';
+ st.style.display='';st.textContent='연결 확인 중…';
  var payload=exchange==='hyperliquid'
   ?{exchange:exchange,hlAddress:ha.value,hlAgentKey:hk.value,allocUsdt:+document.getElementById('realbot-alloc').value||100}
   :{exchange:exchange,apiKey:k.value,apiSecret:sec.value,allocUsdt:+document.getElementById('realbot-alloc').value||100};
  call('/realbot/connect','POST',payload)
- .then(function(j){k.value='';sec.value='';hk.value='';if(!j.ok)throw new Error(j.error||'연결 실패');show(j);st.textContent+=' — 아직 실제매매는 꺼져 있습니다.'})
- .catch(function(e){sec.value='';hk.value='';st.textContent='연결 실패: '+e.message});
+ .then(function(j){k.value='';sec.value='';hk.value='';if(!j.ok)throw new Error(j.error||'연결 실패');show(j)})
+ .catch(function(e){sec.value='';hk.value='';st.style.display='';st.textContent='연결 실패: '+e.message});
 });
 document.getElementById('realbot-enable').addEventListener('click',function(){
  var next=!enabled;
- if(next&&!document.getElementById('realbot-confirm').checked){st.textContent='먼저 실제 돈 주문 확인 칸에 체크해 주세요.';return}
+ if(next&&!document.getElementById('realbot-confirm').checked){st.style.display='';st.textContent='먼저 실제 돈 주문 확인 칸에 체크해 주세요.';return}
  if(next&&!confirm('실제 돈으로 주문이 나갑니다. 켤까요?'))return;
- call('/realbot/enable','POST',{exchange:exchange,enabled:next,confirm:next,allocUsdt:+document.getElementById('realbot-alloc').value||100})
+ call('/realbot/enable','POST',{exchange:exchange,enabled:next,confirm:next,allocUsdt:+(connected?document.getElementById('realbot-alloc2').value:document.getElementById('realbot-alloc').value)||100})
  .then(function(j){if(!j.ok)throw new Error(j.error||'실패');refresh()})
- .catch(function(e){st.textContent='실패: '+e.message});
+ .catch(function(e){st.style.display='';st.textContent='실패: '+e.message});
 });
 document.getElementById('realbot-closeall').addEventListener('click',function(){
  if(!confirm('실제 포지션을 전부 닫고 실제매매를 끌까요?'))return;
  call('/realbot/close-all','POST',{exchange:exchange}).then(function(j){if(!j.ok)throw new Error(j.error||'실패');refresh()})
- .catch(function(e){st.textContent='실패: '+e.message});
+ .catch(function(e){st.style.display='';st.textContent='실패: '+e.message});
+});
+document.getElementById('realbot-change-key').addEventListener('click',function(){formOverride=true;applyView();st.style.display='';st.textContent='새 키를 넣고 계정 연결을 누르면 기존 연결이 바뀝니다.'});
+document.getElementById('realbot-alloc-apply').addEventListener('click',function(){
+ call('/realbot/enable','POST',{exchange:exchange,enabled:enabled,confirm:true,allocUsdt:+document.getElementById('realbot-alloc2').value||100})
+ .then(function(j){if(!j.ok)throw new Error(j.error||'실패');refresh()})
+ .catch(function(e){st.style.display='';st.textContent='실패: '+e.message});
 });
 document.getElementById('realbot-disconnect').addEventListener('click',function(){
  if(!confirm(exName()+' 연결을 끊고 서버의 키를 지울까요? 열려 있는 실제 포지션은 그대로 남습니다.'))return;
  call('/realbot/disconnect','POST',{exchange:exchange}).then(function(j){if(!j.ok)throw new Error(j.error||'실패');show({connected:false})})
- .catch(function(e){st.textContent='실패: '+e.message});
+ .catch(function(e){st.style.display='';st.textContent='실패: '+e.message});
 });
 })();
 </script>
