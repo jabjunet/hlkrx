@@ -9012,10 +9012,13 @@ function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catc
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var method=ls('rtede_bot_method','signal');if(!METHODS[method])method='signal';
 var botLev=Math.max(1,Math.min(50,Math.round(+ls('rtede_bot_lev',1))||1));
+var aiAuto=ls('rtede_bot_ai',true)!==false,aiRegime='';
+function markAi(){var b=document.getElementById('bot-ai');if(b){b.textContent=aiAuto?'AI 자동 켜짐':'AI 자동 꺼짐';b.setAttribute('aria-pressed',aiAuto?'true':'false')}}
+function aiOff(){if(aiAuto){aiAuto=false;save('rtede_bot_ai',false);markAi();var el=document.getElementById('bot-ai-state');if(el)el.textContent='AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다'}}
 function markLev(){panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-lev')===botLev))});
  var inp=document.getElementById('bot-lev-in');if(inp&&+inp.value!==botLev)inp.value=botLev;
  panel.querySelectorAll('[data-lev-row]').forEach(function(r){r.classList.toggle('on',+r.getAttribute('data-lev-row')===botLev)})}
-function setLev(v){botLev=Math.max(1,Math.min(50,Math.round(+v)||1));save('rtede_bot_lev',botLev);markLev();run()}
+function setLev(v){aiOff();botLev=Math.max(1,Math.min(50,Math.round(+v)||1));save('rtede_bot_lev',botLev);markLev();run()}
 panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.addEventListener('click',function(){setLev(b.getAttribute('data-bot-lev'))})});
 document.getElementById('bot-lev-in').addEventListener('change',function(){setLev(this.value)});
 var botOn=ls('rtede_bot_on',true)!==false;var auto=botOn&&!!ls('rtede_bot_auto',false);
@@ -9024,6 +9027,9 @@ safety.lossPct=Math.max(0.1,Math.min(20,+safety.lossPct||2));
 safety.dailyPct=Math.max(0.1,Math.min(50,+safety.dailyPct||3));
 safety.liqPct=Math.max(10,Math.min(95,+safety.liqPct||70));
 safety.alerts=safety.alerts!==false;
+safety.consecLimit=Math.max(1,Math.min(20,Math.round(+safety.consecLimit||3)));
+safety.slipPct=Math.max(0,Math.min(1,+safety.slipPct||0.02));
+safety.fundPct=Math.max(0,Math.min(1,+safety.fundPct||0.01));
 var showAllTrades=false;
 function saveSafety(){save('rtede_bot_safety',safety)}
 var serverBotOk=false;
@@ -9033,8 +9039,8 @@ function syncServerBot(){
   if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
   var u=firebase.auth().currentUser;if(!u||!u.uid)return;
   var pr=firebase.database().ref('profiles/'+u.uid+'/botServer').update({
-   enabled:!!(botOn&&auto),syms:botSyms.slice(),method:method,lev:botLev,
-   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct},
+   enabled:!!(botOn&&auto),syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,aiRegime:aiRegime,
+   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct},
    updatedAt:Date.now()});
   if(pr&&pr.catch)pr.catch(function(){});
  }catch(e){}
@@ -9051,9 +9057,21 @@ function botNotify(title,body){var el=document.getElementById('bot-alert');if(el
  if(!safety.alerts)return;
  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body||''})}catch(e){}}
 function dailyLossHalted(eq){ensureDay(eq);return account.dayBase>0&&(eq-account.dayBase)<=-account.dayBase*safety.dailyPct/100}
+function closedTrades(){return account.trades.filter(function(t){return typeof t.pnl==='number'})}
+function lossStreak(){var n=0,ct=closedTrades();for(var i=0;i<ct.length;i++){if(ct[i].pnl<0)n++;else break}return n}
+function consecHalted(){return lossStreak()>=safety.consecLimit}
+function botStats(){var ct=closedTrades(),gp=0,gl=0,wins=0,losses=0;
+ ct.forEach(function(t){if(t.pnl>0){gp+=t.pnl;wins++}else if(t.pnl<0){gl+=-t.pnl;losses++}});
+ var pf=gl>0?gp/gl:(gp>0?Infinity:0),aw=wins?gp/wins:0,al=losses?gl/losses:0,rr=al>0?aw/al:0;
+ var hist=(account.equityHist||[]).map(function(x){return x.eq}),peak=-Infinity,mdd=0;
+ hist.forEach(function(eq){if(eq>peak)peak=eq;if(peak>0)mdd=Math.max(mdd,(peak-eq)/peak*100)});
+ return {pf:pf,rr:rr,mdd:mdd,streak:lossStreak(),wins:wins,losses:losses}}
+function recordEquity(eq){if(!Array.isArray(account.equityHist))account.equityHist=[];
+ var h=account.equityHist,now=Date.now();
+ if(!h.length||now-h[h.length-1].at>60000||Math.abs(eq-h[h.length-1].eq)>eq*0.001){h.push({at:now,eq:Math.round(eq)});account.equityHist=h.slice(-300);saveAccount()}}
 function safeSl(price,side,sl,lev){var liqDist=price/Math.max(1,lev)*0.9;var maxDist=liqDist*safety.liqPct/100;
  var dist=Math.abs(price-sl);if(dist>maxDist)return{sl:price-side*maxDist,adjusted:true};return{sl:sl,adjusted:false}}
-function capNotional(eq,planned,price,sl){var distPct=Math.abs(price-sl)/price+0.001;
+function capNotional(eq,planned,price,sl){var distPct=Math.abs(price-sl)/price+0.001+safety.slipPct*2/100+safety.fundPct/100;
  var maxN=eq*safety.lossPct/100/distPct;return Math.min(planned,maxN)}
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
@@ -9158,20 +9176,32 @@ function renderAll(){
   var extra=t.kind==='entry'||t.kind==='add'?(' · 비율 '+t.ratio+'%'+(typeof t.score==='number'?' · '+(t.score>0?'+':'')+t.score+'점':'')):
    (typeof t.pnl==='number'?' · '+pnlHtml(t.pnl,t.pct):'');
   return '<div><span class="t">'+timeText(t.at)+'</span>'+t.sym.replace('USDT','')+' '+(t.side>0?'롱':'숏')+' '+label+extra+'</div>'}).join('');
+ recordEquity(eq);
+ var bs=botStats(),stEl=document.getElementById('bot-stats2');
+ if(stEl)stEl.innerHTML='<span>최대 낙폭 <b>-'+bs.mdd.toFixed(2)+'%</b></span><span>손익비 <b>'+(bs.rr?bs.rr.toFixed(2):'—')+'</b></span><span>Profit Factor <b>'+(bs.pf===Infinity?'∞':bs.pf?bs.pf.toFixed(2):'—')+'</b></span><span>연속 손실 <b>'+bs.streak+'/'+safety.consecLimit+'회</b>'+(consecHalted()?' · 신규 진입 중단':'')+'</span><span>비용 반영 · 수수료 각 0.05% · 슬리피지 각 '+safety.slipPct+'% · 펀딩 8시간 '+safety.fundPct+'%</span>';
+ var gr=document.getElementById('bot-graph');
+ if(gr){var h=(account.equityHist||[]);if(h.length<2)gr.innerHTML='<div class="bot-empty">자산 기록이 쌓이면 그래프가 그려집니다</div>';
+  else{var vals=h.map(function(x){return x.eq}),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
+   var pts=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(1)+','+(36-(x.eq-mn)/rg*32).toFixed(1)}).join(' ');
+   var cvals=h.map(function(x){return x.eq-100000}),cmn=Math.min.apply(null,cvals.concat([0])),cmx=Math.max.apply(null,cvals.concat([0])),crg=(cmx-cmn)||1;var cum=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(1)+','+(36-((x.eq-100000)-cmn)/crg*32).toFixed(1)}).join(' ');
+   gr.innerHTML='<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:72px;display:block"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.3" vector-effect="non-scaling-stroke"/><polyline points="'+cum+'" fill="none" stroke="#19c37d" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/></svg><div class="bot-sub">자산 변화(파랑) · 누적 손익(초록 점선) · 현재 '+fmtMoney(eq)+' USDT · 누적 '+(eq>=100000?'+':'-')+fmtMoney(eq-100000)+' USDT</div>'}}
  renderStatus();
  var sa=document.getElementById('bot-safety-state');if(sa)sa.textContent=dailyLossHalted(eq)?'하루 최대 손실 도달 — 오늘 신규 진입 중단':'손실 한도 적용 중';
  window.__rtedeBotChart={open:!panel.hidden,auto:auto,equity:eq,positions:pos,at:Date.now()};
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
 var LEV_RETURNS={"signal": {"1": [6.6, 14.5, -1.0, -10.3], "2": [13.1, 28.4, -7.5, -41.3], "3": [19.7, 41.5, -19.4, -70.3], "5": [32.8, 65.0, -56.6, -96.8], "10": [65.5, 33.9, -98.5, -100.0], "20": [131.0, -56.6, -99.0, -100.0]}, "grid": {"1": [-3.0, -5.3, -7.6, -13.7], "2": [-6.1, -10.6, -15.0, -27.1], "3": [-9.3, -15.8, -22.4, -40.6], "5": [-22.0, -28.4, -42.1, -75.1], "10": [-39.9, -62.7, -73.4, -99.2], "20": [-20.1, -38.6, -85.4, -100.0]}, "dca": {"1": [2.2, 1.3, -7.4, 23.3], "2": [4.3, 2.1, -15.1, 39.2], "3": [6.5, 2.5, -23.2, 31.0], "5": [10.9, 1.7, -44.3, -84.7], "10": [21.7, -6.0, 2.0, -98.8], "20": [43.5, 20.5, -6.3, -97.7]}, "martin": {"1": [1.4, -14.9, -20.7, -12.0], "2": [2.9, -30.1, -40.5, -49.6], "3": [4.3, -45.8, -58.7, -96.0], "5": [7.2, -78.1, -85.1, -99.8], "10": [14.5, -100.0, -54.6, -100.0], "20": [29.0, 42.1, -45.2, -99.8]}, "combo": {"1": [6.6, 15.3, -6.9, -11.8], "2": [13.1, 28.3, -23.6, -58.5], "3": [19.7, 38.4, -48.1, -100.0], "5": [32.8, 46.5, -100.0, -100.0], "10": [65.5, -100.0, -100.0, -100.0], "20": [131.0, 222.5, -100.0, -100.0]}};
-function renderLevReturns(){var t=document.getElementById('bot-lev-table');if(!t)return;var rows=LEV_RETURNS[method]||LEV_RETURNS.signal;var html='<tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr>';[1,2,3,5,10,20].forEach(function(lev){html+='<tr data-lev-row="'+lev+'"><td>'+lev+'배</td>'+rows[lev].map(function(v){return '<td class="'+(v>=0?'bot-up':'bot-dn')+'">'+(v>=0?'+':'')+v.toFixed(1)+'%</td>'}).join('')+'</tr>'});t.innerHTML=html;var m=document.getElementById('bot-lev-method');if(m)m.textContent=METHODS[method].name;markLev()}
+function renderLevReturns(){var t=document.getElementById('bot-lev-table');if(!t)return;var rows=LEV_RETURNS[method]||LEV_RETURNS.signal;var html='<tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr>';[1,2,3,5,10,20].forEach(function(lev){html+='<tr data-lev-row="'+lev+'"><td>'+lev+'배</td>'+rows[lev].map(function(v){return '<td class="'+(v>=0?'bot-up':'bot-dn')+'">'+(v>=0?'+':'')+v.toFixed(1)+'%</td>'}).join('')+'</tr>'});t.innerHTML=html;
+ var cmp=document.getElementById('bot-method-cmp');
+ if(cmp){cmp.innerHTML='<tr><th>전략 (1배)</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr>'+Object.keys(METHODS).map(function(k){var r=(LEV_RETURNS[k]||{})[1]||[0,0,0,0];return '<tr'+(k===method?' class="on"':'')+'><td>'+METHODS[k].name+'</td>'+r.map(function(v){return '<td class="'+(v>=0?'bot-up':'bot-dn')+'">'+(v>=0?'+':'')+v.toFixed(1)+'%</td>'}).join('')+'</tr>'}).join('')}
+ var m=document.getElementById('bot-lev-method');if(m)m.textContent=METHODS[method].name;markLev()}
 function markMethod(){
  panel.querySelectorAll('[data-bot-method]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-method')===method))});
  document.getElementById('bot-method-desc').textContent=METHODS[method].desc;
  document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta;renderLevReturns();
 }
 panel.querySelectorAll('[data-bot-method]').forEach(function(b){
- b.addEventListener('click',function(){method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
+ b.addEventListener('click',function(){aiOff();method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
 });
 function ema(a,n){var k=2/(n+1),o=[],p=a[0];for(var i=0;i<a.length;i++){p=i?a[i]*k+p*(1-k):a[i];o.push(p)}return o}
 function sma(a,n){var o=[];for(var i=0;i<a.length;i++){var s=0,c=0;for(var j=Math.max(0,i-n+1);j<=i;j++){s+=a[j];c++}o.push(s/c)}return o}
@@ -9227,7 +9257,7 @@ function score(k){
  [3,8,21,34,55,89].forEach(function(n){add('EMA변형'+n,price-ema(c,n)[last])});
  var total=pts.reduce(function(a,x){return a+x},0);
  var hi50=Math.max.apply(null,h.slice(-50)),lo50=Math.min.apply(null,l.slice(-50));
- return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length,rsi:r,hi50:hi50,lo50:lo50};
+ return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length,rsi:r,hi50:hi50,lo50:lo50,atrPct:price?atr(h,l,c,14)/price*100:0};
 }
 function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+15*60*1000;
  timer=setTimeout(function(){run()},15*60*1000);renderStatus()}
@@ -9245,6 +9275,23 @@ function run(){
   return fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=1h&limit=300').then(function(r){return r.json()}).then(function(k){return {sym:sym,r:score(k)}}).catch(function(){return {sym:sym,r:null}});
  })).then(function(rows){
   var pos=positions();botDetails={};
+  if(aiAuto){var ok=rows.filter(function(x){return x.r});
+   if(ok.length){var avg=ok.reduce(function(a,x){return a+x.r.score},0)/ok.length;
+    var vol=ok.reduce(function(a,x){return a+x.r.atrPct},0)/ok.length;
+    var agree=ok.filter(function(x){return (avg>=0)===(x.r.score>=0)}).length/ok.length;
+    var reg,mm,lv,why;
+    if(vol>=1.2){reg='변동성 큼';mm='signal';lv=1;why='가격 흔들림이 커서 레버리지를 1배로 낮췄어요'}
+    else if(Math.abs(avg)>=50&&agree>=0.6){reg=avg>0?'강한 상승 추세':'강한 하락 추세';mm='combo';lv=3;why='추세가 강해 콤보 방식과 3배를 골랐어요'}
+    else if(Math.abs(avg)>=25){reg=avg>0?'상승 추세':'하락 추세';mm='signal';lv=2;why='추세가 있어 신호형과 2배를 골랐어요'}
+    else if(vol<0.6){reg='횡보';mm='grid';lv=2;why='옆으로 움직여 그리드 방식과 2배를 골랐어요'}
+    else{reg='방향 혼조';mm='signal';lv=1;why='방향이 엇갈려 신호형과 1배로 조심해요'}
+    var changed=(mm!==method||lv!==botLev||reg!==aiRegime);
+    method=mm;botLev=lv;aiRegime=reg;save('rtede_bot_method',method);save('rtede_bot_lev',botLev);
+    markMethod();markLev();
+    var ael=document.getElementById('bot-ai-state');
+    if(ael)ael.innerHTML='<b>AI 시장 판단</b> · '+reg+' (평균 점수 '+(avg>0?'+':'')+Math.round(avg)+'점 · 변동성 '+vol.toFixed(2)+'%) → '+METHODS[method].name+' · '+botLev+'배 — '+why;
+    if(changed)botNotify('AI 시장 판단',reg+' → '+METHODS[method].name+' '+botLev+'배');
+   }}
   rows.forEach(function(x){if(x.r)lastPrices[x.sym]=x.r.price});
   var judgedHtml={};rows.forEach(function(x){
    if(!x.r){botDetails[x.sym]='<b>'+x.sym.replace('USDT','')+'</b> 시세 조회 실패 — 잠시 뒤 지금 판단을 다시 눌러주세요.';judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot w"></span><b>'+x.sym.replace('USDT','')+'</b> 조회 실패</button>';return}
@@ -9278,7 +9325,7 @@ function run(){
        closedNow=true;cur=null;
      }
    }
-   var halted=dailyLossHalted(b.equity());if(halted)reason+=' · 하루 최대 손실 도달로 신규 진입 중단';
+   var halted=dailyLossHalted(b.equity())||consecHalted();if(dailyLossHalted(b.equity()))reason+=' · 하루 최대 손실 도달로 신규 진입 중단';if(consecHalted())reason+=' · 연속 손실 '+lossStreak()+'회 도달로 신규 진입 중단';
    if(cur&&!weekend&&!halted&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
      var maxAdds=method==='combo'?2:3,adverse=cur.side>0?(cur.entry-r.price):(r.price-cur.entry);
      if(adverse>=r.atr&&(cur.adds||0)<maxAdds){
@@ -9346,6 +9393,9 @@ document.getElementById('bot-auto').addEventListener('click',function(){
  if(lp)lp.value=safety.lossPct;if(dp)dp.value=safety.dailyPct;if(qp)qp.value=safety.liqPct;
  function bind(el,key,min,max){if(!el)return;el.addEventListener('change',function(){safety[key]=Math.max(min,Math.min(max,+el.value||safety[key]));el.value=safety[key];saveSafety();botNotify('안전 설정 저장','손실 한도 '+safety.lossPct+'% · 하루 최대 손실 '+safety.dailyPct+'%');renderAll()})}
  bind(lp,'lossPct',0.1,20);bind(dp,'dailyPct',0.1,50);bind(qp,'liqPct',10,95);
+ var cp=document.getElementById('bot-consec'),sp=document.getElementById('bot-slip'),fp=document.getElementById('bot-fund');
+ if(cp)cp.value=safety.consecLimit;if(sp)sp.value=safety.slipPct;if(fp)fp.value=safety.fundPct;
+ bind(cp,'consecLimit',1,20);bind(sp,'slipPct',0,1);bind(fp,'fundPct',0,1);
  var ab=document.getElementById('bot-alert-btn');
  function alertLabel(){if(ab)ab.textContent=!safety.alerts?'알림 켜기':(window.Notification&&Notification.permission==='granted'?'알림 켜짐':'알림 권한 허용')}
  alertLabel();
@@ -9360,7 +9410,11 @@ document.getElementById('bot-auto').addEventListener('click',function(){
   var blob=new Blob(['\ufeff'+rows.map(function(r){return r.join(',')}).join('\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rtede-bot-trades.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)});
 })();
-markMethod();markLev();renderAll();
+var aiBtn=document.getElementById('bot-ai');
+if(aiBtn)aiBtn.addEventListener('click',function(){aiAuto=!aiAuto;save('rtede_bot_ai',aiAuto);markAi();
+ var el=document.getElementById('bot-ai-state');if(el)el.textContent=aiAuto?'AI 자동을 켰어요 — 시장 상황을 보고 방식과 레버리지를 바꿉니다':'AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다';
+ if(aiAuto)run();syncServerBot()});
+markAi();markMethod();markLev();renderAll();
 if(account.lastRunAt)document.getElementById('bot-status').textContent='마지막 판단 '+timeText(account.lastRunAt);
 ensureLinked(function(ok){renderAll();if(ok&&auto)run()});
 }
@@ -9387,7 +9441,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-mbtn" data-bot-method="martin" aria-pressed="false">마틴게일</button>
 <button type="button" class="bot-mbtn" data-bot-method="combo" aria-pressed="false">콤보</button>
 </span><span class="bot-mdesc" id="bot-method-desc"></span>
-<span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
+<button type="button" class="bot-mbtn" id="bot-ai" aria-pressed="true" title="시장 상황을 보고 방식과 레버리지를 자동으로 바꿉니다">AI 자동 켜짐</button><span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
 <button type="button" class="bot-levbtn" data-bot-lev="1" aria-pressed="true">1배</button>
 <button type="button" class="bot-levbtn" data-bot-lev="2" aria-pressed="false">2배</button>
 <button type="button" class="bot-levbtn" data-bot-lev="3" aria-pressed="false">3배</button>
@@ -9401,6 +9455,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-btn2" id="bot-close" aria-label="봇 칸 접기" aria-expanded="true">접기 ▲</button></div>
 <div id="bot-body">
 <div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 가상매매이며 실제 주문은 나가지 않습니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
+<div class="bot-detail" id="bot-ai-state" style="margin-top:8px"><b>AI 시장 판단</b> · 지금 판단을 누르면 시장 상황을 보고 방식과 레버리지를 자동으로 고릅니다 (최대 3배, 마틴게일은 고르지 않음)</div>
 <div class="bot-stats">
 <div class="bot-stat"><div class="k">가상 자산</div><div class="v" id="bot-equity">—</div></div>
 <div class="bot-stat"><div class="k">오늘 손익</div><div class="v" id="bot-today">—</div></div>
@@ -9412,13 +9467,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <label>하루 최대 손실 <input id="bot-daily-pct" type="number" min="0.1" max="50" step="0.1">% 중단</label>
 <label>청산 방지 손절 위치 <input id="bot-liq-pct" type="number" min="10" max="95" step="5">%</label>
 <button type="button" class="bot-btn2" id="bot-alert-btn">알림 켜기</button>
-<span id="bot-safety-state"></span></div>
+<label>연속 손실 <input id="bot-consec" type="number" min="1" max="20" step="1">회 중단</label><label>슬리피지 <input id="bot-slip" type="number" min="0" max="1" step="0.01">%</label><label>펀딩비 8시간 <input id="bot-fund" type="number" min="0" max="1" step="0.01">%</label><span id="bot-safety-state"></span></div>
+<div class="bot-safety" id="bot-stats2"></div>
+<div class="bot-sec">자산 변화 · 누적 손익</div><div id="bot-graph"></div>
 <div class="bot-alert" id="bot-alert"></div>
 <div class="bot-sec" id="bot-pos-title">지금 포지션</div>
 <div class="bot-tablewrap" id="bot-pos-wrap"></div>
 <div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
 <div class="bot-line" id="bot-grid"></div>
 <div class="bot-detail" id="bot-detail" hidden></div>
+<div class="bot-sec">전략별 독립 수익률 비교 <span class="bot-sub">· 전략마다 따로 계산 · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영</span></div>
+<div class="bot-tablewrap"><table class="bot-levtable" id="bot-method-cmp"></table></div>
 <div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· <span id="bot-lev-method">신호형</span> · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
