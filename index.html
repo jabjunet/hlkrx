@@ -9026,6 +9026,27 @@ safety.liqPct=Math.max(10,Math.min(95,+safety.liqPct||70));
 safety.alerts=safety.alerts!==false;
 var showAllTrades=false;
 function saveSafety(){save('rtede_bot_safety',safety)}
+var serverBotOk=false;
+function syncServerBot(){
+ try{
+  if(typeof firebase==='undefined'||!firebase.auth||typeof FIREBASE_CONFIG==='undefined')return;
+  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  var u=firebase.auth().currentUser;if(!u||!u.uid)return;
+  var pr=firebase.database().ref('profiles/'+u.uid+'/botServer').update({
+   enabled:!!(botOn&&auto),syms:botSyms.slice(),method:method,lev:botLev,
+   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct},
+   updatedAt:Date.now()});
+  if(pr&&pr.catch)pr.catch(function(){});
+ }catch(e){}
+}
+function checkServerBot(){
+ fetch('https://api.rtede.com/bot/health').then(function(r){return r.json()}).then(function(j){
+  serverBotOk=!!(j&&j.serverBot);if(serverBotOk)syncServerBot();renderStatus();
+ }).catch(function(){serverBotOk=false});
+}
+checkServerBot();setInterval(checkServerBot,60000);setInterval(syncServerBot,20000);
+panel.addEventListener('click',function(){setTimeout(syncServerBot,300)},true);
+panel.addEventListener('change',function(){setTimeout(syncServerBot,300)},true);
 function botNotify(title,body){var el=document.getElementById('bot-alert');if(el)el.textContent='알림 · '+title+(body?' — '+body:'');
  if(!safety.alerts)return;
  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body||''})}catch(e){}}
@@ -9102,7 +9123,7 @@ function renderStatus(){
  var pill=document.getElementById('bot-status-pill'),tx=document.getElementById('bot-status-text'),
  autoBtn=document.getElementById('bot-auto'),next=document.getElementById('bot-next');
  pill.classList.toggle('off',!botOn||!auto);
- tx.textContent=!botOn?'봇 꺼짐':(auto?'자동 켜짐 · 15분마다 판단':'자동 꺼짐 · 지금 판단만 가능');
+ tx.textContent=!botOn?'봇 꺼짐':(auto?(serverBotOk?'자동 켜짐 · 서버에서 실행 중 (페이지 꺼도 돌아감)':'자동 켜짐 · 15분마다 판단'):'자동 꺼짐 · 지금 판단만 가능');
  var pw=document.getElementById('bot-power');if(pw){pw.textContent=botOn?'봇 끄기':'봇 켜기';pw.setAttribute('aria-pressed',botOn?'true':'false')}
  autoBtn.textContent=auto?'자동 끄기':'자동 켜기';autoBtn.setAttribute('aria-pressed',auto?'true':'false');
  if(auto&&nextRun){var sec=Math.max(0,Math.round((nextRun-Date.now())/1000));
@@ -9213,6 +9234,7 @@ function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+15*60*1000;
 function run(){
  var st=document.getElementById('bot-status');
  if(!botOn){st.textContent='봇이 꺼져 있어요 — 봇 켜기를 눌러주세요';renderStatus();return}
+ if(auto&&serverBotOk){syncServerBot();st.textContent='서버에서 자동 실행 중입니다 — 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다';renderStatus();renderAll();return}
  if(!linked()){st.textContent='계정 연결 중…';
   ensureLinked(function(ok){if(ok)run();else st.textContent='계정 연결이 늦어지고 있어요 — 잠시 뒤 다시 눌러주세요'});
   return}
@@ -9401,7 +9423,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
 <div class="bot-sec">거래 기록 <button type="button" class="bot-btn2" id="bot-trades-all">전체 기록 보기</button> <button type="button" class="bot-btn2" id="bot-trades-csv">기록 내려받기</button></div>
 <div class="bot-trades" id="bot-trades"></div>
-<div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동은 이 페이지가 열려 있는 동안 15분마다 판단합니다.</div>
+<div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동을 켜면 서버에서 실행돼 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다. (로그인 계정에 저장)</div>
 </div>
 </div>
 <button type="button" class="tv-fs-edge" id="tv-fs-edge" aria-expanded="false" aria-controls="vt-order-panel">주문 패널</button>
