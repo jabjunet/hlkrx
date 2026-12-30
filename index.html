@@ -8991,6 +8991,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 #p-chart .bot-detail b{color:var(--tx,#e8edf5)}
 #p-chart .bot-safety{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13.5px;line-height:1.5;color:var(--tx,#e8edf5)}#p-chart .bot-safety b{font-size:14px}#p-chart .bot-safety label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--tx,#e8edf5)}#p-chart .bot-safety input{width:68px;background:rgba(127,150,180,.16);color:var(--tx,#e8edf5);border:1px solid var(--bd);border-radius:999px;padding:5px 8px;font:inherit;font-size:13.5px;font-weight:600;text-align:center}#p-chart #bot-safety-state{color:#f0b90b;font-weight:600;white-space:nowrap}#p-chart .bot-alert{margin-top:6px;font-size:12px;color:#f0b90b}#p-chart .bot-trades{margin-top:5px;font-size:12px;line-height:1.9;color:var(--mut)}
 #p-chart .bot-trades .t{color:var(--mut);opacity:.75;margin-right:8px}
+#p-chart .bot-foldbox{border:1px solid var(--bd);border-radius:10px;padding:4px 12px 12px;margin-top:6px;background:rgba(127,150,180,.05)}
 #p-chart .bot-note{margin-top:10px;font-size:11px;color:var(--mut);line-height:1.6}
 #p-chart .bot-mdesc{display:none}
 @media(max-width:760px){#p-chart .bot-stats{grid-template-columns:repeat(2,1fr)}#p-chart .bot-stat .v{font-size:13.5px}}
@@ -9402,6 +9403,7 @@ document.getElementById('bot-auto').addEventListener('click',function(){
  if(ab)ab.addEventListener('click',function(){safety.alerts=true;saveSafety();
   if(window.Notification&&Notification.permission==='default')Notification.requestPermission().then(function(){alertLabel();botNotify('봇 알림','진입·종료·중단을 알려드립니다')});
   else{alertLabel();botNotify('봇 알림','진입·종료·중단을 알려드립니다')}});
+ document.querySelectorAll('[data-bot-fold]').forEach(function(fb){fb.addEventListener('click',function(){var box=document.getElementById(fb.getAttribute('data-bot-fold'));if(!box)return;var open=box.style.display!=='none';box.style.display=open?'none':'block';var label=fb.textContent.replace(/ (보기|접기) [▼▲]$/,'');fb.textContent=label+(open?' 보기 ▼':' 접기 ▲');fb.setAttribute('aria-expanded',open?'false':'true')})});
  var gt=document.getElementById('bot-graph-toggle');
  if(gt)gt.addEventListener('click',function(){var box=document.getElementById('bot-graph-box');var open=box&&box.style.display!=='none';if(box)box.style.display=open?'none':'block';gt.textContent=open?'자산 그래프 보기 ▼':'자산 그래프 접기 ▲';gt.setAttribute('aria-expanded',open?'false':'true')});
  var ta=document.getElementById('bot-trades-all');
@@ -9436,7 +9438,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <span class="bot-status-pill off" id="bot-status-pill"><span class="bot-pulse"></span><span id="bot-status-text">자동 꺼짐 · 지금 판단만 가능</span></span>
 <span class="bot-sub">다음 판단까지 <b id="bot-next">—</b> · <span id="bot-status">마지막 판단 없음</span></span>
 <span style="flex:1"></span>
-<span class="bot-methods" role="group" aria-label="어떤 봇을 쓸지 고르기">
+<button type="button" class="bot-btn2" id="bot-power" aria-pressed="true">봇 끄기</button><button type="button" class="bot-btn2" id="bot-run">지금 판단</button>
+<button type="button" class="bot-btn2" id="bot-auto" aria-pressed="false">자동 켜기</button>
+<button type="button" class="bot-btn2" id="bot-close" aria-label="봇 칸 접기" aria-expanded="true">접기 ▲</button></div>
+<div id="bot-body">
+<div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 가상매매이며 실제 주문은 나가지 않습니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
+<div class="bot-detail" id="bot-ai-state" style="margin-top:8px"><b>AI 시장 판단</b> · 지금 판단을 누르면 시장 상황을 보고 방식과 레버리지를 자동으로 고릅니다 (최대 3배, 마틴게일은 고르지 않음)</div>
+<div class="bot-stats">
+<div class="bot-stat"><div class="k">가상 자산</div><div class="v" id="bot-equity">—</div></div>
+<div class="bot-stat"><div class="k">오늘 손익</div><div class="v" id="bot-today">—</div></div>
+<div class="bot-stat"><div class="k">누적 손익</div><div class="v" id="bot-total">—</div></div>
+<div class="bot-stat"><div class="k">거래 · 승률</div><div class="v" id="bot-winrate">—</div></div>
+</div>
+<div class="bot-sec">설정 <button type="button" class="bot-btn2" data-bot-fold="bot-settings-box" aria-expanded="false" aria-controls="bot-settings-box">설정 보기 ▼</button> <span class="bot-sub">방식 · 레버리지 · 안전 설정</span></div>
+<div id="bot-settings-box" class="bot-foldbox" style="display:none"><div class="bot-safety"><b>방식 · 레버리지</b><span class="bot-methods" role="group" aria-label="어떤 봇을 쓸지 고르기">
 <button type="button" class="bot-mbtn" data-bot-method="signal" aria-pressed="true">신호형</button>
 <button type="button" class="bot-mbtn" data-bot-method="grid" aria-pressed="false">그리드</button>
 <button type="button" class="bot-mbtn" data-bot-method="dca" aria-pressed="false">분할매수</button>
@@ -9452,17 +9467,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-levbtn" data-bot-lev="20" aria-pressed="false">20배</button>
 <input class="bot-levin" id="bot-lev-in" type="number" min="1" max="50" step="1" value="1" aria-label="레버리지 직접 입력 (1~50배)" title="1~50배 직접 입력">배
 </span>
-<button type="button" class="bot-btn2" id="bot-power" aria-pressed="true">봇 끄기</button><button type="button" class="bot-btn2" id="bot-run">지금 판단</button>
-<button type="button" class="bot-btn2" id="bot-auto" aria-pressed="false">자동 켜기</button>
-<button type="button" class="bot-btn2" id="bot-close" aria-label="봇 칸 접기" aria-expanded="true">접기 ▲</button></div>
-<div id="bot-body">
-<div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 가상매매이며 실제 주문은 나가지 않습니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
-<div class="bot-detail" id="bot-ai-state" style="margin-top:8px"><b>AI 시장 판단</b> · 지금 판단을 누르면 시장 상황을 보고 방식과 레버리지를 자동으로 고릅니다 (최대 3배, 마틴게일은 고르지 않음)</div>
-<div class="bot-stats">
-<div class="bot-stat"><div class="k">가상 자산</div><div class="v" id="bot-equity">—</div></div>
-<div class="bot-stat"><div class="k">오늘 손익</div><div class="v" id="bot-today">—</div></div>
-<div class="bot-stat"><div class="k">누적 손익</div><div class="v" id="bot-total">—</div></div>
-<div class="bot-stat"><div class="k">거래 · 승률</div><div class="v" id="bot-winrate">—</div></div>
 </div>
 <div class="bot-safety"><b>안전 설정</b>
 <label>1회 손실 한도 <input id="bot-loss-pct" type="number" min="0.1" max="20" step="0.1">%</label>
@@ -9472,16 +9476,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <label>연속 손실 <input id="bot-consec" type="number" min="1" max="20" step="1">회 중단</label><label>슬리피지 <input id="bot-slip" type="number" min="0" max="1" step="0.01">%</label><label>펀딩비 8시간 <input id="bot-fund" type="number" min="0" max="1" step="0.01">%</label><span id="bot-safety-state"></span></div>
 <div class="bot-safety" id="bot-stats2"></div>
 <div class="bot-alert" id="bot-alert"></div>
+</div>
 <div class="bot-sec" id="bot-pos-title">지금 포지션</div>
 <div class="bot-tablewrap" id="bot-pos-wrap"></div>
 <div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
 <div class="bot-line" id="bot-grid"></div>
 <div class="bot-detail" id="bot-detail" hidden></div>
-<div class="bot-sec">전략별 독립 수익률 비교 <span class="bot-sub">· 전략마다 따로 계산 · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영</span></div>
+<div class="bot-sec">수익률 비교 <button type="button" class="bot-btn2" data-bot-fold="bot-returns-box" aria-expanded="false" aria-controls="bot-returns-box">수익률 비교 보기 ▼</button> <span class="bot-sub">전략별 · 레버리지별 과거 수익률</span></div>
+<div id="bot-returns-box" class="bot-foldbox" style="display:none"><div class="bot-sec">전략별 독립 수익률 비교 <span class="bot-sub">· 전략마다 따로 계산 · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-method-cmp"></table></div>
 <div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· <span id="bot-lev-method">신호형</span> · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
+</div>
 <div class="bot-sec">거래 기록 <button type="button" class="bot-btn2" id="bot-trades-all">전체 기록 보기</button> <button type="button" class="bot-btn2" id="bot-trades-csv">기록 내려받기</button></div>
 <div class="bot-trades" id="bot-trades"></div>
 <div class="bot-sec">자산 그래프 <button type="button" class="bot-btn2" id="bot-graph-toggle" aria-expanded="false" aria-controls="bot-graph-box">자산 그래프 보기 ▼</button></div>
