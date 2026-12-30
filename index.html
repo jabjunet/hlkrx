@@ -8987,11 +8987,11 @@ var btn=document.getElementById('bot-btn'),panel=document.getElementById('bot-pa
 if(!btn||!panel)return;
 var timer=null,nextRun=0,botDetails={},botSel='';
 var METHODS={
- signal:{name:'신호형',desc:'지표 57개 종합 점수가 ±38점을 넘으면 진입합니다 (기본값, 과거 시뮬레이션 1위 방식)',meta:'기준(신호형): 진입 ±38점 · 익절 ATR 0.8배 · 손절 ATR 2.8배 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 과거 시뮬레이션(수수료 포함 1,000가지 조합 중 조건 만족 1위): 5년 승률 81% +2.7% · 1년 80% +1.1% · 90일 83% +0.9% · 30일 85% +1.2%. 과거 결과이며 미래 수익을 보장하지 않습니다.'},
- grid:{name:'그리드',desc:'최근 구간 아래쪽이면 사고 위쪽이면 파는 구간 반복 방식입니다',meta:'기준(그리드): 최근 50봉 구간 아래 35%에서 롱 · 위 35%에서 숏 · 익절 ATR 0.5배(한 칸) · 손절 ATR 3배 · 비율 5% 고정 · 주말 신규 진입 금지. 과거 시뮬레이션에서는 승률 60~75%였지만 네 기간 모두 손실이었습니다. 횡보장에서만 유리할 수 있고 추세가 강하면 불리합니다.'},
- dca:{name:'분할매수',desc:'작게 먼저 들어가고, 반대로 가면 나눠서 더 사는 방식입니다',meta:'기준(분할매수): 추세 점수 ±20점부터 비율 3%로 진입 · 반대로 ATR만큼 가면 같은 크기로 최대 3번 추가 · 익절 ATR 1.2배 · 손절 ATR 4배 · 주말 신규 진입 금지. 과거 시뮬레이션에서는 승률 94~98%로 높았지만 긴 기간에서는 크게 잃었습니다. 승률이 높아도 한 번의 큰 손실이 문제입니다.'},
- martin:{name:'마틴게일',desc:'반대로 갈 때마다 두 배로 더 사는 고위험 방식입니다',meta:'기준(마틴게일): 추세 점수 ±20점부터 비율 2%로 진입 · 반대로 ATR만큼 갈 때마다 두 배씩 최대 3번 추가 · 익절 ATR 1.2배 · 손절 ATR 4배 · 주말 신규 진입 금지. 승률은 가장 높게 나오지만 연속으로 틀리면 손실이 빠르게 커지는 고위험 방식입니다.'},
- combo:{name:'콤보',desc:'신호형 진입에 분할 추가와 넓은 익절을 합친 방식입니다',meta:'기준(콤보): 진입 ±38점 · 비율은 점수 강도대로 · 반대로 ATR만큼 가면 같은 크기로 최대 2번 추가 · 익절 ATR 1배 · 손절 ATR 3.2배 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 신호형과 분할매수를 합친 방식이며 과거 결과는 미래 수익을 보장하지 않습니다.'}
+ signal:{name:'신호형',desc:'지표 57개 종합 점수가 ±38점을 넘으면 진입합니다 (기본값, 과거 시뮬레이션 1위 방식)',meta:'기준(신호형·수익 확대형): 진입 ±38점 · 익절 ATR 4배 · 손절 ATR 2.8배 · 익절 구간이 0.5%보다 짧으면 진입 금지 · 투입 비율 확대 · 익절가에 닿으면 절반 익절하고 나머지는 본전 손절로 더 먹습니다(반익반본) · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 수익을 크게 노리는 대신 승률은 낮아질 수 있고 미래 수익을 보장하지 않습니다.'},
+ grid:{name:'그리드',desc:'최근 구간 아래쪽이면 사고 위쪽이면 파는 구간 반복 방식입니다',meta:'기준(그리드·수익 확대형): 최근 50봉 구간 아래 35%에서 롱 · 위 35%에서 숏 · 한 칸 간격 최소 0.5%(익절 구간 0.5%보다 짧으면 진입 금지) · 손절 ATR 3배 · 비율 10% 고정 · 반익반본 · 주말 신규 진입 금지. 횡보장에서만 유리할 수 있고 추세가 강하면 불리합니다.'},
+ dca:{name:'분할매수',desc:'작게 먼저 들어가고, 반대로 가면 나눠서 더 사는 방식입니다',meta:'기준(분할매수·수익 확대형): 추세 점수 ±20점부터 비율 6%로 진입 · 반대로 ATR만큼 가면 같은 크기로 최대 3번 추가 · 익절 ATR 4배 · 손절 ATR 4배 · 익절 구간 0.5%보다 짧으면 진입 금지 · 반익반본 · 주말 신규 진입 금지. 투입이 커진 만큼 손실도 커질 수 있습니다.'},
+ martin:{name:'마틴게일',desc:'반대로 갈 때마다 두 배로 더 사는 고위험 방식입니다',meta:'기준(마틴게일·수익 확대형): 추세 점수 ±20점부터 비율 4%로 진입 · 반대로 ATR만큼 갈 때마다 두 배씩 최대 3번 추가 · 익절 ATR 4배 · 손절 ATR 4배 · 익절 구간 0.5%보다 짧으면 진입 금지 · 반익반본 · 주말 신규 진입 금지. 연속으로 틀리면 손실이 빠르게 커지는 고위험 방식입니다.'},
+ combo:{name:'콤보',desc:'신호형 진입에 분할 추가와 넓은 익절을 합친 방식입니다',meta:'기준(콤보·수익 확대형): 진입 ±38점 · 투입 비율 확대 · 반대로 ATR만큼 가면 같은 크기로 최대 2번 추가 · 익절 ATR 4배 · 손절 ATR 3.2배 · 익절 구간 0.5%보다 짧으면 진입 금지 · 반익반본 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 미래 수익을 보장하지 않습니다.'}
 };
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -9144,26 +9144,30 @@ function run(){
   rows.forEach(function(x){if(x.r)lastPrices[x.sym]=x.r.price});
   document.getElementById('bot-grid').innerHTML=rows.map(function(x){
    if(!x.r){botDetails[x.sym]='<b>'+x.sym.replace('USDT','')+'</b> 시세 조회 실패 — 잠시 뒤 지금 판단을 다시 눌러주세요.';return '<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="'+(botSel===x.sym)+'"><span class="bot-dot w"></span><b>'+x.sym.replace('USDT','')+'</b> 조회 실패</button>'}
-   var r=x.r,dec=0,ratio=0,tpM=0.8,slM=2.8,reason='';
+   var r=x.r,dec=0,ratio=0,tpM=4,slM=2.8,reason='',tpDist=0;
    var rangePos=(r.price-r.lo50)/((r.hi50-r.lo50)||1);
    if(method==='grid'){
-     dec=rangePos<=0.35?1:rangePos>=0.65?-1:0;ratio=dec?5:0;tpM=0.5;slM=3;
+     dec=rangePos<=0.35?1:rangePos>=0.65?-1:0;ratio=dec?10:0;tpM=Math.max(0.5,r.price*0.005/r.atr);slM=3;
      reason='구간 위치 '+Math.round(rangePos*100)+'% (아래 35% 롱 · 위 35% 숏)';
    }else if(method==='dca'||method==='martin'){
-     dec=r.score>=20?1:r.score<=-20?-1:0;ratio=dec?(method==='martin'?2:3):0;tpM=1.2;slM=4;
+     dec=r.score>=20?1:r.score<=-20?-1:0;ratio=dec?(method==='martin'?4:6):0;tpM=4;slM=4;
      reason='추세 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±20점)';
    }else{
      dec=r.score>=38?1:r.score<=-38?-1:0;
-     ratio=dec?Math.max(2,Math.min(20,Math.round(Math.abs(r.score)/5))):0;
-     if(method==='combo'){tpM=1;slM=3.2}
+     ratio=dec?Math.max(4,Math.min(30,Math.round(Math.abs(r.score)/3))):0;
+     if(method==='combo'){tpM=4;slM=3.2}
      reason='종합 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±38점)';
    }
-   var label=dec>0?'롱':dec<0?'숏':'관망',closedNow=false;
+   tpDist=r.atr*tpM;if(dec&&tpDist<r.price*0.005){dec=0;ratio=0;reason+=' · 익절 구간이 0.5%보다 짧아 진입 금지'}
+    var label=dec>0?'롱':dec<0?'숏':'관망',closedNow=false;
    pos=pos.filter(function(p){
      if(p.sym!==x.sym)return true;
      var hitTp=p.side>0?r.price>=p.tp:r.price<=p.tp;
      var hitSl=p.side>0?r.price<=p.sl:r.price>=p.sl;
      if(!hitTp&&!hitSl)return true;
+     if(hitTp&&!p.halfDone){var halfPnl=posPnl(p,p.tp)/2;account.realized+=halfPnl;account.closed++;if(halfPnl>0)account.wins++;
+      logTrade('반익절',p,halfPnl);p.notional/=2;p.ratio/=2;p.halfDone=true;
+      p.sl=p.entry+p.side*p.entry*0.001;p.tp=p.tp+p.side*r.atr*2;return true}
      var exit=hitTp?p.tp:p.sl,pnl=posPnl(p,exit);
      account.realized+=pnl;account.closed++;if(pnl>0)account.wins++;
      logTrade(hitTp?'익절':'손절',p,pnl);closedNow=true;return false});
