@@ -9018,7 +9018,7 @@ function markLev(){panel.querySelectorAll('[data-bot-lev]').forEach(function(b){
 function setLev(v){botLev=Math.max(1,Math.min(50,Math.round(+v)||1));save('rtede_bot_lev',botLev);markLev();run()}
 panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.addEventListener('click',function(){setLev(b.getAttribute('data-bot-lev'))})});
 document.getElementById('bot-lev-in').addEventListener('change',function(){setLev(this.value)});
-var auto=!!ls('rtede_bot_auto',false);
+var botOn=ls('rtede_bot_on',true)!==false;var auto=botOn&&!!ls('rtede_bot_auto',false);
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
 account.realized=+account.realized||0;account.closed=+account.closed||0;account.wins=+account.wins||0;
@@ -9086,8 +9086,9 @@ function logTrade(kind,p,pnl){account.trades.unshift({at:Date.now(),kind:kind,sy
 function renderStatus(){
  var pill=document.getElementById('bot-status-pill'),tx=document.getElementById('bot-status-text'),
  autoBtn=document.getElementById('bot-auto'),next=document.getElementById('bot-next');
- pill.classList.toggle('off',!auto);
- tx.textContent=auto?'자동 켜짐 · 15분마다 판단':'자동 꺼짐 · 지금 판단만 가능';
+ pill.classList.toggle('off',!botOn||!auto);
+ tx.textContent=!botOn?'봇 꺼짐':(auto?'자동 켜짐 · 15분마다 판단':'자동 꺼짐 · 지금 판단만 가능');
+ var pw=document.getElementById('bot-power');if(pw){pw.textContent=botOn?'봇 끄기':'봇 켜기';pw.setAttribute('aria-pressed',botOn?'true':'false')}
  autoBtn.textContent=auto?'자동 끄기':'자동 켜기';autoBtn.setAttribute('aria-pressed',auto?'true':'false');
  if(auto&&nextRun){var sec=Math.max(0,Math.round((nextRun-Date.now())/1000));
   next.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
@@ -9125,10 +9126,12 @@ function renderAll(){
  window.__rtedeBotChart={open:!panel.hidden,auto:auto,equity:eq,positions:pos,at:Date.now()};
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
+var LEV_RETURNS={"signal": {"1": [6.6, 14.5, -1.0, -10.3], "2": [13.1, 28.4, -7.5, -41.3], "3": [19.7, 41.5, -19.4, -70.3], "5": [32.8, 65.0, -56.6, -96.8], "10": [65.5, 33.9, -98.5, -100.0], "20": [131.0, -56.6, -99.0, -100.0]}, "grid": {"1": [-3.0, -5.3, -7.6, -13.7], "2": [-6.1, -10.6, -15.0, -27.1], "3": [-9.3, -15.8, -22.4, -40.6], "5": [-22.0, -28.4, -42.1, -75.1], "10": [-39.9, -62.7, -73.4, -99.2], "20": [-20.1, -38.6, -85.4, -100.0]}, "dca": {"1": [2.2, 1.3, -7.4, 23.3], "2": [4.3, 2.1, -15.1, 39.2], "3": [6.5, 2.5, -23.2, 31.0], "5": [10.9, 1.7, -44.3, -84.7], "10": [21.7, -6.0, 2.0, -98.8], "20": [43.5, 20.5, -6.3, -97.7]}, "martin": {"1": [1.4, -14.9, -20.7, -12.0], "2": [2.9, -30.1, -40.5, -49.6], "3": [4.3, -45.8, -58.7, -96.0], "5": [7.2, -78.1, -85.1, -99.8], "10": [14.5, -100.0, -54.6, -100.0], "20": [29.0, 42.1, -45.2, -99.8]}, "combo": {"1": [6.6, 15.3, -6.9, -11.8], "2": [13.1, 28.3, -23.6, -58.5], "3": [19.7, 38.4, -48.1, -100.0], "5": [32.8, 46.5, -100.0, -100.0], "10": [65.5, -100.0, -100.0, -100.0], "20": [131.0, 222.5, -100.0, -100.0]}};
+function renderLevReturns(){var t=document.getElementById('bot-lev-table');if(!t)return;var rows=LEV_RETURNS[method]||LEV_RETURNS.signal;var html='<tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr>';[1,2,3,5,10,20].forEach(function(lev){html+='<tr data-lev-row="'+lev+'"><td>'+lev+'배</td>'+rows[lev].map(function(v){return '<td class="'+(v>=0?'bot-up':'bot-dn')+'">'+(v>=0?'+':'')+v.toFixed(1)+'%</td>'}).join('')+'</tr>'});t.innerHTML=html;var m=document.getElementById('bot-lev-method');if(m)m.textContent=METHODS[method].name;markLev()}
 function markMethod(){
  panel.querySelectorAll('[data-bot-method]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-method')===method))});
  document.getElementById('bot-method-desc').textContent=METHODS[method].desc;
- document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta;
+ document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta;renderLevReturns();
 }
 panel.querySelectorAll('[data-bot-method]').forEach(function(b){
  b.addEventListener('click',function(){method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
@@ -9193,6 +9196,7 @@ function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+15*60*1000;
  timer=setTimeout(function(){run()},15*60*1000);renderStatus()}
 function run(){
  var st=document.getElementById('bot-status');
+ if(!botOn){st.textContent='봇이 꺼져 있어요 — 봇 켜기를 눌러주세요';renderStatus();return}
  if(!linked()){st.textContent='계정 연결 중…';
   ensureLinked(function(ok){if(ok)run();else st.textContent='계정 연결이 늦어지고 있어요 — 잠시 뒤 다시 눌러주세요'});
   return}
@@ -9278,11 +9282,17 @@ btn.addEventListener('click',function(){
  renderAll();
  if(open)run();
 });
+document.getElementById('bot-power').addEventListener('click',function(){
+ botOn=!botOn;save('rtede_bot_on',botOn);
+ if(!botOn){auto=false;save('rtede_bot_auto',false);if(timer)clearTimeout(timer);timer=null;nextRun=0;document.getElementById('bot-status').textContent='봇을 껐어요 — 새 판단·진입을 하지 않습니다'}
+ else{document.getElementById('bot-status').textContent='봇을 켰어요'}
+ renderAll()});
 document.getElementById('bot-run').addEventListener('click',run);
 document.getElementById('bot-close').addEventListener('click',function(){
  var body=document.getElementById('bot-body'),hidden=!body.hidden;
  body.hidden=hidden;this.textContent=hidden?'펼치기 ▼':'접기 ▲';this.setAttribute('aria-expanded',hidden?'false':'true')});
 document.getElementById('bot-auto').addEventListener('click',function(){
+ if(!botOn){document.getElementById('bot-status').textContent='봇이 꺼져 있어요 — 봇 켜기를 눌러주세요';return}
  auto=!auto;save('rtede_bot_auto',auto);
  if(auto){run()}else{if(timer)clearTimeout(timer);timer=null;nextRun=0;renderAll()}
 });
@@ -9322,7 +9332,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-levbtn" data-bot-lev="20" aria-pressed="false">20배</button>
 <input class="bot-levin" id="bot-lev-in" type="number" min="1" max="50" step="1" value="1" aria-label="레버리지 직접 입력 (1~50배)" title="1~50배 직접 입력">배
 </span>
-<button type="button" class="bot-btn2" id="bot-run">지금 판단</button>
+<button type="button" class="bot-btn2" id="bot-power" aria-pressed="true">봇 끄기</button><button type="button" class="bot-btn2" id="bot-run">지금 판단</button>
 <button type="button" class="bot-btn2" id="bot-auto" aria-pressed="false">자동 켜기</button>
 <button type="button" class="bot-btn2" id="bot-close" aria-label="봇 칸 접기" aria-expanded="true">접기 ▲</button></div>
 <div id="bot-body">
@@ -9337,7 +9347,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
 <div class="bot-line" id="bot-grid"></div>
 <div class="bot-detail" id="bot-detail" hidden></div>
-<div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· 신호형 · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
+<div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· <span id="bot-lev-method">신호형</span> · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
 <div class="bot-sec">최근 거래</div>
