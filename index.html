@@ -8989,7 +8989,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 #p-chart .bot-dot.s{background:#ef5350}#p-chart .bot-dot.w{background:#5b6b82}
 #p-chart .bot-detail{margin-top:7px;background:rgba(127,150,180,.07);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.7;color:var(--mut)}
 #p-chart .bot-detail b{color:var(--tx,#e8edf5)}
-#p-chart .bot-trades{margin-top:5px;font-size:12px;line-height:1.9;color:var(--mut)}
+#p-chart .bot-safety{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}#p-chart .bot-safety input{width:52px;background:rgba(127,150,180,.1);color:var(--tx,#e8edf5);border:1px solid var(--bd);border-radius:999px;padding:4px 8px;font:inherit;font-size:12px;text-align:center}#p-chart .bot-alert{margin-top:6px;font-size:12px;color:#f0b90b}#p-chart .bot-trades{margin-top:5px;font-size:12px;line-height:1.9;color:var(--mut)}
 #p-chart .bot-trades .t{color:var(--mut);opacity:.75;margin-right:8px}
 #p-chart .bot-note{margin-top:10px;font-size:11px;color:var(--mut);line-height:1.6}
 #p-chart .bot-mdesc{display:none}
@@ -9019,6 +9019,21 @@ function setLev(v){botLev=Math.max(1,Math.min(50,Math.round(+v)||1));save('rtede
 panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.addEventListener('click',function(){setLev(b.getAttribute('data-bot-lev'))})});
 document.getElementById('bot-lev-in').addEventListener('change',function(){setLev(this.value)});
 var botOn=ls('rtede_bot_on',true)!==false;var auto=botOn&&!!ls('rtede_bot_auto',false);
+var safety=ls('rtede_bot_safety',null);if(!safety||typeof safety!=='object')safety={};
+safety.lossPct=Math.max(0.1,Math.min(20,+safety.lossPct||2));
+safety.dailyPct=Math.max(0.1,Math.min(50,+safety.dailyPct||3));
+safety.liqPct=Math.max(10,Math.min(95,+safety.liqPct||70));
+safety.alerts=safety.alerts!==false;
+var showAllTrades=false;
+function saveSafety(){save('rtede_bot_safety',safety)}
+function botNotify(title,body){var el=document.getElementById('bot-alert');if(el)el.textContent='알림 · '+title+(body?' — '+body:'');
+ if(!safety.alerts)return;
+ try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body||''})}catch(e){}}
+function dailyLossHalted(eq){ensureDay(eq);return account.dayBase>0&&(eq-account.dayBase)<=-account.dayBase*safety.dailyPct/100}
+function safeSl(price,side,sl,lev){var liqDist=price/Math.max(1,lev)*0.9;var maxDist=liqDist*safety.liqPct/100;
+ var dist=Math.abs(price-sl);if(dist>maxDist)return{sl:price-side*maxDist,adjusted:true};return{sl:sl,adjusted:false}}
+function capNotional(eq,planned,price,sl){var distPct=Math.abs(price-sl)/price+0.001;
+ var maxN=eq*safety.lossPct/100/distPct;return Math.min(planned,maxN)}
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
 account.realized=+account.realized||0;account.closed=+account.closed||0;account.wins=+account.wins||0;
@@ -9064,7 +9079,7 @@ function ensureLinked(cb){
 window.addEventListener('rtede-bot-close',function(e){
  var d=e.detail||{};if(!d.sym)return;
  account.closed++;if(d.pnl>0)account.wins++;
- logTrade(d.reason||'종료',{sym:d.sym,side:d.side,ratio:d.ratio,score:d.score,notional:d.notional},d.pnl);
+ logTrade(d.reason||'종료',{sym:d.sym,side:d.side,ratio:d.ratio,score:d.score,notional:d.notional},d.pnl);botNotify(d.sym.replace('USDT','')+' '+(d.reason||'종료'),'손익 '+(d.pnl>0?'+':'')+Math.round(d.pnl||0).toLocaleString('ko-KR')+' USDT');
  saveAccount();renderAll();
 });
 function dayKeyNow(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -9117,12 +9132,13 @@ function renderAll(){
  }
  var trades=document.getElementById('bot-trades');
  if(!account.trades.length)trades.innerHTML='<div>아직 거래 기록이 없습니다</div>';
- else trades.innerHTML=account.trades.slice(0,4).map(function(t){
+ else trades.innerHTML=account.trades.slice(0,showAllTrades?50:4).map(function(t){
   var label=t.kind==='entry'?'진입':t.kind==='add'?'추가 진입':t.kind;
   var extra=t.kind==='entry'||t.kind==='add'?(' · 비율 '+t.ratio+'%'+(typeof t.score==='number'?' · '+(t.score>0?'+':'')+t.score+'점':'')):
    (typeof t.pnl==='number'?' · '+pnlHtml(t.pnl,t.pct):'');
   return '<div><span class="t">'+timeText(t.at)+'</span>'+t.sym.replace('USDT','')+' '+(t.side>0?'롱':'숏')+' '+label+extra+'</div>'}).join('');
  renderStatus();
+ var sa=document.getElementById('bot-safety-state');if(sa)sa.textContent=dailyLossHalted(eq)?'하루 최대 손실 도달 — 오늘 신규 진입 중단':'손실 한도 적용 중';
  window.__rtedeBotChart={open:!panel.hidden,auto:auto,equity:eq,positions:pos,at:Date.now()};
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
@@ -9240,22 +9256,30 @@ function run(){
        closedNow=true;cur=null;
      }
    }
-   if(cur&&!weekend&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
+   var halted=dailyLossHalted(b.equity());if(halted)reason+=' · 하루 최대 손실 도달로 신규 진입 중단';
+   if(cur&&!weekend&&!halted&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
      var maxAdds=method==='combo'?2:3,adverse=cur.side>0?(cur.entry-r.price):(r.price-cur.entry);
      if(adverse>=r.atr&&(cur.adds||0)<maxAdds){
        var addRatio=method==='martin'?cur.base*Math.pow(2,(cur.adds||0)+1):cur.base;
-       var added=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:b.equity()*addRatio/100*botLev,
-        tp:cur.entry+cur.side*r.atr*tpM,sl:cur.entry-cur.side*r.atr*slM});
+       var addSl=safeSl(r.price,cur.side,cur.entry-cur.side*r.atr*slM,botLev);
+       var added=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:capNotional(b.equity(),b.equity()*addRatio/100*botLev,r.price,addSl.sl),
+        tp:cur.entry+cur.side*r.atr*tpM,sl:addSl.sl});
+       if(added)botNotify(x.sym.replace('USDT','')+' 추가 진입','손실 한도·청산 방지 적용');
        if(added){cur=added;logTrade('add',cur,null)}
      }
    }
-   if(dec&&!weekend&&!cur&&!closedNow){
+   if(dec&&!weekend&&!halted&&!cur&&!closedNow){
      if(b.hasManual(x.sym)){reason+=' · 내 포지션이 있어 봇은 진입하지 않음'}
      else{
-       cur=b.openBot({sym:x.sym,side:dec,price:r.price,ratio:ratio,base:ratio,method:method,lev:botLev,
-        notional:b.equity()*ratio/100*botLev,score:r.score,longs:r.longs,count:r.count,
-        tp:r.price+dec*r.atr*tpM,sl:r.price-dec*r.atr*slM,tpStep:r.atr*2});
-       if(cur)logTrade('entry',cur,null);
+       var ss=safeSl(r.price,dec,r.price-dec*r.atr*slM,botLev);
+       var planned=b.equity()*ratio/100*botLev,notional=capNotional(b.equity(),planned,r.price,ss.sl);
+       var effRatio=b.equity()>0?notional/botLev/b.equity()*100:0;
+       if(ss.adjusted)reason+=' · 청산 방지로 손절을 앞당김';
+       if(notional<planned-1)reason+=' · 1회 손실 한도 '+safety.lossPct+'%로 투입 축소';
+       cur=effRatio>=0.5?b.openBot({sym:x.sym,side:dec,price:r.price,ratio:Math.round(effRatio*10)/10,base:ratio,method:method,lev:botLev,
+        notional:notional,score:r.score,longs:r.longs,count:r.count,
+        tp:r.price+dec*r.atr*tpM,sl:ss.sl,tpStep:r.atr*2}):null;
+       if(cur){logTrade('entry',cur,null);botNotify(x.sym.replace('USDT','')+' '+(dec>0?'롱':'숏')+' 진입','매매자금 '+fmtMoney(cur.notional)+' USDT · '+botLev+'배')}
        else reason+=' · 가용 잔고가 부족해 진입하지 않음';
      }
    }
@@ -9296,6 +9320,24 @@ document.getElementById('bot-auto').addEventListener('click',function(){
  auto=!auto;save('rtede_bot_auto',auto);
  if(auto){run()}else{if(timer)clearTimeout(timer);timer=null;nextRun=0;renderAll()}
 });
+(function(){var lp=document.getElementById('bot-loss-pct'),dp=document.getElementById('bot-daily-pct'),qp=document.getElementById('bot-liq-pct');
+ if(lp)lp.value=safety.lossPct;if(dp)dp.value=safety.dailyPct;if(qp)qp.value=safety.liqPct;
+ function bind(el,key,min,max){if(!el)return;el.addEventListener('change',function(){safety[key]=Math.max(min,Math.min(max,+el.value||safety[key]));el.value=safety[key];saveSafety();botNotify('안전 설정 저장','손실 한도 '+safety.lossPct+'% · 하루 최대 손실 '+safety.dailyPct+'%');renderAll()})}
+ bind(lp,'lossPct',0.1,20);bind(dp,'dailyPct',0.1,50);bind(qp,'liqPct',10,95);
+ var ab=document.getElementById('bot-alert-btn');
+ function alertLabel(){if(ab)ab.textContent=!safety.alerts?'알림 켜기':(window.Notification&&Notification.permission==='granted'?'알림 켜짐':'알림 권한 허용')}
+ alertLabel();
+ if(ab)ab.addEventListener('click',function(){safety.alerts=true;saveSafety();
+  if(window.Notification&&Notification.permission==='default')Notification.requestPermission().then(function(){alertLabel();botNotify('봇 알림','진입·종료·중단을 알려드립니다')});
+  else{alertLabel();botNotify('봇 알림','진입·종료·중단을 알려드립니다')}});
+ var ta=document.getElementById('bot-trades-all');
+ if(ta)ta.addEventListener('click',function(){showAllTrades=!showAllTrades;ta.textContent=showAllTrades?'최근 4개만 보기':'전체 기록 보기';renderAll()});
+ var tc=document.getElementById('bot-trades-csv');
+ if(tc)tc.addEventListener('click',function(){var rows=[['시각','종목','방향','종류','비율%','점수','손익USDT','손익%']];
+  account.trades.forEach(function(t){rows.push([new Date(t.at).toISOString(),t.sym,t.side>0?'롱':'숏',t.kind,t.ratio,t.score==null?'':t.score,t.pnl==null?'':Math.round(t.pnl),t.pct==null?'':t.pct.toFixed(2)])});
+  var blob=new Blob(['\ufeff'+rows.map(function(r){return r.join(',')}).join('\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rtede-bot-trades.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)});
+})();
 markMethod();markLev();renderAll();
 if(account.lastRunAt)document.getElementById('bot-status').textContent='마지막 판단 '+timeText(account.lastRunAt);
 ensureLinked(function(ok){renderAll();if(ok&&auto)run()});
@@ -9342,6 +9384,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="bot-stat"><div class="k">누적 손익</div><div class="v" id="bot-total">—</div></div>
 <div class="bot-stat"><div class="k">거래 · 승률</div><div class="v" id="bot-winrate">—</div></div>
 </div>
+<div class="bot-safety"><b>안전 설정</b>
+<label>1회 손실 한도 <input id="bot-loss-pct" type="number" min="0.1" max="20" step="0.1">%</label>
+<label>하루 최대 손실 <input id="bot-daily-pct" type="number" min="0.1" max="50" step="0.1">% 중단</label>
+<label>청산 방지 손절 위치 <input id="bot-liq-pct" type="number" min="10" max="95" step="5">%</label>
+<button type="button" class="bot-btn2" id="bot-alert-btn">알림 켜기</button>
+<span id="bot-safety-state"></span></div>
+<div class="bot-alert" id="bot-alert"></div>
 <div class="bot-sec" id="bot-pos-title">지금 포지션</div>
 <div class="bot-tablewrap" id="bot-pos-wrap"></div>
 <div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
@@ -9350,7 +9399,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· <span id="bot-lev-method">신호형</span> · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
-<div class="bot-sec">최근 거래</div>
+<div class="bot-sec">거래 기록 <button type="button" class="bot-btn2" id="bot-trades-all">전체 기록 보기</button> <button type="button" class="bot-btn2" id="bot-trades-csv">기록 내려받기</button></div>
 <div class="bot-trades" id="bot-trades"></div>
 <div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동은 이 페이지가 열려 있는 동안 15분마다 판단합니다.</div>
 </div>
