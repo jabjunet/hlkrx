@@ -9034,6 +9034,31 @@ safety.alerts=safety.alerts!==false;
 safety.consecLimit=Math.max(1,Math.min(20,Math.round(+safety.consecLimit||3)));
 safety.slipPct=Math.max(0,Math.min(1,+safety.slipPct||0.02));
 safety.fundPct=Math.max(0,Math.min(1,+safety.fundPct||0.01));
+var seed=ls('rtede_bot_seed',null);if(!seed||typeof seed!=='object')seed={};
+seed.totalPct=Math.max(10,Math.min(90,+seed.totalPct||40));
+if(['safe','balanced','profit'].indexOf(seed.mode)<0)seed.mode='balanced';
+function saveSeed(){save('rtede_bot_seed',seed)}
+function seedPerCap(){return seed.totalPct/Math.max(1,botSyms.length)}
+function seedUsedPct(pos){return (pos||positions()).reduce(function(a,p){return a+(+p.ratio||0)},0)}
+function seedAllocRatio(base,score,atrPct){
+ var modeMul=seed.mode==='profit'?1.35:seed.mode==='safe'?0.65:1;
+ var strength=(method==='signal'||method==='combo')?0.75+Math.min(0.55,Math.max(0,Math.abs(score||0)-38)/90):1;
+ var volMul=Math.max(0.6,Math.min(1.25,Math.sqrt(0.9/Math.max(0.25,atrPct||0.9))));
+ var remain=seed.totalPct-seedUsedPct();
+ var r=Math.min(base*modeMul*strength*volMul,seedPerCap(),remain);
+ return r>=0.5?Math.round(r*10)/10:0;
+}
+function markSeed(){panel.querySelectorAll('[data-bot-seed-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-seed-mode')===seed.mode))});
+ var inp=document.getElementById('bot-seed-total');if(inp&&+inp.value!==seed.totalPct)inp.value=seed.totalPct}
+function renderSeed(pos,eq){var el=document.getElementById('bot-seed-view');if(!el)return;
+ var used=seedUsedPct(pos),per=seedPerCap(),remain=Math.max(0,seed.totalPct-used);
+ var bySym={};pos.forEach(function(p){bySym[p.sym]=(bySym[p.sym]||0)+(+p.ratio||0)});
+ var rows=botSyms.map(function(sym){var u=bySym[sym]||0;
+  return '<span><b>'+sym.replace('USDT','')+'</b> 사용 '+u.toFixed(1)+'% · 상한 '+per.toFixed(1)+'% ('+fmtMoney(eq*per/100)+' USDT)</span>'}).join('');
+ el.innerHTML='<span>전체 상한 <b>'+seed.totalPct+'%</b> ('+fmtMoney(eq*seed.totalPct/100)+' USDT)</span><span>지금 사용 <b>'+used.toFixed(1)+'%</b></span><span>남은 배분 <b>'+remain.toFixed(1)+'%</b></span><span>예비 시드 <b>'+(100-seed.totalPct)+'%</b></span>'+rows+
+ '<span class="bot-sub">점수가 강하고 변동성이 낮을수록 조금 더, 반대면 덜 넣고 종목당·전체 상한을 넘지 않습니다. 추천 균형: 비트+이더 · 전체 40% · 종목당 20% · AI 자동(최대 3배) — 과거 승률·수익 균형 기준이며 미래를 보장하지 않습니다.</span>';
+ markSeed();
+}
 var showAllTrades=false;
 function saveSafety(){save('rtede_bot_safety',safety)}
 var serverBotOk=false;
@@ -9044,7 +9069,7 @@ function syncServerBot(){
   var u=firebase.auth().currentUser;if(!u||!u.uid)return;
   var pr=firebase.database().ref('profiles/'+u.uid+'/botServer').update({
    enabled:!!(botOn&&auto),syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,aiRegime:aiRegime,
-   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct},
+   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct},seed:{totalPct:seed.totalPct,mode:seed.mode},
    updatedAt:Date.now()});
   if(pr&&pr.catch)pr.catch(function(){});
  }catch(e){}
@@ -9180,6 +9205,7 @@ function renderAll(){
   var extra=t.kind==='entry'||t.kind==='add'?(' · 비율 '+t.ratio+'%'+(typeof t.score==='number'?' · '+(t.score>0?'+':'')+t.score+'점':'')):
    (typeof t.pnl==='number'?' · '+pnlHtml(t.pnl,t.pct):'');
   return '<div><span class="t">'+timeText(t.at)+'</span>'+t.sym.replace('USDT','')+' '+(t.side>0?'롱':'숏')+' '+label+extra+'</div>'}).join('');
+ renderSeed(pos,eq);
  recordEquity(eq);
  var bs=botStats(),stEl=document.getElementById('bot-stats2');
  if(stEl)stEl.innerHTML='<span>최대 낙폭 <b>-'+bs.mdd.toFixed(2)+'%</b></span><span>손익비 <b>'+(bs.rr?bs.rr.toFixed(2):'—')+'</b></span><span>Profit Factor <b>'+(bs.pf===Infinity?'∞':bs.pf?bs.pf.toFixed(2):'—')+'</b></span><span>연속 손실 <b>'+bs.streak+'/'+safety.consecLimit+'회</b>'+(consecHalted()?' · 신규 진입 중단':'')+'</span><span>비용 반영 · 수수료 각 0.05% · 슬리피지 각 '+safety.slipPct+'% · 펀딩 8시간 '+safety.fundPct+'%</span>';
@@ -9314,6 +9340,9 @@ function run(){
      reason='종합 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±38점)';
    }
    tpDist=r.atr*tpM;if(dec&&tpDist<r.price*0.005){dec=0;ratio=0;reason+=' · 익절 구간이 0.5%보다 짧아 진입 금지'}
+    if(dec){var baseRatio=ratio;ratio=seedAllocRatio(ratio,r.score,r.atrPct);
+     if(ratio)reason+=' · 시드 배분 '+baseRatio+'%→'+ratio+'% (종목당 상한 '+seedPerCap().toFixed(1)+'% · 전체 상한 '+seed.totalPct+'%)';
+     else{dec=0;reason+=' · 시드 배분 상한에 닿아 진입 금지'}}
     var label=dec>0?'롱':dec<0?'숏':'관망',closedNow=false;
    var b=bridge();
    var cur=b.botPositions().filter(function(p){return p.sym===x.sym})[0]||null;
@@ -9334,9 +9363,10 @@ function run(){
      var maxAdds=method==='combo'?2:3,adverse=cur.side>0?(cur.entry-r.price):(r.price-cur.entry);
      if(adverse>=r.atr&&(cur.adds||0)<maxAdds){
        var addRatio=method==='martin'?cur.base*Math.pow(2,(cur.adds||0)+1):cur.base;
+       addRatio=Math.min(addRatio,Math.max(0,seed.totalPct-seedUsedPct()),Math.max(0,seedPerCap()*(method==='martin'?2:1.5)-(+cur.ratio||0)));
        var addSl=safeSl(r.price,cur.side,cur.entry-cur.side*r.atr*slM,botLev);
-       var added=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:capNotional(b.equity(),b.equity()*addRatio/100*botLev,r.price,addSl.sl),
-        tp:cur.entry+cur.side*r.atr*tpM,sl:addSl.sl});
+       var added=addRatio>=0.5?b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:capNotional(b.equity(),b.equity()*addRatio/100*botLev,r.price,addSl.sl),
+        tp:cur.entry+cur.side*r.atr*tpM,sl:addSl.sl}):null;
        if(added)botNotify(x.sym.replace('USDT','')+' 추가 진입','손실 한도·청산 방지 적용');
        if(added){cur=added;logTrade('add',cur,null)}
      }
@@ -9421,7 +9451,20 @@ var aiBtn=document.getElementById('bot-ai');
 if(aiBtn)aiBtn.addEventListener('click',function(){aiAuto=!aiAuto;save('rtede_bot_ai',aiAuto);markAi();
  var el=document.getElementById('bot-ai-state');if(el)el.textContent=aiAuto?'AI 자동을 켰어요 — 시장 상황을 보고 방식과 레버리지를 바꿉니다':'AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다';
  if(aiAuto)run();syncServerBot()});
-markAi();markMethod();markLev();renderAll();
+panel.querySelectorAll('[data-bot-seed-mode]').forEach(function(b){b.addEventListener('click',function(){seed.mode=b.getAttribute('data-bot-seed-mode');saveSeed();markSeed();renderAll();syncServerBot();run()})});
+var seedInp=document.getElementById('bot-seed-total');
+if(seedInp)seedInp.addEventListener('change',function(){seed.totalPct=Math.max(10,Math.min(90,+seedInp.value||40));saveSeed();markSeed();renderAll();syncServerBot();run()});
+var seedBest=document.getElementById('bot-seed-best');
+if(seedBest)seedBest.addEventListener('click',function(){
+ seed.totalPct=40;seed.mode='balanced';saveSeed();
+ botSyms=['BTCUSDT','ETHUSDT'];save('rtede_bot_syms',botSyms);
+ aiAuto=true;save('rtede_bot_ai',true);markAi();
+ safety.lossPct=1.5;safety.dailyPct=3;safety.consecLimit=3;saveSafety();
+ var lp=document.getElementById('bot-loss-pct'),dp=document.getElementById('bot-daily-pct'),cp=document.getElementById('bot-consec');
+ if(lp)lp.value=safety.lossPct;if(dp)dp.value=safety.dailyPct;if(cp)cp.value=safety.consecLimit;
+ markSeed();renderAll();syncServerBot();botNotify('가장 좋은 배분 적용','비트+이더 · 전체 40% · 종목당 20% · AI 자동 · 1회 손실 한도 1.5%');run();
+});
+markSeed();markAi();markMethod();markLev();renderAll();
 if(account.lastRunAt)document.getElementById('bot-status').textContent='마지막 판단 '+timeText(account.lastRunAt);
 ensureLinked(function(ok){renderAll();if(ok&&auto)run()});
 }
@@ -9626,6 +9669,14 @@ document.getElementById('realbot-disconnect').addEventListener('click',function(
 <div class="bot-stat"><div class="k">누적 손익</div><div class="v" id="bot-total">—</div></div>
 <div class="bot-stat"><div class="k">거래 · 승률</div><div class="v" id="bot-winrate">—</div></div>
 </div>
+<div class="bot-sec">시드 배분 <span class="bot-sub">· 증거금 비율 · 종목당·전체 상한 안에서 점수·변동성으로 나눕니다</span></div>
+<div class="bot-safety" style="margin-top:4px"><b>배분 방식</b>
+<button type="button" class="bot-mbtn" data-bot-seed-mode="safe" aria-pressed="false">안전</button>
+<button type="button" class="bot-mbtn" data-bot-seed-mode="balanced" aria-pressed="true">균형 · 승률·수익</button>
+<button type="button" class="bot-mbtn" data-bot-seed-mode="profit" aria-pressed="false">수익 확대</button>
+<label>전체 투입 상한 <input id="bot-seed-total" type="number" min="10" max="90" step="5" value="40">%</label>
+<button type="button" class="bot-btn2" id="bot-seed-best">가장 좋은 배분 적용</button></div>
+<div class="bot-safety" id="bot-seed-view" style="margin-top:4px"></div>
 <div class="bot-sec">설정 <button type="button" class="bot-btn2" data-bot-fold="bot-settings-box" aria-expanded="false" aria-controls="bot-settings-box">설정 보기 ▼</button> <span class="bot-sub">안전 설정</span></div>
 <div id="bot-settings-box" class="bot-foldbox" style="display:none"><div class="bot-safety"><b>안전 설정</b>
 <label>1회 손실 한도 <input id="bot-loss-pct" type="number" min="0.1" max="20" step="0.1">%</label>
