@@ -9103,12 +9103,51 @@ function safeSl(price,side,sl,lev){var liqDist=price/Math.max(1,lev)*0.9;var max
  var dist=Math.abs(price-sl);if(dist>maxDist)return{sl:price-side*maxDist,adjusted:true};return{sl:sl,adjusted:false}}
 function capNotional(eq,planned,price,sl){var distPct=Math.abs(price-sl)/price+0.001+safety.slipPct*2/100+safety.fundPct/100;
  var maxN=eq*safety.lossPct/100/distPct;return Math.min(planned,maxN)}
+
+function avgPlan(r,side){
+ var atrV=r.atr>0?r.atr:r.price*0.01;
+ var rangePos=(r.price-r.lo50)/(((r.hi50-r.lo50))||1);
+ var stretch=side*(r.price-(r.vwap||r.price))/atrV;
+ var rangeStretch=side>0?rangePos:1-rangePos;
+ var rsiStretch=side>0?r.rsi:100-r.rsi;
+ var chasing=stretch>=0.9||rangeStretch>=0.85||rsiStretch>=72;
+ var good=!chasing&&stretch<=0.25&&rangeStretch<=0.65&&rsiStretch<65;
+ var anchors=[r.vwap,r.ema20,r.ema50,side>0?r.lo50+(r.hi50-r.lo50)*0.35:r.lo50+(r.hi50-r.lo50)*0.65].filter(function(x){return x>0});
+ anchors.sort(function(a,b){return a-b});
+ var ideal=anchors.length?anchors[Math.floor(anchors.length/2)]:r.price-side*atrV*0.5;
+ var dist=side*(r.price-ideal)/atrV;
+ dist=Math.max(good?0.3:0.45,Math.min(1.4,dist));
+ ideal=r.price-side*dist*atrV;
+ var weights=good?[0.6,0.25,0.15]:chasing?[0.25,0.35,0.4]:[0.4,0.35,0.25];
+ var wait=chasing&&Math.abs(r.score)<55;
+ var levels=[{price:wait?ideal+side*0.2*atrV:r.price,weight:weights[0]},
+  {price:ideal,weight:weights[1]},
+  {price:ideal-side*0.55*atrV,weight:weights[2]}];
+ var plannedAvg=1/levels.reduce(function(a,x){return a+x.weight/x.price},0);
+ return {side:side,price:r.price,ideal:ideal,levels:levels,weights:weights,plannedAvg:plannedAvg,
+  gain:side*(r.price-plannedAvg)/r.price*100,wait:wait,chasing:chasing,good:good,
+  quality:good?'좋은 자리':chasing?'추격 구간':'보통 자리'};
+}
+function avgPlanText(plan){
+ if(!plan)return '';
+ var head=plan.wait?('추격 구간이라 막 들어가지 않고 '+fmtPrice(plan.levels[0].price)+' 근처까지 기다립니다'):
+  ('1차 '+Math.round(plan.weights[0]*100)+'%만 먼저 들어갑니다');
+ return '평단 계획('+plan.quality+') · '+head+' · 분할 예상 평단 '+fmtPrice(plan.plannedAvg)+
+  ' (지금 전량 진입 '+fmtPrice(plan.price)+'보다 '+plan.gain.toFixed(2)+'% 유리) · 2차 '+
+  Math.round(plan.weights[1]*100)+'% @ '+fmtPrice(plan.levels[1].price)+' · 3차 '+
+  Math.round(plan.weights[2]*100)+'% @ '+fmtPrice(plan.levels[2].price);
+}
+function avgAfterAdd(cur,price,addNotional){
+ var addQty=addNotional/price;
+ return (cur.entry*cur.qty+price*addQty)/(cur.qty+addQty);
+}
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
 account.realized=+account.realized||0;account.closed=+account.closed||0;account.wins=+account.wins||0;
 if(!Array.isArray(account.trades))account.trades=[];
 if(!account.lastPrices||typeof account.lastPrices!=='object')account.lastPrices={};
 if(!account.dayKey)account.dayKey='';if(!( +account.dayBase>0))account.dayBase=100000;
+if(!account.avgPlans||typeof account.avgPlans!=='object')account.avgPlans={};
 var lastPrices=account.lastPrices;
 function saveAccount(){account.lastPrices=lastPrices;save('rtede_bot_account',account)}
 function bridge(){return window.__rtedeVtrade||null}
@@ -9193,7 +9232,7 @@ function renderAll(){
  var wrap=document.getElementById('bot-pos-wrap');
  if(!pos.length){wrap.innerHTML='<div class="bot-empty">지금 포지션 없음 · 판단 기준을 넘으면 가상 포지션이 열립니다</div>'}
  else{
-  wrap.innerHTML='<table class="bot-table"><tr><th>종목</th><th>방향</th><th>비율</th><th>매매자금</th><th>진입가</th><th>현재가</th><th>손익</th><th>익절 / 손절</th><th>들어간 이유</th></tr>'+
+  wrap.innerHTML='<table class="bot-table"><tr><th>종목</th><th>방향</th><th>비율</th><th>매매자금</th><th>평단가</th><th>현재가</th><th>손익</th><th>익절 / 손절</th><th>들어간 이유</th></tr>'+
   pos.map(function(p){var price=lastPrices[p.sym],pnl=posPnl(p,price);
    var reason=(typeof p.score==='number')?((p.score>0?'+':'')+p.score+'점'+(p.longs?' · 지표 '+p.longs+'개 롱':'')):
     ((METHODS[p.method]||METHODS.signal).name+(p.adds?' · 추가 '+p.adds+'번':''));
@@ -9229,7 +9268,7 @@ function renderLevReturns(){var t=document.getElementById('bot-lev-table');if(!t
 function markMethod(){
  panel.querySelectorAll('[data-bot-method]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-method')===method))});
  document.getElementById('bot-method-desc').textContent=METHODS[method].desc;
- document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta;renderLevReturns();
+ document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta+' 평단 계획: 진입 전에 현재가·VWAP·EMA·최근 구간 위치·RSI로 좋은 평단 구간을 계산해 3번으로 나눠 들어가고, 추격 구간이면 점수가 아주 강할 때만 1차 25%만 들어가거나 좋은 가격까지 기다립니다. 추가 진입은 평단가가 실제로 좋아질 때만 합니다.';renderLevReturns();
 }
 panel.querySelectorAll('[data-bot-method]').forEach(function(b){
  b.addEventListener('click',function(){aiOff();method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
@@ -9288,7 +9327,7 @@ function score(k){
  [3,8,21,34,55,89].forEach(function(n){add('EMA변형'+n,price-ema(c,n)[last])});
  var total=pts.reduce(function(a,x){return a+x},0);
  var hi50=Math.max.apply(null,h.slice(-50)),lo50=Math.min.apply(null,l.slice(-50));
- return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length,rsi:r,hi50:hi50,lo50:lo50,atrPct:price?atr(h,l,c,14)/price*100:0};
+ return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length,rsi:r,hi50:hi50,lo50:lo50,atrPct:price?atr(h,l,c,14)/price*100:0,vwap:vv?vwap/vv:price,ema20:ema(c,20)[last],ema50:ema(c,50)[last]};
 }
 function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+15*60*1000;
  timer=setTimeout(function(){run()},15*60*1000);renderStatus()}
@@ -9344,7 +9383,9 @@ function run(){
     if(dec){var baseRatio=ratio;ratio=seedAllocRatio(ratio,r.score,r.atrPct);
      if(ratio)reason+=' · 시드 배분 '+baseRatio+'%→'+ratio+'% (종목당 상한 '+seedPerCap().toFixed(1)+'% · 전체 상한 '+seed.totalPct+'%)';
      else{dec=0;reason+=' · 시드 배분 상한에 닿아 진입 금지'}}
-    var label=dec>0?'롱':dec<0?'숏':'관망',closedNow=false;
+    var plan=dec?avgPlan(r,dec):null,totalRatio=ratio;
+   if(plan)reason+=' · '+avgPlanText(plan);
+   var label=dec?(plan&&plan.wait?(dec>0?'롱 대기':'숏 대기'):(dec>0?'롱':'숏')):'관망',closedNow=false;
    var b=bridge();
    var cur=b.botPositions().filter(function(p){return p.sym===x.sym})[0]||null;
    if(cur){
@@ -9356,11 +9397,36 @@ function run(){
        cur=b.botPositions().filter(function(p){return p.sym===x.sym})[0]||null;
      }else if(hitTp||hitSl){
        b.closeBot(x.sym,1,hitTp?cur.tp:cur.sl,hitTp?'봇 익절':'봇 손절');
+       delete account.avgPlans[x.sym];saveAccount();
        closedNow=true;cur=null;
      }
    }
    var halted=dailyLossHalted(b.equity())||consecHalted();if(dailyLossHalted(b.equity()))reason+=' · 하루 최대 손실 도달로 신규 진입 중단';if(consecHalted())reason+=' · 연속 손실 '+lossStreak()+'회 도달로 신규 진입 중단';
-   if(cur&&!weekend&&!halted&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
+   var savedPlan=cur?account.avgPlans[x.sym]:null;
+   if(cur&&savedPlan&&savedPlan.side!==cur.side){delete account.avgPlans[x.sym];savedPlan=null;saveAccount()}
+   if(cur&&savedPlan&&!weekend&&!halted&&(savedPlan.next||1)<savedPlan.levels.length){
+     var lv=savedPlan.levels[savedPlan.next||1];
+     var reached=cur.side>0?r.price<=lv.price:r.price>=lv.price;
+     if(reached&&cur.side*r.score>-25){
+       var pAddRatio=Math.min(savedPlan.totalRatio*lv.weight,Math.max(0,seed.totalPct-seedUsedPct()),Math.max(0,seedPerCap()-(+cur.ratio||0)));
+       var pAddNotional=pAddRatio>=0.5?capNotional(b.equity(),b.equity()*pAddRatio/100*botLev,r.price,safeSl(r.price,cur.side,cur.entry-cur.side*r.atr*slM,botLev).sl):0;
+       var newAvg=pAddNotional>0?avgAfterAdd(cur,r.price,pAddNotional):cur.entry;
+       var avgGain=cur.side*(cur.entry-newAvg)/cur.entry*100;
+       if(pAddNotional>0&&avgGain>=0.05){
+         var pSl=safeSl(r.price,cur.side,newAvg-cur.side*r.atr*slM,botLev);
+         var pAdded=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:pAddNotional,
+          tp:newAvg+cur.side*r.atr*tpM,sl:pSl.sl});
+         if(pAdded){
+           savedPlan.next=(savedPlan.next||1)+1;
+           if(savedPlan.next>=savedPlan.levels.length)delete account.avgPlans[x.sym];
+           saveAccount();cur=pAdded;logTrade('add',cur,null);
+           reason+=' · 평단 계획 '+savedPlan.next+'차 진입으로 평단 '+fmtPrice(newAvg)+' ('+avgGain.toFixed(2)+'% 좋아짐)';
+           botNotify(x.sym.replace('USDT','')+' 평단 계획 추가 진입','새 평단 '+fmtPrice(newAvg));
+         }
+       }else if(pAddNotional>0){reason+=' · 추가해도 평단이 충분히 좋아지지 않아 기다립니다'}
+     }
+   }
+   if(cur&&!account.avgPlans[x.sym]&&!weekend&&!halted&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
      var maxAdds=method==='combo'?2:3,adverse=cur.side>0?(cur.entry-r.price):(r.price-cur.entry);
      if(adverse>=r.atr&&(cur.adds||0)<maxAdds){
        var addRatio=method==='martin'?cur.base*Math.pow(2,(cur.adds||0)+1):cur.base;
@@ -9372,26 +9438,31 @@ function run(){
        if(added){cur=added;logTrade('add',cur,null)}
      }
    }
-   if(dec&&!weekend&&!halted&&!cur&&!closedNow){
+   if(dec&&plan&&plan.wait&&!cur){reason+=' · 좋은 평단까지 기다리는 중이라 아직 진입하지 않음'}
+   if(dec&&!(plan&&plan.wait)&&!weekend&&!halted&&!cur&&!closedNow){
      if(b.hasManual(x.sym)){reason+=' · 내 포지션이 있어 봇은 진입하지 않음'}
      else{
        var ss=safeSl(r.price,dec,r.price-dec*r.atr*slM,botLev);
+       ratio=Math.max(0.5,Math.round(totalRatio*(plan?plan.weights[0]:1)*10)/10);
        var planned=b.equity()*ratio/100*botLev,notional=capNotional(b.equity(),planned,r.price,ss.sl);
        var effRatio=b.equity()>0?notional/botLev/b.equity()*100:0;
        if(ss.adjusted)reason+=' · 청산 방지로 손절을 앞당김';
        if(notional<planned-1)reason+=' · 1회 손실 한도 '+safety.lossPct+'%로 투입 축소';
-       cur=effRatio>=0.5?b.openBot({sym:x.sym,side:dec,price:r.price,ratio:Math.round(effRatio*10)/10,base:ratio,method:method,lev:botLev,
+       cur=effRatio>=0.5?b.openBot({sym:x.sym,side:dec,price:r.price,ratio:Math.round(effRatio*10)/10,base:totalRatio,method:method,lev:botLev,
         notional:notional,score:r.score,longs:r.longs,count:r.count,
         tp:r.price+dec*r.atr*tpM,sl:ss.sl,tpStep:r.atr*2}):null;
-       if(cur){logTrade('entry',cur,null);botNotify(x.sym.replace('USDT','')+' '+(dec>0?'롱':'숏')+' 진입','매매자금 '+fmtMoney(cur.notional)+' USDT · '+botLev+'배')}
+       if(cur){if(plan){account.avgPlans[x.sym]={side:dec,totalRatio:totalRatio,levels:plan.levels,plannedAvg:plan.plannedAvg,next:1,method:method,at:Date.now()};saveAccount()}
+        logTrade('entry',cur,null);botNotify(x.sym.replace('USDT','')+' '+(dec>0?'롱':'숏')+' 1차 진입','평단 계획대로 일부만 진입 · 매매자금 '+fmtMoney(cur.notional)+' USDT · '+botLev+'배')}
        else reason+=' · 가용 잔고가 부족해 진입하지 않음';
      }
    }
    var shortSym=x.sym.replace('USDT','');
    var curPnl=cur?posPnl(cur,r.price):null;
-   var posTx=cur?(' · 계정 포지션 '+(cur.side>0?'롱':'숏')+' '+(Math.round(cur.ratio*10)/10)+'%'+(cur.lev>1?' · '+Math.round(cur.lev*10)/10+'배':'')+' · 매매자금 '+fmtMoney(cur.notional)+' USDT · 진입 '+fmtPrice(cur.entry)+' · 손익 '+fmtSigned(curPnl)+' USDT · 익절 '+fmtPrice(cur.tp)+' · 손절 '+fmtPrice(cur.sl)):'';
-   botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?'진입 비율 '+ratio+'% (증거금) · 레버리지 '+botLev+'배':'진입 기준 미달')+(weekend&&dec?' · 주말이라 신규 진입 금지':'')+posTx;
-   judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?' · '+ratio+'%'+(botLev>1?' · '+botLev+'배':''):'')+'</button>';
+   var remainPlan=cur?account.avgPlans[x.sym]:null;
+   var remainTx=(remainPlan&&(remainPlan.next||1)<remainPlan.levels.length)?(' · 남은 분할 '+(remainPlan.next+1)+'차 '+Math.round(remainPlan.levels[remainPlan.next].weight*100)+'% @ '+fmtPrice(remainPlan.levels[remainPlan.next].price)+' · 예상 최종 평단 '+fmtPrice(remainPlan.plannedAvg)):'';
+   var posTx=cur?(' · 계정 포지션 '+(cur.side>0?'롱':'숏')+' '+(Math.round(cur.ratio*10)/10)+'%'+(cur.lev>1?' · '+Math.round(cur.lev*10)/10+'배':'')+' · 매매자금 '+fmtMoney(cur.notional)+' USDT · 현재 평단 '+fmtPrice(cur.entry)+' · 손익 '+fmtSigned(curPnl)+' USDT · 익절 '+fmtPrice(cur.tp)+' · 손절 '+fmtPrice(cur.sl)+remainTx):'';
+   botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?(plan&&plan.wait?'좋은 평단 대기 · 전체 투입 예정 '+totalRatio+'% (증거금)':'전체 투입 예정 '+totalRatio+'% 중 1차 '+ratio+'% (증거금)')+' · 레버리지 '+botLev+'배':'진입 기준 미달')+(weekend&&dec?' · 주말이라 신규 진입 금지':'')+posTx;
+   judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?(plan&&plan.wait?' · 평단 대기':' · 1차 '+ratio+'%')+(botLev>1?' · '+botLev+'배':''):'')+'</button>';
   });
   document.getElementById('bot-grid').innerHTML=SYMS.map(function(s){return judgedHtml[s]||'<button type="button" class="bot-chip" data-bot-sym="'+s+'" aria-pressed="false" title="누르면 켜기"><span class="bot-dot w"></span><b>'+s.replace('USDT','')+'</b> 꺼짐</button>'}).join('');
   var bd=document.getElementById('bot-detail');if(botSel&&botDetails[botSel]){bd.innerHTML=botDetails[botSel];bd.hidden=false}else{bd.hidden=true;botSel=''}
