@@ -9143,7 +9143,8 @@ function botStats(){var ct=closedTrades(),gp=0,gl=0,wins=0,losses=0;
 function recordEquity(eq){if(!Array.isArray(account.equityHist))account.equityHist=[];
  var h=account.equityHist,now=Date.now();
  if(!h.length||now-h[h.length-1].at>60000||Math.abs(eq-h[h.length-1].eq)>eq*0.001){h.push({at:now,eq:Math.round(eq)});account.equityHist=h.slice(-300);saveAccount()}}
-function safeSl(price,side,sl,lev){var liqDist=price/Math.max(1,lev)*0.9;var maxDist=liqDist*safety.liqPct/100;
+function slCapPct(lev){return Math.min(safety.lossPct,0.9*safety.liqPct/Math.max(1,lev))}
+function safeSl(price,side,sl,lev){var maxDist=price*slCapPct(lev)/100;
  var dist=Math.abs(price-sl);if(dist>maxDist)return{sl:price-side*maxDist,adjusted:true};return{sl:sl,adjusted:false}}
 function capNotional(eq,planned,price,sl){var distPct=Math.abs(price-sl)/price+0.001+safety.slipPct*2/100+safety.fundPct/100;
  var maxN=eq*safety.lossPct/100/distPct;return Math.min(planned,maxN)}
@@ -9210,7 +9211,7 @@ function chartJudge(r,side){
  var breakout=trend>=0.8&&mom>=0.5&&roomAtr>=2&&!chase&&side*r.score>=55;
  var tpDist=Math.max(r.price*0.005,Math.min(atrV*4,Math.max(atrV*2.2,roomAtr*atrV*0.9)));
  var slRaw=pullback-side*atrV*0.35;
- var slDist=Math.max(atrV*0.8,Math.min(atrV*2.8,Math.abs(r.price-slRaw)));
+ var slDist=Math.min(r.price*slCapPct(botLev)/100,Math.max(atrV*0.8,Math.min(atrV*2.8,Math.abs(r.price-slRaw))));
  return {support:support,resistance:resistance,roomAtr:roomAtr,pullAtr:pullAtr,rangePos:rangePos,trend:trend,mom:mom,chase:chase,broken:broken,breakout:breakout,
   allowEntry:!broken&&roomAtr>=1.2&&(!chase||side*r.score>=55),
   allowAdd:!broken&&pullAtr<=0.9&&roomAtr>=1&&!chase,
@@ -9220,28 +9221,41 @@ function chartJudge(r,side){
 }
 function makeTradePlan(o){
  if(!o||!(o.price>0)||!(o.tp>0)||!(o.sl>0)||!(o.plannedAvg>0)||!Array.isArray(o.levels)||!o.levels.length)return null;
- if(o.side>0&&!(o.tp>o.plannedAvg&&o.sl<o.plannedAvg))return null;
- if(o.side<0&&!(o.tp<o.plannedAvg&&o.sl>o.plannedAvg))return null;
+ var beSl=o.plannedAvg+o.side*o.plannedAvg*safety.halfBePct/100;
+ if(o.afterHalf||o.halfHold){
+  if(o.side*(o.tp-o.plannedAvg)<=0||o.side*(o.tp-o.sl)<=0)return null;
+  if(o.side*(o.sl-beSl)<-o.plannedAvg*0.0001)return null;
+  if(o.afterHalf&&o.side*(o.price-o.sl)<=0)return null;
+ }else{
+  if(o.side>0&&!(o.tp>o.plannedAvg&&o.sl<o.plannedAvg))return null;
+  if(o.side<0&&!(o.tp<o.plannedAvg&&o.sl>o.plannedAvg))return null;
+ }
  var wsum=o.levels.reduce(function(a,x){return a+(+x.weight||0)},0);
  if(Math.abs(wsum-1)>0.02||o.levels.some(function(x){return !(x.price>0)||!(x.weight>0)}))return null;
  var rr=o.rr>0?o.rr:Math.abs(o.tp-o.plannedAvg)/Math.max(1e-9,Math.abs(o.plannedAvg-o.sl));
- if(!(rr>=1)||!(o.maxLossPct>=0)||o.maxLossPct>safety.lossPct+0.01)return null;
- return {side:o.side,price:o.price,plannedAvg:o.plannedAvg,newAvg:o.newAvg||o.plannedAvg,tp:o.tp,sl:o.sl,levels:o.levels,rr:rr,maxLossPct:o.maxLossPct,limitPct:safety.lossPct,chartAllowAdd:!!o.chartAllowAdd,at:Date.now()};
+ if(!(rr>=(o.afterHalf?2:1))||!(o.maxLossPct>=0)||o.maxLossPct>safety.lossPct+0.01)return null;
+ if(o.afterHalf&&!o.chartAllowAdd)return null;
+ return {side:o.side,price:o.price,plannedAvg:o.plannedAvg,newAvg:o.newAvg||o.plannedAvg,tp:o.tp,sl:o.sl,levels:o.levels,rr:rr,maxLossPct:o.maxLossPct,limitPct:safety.lossPct,slCapPct:slCapPct(botLev),halfBePct:safety.halfBePct,afterHalf:!!o.afterHalf,halfHold:!!o.halfHold,chartAllowAdd:!!o.chartAllowAdd,at:Date.now()};
 }
 function addTradePlan(cur,r,price,addNotional,cj,eq){
  var newAvg=avgAfterAdd(cur,price,addNotional);
  var tp=cur.side>0?Math.max(cur.tp,cj.tp):Math.min(cur.tp,cj.tp);
  if(cur.side*(tp-newAvg)<=0)tp=newAvg+cur.side*Math.max(r.atr*2.2,newAvg*0.005);
  var slRaw=(cur.side>0?cj.support:cj.resistance)-cur.side*r.atr*0.35;
- var slDist=Math.max(r.atr*0.8,Math.min(r.atr*2.8,Math.abs(newAvg-slRaw)));
+ var slDist=Math.min(newAvg*slCapPct(botLev)/100,Math.max(r.atr*0.8,Math.min(r.atr*2.8,Math.abs(newAvg-slRaw))));
  var sl=newAvg-cur.side*slDist;
+ if(cur.halfDone){
+  var beSl=newAvg+cur.side*newAvg*safety.halfBePct/100;
+  sl=cur.side>0?Math.max(sl,beSl,cur.sl||0):Math.min(sl,beSl,cur.sl||Infinity);
+ }
  var totalQty=cur.qty+addNotional/price;
  var totalNotional=totalQty*newAvg;
  var costPct=0.001+safety.slipPct*2/100+safety.fundPct/100;
- var maxLossPct=eq>0?(totalNotional*(Math.abs(newAvg-sl)/newAvg+costPct))/eq*100:999;
+ var lossDistPct=Math.max(0,cur.side*(newAvg-sl))/newAvg;
+ var maxLossPct=eq>0?(totalNotional*(lossDistPct+costPct))/eq*100:999;
  var worse=cur.side>0?price>=cur.entry:price<=cur.entry;
- return makeTradePlan({side:cur.side,price:price,plannedAvg:newAvg,newAvg:newAvg,tp:tp,sl:sl,
-  levels:[{price:price,weight:1}],maxLossPct:maxLossPct,rr:worse?Math.abs(tp-price)/Math.max(1e-9,Math.abs(price-sl)):0,chartAllowAdd:worse?cj.allowWorseAdd:cj.allowAdd});
+ return makeTradePlan({side:cur.side,price:price,plannedAvg:newAvg,newAvg:newAvg,tp:tp,sl:sl,afterHalf:!!cur.halfDone,
+  levels:[{price:price,weight:1}],maxLossPct:maxLossPct,rr:(worse||cur.halfDone)?Math.abs(tp-price)/Math.max(1e-9,Math.abs(price-sl)):0,chartAllowAdd:cur.halfDone?(cj.allowAdd||cj.allowWorseAdd):(worse?cj.allowWorseAdd:cj.allowAdd)});
 }
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
@@ -9504,10 +9518,14 @@ function run(){
      }
      if(!tpOk||!slOk){b.updateBot(x.sym,{tp:cur.tp,sl:cur.sl,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr,tpStep:atrNow*safety.halfExtAtr,atr:atrNow});reason+=' · 비어 있던 익절·손절가를 다시 걸었습니다'}
      if(cur.halfDone&&account.avgPlans[x.sym]){delete account.avgPlans[x.sym];saveAccount()}
-     if(!cur.halfDone){
-       var dynSl=safeSl(r.price,cur.side,cjCur.sl,cur.lev||botLev).sl;
-       if(cur.side*(dynSl-cur.sl)>0&&cur.side*(cur.entry-dynSl)>0)cur.sl=dynSl;
-       var dynPlan=makeTradePlan({side:cur.side,price:r.price,plannedAvg:cur.entry,newAvg:cur.entry,tp:cur.tp,sl:cur.sl,levels:[{price:cur.entry,weight:1}],maxLossPct:b.equity()>0?cur.notional*(Math.abs(cur.entry-cur.sl)/cur.entry+0.001+safety.slipPct*2/100+safety.fundPct/100)/b.equity()*100:999,chartAllowAdd:cjCur.allowAdd||cjCur.allowWorseAdd});
+     {
+       if(!cur.halfDone){
+         var capSl=cur.entry-cur.side*cur.entry*slCapPct(cur.lev||botLev)/100;
+         if(cur.side*(capSl-cur.sl)>0)cur.sl=capSl;
+         var dynSl=safeSl(r.price,cur.side,cjCur.sl,cur.lev||botLev).sl;
+         if(cur.side*(dynSl-cur.sl)>0&&cur.side*(cur.entry-dynSl)>0)cur.sl=dynSl;
+       }
+       var dynPlan=makeTradePlan({side:cur.side,price:r.price,plannedAvg:cur.entry,newAvg:cur.entry,tp:cur.tp,sl:cur.sl,halfHold:!!cur.halfDone,levels:[{price:cur.entry,weight:1}],maxLossPct:b.equity()>0?cur.notional*(Math.max(0,cur.side*(cur.entry-cur.sl))/cur.entry+0.001+safety.slipPct*2/100+safety.fundPct/100)/b.equity()*100:999,chartAllowAdd:cjCur.allowAdd||cjCur.allowWorseAdd});
        if(dynPlan)b.updateBot(x.sym,{tp:cur.tp,sl:cur.sl,plan:dynPlan,atr:atrNow});
        else reason+=' · 계획 계산이 맞지 않아 추가매수하지 않고 기다립니다';
      }
@@ -9520,7 +9538,7 @@ function run(){
        b.updateBot(x.sym,{halfDone:true,halfOn:true,halfPct:safety.halfPct,sl:cur.entry+cur.side*cur.entry*safety.halfBePct/100,tp:(earlyHalf?r.price:cur.tp)+cur.side*r.atr*safety.halfExtAtr});
        delete account.avgPlans[x.sym];saveAccount();
        cur=b.botPositions().filter(function(p){return p.sym===x.sym})[0]||null;
-       reason+=' · 반익절 완료 — 남은 물량만 기다리고 추가매수하지 않습니다';
+       reason+=' · 반익절 완료 — 남은 물량은 본전 손절로 지키고, 차트와 손익비가 좋을 때만 추매합니다';
      }else if(hitTp||hitSl||(cjCur.broken&&cur.side*r.score<=-50&&cur.side*(r.price-cur.entry)<0)){
        b.closeBot(x.sym,1,hitTp?cur.tp:(hitSl?cur.sl:r.price),hitTp?'봇 익절':(hitSl?'봇 손절':'차트 추세 이탈 손절'));
        delete account.avgPlans[x.sym];saveAccount();
@@ -9531,7 +9549,7 @@ function run(){
    var savedPlan=cur?account.avgPlans[x.sym]:null;
    if(cur&&savedPlan&&savedPlan.side!==cur.side){delete account.avgPlans[x.sym];savedPlan=null;saveAccount()}
    var tpProgress=cur&&cur.tp>0?cur.side*(r.price-cur.entry)/Math.max(1e-9,cur.side*(cur.tp-cur.entry)):0;
-   if(cur&&cur.halfDone)reason+=' · 반익반본 뒤라 추가매수 없이 남은 물량만 기다립니다';
+   if(cur&&cur.halfDone)reason+=' · 반익반본 뒤라 손익비 2 이상·차트·본전 보호가 맞을 때만 추매합니다';
    else if(cur&&tpProgress>=0.5)reason+=' · 익절가 쪽으로 많이 올라 추가매수하지 않습니다';
    if(cur&&!cur.halfDone&&tpProgress<0.5&&savedPlan&&!weekend&&!halted&&(savedPlan.next||1)<savedPlan.levels.length){
      var lv=savedPlan.levels[savedPlan.next||1];
@@ -9578,6 +9596,15 @@ function run(){
        var wAdded=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:wNotional,plan:wPlan,tp:wPlan.tp,sl:wPlan.sl,atr:r.atr,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr,tpStep:r.atr*safety.halfExtAtr});
        if(wAdded){cur=wAdded;logTrade('add',cur,null);reason+=' · 평단보다 나쁜 가격이지만 추세·앞 공간·손익비 '+wPlan.rr.toFixed(1)+'로 좋아 계획 안에서만 추가매수했습니다'}
      }else reason+=' · 평단보다 나쁜 가격이라 손익비 2 이상이 아니면 추가매수하지 않습니다';
+   }
+   if(cur&&cur.halfDone&&!weekend&&!halted&&(cjCur.allowAdd||cjCur.allowWorseAdd)){
+     var hRatio=Math.min(cur.base||6,Math.max(0,seed.totalPct-seedUsedPct()),Math.max(0,seedPerCap()-(+cur.ratio||0)));
+     var hNotional=hRatio>=0.5?b.equity()*hRatio/100*botLev:0;
+     var hPlan=hNotional>0?addTradePlan(cur,r,r.price,hNotional,cjCur,b.equity()):null;
+     if(hPlan&&hPlan.rr>=2&&avgGuardOk(cur,r.price,hNotional,hPlan)){
+       var hAdded=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:hNotional,plan:hPlan,tp:hPlan.tp,sl:hPlan.sl,atr:r.atr,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr,tpStep:r.atr*safety.halfExtAtr});
+       if(hAdded){cur=hAdded;logTrade('add',cur,null);reason+=' · 반익 뒤지만 차트와 손익비 '+hPlan.rr.toFixed(1)+'가 좋고 새 평단 '+fmtPrice(hPlan.newAvg)+'·본전 손절 '+fmtPrice(hPlan.sl)+'·최대 손실 '+hPlan.maxLossPct.toFixed(2)+'%로 다시 계산해 추매했습니다'}
+     }else reason+=' · 반익 뒤 추매는 손익비 2 이상과 본전 보호가 맞지 않아 기다립니다';
    }
    if(dec&&plan&&plan.wait&&!cur){reason+=' · 좋은 평단까지 기다리는 중이라 아직 진입하지 않음'}
    if(dec&&!(plan&&plan.wait)&&!weekend&&!halted&&!cur&&!closedNow){
@@ -29753,12 +29780,16 @@ hist(o.sym,"봇 진입",side,qty,o.price,0,fee,"봇 "+(o.method||"signal"));
 save();_botKey="";renderAll();return botMapPos(o.sym)},
 addBot:function(o){
 var pos=state.positions[o.sym];if(!pos||!pos.bot||!(o.price>0)||!(o.notional>0))return null;
-if(pos.botHalfDone)return null;
 if(!(o.tp>0)||!(o.sl>0))return null;
-if(pos.tp>0){var _tpProg=(pos.side==="long"?(o.price-pos.entry)/(pos.tp-pos.entry):(pos.entry-o.price)/(pos.entry-pos.tp));if(_tpProg>=0.5)return null}
+if(pos.botHalfDone&&!(o.plan&&o.plan.afterHalf&&o.plan.rr>=2&&o.plan.chartAllowAdd))return null;
+if(pos.tp>0&&!pos.botHalfDone){var _tpProg=(pos.side==="long"?(o.price-pos.entry)/(pos.tp-pos.entry):(pos.entry-o.price)/(pos.entry-pos.tp));if(_tpProg>=0.5)return null}
 var _addQty=o.notional/o.price,_newAvg=(pos.entry*pos.qty+o.price*_addQty)/(pos.qty+_addQty);
 if(!o.plan||Math.abs(o.plan.tp-o.tp)/o.tp>0.001||Math.abs(o.plan.sl-o.sl)/o.sl>0.001||Math.abs(o.plan.newAvg-_newAvg)/_newAvg>0.001||!(o.plan.rr>=1)||o.plan.maxLossPct>o.plan.limitPct+0.01)return null;
 var _worse=pos.side==="long"?o.price>=pos.entry:o.price<=pos.entry;
+if(pos.botHalfDone){
+var _beSl=_newAvg+(pos.side==="long"?1:-1)*_newAvg*(o.plan.halfBePct==null?0.1:o.plan.halfBePct)/100;
+if((pos.side==="long"?(o.sl<_beSl-_newAvg*0.0001||o.price<=o.sl):(o.sl>_beSl+_newAvg*0.0001||o.price>=o.sl)))return null;
+}
 if(_worse){if(!(o.plan.rr>=2&&o.plan.chartAllowAdd))return null}
 else if((pos.side==="long"?(pos.entry-_newAvg):(_newAvg-pos.entry))/pos.entry*100<0.05)return null;
 var lev=Math.max(1,Math.min(50,Math.round(+o.lev)||pos.lev||1));
