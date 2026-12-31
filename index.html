@@ -9159,6 +9159,13 @@ function avgAfterAdd(cur,price,addNotional){
  var addQty=addNotional/price;
  return (cur.entry*cur.qty+price*addQty)/(cur.qty+addQty);
 }
+function avgGuardOk(cur,price,addNotional){
+ if(!cur||!(cur.entry>0)||!(price>0)||!(addNotional>0))return false;
+ if(cur.side>0&&price>=cur.entry)return false;
+ if(cur.side<0&&price<=cur.entry)return false;
+ var na=avgAfterAdd(cur,price,addNotional);
+ return cur.side*(cur.entry-na)/cur.entry*100>=0.05;
+}
 var account=ls('rtede_bot_account',null);
 if(!account||typeof account!=='object')account={};
 account.realized=+account.realized||0;account.closed=+account.closed||0;account.wins=+account.wins||0;
@@ -9286,7 +9293,7 @@ function renderLevReturns(){var t=document.getElementById('bot-lev-table');if(!t
 function markMethod(){
  panel.querySelectorAll('[data-bot-method]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-method')===method))});
  document.getElementById('bot-method-desc').textContent=METHODS[method].desc;
- document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta+' 평단 계획: 진입 전에 현재가·VWAP·EMA·최근 구간 위치·RSI로 좋은 평단 구간을 계산해 3번으로 나눠 들어가고, 추격 구간이면 점수가 아주 강할 때만 1차 25%만 들어가거나 좋은 가격까지 기다립니다. 추가 진입은 평단가가 실제로 좋아질 때만 합니다.';renderLevReturns();
+ document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta+' 평단 계획: 진입 전에 현재가·VWAP·EMA·최근 구간 위치·RSI로 좋은 평단 구간을 계산해 3번으로 나눠 들어가고, 추격 구간이면 점수가 아주 강할 때만 1차 25%만 들어가거나 좋은 가격까지 기다립니다. 추가 진입은 롱은 현재 평단보다 낮은 가격에서, 숏은 현재 평단보다 높은 가격에서만 하고, 새 평단가가 0.05% 이상 좋아질 때만 합니다. 평단보다 나쁜 가격에서는 추가매수하지 않습니다.';renderLevReturns();
 }
 panel.querySelectorAll('[data-bot-method]').forEach(function(b){
  b.addEventListener('click',function(){aiOff();method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
@@ -9430,7 +9437,7 @@ function run(){
        var pAddNotional=pAddRatio>=0.5?capNotional(b.equity(),b.equity()*pAddRatio/100*botLev,r.price,safeSl(r.price,cur.side,cur.entry-cur.side*r.atr*slM,botLev).sl):0;
        var newAvg=pAddNotional>0?avgAfterAdd(cur,r.price,pAddNotional):cur.entry;
        var avgGain=cur.side*(cur.entry-newAvg)/cur.entry*100;
-       if(pAddNotional>0&&avgGain>=0.05){
+       if(pAddNotional>0&&avgGain>=0.05&&avgGuardOk(cur,r.price,pAddNotional)){
          var pSl=safeSl(r.price,cur.side,newAvg-cur.side*r.atr*slM,botLev);
          var pAdded=b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:pAddNotional,
           tp:newAvg+cur.side*r.atr*tpM,sl:pSl.sl});
@@ -9441,7 +9448,7 @@ function run(){
            reason+=' · 평단 계획 '+savedPlan.next+'차 진입으로 평단 '+fmtPrice(newAvg)+' ('+avgGain.toFixed(2)+'% 좋아짐)';
            botNotify(x.sym.replace('USDT','')+' 평단 계획 추가 진입','새 평단 '+fmtPrice(newAvg));
          }
-       }else if(pAddNotional>0){reason+=' · 추가해도 평단이 충분히 좋아지지 않아 기다립니다'}
+       }else if(pAddNotional>0){reason+=' · 평단보다 나쁜 가격이라 추가매수하지 않고 기다립니다'}
      }
    }
    if(cur&&!account.avgPlans[x.sym]&&!weekend&&!halted&&(method==='dca'||method==='martin'||method==='combo')&&cur.method===method){
@@ -9450,8 +9457,10 @@ function run(){
        var addRatio=method==='martin'?cur.base*Math.pow(2,(cur.adds||0)+1):cur.base;
        addRatio=Math.min(addRatio,Math.max(0,seed.totalPct-seedUsedPct()),Math.max(0,seedPerCap()*(method==='martin'?2:1.5)-(+cur.ratio||0)));
        var addSl=safeSl(r.price,cur.side,cur.entry-cur.side*r.atr*slM,botLev);
-       var added=addRatio>=0.5?b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:capNotional(b.equity(),b.equity()*addRatio/100*botLev,r.price,addSl.sl),
+       var addNotional=addRatio>=0.5?capNotional(b.equity(),b.equity()*addRatio/100*botLev,r.price,addSl.sl):0;
+       var added=avgGuardOk(cur,r.price,addNotional)?b.addBot({sym:x.sym,price:r.price,lev:botLev,notional:addNotional,
         tp:cur.entry+cur.side*r.atr*tpM,sl:addSl.sl}):null;
+       if(!added&&addNotional>0)reason+=' · 평단보다 나쁜 가격이라 추가매수하지 않습니다';
        if(added)botNotify(x.sym.replace('USDT','')+' 추가 진입','손실 한도·청산 방지 적용');
        if(added){cur=added;logTrade('add',cur,null)}
      }
@@ -29617,6 +29626,10 @@ hist(o.sym,"봇 진입",side,qty,o.price,0,fee,"봇 "+(o.method||"signal"));
 save();_botKey="";renderAll();return botMapPos(o.sym)},
 addBot:function(o){
 var pos=state.positions[o.sym];if(!pos||!pos.bot||!(o.price>0)||!(o.notional>0))return null;
+if(pos.side==="long"&&o.price>=pos.entry)return null;
+if(pos.side==="short"&&o.price<=pos.entry)return null;
+var _addQty=o.notional/o.price,_newAvg=(pos.entry*pos.qty+o.price*_addQty)/(pos.qty+_addQty);
+if((pos.side==="long"?(pos.entry-_newAvg):(_newAvg-pos.entry))/pos.entry*100<0.05)return null;
 var lev=Math.max(1,Math.min(50,Math.round(+o.lev)||pos.lev||1));
 var notional=Math.min(o.notional,state.cash/(1/lev+FEE));
 if(notional<100)return null;
