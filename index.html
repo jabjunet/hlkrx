@@ -9236,7 +9236,7 @@ function renderAll(){
   pos.map(function(p){var price=lastPrices[p.sym],pnl=posPnl(p,price);
    var reason=(typeof p.score==='number')?((p.score>0?'+':'')+p.score+'점'+(p.longs?' · 지표 '+p.longs+'개 롱':'')):
     ((METHODS[p.method]||METHODS.signal).name+(p.adds?' · 추가 '+p.adds+'번':''));
-   return '<tr><td><b>'+p.sym.replace('USDT','')+'</b></td><td><span class="bot-pill '+(p.side>0?'l':'s')+'">'+(p.side>0?'롱':'숏')+'</span></td><td>'+(Math.round(p.ratio*10)/10)+'%'+(p.lev>1?' · '+Math.round(p.lev*10)/10+'배':'')+'</td><td>'+fmtMoney(p.notional)+' USDT</td><td>'+fmtPrice(p.entry)+'</td><td>'+fmtPrice(price)+'</td><td>'+pnlHtml(pnl,pnl!==null&&p.notional?pnl/p.notional*100:null)+'</td><td>'+fmtPrice(p.tp)+' / '+fmtPrice(p.sl)+'</td><td class="bot-sub">'+reason+'</td></tr>'}).join('')+'</table>';
+   return '<tr><td><b>'+p.sym.replace('USDT','')+'</b></td><td><span class="bot-pill '+(p.side>0?'l':'s')+'">'+(p.side>0?'롱':'숏')+'</span></td><td>'+(Math.round(p.ratio*10)/10)+'%'+(p.lev>1?' · '+Math.round(p.lev*10)/10+'배':'')+'</td><td>'+fmtMoney(p.notional)+' USDT</td><td>'+fmtPrice(p.entry)+'</td><td>'+fmtPrice(price)+'</td><td>'+pnlHtml(pnl,pnl!==null&&p.notional?pnl/p.notional*100:null)+'</td><td>'+'익절 '+fmtPrice(p.tp)+'<br>손절 '+fmtPrice(p.sl)+'</td><td class="bot-sub">'+reason+'</td></tr>'}).join('')+'</table>';
  }
  var trades=document.getElementById('bot-trades');
  if(!account.trades.length)trades.innerHTML='<div>아직 거래 기록이 없습니다</div>';
@@ -9721,9 +9721,11 @@ function show(j){
   +(j.lastError?' · <span style="color:#f6465d">오류: '+String(j.lastError).replace(/</g,'&lt;')+'</span>':'');
  document.getElementById('realbot-card-situation').innerHTML=sit;
  var pd=document.getElementById('realbot-card-posdetail');
- if(!poss.length){pd.innerHTML='<div style="font-size:13px;opacity:.8">내 실제 포지션이 없습니다. 봇이 진입하면 여기에 종목·방향·수량·진입가·현재가·손익이 뜹니다.</div>'}
+ if(!poss.length){pd.innerHTML='<div style="font-size:13px;opacity:.8">내 실제 포지션이 없습니다. 봇이 진입하면 여기에 종목·방향·수량·진입가·현재가·손익·익절가·손절가가 뜹니다.</div>'}
  else pd.innerHTML=poss.map(function(p){
   var long=+p.qty>0, pnl=+p.pnl||0, roe=(p.roe!==undefined&&p.roe!==null)?+p.roe:(+p.margin?pnl/+p.margin*100:null);
+  var bp=null;try{var vt=window.__rtedeVtrade;if(vt&&vt.botPositions)bp=vt.botPositions().filter(function(x){return x.sym===p.sym})[0]||null}catch(e){}
+  var tpPx=+(p.tp||(bp&&bp.tp)||0), slPx=+(p.sl||(bp&&bp.sl)||0);
   var cell=function(k,v){return '<span style="flex:1 1 96px"><span style="display:block;font-size:11px;opacity:.7">'+k+'</span><b>'+v+'</b></span>'};
   return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(127,127,127,.12);font-size:13px">'
    +'<span style="flex:1 1 110px;font-size:15px"><b>'+String(p.sym).replace('USDT','')+'</b> <b style="color:'+(long?'#19c37d':'#f6465d')+'">'+(long?'롱':'숏')+'</b>'+(p.lev?' <span style="opacity:.75">'+fmt(p.lev,0)+'배</span>':'')+'</span>'
@@ -9733,7 +9735,7 @@ function show(j){
    +cell('포지션 가치',fmt(+p.value||Math.abs(+p.qty*(+p.mark||+p.entry||0)),2)+' '+unit)
    +cell('증거금',p.margin?fmt(+p.margin,2)+' '+unit:'—')
    +'<span style="flex:1 1 110px"><span style="display:block;font-size:11px;opacity:.7">손익</span><b style="color:'+(pnl>0?'#19c37d':pnl<0?'#f6465d':'')+'">'+(pnl>=0?'+':'')+fmt(pnl,2)+' '+unit+(roe!==null?' ('+(roe>=0?'+':'')+fmt(roe,2)+'%)':'')+'</b></span>'
-   +cell('청산가',fmtPx(+p.liq))
+   +cell('익절가',tpPx?fmtPx(tpPx):'—')+cell('손절가',slPx?fmtPx(slPx):'—')+cell('청산가',fmtPx(+p.liq))
    +'</div>';
  }).join('');
  document.getElementById('realbot-card-updated').textContent='조회 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · 20초마다 자동 갱신';
