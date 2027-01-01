@@ -9277,7 +9277,7 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 </style>
 <script>
 function __rtedeBotInit(){
-var SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','DOGEUSDT'];
+var SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','SUIUSDT','HYPEUSDT','XRPUSDT','DOGEUSDT'];
 var btn=document.getElementById('bot-btn'),panel=document.getElementById('bot-panel');
 if(!btn||!panel)return;
 var timer=null,nextRun=0,botDetails={},botSel='',botSyms=ls('rtede_bot_syms',null);if(!Array.isArray(botSyms))botSyms=[ls('rtede_bot_sym','BTCUSDT')];botSyms=botSyms.filter(function(x){return SYMS.indexOf(x)>=0});
@@ -9286,6 +9286,7 @@ var METHODS={
  grid:{name:'그리드',desc:'최근 구간 아래쪽이면 사고 위쪽이면 파는 구간 반복 방식입니다',meta:'기준(그리드·수익 확대형): 최근 50봉 구간 아래 35%에서 롱 · 위 35%에서 숏 · 한 칸 간격 최소 0.5%(익절 구간 0.5%보다 짧으면 진입 금지) · 손절 ATR 3배 · 비율 10% 고정 · 반익반본 · 주말 신규 진입 금지. 횡보장에서만 유리할 수 있고 추세가 강하면 불리합니다.'},
  dca:{name:'분할매수',desc:'작게 먼저 들어가고, 반대로 가면 나눠서 더 사는 방식입니다',meta:'기준(분할매수·수익 확대형): 추세 점수 ±20점부터 비율 6%로 진입 · 반대로 ATR만큼 가면 같은 크기로 최대 3번 추가 · 익절 ATR 4배 · 손절 ATR 4배 · 익절 구간 0.5%보다 짧으면 진입 금지 · 반익반본 · 주말 신규 진입 금지. 투입이 커진 만큼 손실도 커질 수 있습니다.'},
  martin:{name:'마틴게일',desc:'반대로 갈 때마다 두 배로 더 사는 고위험 방식입니다',meta:'기준(마틴게일·수익 확대형): 추세 점수 ±20점부터 비율 4%로 진입 · 반대로 ATR만큼 갈 때마다 두 배씩 최대 3번 추가 · 익절 ATR 4배 · 손절 ATR 4배 · 익절 구간 0.5%보다 짧으면 진입 금지 · 반익반본 · 주말 신규 진입 금지. 연속으로 틀리면 손실이 빠르게 커지는 고위험 방식입니다.'},
+ xbreak:{name:'돌파형',desc:'15분봉 범위 돌파 마감 + 거래량 2.5배 + BTC 방향 일치일 때만 진입합니다 (SOL·SUI·HYPE 등)',meta:'기준(돌파형): 직전 20개 15분봉 범위 밖에서 15분봉이 마감하고, 그 봉 거래량이 직전 30분(15분봉 2개) 평균의 2.5배를 넘고, BTC 15분봉 방향이 포지션 방향과 같을 때만 진입합니다. 조건 하나라도 안 맞으면 거절(관망)합니다. 익절 +2.5%·손절 -1.5% 고정, 추가매수·반익 없이 전량 청산합니다. 가상매매가 기본이고, 실제매매를 켜도 레버리지는 기존 상한(10배)을 넘지 않습니다. X 게시글의 수익 주장은 검증된 것이 아니며 미래 수익을 보장하지 않습니다.'},
  combo:{name:'콤보',desc:'신호형 진입에 분할 추가와 넓은 익절을 합친 방식입니다',meta:'기준(콤보·수익 확대형): 진입 ±38점 · 투입 비율 확대 · 반대로 ATR만큼 가면 같은 크기로 최대 2번 추가 · 익절 ATR 4배 · 손절 ATR 3.2배 · 익절 구간 0.5%보다 짧으면 진입 금지 · 반익반본 · 주말 신규 진입 금지 · 수수료 진입·청산 각 0.05% 반영. 미래 수익을 보장하지 않습니다.'}
 };
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -9660,7 +9661,7 @@ function renderLevReturns(){var t=document.getElementById('bot-lev-table');if(!t
 function markMethod(){
  panel.querySelectorAll('[data-bot-method]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-method')===method))});
  document.getElementById('bot-method-desc').textContent=METHODS[method].desc;
- document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta+' 평단 계획: 진입 전에 현재가·VWAP·EMA·최근 구간 위치·RSI로 좋은 평단 구간을 계산해 3번으로 나눠 들어가고, 추격 구간이면 점수가 아주 강할 때만 1차 25%만 들어가거나 좋은 가격까지 기다립니다. 추가 진입은 롱은 현재 평단보다 낮은 가격에서, 숏은 현재 평단보다 높은 가격에서만 하고, 새 평단가가 0.05% 이상 좋아질 때만 합니다. 평단보다 나쁜 가격에서는 추가매수하지 않습니다.';renderLevReturns();
+ document.getElementById('bot-meta').textContent=METHODS[method].desc+' '+METHODS[method].meta+(method==='xbreak'?' 추가매수·반익 없이 고정 익절·손절로만 청산합니다.':' 평단 계획: 진입 전에 현재가·VWAP·EMA·최근 구간 위치·RSI로 좋은 평단 구간을 계산해 3번으로 나눠 들어가고, 추격 구간이면 점수가 아주 강할 때만 1차 25%만 들어가거나 좋은 가격까지 기다립니다. 추가 진입은 롱은 현재 평단보다 낮은 가격에서, 숏은 현재 평단보다 높은 가격에서만 하고, 새 평단가가 0.05% 이상 좋아질 때만 합니다. 평단보다 나쁜 가격에서는 추가매수하지 않습니다.');renderLevReturns();
 }
 panel.querySelectorAll('[data-bot-method]').forEach(function(b){
  b.addEventListener('click',function(){aiOff();method=b.getAttribute('data-bot-method');save('rtede_bot_method',method);markMethod();run()});
@@ -9726,7 +9727,7 @@ function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+15*60*1000;
 function run(){
  var st=document.getElementById('bot-status');
  if(!botOn){st.textContent='봇이 꺼져 있어요 — 봇 켜기를 눌러주세요';renderStatus();return}
- if(auto&&serverBotOk){syncServerBot();st.textContent='서버에서 자동 실행 중입니다 — 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다';renderStatus();renderAll();return}
+ if(auto&&serverBotOk&&method!=='xbreak'){syncServerBot();st.textContent='서버에서 자동 실행 중입니다 — 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다';renderStatus();renderAll();return}
  if(!linked()){st.textContent='계정 연결 중…';
   ensureLinked(function(ok){if(ok)run();else st.textContent='계정 연결이 늦어지고 있어요 — 잠시 뒤 다시 눌러주세요'});
   return}
@@ -9734,7 +9735,31 @@ function run(){
  if(auto)arm();
  var weekend=[0,6].indexOf(new Date().getDay())>=0;
  Promise.all(botSyms.map(function(sym){
-  return fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=1h&limit=300').then(function(r){return r.json()}).then(function(k){return {sym:sym,r:score(k)}}).catch(function(){return {sym:sym,r:null}});
+  var p1=fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=1h&limit=300').then(function(r){return r.json()});
+  if(method!=='xbreak')return p1.then(function(k){return {sym:sym,r:score(k)}}).catch(function(){return {sym:sym,r:null}});
+  var p15=fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=15m&limit=30').then(function(r){return r.json()}).catch(function(){return null});
+  var pB=fetch('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=5').then(function(r){return r.json()}).catch(function(){return null});
+  return Promise.all([p1,p15,pB]).then(function(a){
+   var x=null;
+   try{
+    var k15=a[1],kb=a[2];
+    if(Array.isArray(k15)&&k15.length>=24&&Array.isArray(kb)&&kb.length>=2){
+     var closed=k15[k15.length-2],prior=k15.slice(k15.length-22,k15.length-2);
+     var hi=Math.max.apply(null,prior.map(function(c){return +c[2]}));
+     var lo=Math.min.apply(null,prior.map(function(c){return +c[3]}));
+     var close=+closed[4],vol=+closed[5];
+     var prevVol=(+k15[k15.length-3][5]+ +k15[k15.length-4][5])/2;
+     var volRatio=prevVol>0?vol/prevVol:0;
+     var btcClosed=kb[kb.length-2],btcDir=(+btcClosed[4])>(+btcClosed[1])?1:(+btcClosed[4])<(+btcClosed[1])?-1:0;
+     var brk=close>hi?1:close<lo?-1:0;
+     var volOk=volRatio>2.5,btcOk=brk!==0&&(sym==='BTCUSDT'||btcDir===brk);
+     var dec=(brk!==0&&volOk&&btcOk)?brk:0;
+     var fails=[];if(!brk)fails.push('범위 돌파 마감 아님');if(!volOk)fails.push('거래량 '+volRatio.toFixed(1)+'배(기준 2.5배 초과)');if(brk&&!btcOk)fails.push('BTC 방향 불일치');
+     x={dec:dec,text:'돌파형 15분봉 '+(brk>0?'상단 돌파 마감':brk<0?'하단 돌파 마감':'범위 안 마감')+' · 거래량 직전 30분 평균의 '+volRatio.toFixed(1)+'배 · BTC 방향 '+(btcDir>0?'상승':btcDir<0?'하락':'보합')+(dec?' · 조건 전부 충족':' · 거절: '+fails.join(', '))};
+    }
+   }catch(e){}
+   return {sym:sym,r:score(a[0]),x:x};
+  }).catch(function(){return {sym:sym,r:null}});
  })).then(function(rows){
   var pos=positions();botDetails={};
   if(aiAuto){var ok=rows.filter(function(x){return x.r});
@@ -9762,6 +9787,9 @@ function run(){
    if(method==='grid'){
      dec=rangePos<=0.35?1:rangePos>=0.65?-1:0;ratio=dec?10:0;tpM=Math.max(0.5,r.price*0.005/r.atr);slM=3;
      reason='구간 위치 '+Math.round(rangePos*100)+'% (아래 35% 롱 · 위 35% 숏)';
+   }else if(method==='xbreak'){
+     dec=x.x?x.x.dec:0;ratio=dec?15:0;tpM=r.atr>0?r.price*0.025/r.atr:4;slM=r.atr>0?r.price*0.015/r.atr:2.8;
+     reason=x.x?x.x.text:'돌파형 15분봉 조회 실패 — 거절';
    }else if(method==='dca'||method==='martin'){
      dec=r.score>=20?1:r.score<=-20?-1:0;ratio=dec?(method==='martin'?4:6):0;tpM=4;slM=4;
      reason='추세 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±20점)';
@@ -9775,7 +9803,7 @@ function run(){
     if(dec){var baseRatio=ratio;ratio=seedAllocRatio(ratio,r.score,r.atrPct);
      if(ratio)reason+=' · 시드 배분 '+baseRatio+'%→'+ratio+'% (종목당 상한 '+seedPerCap().toFixed(1)+'% · 전체 상한 '+seed.totalPct+'%)';
      else{dec=0;reason+=' · 시드 배분 상한에 닿아 진입 금지'}}
-    var plan=dec?avgPlan(r,dec):null,totalRatio=ratio;
+    var plan=dec?(method==='xbreak'?{wait:false,weights:[1],levels:[{price:r.price,weight:1}],plannedAvg:r.price}:avgPlan(r,dec)):null,totalRatio=ratio;
    if(plan)reason+=' · '+avgPlanText(plan);
    var label=dec?(plan&&plan.wait?(dec>0?'롱 대기':'숏 대기'):(dec>0?'롱':'숏')):'관망',closedNow=false;
    var b=bridge();
@@ -9864,7 +9892,7 @@ function run(){
        if(added){cur=added;logTrade('add',cur,null)}
      }
    }
-   if(cur&&!cur.halfDone&&tpProgress<0.5&&!weekend&&!halted&&cjCur.allowWorseAdd&&(cur.side>0?r.price>=cur.entry:r.price<=cur.entry)){
+   if(cur&&method!=='xbreak'&&!cur.halfDone&&tpProgress<0.5&&!weekend&&!halted&&cjCur.allowWorseAdd&&(cur.side>0?r.price>=cur.entry:r.price<=cur.entry)){
      var wRatio=Math.min(cur.base||6,Math.max(0,seed.totalPct-seedUsedPct()),Math.max(0,seedPerCap()-(+cur.ratio||0)));
      var wNotional=wRatio>=0.5?b.equity()*wRatio/100*botLev:0;
      var wPlan=wNotional>0?addTradePlan(cur,r,r.price,wNotional,cjCur,b.equity()):null;
@@ -9873,7 +9901,7 @@ function run(){
        if(wAdded){cur=wAdded;logTrade('add',cur,null);reason+=' · 평단보다 나쁜 가격이지만 추세·앞 공간·손익비 '+wPlan.rr.toFixed(1)+'로 좋아 계획 안에서만 추가매수했습니다'}
      }else reason+=' · 평단보다 나쁜 가격이라 손익비 2 이상이 아니면 추가매수하지 않습니다';
    }
-   if(cur&&cur.halfDone&&!weekend&&!halted&&(cjCur.allowAdd||cjCur.allowWorseAdd)){
+   if(cur&&method!=='xbreak'&&cur.halfDone&&!weekend&&!halted&&(cjCur.allowAdd||cjCur.allowWorseAdd)){
      var hRatio=Math.min(cur.base||6,Math.max(0,seed.totalPct-seedUsedPct()),Math.max(0,seedPerCap()-(+cur.ratio||0)));
      var hNotional=hRatio>=0.5?b.equity()*hRatio/100*botLev:0;
      var hPlan=hNotional>0?addTradePlan(cur,r,r.price,hNotional,cjCur,b.equity()):null;
@@ -9883,10 +9911,10 @@ function run(){
      }else reason+=' · 반익 뒤 추매는 손익비 2 이상과 본전 보호가 맞지 않아 기다립니다';
    }
    if(dec&&plan&&plan.wait&&!cur){reason+=' · 좋은 평단까지 기다리는 중이라 아직 진입하지 않음'}
-   if(dec&&!(plan&&plan.wait)&&!weekend&&!halted&&!cur&&!closedNow){
+   if(dec&&!(plan&&plan.wait)&&(method==='xbreak'||!weekend)&&!halted&&!cur&&!closedNow){
      if(b.hasManual(x.sym)){reason+=' · 내 포지션이 있어 봇은 진입하지 않음'}
      else{
-       var cj=chartJudge(r,dec);reason+=' · '+cj.text;
+       var cj=method==='xbreak'?{allowEntry:true,allowAdd:false,allowWorseAdd:false,tp:r.price*(1+dec*0.025),sl:r.price*(1-dec*0.015),text:'돌파형 고정 익절 +2.5% · 손절 -1.5%'}:chartJudge(r,dec);reason+=' · '+cj.text;
        var ss=safeSl(r.price,dec,cj.sl,botLev);
        ratio=Math.max(0.5,Math.round(totalRatio*(plan?plan.weights[0]:1)*10)/10);
        var planned=b.equity()*ratio/100*botLev,notional=capNotional(b.equity(),planned,r.price,ss.sl);
@@ -9899,7 +9927,7 @@ function run(){
        else reason+=' · 거래 계획 확정 · 예상 평단 '+fmtPrice(tradePlan.plannedAvg)+' · 익절 '+fmtPrice(tradePlan.tp)+' · 손절 '+fmtPrice(tradePlan.sl)+' · 손익비 '+tradePlan.rr.toFixed(1)+' · 최대 손실 '+tradePlan.maxLossPct.toFixed(2)+'%';
        cur=(tradePlan&&effRatio>=0.5)?b.openBot({sym:x.sym,side:dec,price:r.price,ratio:Math.round(effRatio*10)/10,base:totalRatio,method:method,lev:botLev,
         notional:notional,score:r.score,longs:r.longs,count:r.count,plan:tradePlan,
-        tp:tradePlan.tp,sl:tradePlan.sl,tpStep:r.atr*safety.halfExtAtr,atr:r.atr,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr}):null;
+        tp:tradePlan.tp,sl:tradePlan.sl,tpStep:method==='xbreak'?0:r.atr*safety.halfExtAtr,atr:r.atr,halfOn:method==='xbreak'?false:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr}):null;
        if(cur){if(plan){account.avgPlans[x.sym]={side:dec,totalRatio:totalRatio,levels:plan.levels,plannedAvg:plan.plannedAvg,next:1,method:method,at:Date.now()};saveAccount()}
         logTrade('entry',cur,null);botNotify(x.sym.replace('USDT','')+' '+(dec>0?'롱':'숏')+' 1차 진입','평단 계획대로 일부만 진입 · 매매자금 '+fmtMoney(cur.notional)+' USDT · '+botLev+'배')}
        else reason+=' · 가용 잔고가 부족해 진입하지 않음';
@@ -9910,7 +9938,7 @@ function run(){
    var remainPlan=cur?account.avgPlans[x.sym]:null;
    var remainTx=(remainPlan&&(remainPlan.next||1)<remainPlan.levels.length)?(' · 남은 분할 '+(remainPlan.next+1)+'차 '+Math.round(remainPlan.levels[remainPlan.next].weight*100)+'% @ '+fmtPrice(remainPlan.levels[remainPlan.next].price)+' · 예상 최종 평단 '+fmtPrice(remainPlan.plannedAvg)):'';
    var posTx=cur?(' · 계정 포지션 '+(cur.side>0?'롱':'숏')+' '+(Math.round(cur.ratio*10)/10)+'%'+(cur.lev>1?' · '+Math.round(cur.lev*10)/10+'배':'')+' · 매매자금 '+fmtMoney(cur.notional)+' USDT · 현재 평단 '+fmtPrice(cur.entry)+' · 손익 '+fmtSigned(curPnl)+' USDT · 익절 '+fmtPrice(cur.tp)+' · 손절 '+fmtPrice(cur.sl)+remainTx):'';
-   botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?(plan&&plan.wait?'좋은 평단 대기 · 전체 투입 예정 '+totalRatio+'% (증거금)':'전체 투입 예정 '+totalRatio+'% 중 1차 '+ratio+'% (증거금)')+' · 레버리지 '+botLev+'배':'진입 기준 미달')+(weekend&&dec?' · 주말이라 신규 진입 금지':'')+posTx;
+   botDetails[x.sym]='<b>'+shortSym+' '+label+' '+(r.score>0?'+':'')+r.score+'점</b> · 현재가 '+fmtPrice(r.price)+' · 지표 '+r.count+'개(롱 '+r.longs+' / 숏 '+r.shorts+') · '+reason+' · '+(dec?(plan&&plan.wait?'좋은 평단 대기 · 전체 투입 예정 '+totalRatio+'% (증거금)':'전체 투입 예정 '+totalRatio+'% 중 1차 '+ratio+'% (증거금)')+' · 레버리지 '+botLev+'배':'진입 기준 미달')+(weekend&&dec&&method!=='xbreak'?' · 주말이라 신규 진입 금지':'')+posTx;
    judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot'+(dec>0?'':dec<0?' s':' w')+'"></span><b>'+shortSym+' '+label+'</b> '+(r.score>0?'+':'')+r.score+'점'+(dec?(plan&&plan.wait?' · 평단 대기':' · 1차 '+ratio+'%')+(botLev>1?' · '+botLev+'배':''):'')+'</button>';
   });
   document.getElementById('bot-grid').innerHTML=SYMS.map(function(s){return judgedHtml[s]||'<button type="button" class="bot-chip" data-bot-sym="'+s+'" aria-pressed="false" title="누르면 켜기"><span class="bot-dot w"></span><b>'+s.replace('USDT','')+'</b> 꺼짐</button>'}).join('');
@@ -10032,6 +10060,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-mbtn" data-bot-method="dca" aria-pressed="false">분할매수</button>
 <button type="button" class="bot-mbtn" data-bot-method="martin" aria-pressed="false">마틴게일</button>
 <button type="button" class="bot-mbtn" data-bot-method="combo" aria-pressed="false">콤보</button>
+<button type="button" class="bot-mbtn" data-bot-method="xbreak" aria-pressed="false">돌파형</button>
 </span><span class="bot-mdesc" id="bot-method-desc"></span>
 <button type="button" class="bot-mbtn" id="bot-ai" aria-pressed="true" title="시장 상황을 보고 방식과 레버리지를 자동으로 바꿉니다">AI 자동 켜짐</button><span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
 <button type="button" class="bot-levbtn" data-bot-lev="1" aria-pressed="true">1배</button>
