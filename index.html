@@ -42109,24 +42109,37 @@ window.__rtEarn=function(kind){
   var u=firebase.auth().currentUser;if(!u)return;
   var key=u.uid+":"+kind;if(busy[key])return;busy[key]=true;
   var r=firebase.database().ref("profiles/"+u.uid),t=today();
-  r.transaction(function(v){
-   v=v||{};v.earnLog=v.earnLog||{};
-   if(v.earnLog[kind]===t)return;
-   v.earnLog[kind]=t;
-   v.ledgerCoin=(typeof v.ledgerCoin==="number"?v.ledgerCoin:0)+rule.coin;
-   v.pointBalance=(typeof v.pointBalance==="number"?v.pointBalance:0)+rule.point;
-   if(kind==="daily"){
-    v.streakDays=(v.lastRecordDate===yesterday()?(typeof v.streakDays==="number"?v.streakDays:0)+1:(v.lastRecordDate===t?(typeof v.streakDays==="number"?v.streakDays:1):1));
-    v.lastRecordDate=t;
-   }
-   return v;
+  /* 출석이 1일에서 안 오르던 문제 수정 (2027-01-01):
+     예전에는 profiles/{uid} 전체를 transaction으로 잡았는데, 같은 노드 아래
+     vtrade·botServer 등이 계속 바뀌어 충돌·재시도가 반복되며 출석 저장이
+     밀릴 수 있었다. 이제 오늘 날짜 칸(earnLog/{kind})만 먼저 차지하고,
+     성공했을 때만 잔액·연속 출석을 따로 올린다. */
+  r.child("earnLog/"+kind).transaction(function(cur){
+   if(cur===t)return;
+   return t;
   },function(err,committed){
-   busy[key]=false;
-   if(kind==="daily")lastDailyDate=err?"":t;
-   if(err||!committed)return;
-   try{r.child("pointLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.point,date:t,ts:Date.now()})}catch(e){}
-   try{r.child("coinLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.coin,date:t,ts:Date.now()})}catch(e){}
-   toast(rule.label+" 적립: RTEDE "+rule.coin+"개 · 포인트 "+rule.point+"P가 계정에 들어갔어요.");
+   if(err||!committed){busy[key]=false;if(kind==="daily"&&err)lastDailyDate="";return}
+   var inc=(firebase.database.ServerValue&&firebase.database.ServerValue.increment)?firebase.database.ServerValue.increment:null;
+   function finish(streak){
+    var upd={};
+    upd.ledgerCoin=inc?inc(rule.coin):rule.coin;
+    upd.pointBalance=inc?inc(rule.point):rule.point;
+    if(kind==="daily"){upd.streakDays=streak;upd.lastRecordDate=t}
+    r.update(upd,function(e2){
+     busy[key]=false;
+     if(kind==="daily")lastDailyDate=e2?"":t;
+     if(e2){try{r.child("earnLog/"+kind).set(null)}catch(e){}return}
+     try{r.child("pointLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.point,date:t,ts:Date.now()})}catch(e){}
+     try{r.child("coinLedger").push({type:"earn-"+kind,label:rule.label,amount:rule.coin,date:t,ts:Date.now()})}catch(e){}
+     toast(kind==="daily"?("출석 완료 · 연속 "+streak+"일 · RTEDE "+rule.coin+"개 · 포인트 "+rule.point+"P가 들어갔어요."):(rule.label+" 적립: RTEDE "+rule.coin+"개 · 포인트 "+rule.point+"P가 계정에 들어갔어요."));
+    });
+   }
+   if(kind!=="daily"){finish(0);return}
+   r.once("value",function(snap){
+    var v=snap.val()||{};
+    var streak=(v.lastRecordDate===yesterday()?(typeof v.streakDays==="number"?v.streakDays:0)+1:(v.lastRecordDate===t?(typeof v.streakDays==="number"&&v.streakDays>0?v.streakDays:1):1));
+    finish(streak);
+   },function(){finish(1)});
   });
  }catch(e){}
 };
@@ -42154,6 +42167,13 @@ function watch(){
      화면을 켜 둔 채 날짜가 바뀌어도, 잠자기 뒤 돌아와도 날짜를 확인한다.
      실제 중복 방지는 계정 earnLog 날짜 확인이 맡는다. */
   setInterval(tryDaily,60000);
+  /* 매일 0시 자동 출석: 다음 자정 직후에 정확히 한 번 시도하고, 그 뒤로는
+     매일 자정마다 다시 예약한다. 화면을 켜 둔 채 날짜가 바뀌어도 출석된다.
+     자정에 화면이 꺼져 있었으면 다음 접속 때 tryDaily가 그날 출석을 처리한다. */
+  (function scheduleMidnight(){
+   var now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,5,0);
+   setTimeout(function(){lastDailyDate="";tryDaily();scheduleMidnight()},Math.max(1000,next-now));
+  })();
   document.addEventListener("visibilitychange",function(){if(!document.hidden)tryDaily()});
   window.addEventListener("focus",tryDaily);
   window.addEventListener("pageshow",tryDaily);
