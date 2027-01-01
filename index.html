@@ -41052,8 +41052,10 @@ function listen(){
     if(Object.keys(init).length){try{r.update(init)}catch(e){}}
     state.point=typeof v.pointBalance==="number"?v.pointBalance:0;
     state.coin=typeof v.ledgerCoin==="number"?v.ledgerCoin:0;
-    state.streak=typeof v.streakDays==="number"?v.streakDays:0;
     state.last=String(v.lastRecordDate||"");
+    /* 접속 안 한 날이 있으면 연속 출석은 끊긴 것: 마지막 출석이 오늘·어제가
+       아니면 옛 일수를 보여주지 않는다. 오늘 접속 출석이 처리되면 1일로 다시 시작한다. */
+    state.streak=(state.last===today()||state.last===yesterday())?(typeof v.streakDays==="number"?v.streakDays:0):0;
     state.unlocked=(v.unlockedSeries&&typeof v.unlockedSeries==="object")?v.unlockedSeries:{};
     state.withdraw=(v.withdrawRequests&&typeof v.withdrawRequests==="object")?v.withdrawRequests:{};
     state.ready=true;draw();wrapFree();addSpendButtons();if(!state.__payHandled){state.__payHandled=true;handlePayReturn()}
@@ -42137,6 +42139,7 @@ window.__rtEarn=function(kind){
    if(kind!=="daily"){finish(0);return}
    r.once("value",function(snap){
     var v=snap.val()||{};
+    /* 어제 출석했을 때만 이어 세고, 하루라도 빠졌으면 오늘부터 연속 1일로 다시 시작한다. */
     var streak=(v.lastRecordDate===yesterday()?(typeof v.streakDays==="number"?v.streakDays:0)+1:(v.lastRecordDate===t?(typeof v.streakDays==="number"&&v.streakDays>0?v.streakDays:1):1));
     finish(streak);
    },function(){finish(1)});
