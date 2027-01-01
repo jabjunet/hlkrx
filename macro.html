@@ -721,7 +721,7 @@ document.addEventListener('wheel',function(e){
 },{capture:true,passive:false});
 document.addEventListener('dblclick',function(e){
   var el=zTarget(e);
-  if(!el||e.target.closest('.mc-ctl,.mc-custom'))return;
+  if(!el||!e.target.closest('svg')||e.target.closest('.mc-ctl,.mc-custom'))return;
   e.preventDefault();e.stopPropagation();
   var k=zKind(el);
   if(k==='mc')mcPeriod(el,'all');
@@ -743,7 +743,7 @@ document.addEventListener('dblclick',function(e){
   function pinchEnd(){if(pinch){pinch=null;setTimeout(function(){window._mcDragged=false;},80);}}
   document.addEventListener('pointerdown',function(e){
     var el=zTarget(e);
-    if(!el||e.target.closest('.mc-ctl')||e.target.closest('.mc-custom'))return;
+    if(!el||!e.target.closest('svg')||e.target.closest('.mc-ctl')||e.target.closest('.mc-custom'))return;
     /* 캡처 대상은 다시 그려도 사라지지 않는 차트 칸 자체로 잡는다.
        예전에는 svg 안쪽 요소가 암묵 캡처를 받아, 확대·드래그로 svg가 교체되면
        이후 pointermove의 target이 떨어져 나간 요소가 돼 드래그·핀치가 끊겼다. */
@@ -776,8 +776,13 @@ document.addEventListener('dblclick',function(e){
       return;
     }
     var el=zTarget(e);
-    if(el&&zKind(el)==='mc'&&CH[el.id])mcHover(el,e);
-    else if(el&&zKind(el)==='cmp')cmpHover(el,e);
+    if(el&&e.target.closest&&e.target.closest('svg')){
+      if(zKind(el)==='mc'&&CH[el.id])mcHover(el,e);
+      else if(zKind(el)==='cmp')cmpHover(el,e);
+    }else if(el){
+      var _t=el.querySelector('.mc-tip');if(_t)_t.style.display='none';
+      var _g=el.querySelector('.mc-cross');if(_g)_g.style.display='none';
+    }
   },true);
   function end(e){
     delete pointers[e.pointerId];
@@ -795,7 +800,7 @@ document.addEventListener('dblclick',function(e){
   /* 사파리 등 포인터 핀치가 브라우저 페이지 확대로 넘어가는 환경용 터치 핀치 */
   document.addEventListener('touchstart',function(e){
     if(e.touches.length!==2)return;
-    var el=zTarget(e);if(!el)return;
+    var el=zTarget(e);if(!el||!e.target.closest||!e.target.closest('svg'))return;
     pinch={el:el,d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)};
     drag=null;
   },{capture:true,passive:false});
@@ -811,6 +816,7 @@ document.addEventListener('dblclick',function(e){
 })();
 function mcHover(el,e){
   var c=CH[el.id],svg=el.querySelector('svg.chart');if(!svg||!c._x)return;
+  if(e&&e.target&&e.target.closest&&!e.target.closest('svg')){var _t=el.querySelector('.mc-tip');if(_t)_t.style.display='none';var _g=svg.querySelector('.mc-cross');if(_g)_g.style.display='none';return;}
   var r=svg.getBoundingClientRect();if(r.width===0)return;
   var vx=(e.clientX-r.left)/r.width*c._W;
   var frac=(vx-c._P.l)/(c._W-c._P.l-c._P.r);
@@ -966,6 +972,7 @@ function cmpPeriod(el,months){
 }
 function cmpHover(el,e){
   var c=CMPCH[el.id],svg=el.querySelector('svg');if(!c||!svg||!c._W)return;
+  if(e&&e.target&&e.target.closest&&!e.target.closest('svg')){var _t=el.querySelector('.mc-tip');if(_t)_t.style.display='none';return;}
   var r=svg.getBoundingClientRect();if(!r.width)return;
   var vx=(e.clientX-r.left)/r.width*c._W;
   var frac=Math.max(0,Math.min(1,(vx-c._L)/(c._W-c._L-c._R)));
