@@ -53,7 +53,7 @@ footer{color:var(--mut);font-size:12.5px;margin-top:26px;line-height:1.7}
 <div class="code">U6RATE · 고용 · 월별 발표 · 단위 %</div>
 <div class="big">7.5 <span class="unit">%</span></div>
 <div class="chg dn">직전(2026-10-01) 7.9 대비 -0.4 (-5.06%)</div>
-<p class="meta">기준일 2026-11-01 · 출처 미국 노동통계국(BLS) (FRED 공개 데이터) · 조회일 2026-12-28</p>
+<p class="meta">기준일 2026-11-01 · 출처 미국 노동통계국(BLS) (FRED 공개 데이터) · 조회일 2027-01-01</p>
 <div class="chips" id="chips"></div>
 <canvas id="cv"></canvas>
 <p class="meta">차트에 손가락이나 마우스를 대면 그날 값이 보입니다. 기간 칩으로 6개월·1년·3년·5년·전체를 오갈 수 있습니다.</p>
@@ -80,7 +80,7 @@ footer{color:var(--mut);font-size:12.5px;margin-top:26px;line-height:1.7}
 </section>
 <section class="card">
 <h2>함께 보면 좋은 고용 지표</h2>
-<a class="rel" href="/series/unrate"><span>미국 실업률</span><b>4%</b></a><a class="rel" href="/series/payems"><span>미국 비농업 고용자 수</span><b>159,209천 명</b></a><a class="rel" href="/series/icsa"><span>미국 신규 실업수당 청구</span><b>181,000건</b></a><a class="rel" href="/series/jtsjol"><span>미국 구인 건수 (JOLTS)</span><b>7,739천 건</b></a><a class="rel" href="/series/civpart"><span>미국 경제활동참가율</span><b>61.8%</b></a><a class="rel" href="/series/emratio"><span>미국 고용률 (고용-인구 비율)</span><b>59.3%</b></a><a class="rel" href="/series/ahetpi"><span>미국 시간당 평균 임금</span><b>32.86달러</b></a><a class="rel" href="/series/jtsqur"><span>미국 자발적 이직률 (JOLTS)</span><b>2.1%</b></a>
+<a class="rel" href="/series/unrate"><span>미국 실업률</span><b>4%</b></a><a class="rel" href="/series/payems"><span>미국 비농업 고용자 수</span><b>159,209천 명</b></a><a class="rel" href="/series/icsa"><span>미국 신규 실업수당 청구</span><b>188,000건</b></a><a class="rel" href="/series/jtsjol"><span>미국 구인 건수 (JOLTS)</span><b>7,739천 건</b></a><a class="rel" href="/series/civpart"><span>미국 경제활동참가율</span><b>61.8%</b></a><a class="rel" href="/series/emratio"><span>미국 고용률 (고용-인구 비율)</span><b>59.3%</b></a><a class="rel" href="/series/ahetpi"><span>미국 시간당 평균 임금</span><b>32.86달러</b></a><a class="rel" href="/series/jtsqur"><span>미국 자발적 이직률 (JOLTS)</span><b>2.1%</b></a>
 </section>
 <section class="card">
 <h2>자주 묻는 질문</h2>
@@ -141,6 +141,52 @@ window.addEventListener('resize',draw);draw();
 document.getElementById('cite').onclick=function(){
  var t="미국 확장 실업률 (U-6) 7.5% (2026-11-01 기준, 출처 미국 노동통계국(BLS)) — RTEDE https://rtede.com/series/u6rate";
  if(navigator.clipboard)navigator.clipboard.writeText(t);this.textContent='복사했습니다';};
+</script>
+
+<script>
+/* 서버 최신값 반영: /values·/korea·/auto에서 이 지표 코드를 찾아 화면 값을 갱신한다. 실패하면 정적 값 유지. */
+(function(){
+var code=(location.pathname.split('/').filter(Boolean).pop()||'').toUpperCase();
+function fmt2(v){var a=Math.abs(v);if(a>=10000)return v.toLocaleString('ko-KR',{maximumFractionDigits:0});if(a>=100)return v.toLocaleString('ko-KR',{maximumFractionDigits:2});return v.toLocaleString('ko-KR',{maximumFractionDigits:3})}
+function apply(all){
+ var v=all[code]; if(!v||typeof v.value!=='number')return;
+ var big=document.querySelector('.big');
+ if(big)big.innerHTML=fmt2(v.value)+' <span class="unit">'+UNIT+'</span>';
+ if(typeof v.prevValue==='number'){
+   var ch=v.value-v.prevValue, chp=v.prevValue?ch/Math.abs(v.prevValue)*100:0, sg=ch>0?'+':'';
+   var c=document.querySelector('.chg');
+   if(c){c.className='chg '+(ch>0?'up':(ch<0?'dn':''));c.textContent='직전('+(v.prevDate||'')+') '+fmt2(v.prevValue)+' 대비 '+sg+fmt2(ch)+' ('+sg+chp.toFixed(2)+'%)';}
+ }
+ var meta=document.querySelector('.card .meta');
+ if(meta)meta.textContent='기준일 '+v.date+' · 출처 '+(v.source||'서버 자동 수집')+' · 서버 최신값 자동 반영';
+ document.title=document.title.replace(/현재값 [^·]+/,'현재값 '+fmt2(v.value)+UNIT+' ');
+ /* 차트 데이터에 최신점 반영 */
+ try{
+   if(DATA.length&&DATA[DATA.length-1][0]===v.date)DATA[DATA.length-1][1]=v.value;
+   else if(!DATA.length||v.date>DATA[DATA.length-1][0])DATA.push([v.date,v.value]);
+   if(typeof view!=='undefined'&&view===DATA&&typeof draw==='function')draw();
+ }catch(e){}
+ /* 최근 수치 표 첫 행 */
+ var tb=document.querySelector('table');
+ if(tb&&tb.rows.length){
+   if(tb.rows[0].cells[0].textContent!==v.date){
+     var r=tb.insertRow(0);r.innerHTML='<td>'+v.date+'</td><td>'+fmt2(v.value)+'</td>';
+     if(tb.rows.length>12)tb.deleteRow(tb.rows.length-1);
+   }else tb.rows[0].cells[1].textContent=fmt2(v.value);
+ }
+ /* 관련 지표 값 */
+ document.querySelectorAll('a.rel').forEach(function(a){
+   var rc=(a.getAttribute('href')||'').split('/').pop().toUpperCase(), rv=all[rc];
+   if(rv&&typeof rv.value==='number'){var b=a.querySelector('b');if(b)b.textContent=fmt2(rv.value)+((rv.unit&&rv.unit.length<=3)?rv.unit:'');}
+ });
+ var cite=document.getElementById('cite');
+ if(cite)cite.onclick=function(){var t=document.querySelector('h1').textContent+' '+fmt2(v.value)+UNIT+' ('+v.date+' 기준, 출처 '+(v.source||'')+') — RTEDE '+location.href;if(navigator.clipboard)navigator.clipboard.writeText(t);this.textContent='복사했습니다';};
+}
+var eps=['values','korea','auto'];
+Promise.allSettled(eps.map(function(e){return fetch('https://api.rtede.com/'+e).then(function(r){return r.json()})}))
+.then(function(rs){var all={};rs.forEach(function(r){if(r.status==='fulfilled'&&r.value&&r.value.values){Object.keys(r.value.values).forEach(function(k){if(!all[k.toUpperCase()])all[k.toUpperCase()]=r.value.values[k]})}});apply(all);})
+.catch(function(){});
+})();
 </script>
 </body>
 </html>

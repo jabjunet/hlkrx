@@ -53,7 +53,7 @@ footer{color:var(--mut);font-size:12.5px;margin-top:26px;line-height:1.7}
 <div class="code">UMCSENT · 경기·심리 · 월별 발표 · 단위 지수</div>
 <div class="big">51.5 <span class="unit">지수</span></div>
 <div class="chg up">직전(2026-10-01) 48 대비 +3.5 (+7.29%)</div>
-<p class="meta">기준일 2026-11-01 · 출처 미시간대학교 (FRED 공개 데이터) · 조회일 2026-12-28</p>
+<p class="meta">기준일 2026-11-01 · 출처 미시간대학교 (FRED 공개 데이터) · 조회일 2027-01-01</p>
 <div class="chips" id="chips"></div>
 <canvas id="cv"></canvas>
 <p class="meta">차트에 손가락이나 마우스를 대면 그날 값이 보입니다. 기간 칩으로 6개월·1년·3년·5년·전체를 오갈 수 있습니다.</p>
@@ -80,7 +80,7 @@ footer{color:var(--mut);font-size:12.5px;margin-top:26px;line-height:1.7}
 </section>
 <section class="card">
 <h2>함께 보면 좋은 경기·심리 지표</h2>
-<a class="rel" href="/series/nfci"><span>시카고연준 금융여건지수</span><b>-0.438지수</b></a><a class="rel" href="/series/stlfsi4"><span>세인트루이스 금융스트레스지수</span><b>-0.2358지수</b></a><a class="rel" href="/series/anfci"><span>시카고연준 조정 금융여건지수</span><b>-0.443지수</b></a><a class="rel" href="/series/usepuindxd"><span>미국 경제정책 불확실성지수</span><b>399.8지수</b></a>
+<a class="rel" href="/series/nfci"><span>시카고연준 금융여건지수</span><b>-0.458지수</b></a><a class="rel" href="/series/stlfsi4"><span>세인트루이스 금융스트레스지수</span><b>-0.7245지수</b></a><a class="rel" href="/series/anfci"><span>시카고연준 조정 금융여건지수</span><b>-0.477지수</b></a><a class="rel" href="/series/usepuindxd"><span>미국 경제정책 불확실성지수</span><b>851.82지수</b></a>
 </section>
 <section class="card">
 <h2>자주 묻는 질문</h2>
@@ -141,6 +141,52 @@ window.addEventListener('resize',draw);draw();
 document.getElementById('cite').onclick=function(){
  var t="미시간대 소비자심리지수 51.5지수 (2026-11-01 기준, 출처 미시간대학교) — RTEDE https://rtede.com/series/umcsent";
  if(navigator.clipboard)navigator.clipboard.writeText(t);this.textContent='복사했습니다';};
+</script>
+
+<script>
+/* 서버 최신값 반영: /values·/korea·/auto에서 이 지표 코드를 찾아 화면 값을 갱신한다. 실패하면 정적 값 유지. */
+(function(){
+var code=(location.pathname.split('/').filter(Boolean).pop()||'').toUpperCase();
+function fmt2(v){var a=Math.abs(v);if(a>=10000)return v.toLocaleString('ko-KR',{maximumFractionDigits:0});if(a>=100)return v.toLocaleString('ko-KR',{maximumFractionDigits:2});return v.toLocaleString('ko-KR',{maximumFractionDigits:3})}
+function apply(all){
+ var v=all[code]; if(!v||typeof v.value!=='number')return;
+ var big=document.querySelector('.big');
+ if(big)big.innerHTML=fmt2(v.value)+' <span class="unit">'+UNIT+'</span>';
+ if(typeof v.prevValue==='number'){
+   var ch=v.value-v.prevValue, chp=v.prevValue?ch/Math.abs(v.prevValue)*100:0, sg=ch>0?'+':'';
+   var c=document.querySelector('.chg');
+   if(c){c.className='chg '+(ch>0?'up':(ch<0?'dn':''));c.textContent='직전('+(v.prevDate||'')+') '+fmt2(v.prevValue)+' 대비 '+sg+fmt2(ch)+' ('+sg+chp.toFixed(2)+'%)';}
+ }
+ var meta=document.querySelector('.card .meta');
+ if(meta)meta.textContent='기준일 '+v.date+' · 출처 '+(v.source||'서버 자동 수집')+' · 서버 최신값 자동 반영';
+ document.title=document.title.replace(/현재값 [^·]+/,'현재값 '+fmt2(v.value)+UNIT+' ');
+ /* 차트 데이터에 최신점 반영 */
+ try{
+   if(DATA.length&&DATA[DATA.length-1][0]===v.date)DATA[DATA.length-1][1]=v.value;
+   else if(!DATA.length||v.date>DATA[DATA.length-1][0])DATA.push([v.date,v.value]);
+   if(typeof view!=='undefined'&&view===DATA&&typeof draw==='function')draw();
+ }catch(e){}
+ /* 최근 수치 표 첫 행 */
+ var tb=document.querySelector('table');
+ if(tb&&tb.rows.length){
+   if(tb.rows[0].cells[0].textContent!==v.date){
+     var r=tb.insertRow(0);r.innerHTML='<td>'+v.date+'</td><td>'+fmt2(v.value)+'</td>';
+     if(tb.rows.length>12)tb.deleteRow(tb.rows.length-1);
+   }else tb.rows[0].cells[1].textContent=fmt2(v.value);
+ }
+ /* 관련 지표 값 */
+ document.querySelectorAll('a.rel').forEach(function(a){
+   var rc=(a.getAttribute('href')||'').split('/').pop().toUpperCase(), rv=all[rc];
+   if(rv&&typeof rv.value==='number'){var b=a.querySelector('b');if(b)b.textContent=fmt2(rv.value)+((rv.unit&&rv.unit.length<=3)?rv.unit:'');}
+ });
+ var cite=document.getElementById('cite');
+ if(cite)cite.onclick=function(){var t=document.querySelector('h1').textContent+' '+fmt2(v.value)+UNIT+' ('+v.date+' 기준, 출처 '+(v.source||'')+') — RTEDE '+location.href;if(navigator.clipboard)navigator.clipboard.writeText(t);this.textContent='복사했습니다';};
+}
+var eps=['values','korea','auto'];
+Promise.allSettled(eps.map(function(e){return fetch('https://api.rtede.com/'+e).then(function(r){return r.json()})}))
+.then(function(rs){var all={};rs.forEach(function(r){if(r.status==='fulfilled'&&r.value&&r.value.values){Object.keys(r.value.values).forEach(function(k){if(!all[k.toUpperCase()])all[k.toUpperCase()]=r.value.values[k]})}});apply(all);})
+.catch(function(){});
+})();
 </script>
 </body>
 </html>
