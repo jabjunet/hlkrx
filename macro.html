@@ -2990,4 +2990,147 @@ td,th{overflow-wrap:break-word}</style><style>/* 모바일 겹침·잘림 정리
  .tbl tbody td{padding:5px 0 0!important}
  .ctable th,.ctable td{padding:8px 5px!important}
  .wtag{white-space:normal!important;text-align:center;line-height:1.3;font-size:11px!important;display:inline-block}
-}</style></body></html>
+}</style><script>
+/* 서버값 연동 (2027-01-01): https://api.rtede.com/auto 의 거시 카드 최신값으로
+   정적 스냅샷(DATA 시계열 마지막 점·SUM 요약)을 덮는다. MOVE·구리/금 등 카드 id 키를 쓰고,
+   단위가 확실한 FRED 코드(NFCI·T10YIE·VIXCLS 등)도 같은 카드로 받는다.
+   /auto가 없거나 실패하면 아무것도 바꾸지 않아 기존 표시 그대로다.
+   서버 형식: {ok,updatedAt,count,values:{ID:{name,unit,source,date,value,prevDate,prevValue}}}
+   거시 카드는 MACRO:MOVE·MACRO:COPPER_GOLD 키로 오고, SNAP:^VIX·SNAP:CL=F·SNAP:JPY=X도
+   해당 카드로 받는다. macro:{move:{...}} 섹션 별칭도 읽는다. */
+(function(){
+if(window.__rtedeAutoMacro)return;window.__rtedeAutoMacro=1;
+function isObj(o){return o&&typeof o==="object"&&!Array.isArray(o)}
+function ent(e){
+  if(e==null)return null;
+  if(typeof e==="number")return isFinite(e)?{value:e}:null;
+  if(typeof e==="string")return e?{display:e}:null;
+  if(Array.isArray(e))return e.length>=2?{date:e[0],value:Number(e[1])}:null;
+  if(!isObj(e))return null;
+  var o={},k;for(k in e)o[k]=e[k];
+  var v=(e.value!=null?e.value:(e.val!=null?e.val:e.latest));
+  if(v!=null&&isFinite(Number(v)))o.value=Number(v);
+  if(!o.display)o.display=e.text||e.formatted||e.displayValue||null;
+  if(!o.date)o.date=e.asof||e.asOf||e.basisDate||null;
+  return o;
+}
+function sec(j,names){
+  var out={},i,s,k;
+  for(i=0;i<names.length;i++){s=j[names[i]];if(isObj(s))for(k in s)out[k]=s[k];}
+  return out;
+}
+/* 카드 id → DATA 키와 표시 형식 (기존 SUM 표기와 같은 자릿수·단위) */
+var FMT={
+  netliq:["netliq",function(v){return "$"+v.toFixed(2)+"조"}],
+  recession:["t10y2y",null],
+  nfci:["nfci",function(v){return v.toFixed(3)}],
+  coppergold:["coppergold",function(v){return v.toFixed(3)}],
+  move:["move",function(v){return v.toFixed(1)}],
+  bei:["bei",function(v){return v.toFixed(2)+"%"}],
+  repo:["repo",function(v){return (v>=0?"+":"")+Math.round(v)+"bp"}],
+  ccc:["ccc",function(v){return v.toFixed(2)+"%"}],
+  yen:["jpy",function(v){return v.toFixed(1)+"엔"}],
+  china:["cnhouse",null],
+  aipriv:["bizd",null],
+  vix:["vix",function(v){return v.toFixed(1)}],
+  dxy:["dxy",function(v){return v.toFixed(1)}],
+  wti:["wti",function(v){return v.toFixed(1)+"$"}],
+  unrate:["unrate",function(v){return v.toFixed(1)+"%"}],
+  payems:["payems",function(v){return Math.round(v)+"천명"}],
+  cpi:["cpi",function(v){return v.toFixed(1)+"%"}],
+  m2:["m2",function(v){return v.toFixed(1)+"조$"}],
+  fedbal:["fedbal",function(v){return v.toFixed(2)+"조$"}],
+  stress:["stress",function(v){return v.toFixed(2)}],
+  sentiment:["sentiment",function(v){return v.toFixed(1)}],
+  indpro:["indpro",function(v){return v.toFixed(1)+"%"}],
+  retail:["retail",function(v){return v.toFixed(1)+"%"}],
+  houst:["houst",function(v){return Math.round(v).toLocaleString("en-US")+"천호"}],
+  feddebt:["feddebt",function(v){return v.toFixed(1)+"조$"}]
+};
+/* FRED 코드 → 카드 id (값 단위가 DATA와 같은 것만; CPIAUCSL·PAYEMS처럼 단위가 다른 건 제외) */
+var FRED_CARD={
+  NFCI:["nfci",1],T10YIE:["bei",1],BAMLH0A3HYC:["ccc",1],VIXCLS:["vix",1],
+  DTWEXBGS:["dxy",1],DCOILWTICO:["wti",1],UNRATE:["unrate",1],
+  WALCL:["fedbal",1e-6],M2SL:["m2",1e-3],STLFSI4:["stress",1],
+  UMCSENT:["sentiment",1],DEXJPUS:["yen",1],HOUST:["houst",1],T10Y2Y:["recession",1]
+};
+function applyCard(id,e){
+  try{
+    e=ent(e);if(!e||typeof DATA==="undefined"||typeof SUM==="undefined")return false;
+    var f=FMT[id];if(!f||!SUM[id])return false;
+    var key=f[0],fmt=f[1],series=DATA[key];
+    var changed=false;
+    /* china·aipriv는 표시값이 파생 %라 원시계열에 붙이지 않는다 (display가 올 때만 요약 교체) */
+    if((fmt||id==="recession")&&typeof e.value==="number"&&isFinite(e.value)&&e.date&&Array.isArray(series)&&series.length){
+      var d=String(e.date).slice(0,10),last=series[series.length-1];
+      if(d>last[0]){series.push([d,e.value]);changed=true}
+      else if(d===last[0]&&last[1]!==e.value){last[1]=e.value;changed=true}
+      else if(d<last[0])return false; /* 서버값이 스냅샷보다 오래됐으면 덮지 않는다 */
+    }
+    var disp=e.display||(typeof e.value==="number"&&fmt?fmt(e.value):null);
+    if(!disp&&!changed)return false;
+    if(disp)SUM[id].val=disp;
+    if(e.date)SUM[id].date=String(e.date).slice(0,10);
+    if(e.chg||e.change)SUM[id].chg=e.chg||e.change;
+    else if(id==="recession"&&typeof e.value==="number")
+      SUM[id].chg="10년-2년 "+(e.value>=0?"+":"")+e.value.toFixed(2)+"%p";
+    else if(changed&&fmt&&series.length>1){
+      var prev=series[series.length-2];
+      SUM[id].chg="직전 "+fmt(prev[1])+" ("+prev[0]+")";
+    }
+    if(e.line)SUM[id].line=e.line;
+    /* 목록 카드 다시 그리기 (같은 cardHtml 구조 그대로, 차트 끝점까지 반영) */
+    var el=document.querySelector('[data-card="'+id+'"]');
+    if(el&&typeof cardHtml==="function"&&typeof CARDS!=="undefined"&&
+       !(document.activeElement&&el.contains(document.activeElement))){
+      var card=CARDS.filter(function(c){return c.id===id})[0];
+      if(card&&!card.custom&&!card.cmp){
+        var tmp=document.createElement("div");tmp.innerHTML=cardHtml(card);
+        if(tmp.firstChild)el.parentNode.replaceChild(tmp.firstChild,el);
+      }
+    }
+    /* 테마별 한눈에 칸과 열린 상세의 큰 값도 같은 값으로 맞춘다 */
+    document.querySelectorAll('.rcard[data-card="'+id+'"]').forEach(function(r){
+      var rv=r.querySelector(".rv"),rd=r.querySelector(".rd");
+      if(rv)rv.textContent=SUM[id].val;
+      if(rd)rd.textContent=SUM[id].chg+" · 기준 "+SUM[id].date;
+    });
+    var det=document.querySelector("#detail.open .dcard");
+    if(det&&location.hash.indexOf("card="+id)>=0){
+      var big=det.querySelector(".big"),chg=det.querySelector(".chg");
+      if(big&&disp)big.textContent=disp;
+      if(chg)chg.textContent=SUM[id].chg+" · 기준 "+SUM[id].date;
+    }
+    return true;
+  }catch(err){return false}
+}
+function apply(j){
+  if(!isObj(j)||j.ok===false)return;
+  window.__rtedeAuto=j;
+  var macro=sec(j,["macro","macroCards"]);
+  var vals=sec(j,["series","values","indicators100","series100"]);
+  Object.keys(macro).forEach(function(id){applyCard(id,macro[id])});
+  [["MACRO:MOVE","move"],["MACRO:COPPER_GOLD","coppergold"],
+   ["SNAP:^VIX","vix"],["SNAP:CL=F","wti"],["SNAP:JPY=X","yen"]].forEach(function(m){
+    if(vals[m[0]]!=null&&macro[m[1]]==null)applyCard(m[1],vals[m[0]]);
+  });
+  Object.keys(FRED_CARD).forEach(function(code){
+    if(vals[code]==null||macro[FRED_CARD[code][0]]!=null)return;
+    var e=ent(vals[code]);if(!e)return;
+    if(typeof e.value==="number")e.value=e.value*FRED_CARD[code][1];
+    if(FRED_CARD[code][1]!==1)e.display=null;
+    applyCard(FRED_CARD[code][0],e);
+  });
+}
+function load(){
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var to=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},8000):0;
+  fetch("https://api.rtede.com/auto",ctl?{signal:ctl.signal}:undefined)
+    .then(function(r){if(to)clearTimeout(to);if(!r.ok)throw 0;return r.json()})
+    .then(apply).catch(function(){if(to)clearTimeout(to)});
+}
+load();
+setInterval(function(){if(!document.hidden)load()},600000);
+})();
+</script>
+</body></html>
