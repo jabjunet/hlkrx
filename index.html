@@ -9684,7 +9684,10 @@ function renderAll(){
  var pos=positions(),eq=currentEquity(pos);ensureDay(eq);
  var b0=bridge();
  document.getElementById('bot-equity').textContent=(b0&&!b0.ready()&&!account.linked)?'계정 연결 중':fmtMoney(eq)+' USDT';
- var today=eq-account.dayBase,total=eq-100000;
+ var today=eq-account.dayBase;
+ var _closed=closedTrades(),_closedSum=_closed.reduce(function(a,t){return a+t.pnl},0),_realized=_closedSum,_b=bridge();
+ if(_b&&_b.ready()&&_b.botHistoryPnl){var _hist=_b.botHistoryPnl();if(_hist.count>_closed.length)_realized=_hist.sum}
+ var total=_realized+unrealized(pos);
  var todayEl=document.getElementById('bot-today'),totalEl=document.getElementById('bot-total');
  var acctReady=!!(b0&&b0.ready());
  todayEl.innerHTML=acctReady?pnlHtml(today,account.dayBase?today/account.dayBase*100:0):'계정 연결 중';
@@ -9716,8 +9719,8 @@ function renderAll(){
  if(gr){var h=(account.equityHist||[]);if(h.length<2)gr.innerHTML='<div class="bot-empty">자산 기록이 쌓이면 그래프가 그려집니다</div>';
   else{var vals=h.map(function(x){return x.eq}),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
    var pts=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(1)+','+(36-(x.eq-mn)/rg*32).toFixed(1)}).join(' ');
-   var cvals=h.map(function(x){return x.eq-100000}),cmn=Math.min.apply(null,cvals.concat([0])),cmx=Math.max.apply(null,cvals.concat([0])),crg=(cmx-cmn)||1;var cum=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(1)+','+(36-((x.eq-100000)-cmn)/crg*32).toFixed(1)}).join(' ');
-   gr.innerHTML='<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:72px;display:block"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.3" vector-effect="non-scaling-stroke"/><polyline points="'+cum+'" fill="none" stroke="#19c37d" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/></svg><div class="bot-sub">자산 변화(파랑) · 누적 손익(초록 점선) · 현재 '+fmtMoney(eq)+' USDT · 누적 '+(eq>=100000?'+':'-')+fmtMoney(eq-100000)+' USDT</div>'}}
+   var _coff=total-(eq-100000);var cvals=h.map(function(x){return x.eq-100000+_coff}),cmn=Math.min.apply(null,cvals.concat([0])),cmx=Math.max.apply(null,cvals.concat([0])),crg=(cmx-cmn)||1;var cum=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(1)+','+(36-((x.eq-100000+_coff)-cmn)/crg*32).toFixed(1)}).join(' ');
+   gr.innerHTML='<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:72px;display:block"><polyline points="'+pts+'" fill="none" stroke="#56B4DC" stroke-width="1.3" vector-effect="non-scaling-stroke"/><polyline points="'+cum+'" fill="none" stroke="#19c37d" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/></svg><div class="bot-sub">자산 변화(파랑) · 누적 손익(초록 점선) · 현재 '+fmtMoney(eq)+' USDT · 누적 '+fmtSigned(total)+' USDT</div>'}}
  renderStatus();
  var sa=document.getElementById('bot-safety-state');if(sa)sa.textContent=dailyLossHalted(eq)?'하루 최대 손실 도달 — 오늘 신규 진입 중단':'손실 한도 적용 중';
  window.__rtedeBotChart={open:!panel.hidden,auto:auto,equity:eq,positions:pos,at:Date.now()};
@@ -30140,6 +30143,7 @@ uid:function(){return fbUser?fbUser.uid:"guest"},
 equity:function(){return totalEquity()},
 cash:function(){return state.cash},
 botPositions:function(){var out=[];for(var k in state.positions){var m=botMapPos(k);if(m)out.push(m)}return out},
+botHistoryPnl:function(){var sum=0,count=0;state.history.forEach(function(h){if(h.action&&h.action.indexOf("봇")===0&&h.action.indexOf("진입")<0&&h.action.indexOf("연결")<0&&isFinite(h.pnl)){sum+=h.pnl;count++}});return{sum:sum,count:count}},
 hasManual:function(sym){var p=state.positions[sym];return !!(p&&!p.bot)},
 openBot:function(o){
 if(!o||state.positions[o.sym]||!(o.price>0)||!(o.notional>0))return null;
