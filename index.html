@@ -9394,7 +9394,7 @@ function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catc
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var method=ls('rtede_bot_method','signal');if(!METHODS[method])method='signal';
 var botLev=Math.max(1,Math.min(50,Math.round(+ls('rtede_bot_lev',1))||1));
-var aiAuto=ls('rtede_bot_ai',true)!==false,aiRegime='';
+var aiAuto=ls('rtede_bot_ai',true)!==false,aiRegime=''; var judgeMin=[5,15,30,60].indexOf(+ls('rtede_bot_judge_min',5))>=0?+ls('rtede_bot_judge_min',5):5; function markJudge(){panel.querySelectorAll('[data-bot-judge]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-judge')===judgeMin))})}
 function markAi(){var b=document.getElementById('bot-ai');if(b){b.textContent=aiAuto?'AI 자동 켜짐':'AI 자동 꺼짐';b.setAttribute('aria-pressed',aiAuto?'true':'false')}}
 function aiOff(){if(aiAuto){aiAuto=false;save('rtede_bot_ai',false);markAi();var el=document.getElementById('bot-ai-state');if(el)el.textContent='AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다'}}
 function markLev(){panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-lev')===botLev))});
@@ -9467,7 +9467,7 @@ function syncServerBot(){
   if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
   var u=firebase.auth().currentUser;if(!u||!u.uid)return;
   var pr=firebase.database().ref('profiles/'+u.uid+'/botServer').update({
-   enabled:!!(botOn&&auto),syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,aiRegime:aiRegime,
+   enabled:!!(botOn&&auto),judgeMin:judgeMin,syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,aiRegime:aiRegime,
    safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr},seed:{totalPct:seed.totalPct,mode:seed.mode},
    settingsAt:settingsAt||Date.now(),updatedAt:Date.now()});
   if(pr&&pr.catch)pr.catch(function(){});
@@ -9484,7 +9484,7 @@ function loadRemoteSettings(){
   if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
   var u=firebase.auth().currentUser;if(!u||!u.uid)return;
   firebase.database().ref('profiles/'+u.uid+'/botServer').once('value').then(function(snap){
-   var cfg=snap.val();if(!cfg||!(+cfg.settingsAt>settingsAt))return;
+   var cfg=snap.val();if(!cfg||!(+cfg.settingsAt>settingsAt))return; if([5,15,30,60].indexOf(+cfg.judgeMin)>=0){judgeMin=+cfg.judgeMin;save('rtede_bot_judge_min',judgeMin);markJudge()}
    if(cfg.safety&&typeof cfg.safety==='object'){Object.assign(safety,cfg.safety);
     safety.halfOn=safety.halfOn!==false;safety.halfPct=Math.max(10,Math.min(90,+safety.halfPct||50));
     safety.halfBePct=Math.max(0,Math.min(2,safety.halfBePct==null?0.1:+safety.halfBePct||0));
@@ -9502,7 +9502,7 @@ function loadRemoteSettings(){
   }).catch(function(){});
  }catch(e){}
 }
-checkServerBot();loadRemoteSettings();setInterval(checkServerBot,60000);setInterval(loadRemoteSettings,60000);setInterval(syncServerBot,20000);
+markJudge();panel.querySelectorAll('[data-bot-judge]').forEach(function(b){b.addEventListener('click',function(){judgeMin=+b.getAttribute('data-bot-judge');save('rtede_bot_judge_min',judgeMin);touchSettings();markJudge();syncServerBot();renderStatus();if(auto&&!serverBotOk)arm()})});checkServerBot();loadRemoteSettings();setInterval(checkServerBot,60000);setInterval(loadRemoteSettings,60000);setInterval(syncServerBot,20000);
 panel.addEventListener('click',function(){setTimeout(syncServerBot,300)},true);
 panel.addEventListener('change',function(){setTimeout(syncServerBot,300)},true);
 function botNotify(title,body){var el=document.getElementById('bot-alert');if(el)el.textContent='알림 · '+title+(body?' — '+body:'');
@@ -9704,7 +9704,7 @@ function renderStatus(){
  var pill=document.getElementById('bot-status-pill'),tx=document.getElementById('bot-status-text'),
  autoBtn=document.getElementById('bot-auto'),next=document.getElementById('bot-next');
  pill.classList.toggle('off',!botOn||!auto);
- tx.textContent=!botOn?'봇 꺼짐':(auto?(serverBotOk?'자동 켜짐 · 서버에서 실행 중':'자동 켜짐 · 15분마다 판단'):'자동 꺼짐 · 지금 판단만 가능');
+ tx.textContent=!botOn?'봇 꺼짐':(auto?(serverBotOk?'자동 켜짐 · 서버에서 실행 중':'자동 켜짐 · '+judgeMin+'분마다 판단'):'자동 꺼짐 · 지금 판단만 가능');
  var pw=document.getElementById('bot-power');if(pw){pw.textContent=botOn?'봇 끄기':'봇 켜기';pw.setAttribute('aria-pressed',botOn?'true':'false')}
  autoBtn.textContent=auto?'자동 끄기':'자동 켜기';autoBtn.setAttribute('aria-pressed',auto?'true':'false');
  if(auto&&nextRun){var sec=Math.max(0,Math.round((nextRun-Date.now())/1000));
@@ -9827,12 +9827,12 @@ function score(k){
  var hi50=Math.max.apply(null,h.slice(-50)),lo50=Math.min.apply(null,l.slice(-50));
  return {price:price,score:Math.round(total/pts.length*100),count:pts.length,atr:atr(h,l,c,14),longs:pts.filter(function(x){return x>0}).length,shorts:pts.filter(function(x){return x<0}).length,rsi:r,hi50:hi50,lo50:lo50,atrPct:price?atr(h,l,c,14)/price*100:0,vwap:vv?vwap/vv:price,ema20:ema(c,20)[last],ema50:ema(c,50)[last],ema200:ema(c,200)[last],hi20:Math.max.apply(null,h.slice(-20)),lo20:Math.min.apply(null,l.slice(-20)),hi100:Math.max.apply(null,h.slice(-100)),lo100:Math.min.apply(null,l.slice(-100))};
 }
-function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+15*60*1000;
- timer=setTimeout(function(){run()},15*60*1000);renderStatus()}
+function arm(){if(timer)clearTimeout(timer);nextRun=Date.now()+judgeMin*60*1000;
+ timer=setTimeout(function(){run()},judgeMin*60*1000);renderStatus()}
 function run(){
  var st=document.getElementById('bot-status');
  if(!botOn){st.textContent='봇이 꺼져 있어요 — 봇 켜기를 눌러주세요';renderStatus();return}
- if(auto&&serverBotOk){syncServerBot();st.textContent='서버에서 자동 실행 중입니다 — 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다';renderStatus();renderAll();return}
+ if(auto&&serverBotOk){syncServerBot();st.textContent='서버에서 자동 실행 중입니다 — 페이지를 꺼도, 컴퓨터를 꺼도 '+judgeMin+'분마다 판단하고 1분마다 익절·손절을 감시합니다';renderStatus();renderAll();return}
  if(!linked()){st.textContent='계정 연결 중…';
   ensureLinked(function(ok){if(ok)run();else st.textContent='계정 연결이 늦어지고 있어요 — 잠시 뒤 다시 눌러주세요'});
   return}
@@ -10167,7 +10167,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-mbtn" data-bot-method="combo" aria-pressed="false">콤보</button>
 <button type="button" class="bot-mbtn" data-bot-method="xbreak" aria-pressed="false">돌파형</button>
 </span><span class="bot-mdesc" id="bot-method-desc"></span>
-<button type="button" class="bot-mbtn" id="bot-ai" aria-pressed="true" title="시장 상황을 보고 방식과 레버리지를 자동으로 바꿉니다">AI 자동 켜짐</button><span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
+<span class="bot-levs" role="group" aria-label="봇 판단 간격"><span class="bot-sub">판단 간격</span> <button type="button" class="bot-levbtn" data-bot-judge="5" aria-pressed="true">5분</button> <button type="button" class="bot-levbtn" data-bot-judge="15" aria-pressed="false">15분</button> <button type="button" class="bot-levbtn" data-bot-judge="30" aria-pressed="false">30분</button> <button type="button" class="bot-levbtn" data-bot-judge="60" aria-pressed="false">1시간</button></span> <button type="button" class="bot-mbtn" id="bot-ai" aria-pressed="true" title="시장 상황을 보고 방식과 레버리지를 자동으로 바꿉니다">AI 자동 켜짐</button><span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
 <button type="button" class="bot-levbtn" data-bot-lev="1" aria-pressed="true">1배</button>
 <button type="button" class="bot-levbtn" data-bot-lev="2" aria-pressed="false">2배</button>
 <button type="button" class="bot-levbtn" data-bot-lev="3" aria-pressed="false">3배</button>
@@ -10436,7 +10436,7 @@ document.getElementById('realbot-disconnect').addEventListener('click',function(
 </div>
 <div class="bot-trades" id="bot-trades"></div>
 <div id="bot-graph-box" style="display:none"><div class="bot-sec" style="margin-top:2px">자산 변화 · 누적 손익</div><div id="bot-graph"></div></div>
-<div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동을 켜면 서버에서 실행돼 페이지를 꺼도, 컴퓨터를 꺼도 15분마다 판단하고 1분마다 익절·손절을 감시합니다. (로그인 계정에 저장)</div>
+<div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동을 켜면 서버에서 실행돼 페이지를 꺼도, 컴퓨터를 꺼도 '+judgeMin+'분마다 판단하고 1분마다 익절·손절을 감시합니다. (로그인 계정에 저장)</div>
 </div>
 </div>
 <button type="button" class="tv-fs-edge" id="tv-fs-edge" aria-expanded="false" aria-controls="vt-order-panel">주문 패널</button>
