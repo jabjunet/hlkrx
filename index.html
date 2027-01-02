@@ -9374,6 +9374,14 @@ html[data-theme="light"] #p-chart .tv-prow:hover{background:#f0f3fa}
 #p-chart .bot-foldbox{border:1px solid var(--bd);border-radius:10px;padding:4px 12px 12px;margin-top:6px;background:rgba(127,150,180,.05)}
 #p-chart .bot-note{margin-top:10px;font-size:11px;color:var(--mut);line-height:1.6}
 #p-chart .bot-mdesc{display:none}
+#p-chart .bot-stats3{grid-template-columns:repeat(3,1fr)}
+#p-chart .bot-stats3 .bot-stat{padding:10px 12px}
+#p-chart .bot-stats3 .bot-stat .v{font-size:17px}
+#p-chart .bot-switch{display:flex;background:rgba(127,150,180,.08);border:1px solid var(--bd);border-radius:999px;padding:3px;margin:12px 0 4px}
+#p-chart .bot-switchbtn{flex:1;border:0;background:transparent;color:var(--mut);border-radius:999px;padding:9px;font:inherit;font-size:14px;cursor:pointer}
+#p-chart .bot-switchbtn[aria-pressed="true"]{background:#56B4DC;color:#0f1419;font-weight:800}
+#p-chart .bot-label{font-size:12px;color:var(--mut);font-weight:700;margin-right:2px}
+@media(max-width:760px){#p-chart .bot-stats3{grid-template-columns:repeat(3,1fr)}#p-chart .bot-stats3 .bot-stat{padding:8px}#p-chart .bot-stats3 .bot-stat .v{font-size:13.5px}}
 @media(max-width:760px){#p-chart .bot-stats{grid-template-columns:repeat(2,1fr)}#p-chart .bot-stat .v{font-size:13.5px}}
 </style>
 <script>
@@ -9394,9 +9402,9 @@ function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catc
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var method=ls('rtede_bot_method','signal');if(!METHODS[method])method='signal';
 var botLev=Math.max(1,Math.min(50,Math.round(+ls('rtede_bot_lev',1))||1));
-var aiAuto=ls('rtede_bot_ai',true)!==false,aiRegime=''; var judgeMin=[5,15,30,60].indexOf(+ls('rtede_bot_judge_min',5))>=0?+ls('rtede_bot_judge_min',5):5; function markJudge(){panel.querySelectorAll('[data-bot-judge]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-judge')===judgeMin))})}
+var aiAuto=ls('rtede_bot_ai',true)!==false,aiRegime='',fullAuto=ls('rtede_bot_full_auto',false)===true; var judgeMin=[5,15,30,60].indexOf(+ls('rtede_bot_judge_min',5))>=0?+ls('rtede_bot_judge_min',5):5; function markJudge(){panel.querySelectorAll('[data-bot-judge]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-judge')===judgeMin))})}
 function markAi(){var b=document.getElementById('bot-ai');if(b){b.textContent=aiAuto?'AI 자동 켜짐':'AI 자동 꺼짐';b.setAttribute('aria-pressed',aiAuto?'true':'false')}}
-function aiOff(){if(aiAuto){aiAuto=false;save('rtede_bot_ai',false);markAi();var el=document.getElementById('bot-ai-state');if(el)el.textContent='AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다'}}
+function markFull(){var b=document.getElementById('bot-full-auto');if(b){b.textContent='전부 자동';b.setAttribute('aria-pressed',fullAuto?'true':'false')}var m=document.getElementById('bot-manual-mode');if(m)m.setAttribute('aria-pressed',fullAuto?'false':'true')} function fullOff(){if(fullAuto){fullAuto=false;save('rtede_bot_full_auto',false);markFull();var el=document.getElementById('bot-full-auto-state');if(el)el.textContent='완전 자동을 껐어요 — 직접 고른 설정을 씁니다'}} function aiOff(){fullOff();if(aiAuto){aiAuto=false;save('rtede_bot_ai',false);markAi();var el=document.getElementById('bot-ai-state');if(el)el.textContent='AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다'}}
 function markLev(){panel.querySelectorAll('[data-bot-lev]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-lev')===botLev))});
  var inp=document.getElementById('bot-lev-in');if(inp&&+inp.value!==botLev)inp.value=botLev;
  panel.querySelectorAll('[data-lev-row]').forEach(function(r){r.classList.toggle('on',+r.getAttribute('data-lev-row')===botLev)})}
@@ -9474,7 +9482,7 @@ function syncServerBot(){
   if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
   var u=firebase.auth().currentUser;if(!u||!u.uid)return;
   var pr=firebase.database().ref('profiles/'+u.uid+'/botServer').update({
-   enabled:!!(botOn&&auto),judgeMin:judgeMin,syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,aiRegime:aiRegime,
+   enabled:!!(botOn&&auto),judgeMin:judgeMin,syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,fullAuto:fullAuto,aiRegime:aiRegime,
    safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr},seed:{totalPct:seed.totalPct,mode:seed.mode,entryPct:seed.entryPct},adv:{score:adv.score,tpAtr:adv.tpAtr,slAtr:adv.slAtr},
    settingsAt:settingsAt||Date.now(),updatedAt:Date.now()});
   if(pr&&pr.catch)pr.catch(function(){});
@@ -9501,16 +9509,16 @@ function loadRemoteSettings(){
    if(cfg.method&&METHODS[cfg.method]){method=cfg.method;save('rtede_bot_method',method)}
    if(+cfg.lev>0){botLev=Math.max(1,Math.min(50,Math.round(+cfg.lev)));save('rtede_bot_lev',botLev)}
    if(Array.isArray(cfg.syms)){botSyms=cfg.syms.filter(function(x){return SYMS.indexOf(x)>=0});save('rtede_bot_syms',botSyms)}
-   if(typeof cfg.aiAuto==='boolean'){aiAuto=cfg.aiAuto;save('rtede_bot_ai',aiAuto)}
+   if(typeof cfg.aiAuto==='boolean'){aiAuto=cfg.aiAuto;save('rtede_bot_ai',aiAuto)} if(typeof cfg.fullAuto==='boolean'){fullAuto=cfg.fullAuto;save('rtede_bot_full_auto',fullAuto)}
    settingsAt=+cfg.settingsAt;save('rtede_bot_settings_at',settingsAt);
    var vals={'bot-loss-pct':safety.lossPct,'bot-daily-pct':safety.dailyPct,'bot-liq-pct':safety.liqPct,'bot-consec':safety.consecLimit,'bot-slip':safety.slipPct,'bot-fund':safety.fundPct,'bot-seed-total':seed.totalPct};
    Object.keys(vals).forEach(function(id){var el=document.getElementById(id);if(el)el.value=vals[id]});
-   markHalf();markSeed();markAi();markMethod();markLev();applyHalfToPositions();renderAll();
+   markHalf();markSeed();markAi();markFull();markMethod();markLev();applyHalfToPositions();renderAll();
    var st=document.getElementById('bot-settings-saved');if(st){st.textContent='저장된 설정을 불러왔어요 · 반익반본 '+(safety.halfOn?('켜짐 '+safety.halfPct+'%'):'꺼짐')+' · 전체 투입 '+seed.totalPct+'%';st.style.color='#19c37d'}
   }).catch(function(){});
  }catch(e){}
 }
-markJudge();panel.querySelectorAll('[data-bot-judge]').forEach(function(b){b.addEventListener('click',function(){judgeMin=+b.getAttribute('data-bot-judge');save('rtede_bot_judge_min',judgeMin);touchSettings();markJudge();syncServerBot();renderStatus();if(auto&&!serverBotOk)arm()})});checkServerBot();loadRemoteSettings();setInterval(checkServerBot,60000);setInterval(loadRemoteSettings,60000);setInterval(syncServerBot,20000);
+markJudge();markFull();panel.querySelectorAll('[data-bot-judge]').forEach(function(b){b.addEventListener('click',function(){fullOff();judgeMin=+b.getAttribute('data-bot-judge');save('rtede_bot_judge_min',judgeMin);touchSettings();markJudge();syncServerBot();renderStatus();if(auto&&!serverBotOk)arm()})});checkServerBot();loadRemoteSettings();setInterval(checkServerBot,60000);setInterval(loadRemoteSettings,60000);setInterval(syncServerBot,20000);
 panel.addEventListener('click',function(){setTimeout(syncServerBot,300)},true);
 panel.addEventListener('change',function(){setTimeout(syncServerBot,300)},true);
 function botNotify(title,body){var el=document.getElementById('bot-alert');if(el)el.textContent='알림 · '+title+(body?' — '+body:'');
@@ -10063,7 +10071,7 @@ function run(){
 document.getElementById('bot-grid').addEventListener('click',function(e){
  var c=e.target.closest?e.target.closest('[data-bot-sym]'):null;if(!c)return;
  var sym=c.getAttribute('data-bot-sym'),bd=document.getElementById('bot-detail');
- var ix=botSyms.indexOf(sym);if(ix>=0){botSyms.splice(ix,1);if(botSel===sym)botSel=''}else{botSyms.push(sym);botSel=sym}save('rtede_bot_syms',botSyms);run();return
+ fullOff();var ix=botSyms.indexOf(sym);if(ix>=0){botSyms.splice(ix,1);if(botSel===sym)botSel=''}else{botSyms.push(sym);botSel=sym}save('rtede_bot_syms',botSyms);run();return
  panel.querySelectorAll('[data-bot-sym]').forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-bot-sym')===botSel))});
 });
 btn.addEventListener('click',function(){
@@ -10113,14 +10121,24 @@ var aiBtn=document.getElementById('bot-ai');
 if(aiBtn)aiBtn.addEventListener('click',function(){aiAuto=!aiAuto;save('rtede_bot_ai',aiAuto);markAi();
  var el=document.getElementById('bot-ai-state');if(el)el.textContent=aiAuto?'AI 자동을 켰어요 — 시장 상황을 보고 방식과 레버리지를 바꿉니다':'AI 자동을 껐어요 — 직접 고른 방식·레버리지를 씁니다';
  if(aiAuto)run();syncServerBot()});
-panel.querySelectorAll('[data-bot-seed-mode]').forEach(function(b){b.addEventListener('click',function(){seed.mode=b.getAttribute('data-bot-seed-mode');saveSeed();markSeed();renderAll();syncServerBot();run()})});
-panel.querySelectorAll('[data-bot-seed-pct]').forEach(function(b){b.addEventListener('click',function(){seed.totalPct=Math.max(5,Math.min(100,+b.getAttribute('data-bot-seed-pct')||40));saveSeed();markSeed();renderAll();syncServerBot();run()})});
+var fullBtn=document.getElementById('bot-full-auto');
+if(fullBtn)fullBtn.addEventListener('click',function(){fullAuto=!fullAuto;save('rtede_bot_full_auto',fullAuto);markFull();
+ var el=document.getElementById('bot-full-auto-state');
+ if(fullAuto){aiAuto=true;save('rtede_bot_ai',true);markAi();botSyms=SYMS.slice();save('rtede_bot_syms',botSyms);judgeMin=5;save('rtede_bot_judge_min',5);markJudge();
+  seed.totalPct=60;seed.entryPct=0;seed.mode='balanced';saveSeed();adv.score=38;adv.tpAtr=4;adv.slAtr=2.8;saveAdv();
+  safety.lossPct=3;safety.dailyPct=10;safety.liqPct=20;safety.consecLimit=3;safety.halfOn=true;safety.halfPct=50;safety.halfBePct=0.1;safety.halfExtAtr=2;saveSafety();
+  markSeed();markHalf();if(el)el.textContent='완전 자동 켜짐 — 종목·비율·점수·익절·손절·금액까지 봇이 정합니다';run()}
+ else if(el)el.textContent='완전 자동을 껐어요 — 직접 고른 설정을 씁니다';
+ syncServerBot()});
+panel.querySelectorAll('[data-bot-seed-mode]').forEach(function(b){b.addEventListener('click',function(){fullOff();seed.mode=b.getAttribute('data-bot-seed-mode');saveSeed();markSeed();renderAll();syncServerBot();run()})});
+panel.querySelectorAll('[data-bot-seed-pct]').forEach(function(b){b.addEventListener('click',function(){fullOff();seed.totalPct=Math.max(5,Math.min(100,+b.getAttribute('data-bot-seed-pct')||40));saveSeed();markSeed();renderAll();syncServerBot();run()})});
+var manualBtn=document.getElementById('bot-manual-mode');if(manualBtn)manualBtn.addEventListener('click',function(){if(fullAuto&&fullBtn)fullBtn.click();else markFull()});
 var seedInp=document.getElementById('bot-seed-total');
-if(seedInp)seedInp.addEventListener('change',function(){seed.totalPct=Math.max(5,Math.min(100,+seedInp.value||40));saveSeed();markSeed();renderAll();syncServerBot();run()});
-panel.querySelectorAll('[data-bot-seed-entry]').forEach(function(b){b.addEventListener('click',function(){seed.entryPct=Math.max(0,Math.min(100,+b.getAttribute('data-bot-seed-entry')||0));saveSeed();markSeed();renderAll();syncServerBot();run()})});
+if(seedInp)seedInp.addEventListener('change',function(){fullOff();seed.totalPct=Math.max(5,Math.min(100,+seedInp.value||40));saveSeed();markSeed();renderAll();syncServerBot();run()});
+panel.querySelectorAll('[data-bot-seed-entry]').forEach(function(b){b.addEventListener('click',function(){fullOff();seed.entryPct=Math.max(0,Math.min(100,+b.getAttribute('data-bot-seed-entry')||0));saveSeed();markSeed();renderAll();syncServerBot();run()})});
 var seedEntryInp=document.getElementById('bot-seed-entry');
-if(seedEntryInp)seedEntryInp.addEventListener('change',function(){seed.entryPct=Math.max(0,Math.min(100,+seedEntryInp.value||0));saveSeed();markSeed();renderAll();syncServerBot();run()});
-[['bot-adv-score','score',10,80],['bot-adv-tp','tpAtr',0.5,10],['bot-adv-sl','slAtr',0.3,10]].forEach(function(cfg){var el=document.getElementById(cfg[0]);if(!el)return;el.addEventListener('change',function(){adv[cfg[1]]=Math.max(cfg[2],Math.min(cfg[3],+el.value||0));el.value=adv[cfg[1]];saveAdv();markSeed();syncServerBot();run()})});
+if(seedEntryInp)seedEntryInp.addEventListener('change',function(){fullOff();seed.entryPct=Math.max(0,Math.min(100,+seedEntryInp.value||0));saveSeed();markSeed();renderAll();syncServerBot();run()});
+[['bot-adv-score','score',10,80],['bot-adv-tp','tpAtr',0.5,10],['bot-adv-sl','slAtr',0.3,10]].forEach(function(cfg){var el=document.getElementById(cfg[0]);if(!el)return;el.addEventListener('change',function(){fullOff();adv[cfg[1]]=Math.max(cfg[2],Math.min(cfg[3],+el.value||0));el.value=adv[cfg[1]];saveAdv();markSeed();syncServerBot();run()})});
 var seedBest=document.getElementById('bot-seed-best');
 if(seedBest)seedBest.addEventListener('click',function(){
  seed.totalPct=40;seed.mode='balanced';saveSeed();
@@ -10171,7 +10189,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-btn2" id="bot-auto" aria-pressed="false">자동 켜기</button>
 <button type="button" class="bot-btn2" id="bot-close" aria-label="봇 칸 접기" aria-expanded="true">접기 ▲</button></div>
 <div id="bot-body">
-<div class="bot-safety" style="margin-top:8px"><b>어떤 방식으로 매매</b><span class="bot-methods" role="group" aria-label="어떤 봇을 쓸지 고르기">
+<div class="bot-stats bot-stats3">
+<div class="bot-stat"><div class="k">가상 자산</div><div class="v" id="bot-equity">—</div></div>
+<div class="bot-stat"><div class="k">오늘 손익</div><div class="v" id="bot-today">—</div></div>
+<div class="bot-stat"><div class="k">누적 손익</div><div class="v" id="bot-total">—</div></div>
+</div><div class="bot-sub" style="margin-top:6px">거래 · 승률 <b id="bot-winrate">—</b></div><div style="display:none">
+</div>
+<div class="bot-switch" role="group" aria-label="맡기는 방식"><button type="button" class="bot-switchbtn" id="bot-full-auto" aria-pressed="false" title="종목·비율·진입 점수·익절·손절·사용할 금액까지 봇이 정합니다">전부 자동</button><button type="button" class="bot-switchbtn" id="bot-manual-mode" aria-pressed="true">내가 정하기</button></div><div style="margin-top:6px"><span class="bot-sub" id="bot-full-auto-state">완전 자동을 켜면 종목·비율·점수·익절·손절·금액까지 봇이 정하고, 사용자는 켜기만 하면 됩니다</span></div>
+<div class="bot-safety" style="margin-top:8px"><span class="bot-label">방식</span><span class="bot-methods" role="group" aria-label="어떤 봇을 쓸지 고르기">
 <button type="button" class="bot-mbtn" data-bot-method="signal" aria-pressed="true">신호형</button>
 <button type="button" class="bot-mbtn" data-bot-method="grid" aria-pressed="false">그리드</button>
 <button type="button" class="bot-mbtn" data-bot-method="dca" aria-pressed="false">분할매수</button>
@@ -10179,7 +10204,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <button type="button" class="bot-mbtn" data-bot-method="combo" aria-pressed="false">콤보</button>
 <button type="button" class="bot-mbtn" data-bot-method="xbreak" aria-pressed="false">돌파형</button>
 </span><span class="bot-mdesc" id="bot-method-desc"></span>
-<span class="bot-levs" role="group" aria-label="봇 판단 간격"><span class="bot-sub">판단 간격</span> <button type="button" class="bot-levbtn" data-bot-judge="5" aria-pressed="true">5분</button> <button type="button" class="bot-levbtn" data-bot-judge="15" aria-pressed="false">15분</button> <button type="button" class="bot-levbtn" data-bot-judge="30" aria-pressed="false">30분</button> <button type="button" class="bot-levbtn" data-bot-judge="60" aria-pressed="false">1시간</button></span> <button type="button" class="bot-mbtn" id="bot-ai" aria-pressed="true" title="시장 상황을 보고 방식과 레버리지를 자동으로 바꿉니다">AI 자동 켜짐</button><span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-sub">레버리지</span>
+<button type="button" class="bot-mbtn" id="bot-ai" aria-pressed="true" title="시장 상황을 보고 방식과 레버리지를 자동으로 바꿉니다">AI 자동 켜짐</button><span class="bot-levs" role="group" aria-label="봇 판단 간격"><span class="bot-label">판단 간격</span> <button type="button" class="bot-levbtn" data-bot-judge="5" aria-pressed="true">5분</button> <button type="button" class="bot-levbtn" data-bot-judge="15" aria-pressed="false">15분</button> <button type="button" class="bot-levbtn" data-bot-judge="30" aria-pressed="false">30분</button> <button type="button" class="bot-levbtn" data-bot-judge="60" aria-pressed="false">1시간</button></span>  <span class="bot-levs" role="group" aria-label="봇 레버리지 설정"><span class="bot-label">레버리지</span>
 <button type="button" class="bot-levbtn" data-bot-lev="1" aria-pressed="true">1배</button>
 <button type="button" class="bot-levbtn" data-bot-lev="2" aria-pressed="false">2배</button>
 <button type="button" class="bot-levbtn" data-bot-lev="3" aria-pressed="false">3배</button>
@@ -10190,7 +10215,61 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </span>
 </div>
 
-<div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 기본 가상매매이며, 실제 거래소 계정을 연결해 실제매매를 켠 경우에만 실제 주문이 나갑니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
+<div class="bot-detail" id="bot-ai-state" style="margin-top:8px"><b>AI 시장 판단</b> · 지금 판단을 누르면 시장 상황을 보고 방식과 레버리지를 자동으로 고릅니다 (최대 3배, 마틴게일은 고르지 않음)</div>
+<div class="bot-sec" id="bot-pos-title">지금 포지션</div>
+<div class="bot-tablewrap" id="bot-pos-wrap"></div>
+<div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
+<div class="bot-line" id="bot-grid"></div>
+<div class="bot-detail" id="bot-detail" hidden></div>
+<div class="bot-sec">설정 자세히 <button type="button" class="bot-btn2" data-bot-fold="bot-settings-box" aria-expanded="false" aria-controls="bot-settings-box">설정 보기 ▼</button> <span class="bot-sub">안전 설정 · 시드 배분</span></div>
+<div id="bot-settings-box" class="bot-foldbox" style="display:none"><div class="bot-safety"><b>안전 설정</b>
+<label>1회 손실 한도 <input id="bot-loss-pct" type="number" min="0.1" max="20" step="0.1">%</label>
+<label>하루 최대 손실 <input id="bot-daily-pct" type="number" min="0.1" max="50" step="0.1">% 중단</label>
+<label>청산 방지 손절 위치 <input id="bot-liq-pct" type="number" min="10" max="95" step="5">%</label>
+<button type="button" class="bot-btn2" id="bot-alert-btn">알림 켜기</button>
+<label>연속 손실 <input id="bot-consec" type="number" min="1" max="20" step="1">회 중단</label><label>슬리피지 <input id="bot-slip" type="number" min="0" max="1" step="0.01">%</label><label>펀딩비 8시간 <input id="bot-fund" type="number" min="0" max="1" step="0.01">%</label><span id="bot-safety-state"></span></div>
+<div class="bot-safety" style="margin-top:4px"><b>반익반본</b> <span class="bot-sub">익절가에 닿으면 일부 먼저 익절하고, 나머지는 본전 손절로 더 먹습니다</span>
+<button type="button" class="bot-mbtn" data-bot-half-on="1" aria-pressed="true">켜기</button>
+<button type="button" class="bot-mbtn" data-bot-half-on="0" aria-pressed="false">끄기 · 전량 익절</button>
+<span>먼저 익절</span>
+<button type="button" class="bot-mbtn" data-bot-half-pct="25" aria-pressed="false">25%</button>
+<button type="button" class="bot-mbtn" data-bot-half-pct="50" aria-pressed="true">50%</button>
+<button type="button" class="bot-mbtn" data-bot-half-pct="75" aria-pressed="false">75%</button>
+<label>직접 <input id="bot-half-pct" type="number" min="10" max="90" step="5" value="50">%</label>
+<label>본전 손절 위치 <input id="bot-half-be" type="number" min="0" max="2" step="0.05" value="0.1">% (평단보다 유리한 쪽)</label>
+<label>남은 물량 익절 확장 <input id="bot-half-ext" type="number" min="0" max="6" step="0.5" value="2">ATR</label>
+<span class="bot-sub" id="bot-half-state"></span></div>
+<div class="bot-safety" style="margin-top:4px"><b>시드 배분</b> <span class="bot-sub">내가 직접 고릅니다 · 증거금 비율</span>
+<button type="button" class="bot-mbtn" data-bot-seed-mode="safe" aria-pressed="false">안전</button>
+<button type="button" class="bot-mbtn" data-bot-seed-mode="balanced" aria-pressed="true">균형 · 승률·수익</button>
+<button type="button" class="bot-mbtn" data-bot-seed-mode="profit" aria-pressed="false">수익 확대</button>
+<span>전체 투입</span>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="10" aria-pressed="false">10%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="20" aria-pressed="false">20%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="30" aria-pressed="false">30%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="40" aria-pressed="true">40%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="50" aria-pressed="false">50%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="70" aria-pressed="false">70%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-pct="100" aria-pressed="false">100%</button>
+<label>직접 <input id="bot-seed-total" type="number" min="5" max="100" step="5" value="40">%</label>
+<button type="button" class="bot-btn2" id="bot-seed-best">가장 좋은 배분 적용</button></div>
+<div class="bot-safety" style="margin-top:4px"><b>종목당 들어갈 비율</b> <span class="bot-sub">시드에서 한 종목에 얼마 들어갈지 · 3번 나눠 진입 합계</span>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="0" aria-pressed="true">자동</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="5" aria-pressed="false">5%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="10" aria-pressed="false">10%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="15" aria-pressed="false">15%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="20" aria-pressed="false">20%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="30" aria-pressed="false">30%</button>
+<label>직접 <input id="bot-seed-entry" type="number" min="0" max="100" step="1" value="0">%</label></div>
+<div class="bot-safety" style="margin-top:4px"><b>진입·익절·손절</b> <span class="bot-sub">전부 직접 정할 수 있습니다</span>
+<label>진입 점수 ±<input id="bot-adv-score" type="number" min="10" max="80" step="1" value="38">점</label>
+<label>익절 ATR <input id="bot-adv-tp" type="number" min="0.5" max="10" step="0.5" value="4">배</label>
+<label>손절 ATR <input id="bot-adv-sl" type="number" min="0.3" max="10" step="0.1" value="2.8">배</label></div>
+<div class="bot-safety" id="bot-seed-view" style="margin-top:4px"></div>
+<div class="bot-safety" id="bot-stats2"></div>
+<div class="bot-alert" id="bot-alert"></div>
+<div class="bot-safety" style="margin-top:8px"><button type="button" class="bot-btn2" id="bot-settings-confirm" style="background:#19c37d;color:#fff;border-color:#19c37d;font-weight:700;padding:7px 16px">설정 확인</button> <span id="bot-settings-saved" style="font-weight:700;color:var(--mut)">설정값을 넣고 설정 확인을 눌러 주세요</span></div>
+</div>
 <div class="bot-sec">실제 거래소 연결 <button type="button" class="bot-btn2" id="realbot-toggle" aria-expanded="false">실제매매 연결 보기 ▼</button> <span class="bot-sub">각자 자기 바이낸스 선물 · 하이퍼리퀴드(하리) 계정 · 기본 꺼짐</span></div>
 <div id="realbot-box" class="bot-foldbox" style="display:none">
 <div style="font-size:13px;line-height:1.7">
@@ -10392,76 +10471,17 @@ document.getElementById('realbot-disconnect').addEventListener('click',function(
 });
 })();
 </script>
-<div class="bot-detail" id="bot-ai-state" style="margin-top:8px"><b>AI 시장 판단</b> · 지금 판단을 누르면 시장 상황을 보고 방식과 레버리지를 자동으로 고릅니다 (최대 3배, 마틴게일은 고르지 않음)</div>
-<div class="bot-stats">
-<div class="bot-stat"><div class="k">가상 자산</div><div class="v" id="bot-equity">—</div></div>
-<div class="bot-stat"><div class="k">오늘 손익</div><div class="v" id="bot-today">—</div></div>
-<div class="bot-stat"><div class="k">누적 손익</div><div class="v" id="bot-total">—</div></div>
-<div class="bot-stat"><div class="k">거래 · 승률</div><div class="v" id="bot-winrate">—</div></div>
-</div>
-<div class="bot-sec">설정 <button type="button" class="bot-btn2" data-bot-fold="bot-settings-box" aria-expanded="false" aria-controls="bot-settings-box">설정 보기 ▼</button> <span class="bot-sub">안전 설정 · 시드 배분</span></div>
-<div id="bot-settings-box" class="bot-foldbox" style="display:none"><div class="bot-safety"><b>안전 설정</b>
-<label>1회 손실 한도 <input id="bot-loss-pct" type="number" min="0.1" max="20" step="0.1">%</label>
-<label>하루 최대 손실 <input id="bot-daily-pct" type="number" min="0.1" max="50" step="0.1">% 중단</label>
-<label>청산 방지 손절 위치 <input id="bot-liq-pct" type="number" min="10" max="95" step="5">%</label>
-<button type="button" class="bot-btn2" id="bot-alert-btn">알림 켜기</button>
-<label>연속 손실 <input id="bot-consec" type="number" min="1" max="20" step="1">회 중단</label><label>슬리피지 <input id="bot-slip" type="number" min="0" max="1" step="0.01">%</label><label>펀딩비 8시간 <input id="bot-fund" type="number" min="0" max="1" step="0.01">%</label><span id="bot-safety-state"></span></div>
-<div class="bot-safety" style="margin-top:4px"><b>반익반본</b> <span class="bot-sub">익절가에 닿으면 일부 먼저 익절하고, 나머지는 본전 손절로 더 먹습니다</span>
-<button type="button" class="bot-mbtn" data-bot-half-on="1" aria-pressed="true">켜기</button>
-<button type="button" class="bot-mbtn" data-bot-half-on="0" aria-pressed="false">끄기 · 전량 익절</button>
-<span>먼저 익절</span>
-<button type="button" class="bot-mbtn" data-bot-half-pct="25" aria-pressed="false">25%</button>
-<button type="button" class="bot-mbtn" data-bot-half-pct="50" aria-pressed="true">50%</button>
-<button type="button" class="bot-mbtn" data-bot-half-pct="75" aria-pressed="false">75%</button>
-<label>직접 <input id="bot-half-pct" type="number" min="10" max="90" step="5" value="50">%</label>
-<label>본전 손절 위치 <input id="bot-half-be" type="number" min="0" max="2" step="0.05" value="0.1">% (평단보다 유리한 쪽)</label>
-<label>남은 물량 익절 확장 <input id="bot-half-ext" type="number" min="0" max="6" step="0.5" value="2">ATR</label>
-<span class="bot-sub" id="bot-half-state"></span></div>
-<div class="bot-safety" style="margin-top:4px"><b>시드 배분</b> <span class="bot-sub">내가 직접 고릅니다 · 증거금 비율</span>
-<button type="button" class="bot-mbtn" data-bot-seed-mode="safe" aria-pressed="false">안전</button>
-<button type="button" class="bot-mbtn" data-bot-seed-mode="balanced" aria-pressed="true">균형 · 승률·수익</button>
-<button type="button" class="bot-mbtn" data-bot-seed-mode="profit" aria-pressed="false">수익 확대</button>
-<span>전체 투입</span>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="10" aria-pressed="false">10%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="20" aria-pressed="false">20%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="30" aria-pressed="false">30%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="40" aria-pressed="true">40%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="50" aria-pressed="false">50%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="70" aria-pressed="false">70%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-pct="100" aria-pressed="false">100%</button>
-<label>직접 <input id="bot-seed-total" type="number" min="5" max="100" step="5" value="40">%</label>
-<button type="button" class="bot-btn2" id="bot-seed-best">가장 좋은 배분 적용</button></div>
-<div class="bot-safety" style="margin-top:4px"><b>종목당 들어갈 비율</b> <span class="bot-sub">시드에서 한 종목에 얼마 들어갈지 · 3번 나눠 진입 합계</span>
-<button type="button" class="bot-mbtn" data-bot-seed-entry="0" aria-pressed="true">자동</button>
-<button type="button" class="bot-mbtn" data-bot-seed-entry="5" aria-pressed="false">5%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-entry="10" aria-pressed="false">10%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-entry="15" aria-pressed="false">15%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-entry="20" aria-pressed="false">20%</button>
-<button type="button" class="bot-mbtn" data-bot-seed-entry="30" aria-pressed="false">30%</button>
-<label>직접 <input id="bot-seed-entry" type="number" min="0" max="100" step="1" value="0">%</label></div>
-<div class="bot-safety" style="margin-top:4px"><b>진입·익절·손절</b> <span class="bot-sub">전부 직접 정할 수 있습니다</span>
-<label>진입 점수 ±<input id="bot-adv-score" type="number" min="10" max="80" step="1" value="38">점</label>
-<label>익절 ATR <input id="bot-adv-tp" type="number" min="0.5" max="10" step="0.5" value="4">배</label>
-<label>손절 ATR <input id="bot-adv-sl" type="number" min="0.3" max="10" step="0.1" value="2.8">배</label></div>
-<div class="bot-safety" id="bot-seed-view" style="margin-top:4px"></div>
-<div class="bot-safety" id="bot-stats2"></div>
-<div class="bot-alert" id="bot-alert"></div>
-<div class="bot-safety" style="margin-top:8px"><button type="button" class="bot-btn2" id="bot-settings-confirm" style="background:#19c37d;color:#fff;border-color:#19c37d;font-weight:700;padding:7px 16px">설정 확인</button> <span id="bot-settings-saved" style="font-weight:700;color:var(--mut)">설정값을 넣고 설정 확인을 눌러 주세요</span></div>
-</div>
-<div class="bot-sec" id="bot-pos-title">지금 포지션</div>
-<div class="bot-tablewrap" id="bot-pos-wrap"></div>
-<div class="bot-sec">지금 판단 <span class="bot-sub">· 종목을 눌러 켜고 끄세요 · 선택한 종목만 각각 따로 판단합니다</span></div>
-<div class="bot-line" id="bot-grid"></div>
-<div class="bot-detail" id="bot-detail" hidden></div>
 <div class="bot-sec" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>수익률 비교</span> <button type="button" class="bot-btn2" data-bot-fold="bot-returns-box" aria-expanded="false" aria-controls="bot-returns-box">수익률 비교 보기 ▼</button> <span style="margin-left:10px">거래 기록</span> <button type="button" class="bot-btn2" id="bot-trades-all">전체 기록 보기</button> <button type="button" class="bot-btn2" id="bot-trades-csv">기록 내려받기</button> <span style="margin-left:10px">자산 그래프</span> <button type="button" class="bot-btn2" id="bot-graph-toggle" aria-expanded="false" aria-controls="bot-graph-box">자산 그래프 보기 ▼</button></div>
+<div class="bot-trades" id="bot-trades"></div>
+
 <div id="bot-returns-box" class="bot-foldbox" style="display:none"><div class="bot-sec">전략별 독립 수익률 비교 <span class="bot-sub">· 전략마다 따로 계산 · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-method-cmp"></table></div>
 <div class="bot-sec">레버리지별 수익률 <span class="bot-sub">· <span id="bot-lev-method">신호형</span> · 비트+이더 · 일봉 과거 재계산 · 수수료·청산 반영 · 미래 보장 아님</span></div>
 <div class="bot-tablewrap"><table class="bot-levtable" id="bot-lev-table"><tr><th>레버리지</th><th>30일</th><th>90일</th><th>1년</th><th>5년</th></tr><tr data-lev-row="1"><td>1배</td><td class="bot-up">+8.3%</td><td class="bot-up">+2.9%</td><td class="bot-up">+21.1%</td><td class="bot-dn">-17.9%</td></tr><tr data-lev-row="2"><td>2배</td><td class="bot-up">+16.7%</td><td class="bot-up">+2.8%</td><td class="bot-up">+41.0%</td><td class="bot-dn">-49.4%</td></tr><tr data-lev-row="3"><td>3배</td><td class="bot-up">+25.0%</td><td class="bot-dn">-0.2%</td><td class="bot-up">+57.7%</td><td class="bot-dn">-35.9%</td></tr><tr data-lev-row="5"><td>5배</td><td class="bot-up">+41.7%</td><td class="bot-dn">-9.8%</td><td class="bot-up">+84.2%</td><td class="bot-dn">-75.4%</td></tr><tr data-lev-row="10"><td>10배</td><td class="bot-up">+83.4%</td><td class="bot-dn">-51.4%</td><td class="bot-up">+66.8%</td><td class="bot-dn">-100.0%</td></tr><tr data-lev-row="20"><td>20배</td><td class="bot-up">+166.7%</td><td class="bot-dn">-23.2%</td><td class="bot-up">+495.5%</td><td class="bot-dn">-100.0%</td></tr></table></div>
 <div class="bot-sub" style="margin-top:4px">레버리지를 올리면 짧은 기간 수익은 커지지만, 긴 기간에는 청산이 쌓여 10배·20배는 자산이 사라지는 구간이 있었습니다. 비율은 증거금 비율이고 매매자금은 증거금×레버리지입니다.</div>
 </div>
-<div class="bot-trades" id="bot-trades"></div>
 <div id="bot-graph-box" style="display:none"><div class="bot-sec" style="margin-top:2px">자산 변화 · 누적 손익</div><div id="bot-graph"></div></div>
+<div class="bot-risk" role="note" aria-label="위험공지" style="margin-top:8px;padding:8px 10px;border:1px solid rgba(240,185,11,.55);border-radius:10px;background:rgba(240,185,11,.08);font-size:12px;line-height:1.6;color:var(--tx,#e8edf5)"><b style="color:#f0b90b">위험공지</b> · 이 봇은 기본 가상매매이며, 실제 거래소 계정을 연결해 실제매매를 켠 경우에만 실제 주문이 나갑니다. 무조건 수익 벌 수 있는 봇은 없고 완벽한 봇은 없으며, 그저 트레이딩을 쉽게 할 수 있게 만든 것뿐입니다. 과거 수익률·승률은 미래 수익을 보장하지 않고, 레버리지가 높을수록 손실과 청산 위험이 커져 자산 전부를 잃을 수 있습니다. 봇 판단은 참고용이며, 실제 거래 여부는 본인 책임으로 결정해 주세요.</div>
 <div class="bot-note"><span id="bot-meta"></span> 봇 자금은 내 가상매매 계정과 연결돼 있어 봇 포지션·손익이 아래 포지션 표와 총자산에 함께 반영됩니다. 자동을 켜면 서버에서 실행돼 페이지를 꺼도, 컴퓨터를 꺼도 '+judgeMin+'분마다 판단하고 1분마다 익절·손절을 감시합니다. (로그인 계정에 저장)</div>
 </div>
 </div>
