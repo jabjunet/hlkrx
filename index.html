@@ -9476,7 +9476,7 @@ panel.addEventListener('change',function(){setTimeout(syncServerBot,300)},true);
 function botNotify(title,body){var el=document.getElementById('bot-alert');if(el)el.textContent='알림 · '+title+(body?' — '+body:'');
  if(!safety.alerts)return;
  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body||''})}catch(e){}}
-function dailyLossHalted(eq){ensureDay(eq);return account.dayBase>0&&(eq-account.dayBase)<=-account.dayBase*safety.dailyPct/100}
+function dailyLossHalted(eq){var b=bridge();if(!b||!b.ready())return false;ensureDay(eq);return account.dayBase>0&&(eq-account.dayBase)<=-account.dayBase*safety.dailyPct/100}
 function closedTrades(){return account.trades.filter(function(t){return typeof t.pnl==='number'})}
 function lossStreak(){var n=0,ct=closedTrades();for(var i=0;i<ct.length;i++){if(ct[i].pnl<0)n++;else break}return n}
 function consecHalted(){return lossStreak()>=safety.consecLimit}
@@ -9653,7 +9653,7 @@ window.addEventListener('rtede-bot-close',function(e){
  saveAccount();renderAll();
 });
 function dayKeyNow(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function ensureDay(eq){var k=dayKeyNow();if(account.dayKey!==k){if(account.dayKey)account.dayBase=eq;account.dayKey=k;saveAccount()}}
+function ensureDay(eq){var b=bridge();if(!b||!b.ready()||!(eq>0))return;var uid=b.uid?b.uid():'guest',k=dayKeyNow();if(account.dayUid!==uid){account.dayUid=uid;account.dayKey=k;account.dayBase=eq;saveAccount();return}if(account.dayKey!==k){account.dayBase=eq;account.dayKey=k;saveAccount()}}
 function fmtPrice(v){if(!(v>0))return '—';var d=v>=1000?1:v>=100?2:v>=1?4:5;
  return v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function fmtMoney(v){return Math.round(Math.abs(v)).toLocaleString('ko-KR')}
@@ -9686,8 +9686,9 @@ function renderAll(){
  document.getElementById('bot-equity').textContent=(b0&&!b0.ready()&&!account.linked)?'계정 연결 중':fmtMoney(eq)+' USDT';
  var today=eq-account.dayBase,total=eq-100000;
  var todayEl=document.getElementById('bot-today'),totalEl=document.getElementById('bot-total');
- todayEl.innerHTML=pnlHtml(today,account.dayBase?today/account.dayBase*100:0);
- totalEl.innerHTML=pnlHtml(total,total/1000);
+ var acctReady=!!(b0&&b0.ready());
+ todayEl.innerHTML=acctReady?pnlHtml(today,account.dayBase?today/account.dayBase*100:0):'계정 연결 중';
+ totalEl.innerHTML=acctReady?pnlHtml(total,total/1000):'계정 연결 중';
  document.getElementById('bot-winrate').textContent=account.closed?
   account.closed+'회 · '+Math.round(account.wins/account.closed*100)+'%':'0회 · —';
  document.getElementById('bot-pos-title').textContent='지금 포지션'+(pos.length?' '+pos.length+'개':'');
@@ -30135,6 +30136,7 @@ longs:pos.botLongs||0,count:pos.botCount||0,tp:pos.tp,sl:pos.sl,
 halfDone:!!pos.botHalfDone,plan:pos.botPlan||null,halfOn:pos.botHalfOn!==false,halfPct:Math.max(10,Math.min(90,+pos.botHalfPct||50)),halfBePct:Math.max(0,Math.min(2,pos.botHalfBePct==null?0.1:+pos.botHalfBePct||0)),halfExtAtr:Math.max(0,Math.min(6,pos.botHalfExtAtr==null?2:+pos.botHalfExtAtr||0)),atr:pos.botAtr||0,at:pos.ts||0}}
 window.__rtedeVtrade={
 ready:function(){return authChecked},
+uid:function(){return fbUser?fbUser.uid:"guest"},
 equity:function(){return totalEquity()},
 cash:function(){return state.cash},
 botPositions:function(){var out=[];for(var k in state.positions){var m=botMapPos(k);if(m)out.push(m)}return out},
