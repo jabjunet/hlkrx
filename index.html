@@ -9419,6 +9419,10 @@ safety.halfExtAtr=Math.max(0,Math.min(6,safety.halfExtAtr==null?2:+safety.halfEx
 var seed=ls('rtede_bot_seed',null);if(!seed||typeof seed!=='object')seed={};
 seed.totalPct=Math.max(5,Math.min(100,+seed.totalPct||40));
 if(['safe','balanced','profit'].indexOf(seed.mode)<0)seed.mode='balanced';
+seed.entryPct=Math.max(0,Math.min(100,+seed.entryPct||0));
+var adv=ls('rtede_bot_adv',null);if(!adv||typeof adv!=='object')adv={};
+adv.score=Math.max(10,Math.min(80,+adv.score||38));adv.tpAtr=Math.max(0.5,Math.min(10,+adv.tpAtr||4));adv.slAtr=Math.max(0.3,Math.min(10,+adv.slAtr||2.8));
+function saveAdv(){if(typeof touchSettings==='function')touchSettings();save('rtede_bot_adv',adv)}
 function saveSeed(){if(typeof touchSettings==='function')touchSettings();save('rtede_bot_seed',seed)}
 function seedPerCap(){return seed.totalPct/Math.max(1,botSyms.length)}
 function seedUsedPct(pos){return (pos||positions()).reduce(function(a,p){return a+(+p.ratio||0)},0)}
@@ -9427,7 +9431,7 @@ function seedAllocRatio(base,score,atrPct){
  var strength=(method==='signal'||method==='combo')?0.75+Math.min(0.55,Math.max(0,Math.abs(score||0)-38)/90):1;
  var volMul=Math.max(0.6,Math.min(1.25,Math.sqrt(0.9/Math.max(0.25,atrPct||0.9))));
  var remain=seed.totalPct-seedUsedPct();
- var r=Math.min(base*modeMul*strength*volMul,seedPerCap(),remain);
+ var r=seed.entryPct>0?Math.min(seed.entryPct,seedPerCap(),remain):Math.min(base*modeMul*strength*volMul,seedPerCap(),remain);
  return r>=0.5?Math.round(r*10)/10:0;
 }
 function markHalf(){panel.querySelectorAll('[data-bot-half-on]').forEach(function(b){b.setAttribute('aria-pressed',String((b.getAttribute('data-bot-half-on')==='1')===safety.halfOn))});
@@ -9446,7 +9450,10 @@ panel.querySelectorAll('[data-bot-half-pct]').forEach(function(b){b.addEventList
  el.addEventListener('change',function(){safety[cfg[1]]=Math.max(cfg[2],Math.min(cfg[3],+el.value||0));el.value=safety[cfg[1]];saveSafety();markHalf();applyHalfToPositions();syncServerBot()})});
 function markSeed(){panel.querySelectorAll('[data-bot-seed-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-bot-seed-mode')===seed.mode))});
  panel.querySelectorAll('[data-bot-seed-pct]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-seed-pct')===seed.totalPct))});
- var inp=document.getElementById('bot-seed-total');if(inp&&+inp.value!==seed.totalPct)inp.value=seed.totalPct}
+ var inp=document.getElementById('bot-seed-total');if(inp&&+inp.value!==seed.totalPct)inp.value=seed.totalPct;
+ panel.querySelectorAll('[data-bot-seed-entry]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-bot-seed-entry')===seed.entryPct))});
+ var ei=document.getElementById('bot-seed-entry');if(ei&&+ei.value!==seed.entryPct)ei.value=seed.entryPct;
+ [['bot-adv-score',adv.score],['bot-adv-tp',adv.tpAtr],['bot-adv-sl',adv.slAtr]].forEach(function(c){var e=document.getElementById(c[0]);if(e&&+e.value!==c[1])e.value=c[1]})}
 function renderSeed(pos,eq){var el=document.getElementById('bot-seed-view');if(!el)return;
  var used=seedUsedPct(pos),per=seedPerCap(),remain=Math.max(0,seed.totalPct-used);
  var bySym={};pos.forEach(function(p){bySym[p.sym]=(bySym[p.sym]||0)+(+p.ratio||0)});
@@ -9468,7 +9475,7 @@ function syncServerBot(){
   var u=firebase.auth().currentUser;if(!u||!u.uid)return;
   var pr=firebase.database().ref('profiles/'+u.uid+'/botServer').update({
    enabled:!!(botOn&&auto),judgeMin:judgeMin,syms:botSyms.slice(),method:method,lev:botLev,aiAuto:aiAuto,aiRegime:aiRegime,
-   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr},seed:{totalPct:seed.totalPct,mode:seed.mode},
+   safety:{lossPct:safety.lossPct,dailyPct:safety.dailyPct,liqPct:safety.liqPct,consecLimit:safety.consecLimit,slipPct:safety.slipPct,fundPct:safety.fundPct,halfOn:safety.halfOn,halfPct:safety.halfPct,halfBePct:safety.halfBePct,halfExtAtr:safety.halfExtAtr},seed:{totalPct:seed.totalPct,mode:seed.mode,entryPct:seed.entryPct},adv:{score:adv.score,tpAtr:adv.tpAtr,slAtr:adv.slAtr},
    settingsAt:settingsAt||Date.now(),updatedAt:Date.now()});
   if(pr&&pr.catch)pr.catch(function(){});
  }catch(e){}
@@ -9489,7 +9496,8 @@ function loadRemoteSettings(){
     safety.halfOn=safety.halfOn!==false;safety.halfPct=Math.max(10,Math.min(90,+safety.halfPct||50));
     safety.halfBePct=Math.max(0,Math.min(2,safety.halfBePct==null?0.1:+safety.halfBePct||0));
     safety.halfExtAtr=Math.max(0,Math.min(6,safety.halfExtAtr==null?2:+safety.halfExtAtr||0));save('rtede_bot_safety',safety)}
-   if(cfg.seed&&typeof cfg.seed==='object'){Object.assign(seed,cfg.seed);seed.totalPct=Math.max(5,Math.min(100,+seed.totalPct||40));save('rtede_bot_seed',seed)}
+   if(cfg.seed&&typeof cfg.seed==='object'){Object.assign(seed,cfg.seed);seed.totalPct=Math.max(5,Math.min(100,+seed.totalPct||40));seed.entryPct=Math.max(0,Math.min(100,+seed.entryPct||0));save('rtede_bot_seed',seed)}
+   if(cfg.adv&&typeof cfg.adv==='object'){Object.assign(adv,cfg.adv);adv.score=Math.max(10,Math.min(80,+adv.score||38));adv.tpAtr=Math.max(0.5,Math.min(10,+adv.tpAtr||4));adv.slAtr=Math.max(0.3,Math.min(10,+adv.slAtr||2.8));save('rtede_bot_adv',adv)}
    if(cfg.method&&METHODS[cfg.method]){method=cfg.method;save('rtede_bot_method',method)}
    if(+cfg.lev>0){botLev=Math.max(1,Math.min(50,Math.round(+cfg.lev)));save('rtede_bot_lev',botLev)}
    if(Array.isArray(cfg.syms)){botSyms=cfg.syms.filter(function(x){return SYMS.indexOf(x)>=0});save('rtede_bot_syms',botSyms)}
@@ -9887,7 +9895,7 @@ function run(){
   rows.forEach(function(x){if(x.r)lastPrices[x.sym]=x.r.price});
   var judgedHtml={};rows.forEach(function(x){
    if(!x.r){botDetails[x.sym]='<b>'+x.sym.replace('USDT','')+'</b> 시세 조회 실패 — 잠시 뒤 지금 판단을 다시 눌러주세요.';judgedHtml[x.sym]='<button type="button" class="bot-chip" data-bot-sym="'+x.sym+'" aria-pressed="true" title="누르면 끄기"><span class="bot-dot w"></span><b>'+x.sym.replace('USDT','')+'</b> 조회 실패</button>';return}
-   var r=x.r,dec=0,ratio=0,tpM=4,slM=2.8,reason='',tpDist=0;
+   var r=x.r,dec=0,ratio=0,tpM=adv.tpAtr,slM=adv.slAtr,reason='',tpDist=0;
    var rangePos=(r.price-r.lo50)/((r.hi50-r.lo50)||1);
    if(method==='grid'){
      dec=rangePos<=0.35?1:rangePos>=0.65?-1:0;ratio=dec?10:0;tpM=Math.max(0.5,r.price*0.005/r.atr);slM=3;
@@ -9899,10 +9907,10 @@ function run(){
      dec=r.score>=20?1:r.score<=-20?-1:0;ratio=dec?(method==='martin'?4:6):0;tpM=4;slM=4;
      reason='추세 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±20점)';
    }else{
-     dec=r.score>=38?1:r.score<=-38?-1:0;
+     dec=r.score>=adv.score?1:r.score<=-adv.score?-1:0;
      ratio=dec?Math.max(4,Math.min(30,Math.round(Math.abs(r.score)/3))):0;
-     if(method==='combo'){tpM=4;slM=3.2}
-     reason='종합 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±38점)';
+     if(method==='combo'){tpM=adv.tpAtr;slM=Math.max(adv.slAtr,3.2)}
+     reason='종합 점수 '+(r.score>0?'+':'')+r.score+'점 (기준 ±'+adv.score+'점)';
    }
    tpDist=r.atr*tpM;if(dec&&tpDist<r.price*0.005){dec=0;ratio=0;reason+=' · 익절 구간이 0.5%보다 짧아 진입 금지'}
     if(dec){var baseRatio=ratio;ratio=seedAllocRatio(ratio,r.score,r.atrPct);
@@ -10109,6 +10117,10 @@ panel.querySelectorAll('[data-bot-seed-mode]').forEach(function(b){b.addEventLis
 panel.querySelectorAll('[data-bot-seed-pct]').forEach(function(b){b.addEventListener('click',function(){seed.totalPct=Math.max(5,Math.min(100,+b.getAttribute('data-bot-seed-pct')||40));saveSeed();markSeed();renderAll();syncServerBot();run()})});
 var seedInp=document.getElementById('bot-seed-total');
 if(seedInp)seedInp.addEventListener('change',function(){seed.totalPct=Math.max(5,Math.min(100,+seedInp.value||40));saveSeed();markSeed();renderAll();syncServerBot();run()});
+panel.querySelectorAll('[data-bot-seed-entry]').forEach(function(b){b.addEventListener('click',function(){seed.entryPct=Math.max(0,Math.min(100,+b.getAttribute('data-bot-seed-entry')||0));saveSeed();markSeed();renderAll();syncServerBot();run()})});
+var seedEntryInp=document.getElementById('bot-seed-entry');
+if(seedEntryInp)seedEntryInp.addEventListener('change',function(){seed.entryPct=Math.max(0,Math.min(100,+seedEntryInp.value||0));saveSeed();markSeed();renderAll();syncServerBot();run()});
+[['bot-adv-score','score',10,80],['bot-adv-tp','tpAtr',0.5,10],['bot-adv-sl','slAtr',0.3,10]].forEach(function(cfg){var el=document.getElementById(cfg[0]);if(!el)return;el.addEventListener('change',function(){adv[cfg[1]]=Math.max(cfg[2],Math.min(cfg[3],+el.value||0));el.value=adv[cfg[1]];saveAdv();markSeed();syncServerBot();run()})});
 var seedBest=document.getElementById('bot-seed-best');
 if(seedBest)seedBest.addEventListener('click',function(){
  seed.totalPct=40;seed.mode='balanced';saveSeed();
@@ -10127,7 +10139,7 @@ if(btn)btn.addEventListener('click',function(){
  num('bot-loss-pct','lossPct',0.1,20);num('bot-daily-pct','dailyPct',0.1,50);num('bot-liq-pct','liqPct',10,95);
  num('bot-consec','consecLimit',1,20);num('bot-slip','slipPct',0,1);num('bot-fund','fundPct',0,1);
  num('bot-half-pct','halfPct',10,90);num('bot-half-be','halfBePct',0,2);num('bot-half-ext','halfExtAtr',0,6);
- var si=document.getElementById('bot-seed-total');if(si){seed.totalPct=Math.max(5,Math.min(100,+si.value||seed.totalPct));si.value=seed.totalPct}
+ var si=document.getElementById('bot-seed-total');if(si){seed.totalPct=Math.max(5,Math.min(100,+si.value||seed.totalPct));si.value=seed.totalPct} var sei=document.getElementById('bot-seed-entry');if(sei){seed.entryPct=Math.max(0,Math.min(100,+sei.value||0));sei.value=seed.entryPct} [['bot-adv-score','score',10,80],['bot-adv-tp','tpAtr',0.5,10],['bot-adv-sl','slAtr',0.3,10]].forEach(function(cfg){var el=document.getElementById(cfg[0]);if(el){adv[cfg[1]]=Math.max(cfg[2],Math.min(cfg[3],+el.value||adv[cfg[1]]));el.value=adv[cfg[1]]}});saveAdv();
  saveSafety();saveSeed();markHalf();applyHalfToPositions();markSeed();renderAll();syncServerBot();
  var d=new Date(),hh=('0'+d.getHours()).slice(-2),mm=('0'+d.getMinutes()).slice(-2);
  if(st){st.textContent='설정됨 ✓ '+hh+':'+mm+' · 1회 손실 한도 '+safety.lossPct+'% · 하루 최대 손실 '+safety.dailyPct+'% · 전체 투입 '+seed.totalPct+'% · 반익반본 '+(safety.halfOn?('켜짐 '+safety.halfPct+'%'):'꺼짐');st.style.color='#19c37d'}
@@ -10223,6 +10235,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
 <label>사용할 금액 <input id="realbot-alloc2" type="number" min="10" max="1000000" step="10" value="100" style="width:90px;min-height:34px;border-radius:10px;padding:6px 10px"> <span id="realbot-alloc2-unit">USDT</span></label>
 <button type="button" class="bot-btn2" id="realbot-alloc-apply">금액 적용</button>
+<button type="button" class="bot-mbtn" data-realbot-alloc="20">20</button><button type="button" class="bot-mbtn" data-realbot-alloc="50">50</button><button type="button" class="bot-mbtn" data-realbot-alloc="100">100</button><button type="button" class="bot-mbtn" data-realbot-alloc="200">200</button><button type="button" class="bot-mbtn" data-realbot-alloc="500">500</button>
 <button type="button" class="bot-btn2" id="realbot-change-key">키 바꾸기</button>
 <button type="button" class="bot-btn2" id="realbot-refresh">지금 상황 새로고침</button>
 <span id="realbot-card-updated" style="font-size:12px;opacity:.75"></span>
@@ -10371,6 +10384,7 @@ document.getElementById('realbot-alloc-apply').addEventListener('click',function
  .then(function(j){if(!j.ok)throw new Error(j.error||'실패');refresh()})
  .catch(function(e){st.style.display='';st.textContent='실패: '+e.message});
 });
+document.querySelectorAll('[data-realbot-alloc]').forEach(function(b){b.addEventListener('click',function(){document.getElementById('realbot-alloc2').value=b.getAttribute('data-realbot-alloc');document.getElementById('realbot-alloc-apply').click()})});
 document.getElementById('realbot-disconnect').addEventListener('click',function(){
  if(!confirm(exName()+' 연결을 끊고 서버의 키를 지울까요? 열려 있는 실제 포지션은 그대로 남습니다.'))return;
  call('/realbot/disconnect','POST',{exchange:exchange}).then(function(j){if(!j.ok)throw new Error(j.error||'실패');show({connected:false})})
@@ -10417,6 +10431,18 @@ document.getElementById('realbot-disconnect').addEventListener('click',function(
 <button type="button" class="bot-mbtn" data-bot-seed-pct="100" aria-pressed="false">100%</button>
 <label>직접 <input id="bot-seed-total" type="number" min="5" max="100" step="5" value="40">%</label>
 <button type="button" class="bot-btn2" id="bot-seed-best">가장 좋은 배분 적용</button></div>
+<div class="bot-safety" style="margin-top:4px"><b>종목당 들어갈 비율</b> <span class="bot-sub">시드에서 한 종목에 얼마 들어갈지 · 3번 나눠 진입 합계</span>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="0" aria-pressed="true">자동</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="5" aria-pressed="false">5%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="10" aria-pressed="false">10%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="15" aria-pressed="false">15%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="20" aria-pressed="false">20%</button>
+<button type="button" class="bot-mbtn" data-bot-seed-entry="30" aria-pressed="false">30%</button>
+<label>직접 <input id="bot-seed-entry" type="number" min="0" max="100" step="1" value="0">%</label></div>
+<div class="bot-safety" style="margin-top:4px"><b>진입·익절·손절</b> <span class="bot-sub">전부 직접 정할 수 있습니다</span>
+<label>진입 점수 ±<input id="bot-adv-score" type="number" min="10" max="80" step="1" value="38">점</label>
+<label>익절 ATR <input id="bot-adv-tp" type="number" min="0.5" max="10" step="0.5" value="4">배</label>
+<label>손절 ATR <input id="bot-adv-sl" type="number" min="0.3" max="10" step="0.1" value="2.8">배</label></div>
 <div class="bot-safety" id="bot-seed-view" style="margin-top:4px"></div>
 <div class="bot-safety" id="bot-stats2"></div>
 <div class="bot-alert" id="bot-alert"></div>
