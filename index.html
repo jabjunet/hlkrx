@@ -4974,20 +4974,19 @@ html[data-theme="dark"] #homePredict .hp-bad{background:#3a2716;color:#f0a35e;bo
 </section>
 <script>(function(){var b=document.getElementById('aiBriefing');if(!b)return;b.querySelectorAll('[data-aib-tab]').forEach(function(t){t.addEventListener('click',function(){b.querySelectorAll('[data-aib-tab]').forEach(function(x){x.classList.toggle('on',x===t)});b.querySelectorAll('[data-aib-panel]').forEach(function(p){p.hidden=p.getAttribute('data-aib-panel')!==t.getAttribute('data-aib-tab')})})});b.querySelectorAll('.aib-btn').forEach(function(btn){btn.addEventListener('click',function(){var p=btn.closest('.aib-panel');p.classList.toggle('open');btn.textContent=p.classList.contains('open')?'접기 ▲':'자세히 보기 ▼'})})})();</script>
 <!-- AI-BRIEFING-END -->
-<div class="rt-cmpop" style="margin-top:10px"><button type="button" class="rt-cmpop-btn" id="rtCmpopBtn"><span class="rt-cmpop-t" id="rtCmpopT">불러오는 중…</span><span class="rt-cmpop-row"><span class="rt-cmpop-chip">커뮤니티 인기글</span><span class="rt-cmpop-chip gray" id="rtCmpopLike" hidden></span><span class="rt-cmpop-chip gray" id="rtCmpopCmt" hidden></span><span class="rt-cmpop-chip gray" id="rtCmpopView" hidden></span><span class="rt-cmpop-who" id="rtCmpopWho"></span></span></button></div>
+<div class="rt-cmpop" style="margin-top:10px"><button type="button" class="rt-cmpop-btn" id="rtCmpopBtn"><span class="rt-cmpop-t" id="rtCmpopT">불러오는 중…</span><span class="rt-cmpop-row"><span class="rt-cmpop-chip">인기 지표</span><span class="rt-cmpop-chip gray" id="rtCmpopLike" hidden></span><span class="rt-cmpop-chip gray" id="rtCmpopCmt" hidden></span><span class="rt-cmpop-chip gray" id="rtCmpopView" hidden></span><span class="rt-cmpop-who" id="rtCmpopWho"></span></span></button></div>
 <script>
-/* 홈 커뮤니티 인기글 1개: Firebase posts 전체를 한 번 읽어 인기순(좋아요>조회>최신, 고정 공지 제외)
-   1위 글만 보여준다. 누르면 커뮤니티 탭으로 가서 그 글 팝업을 연다(__rtedeOpenPost).
-   글이 없거나 불러오지 못하면 빈 상태 문구를 보이고, 누르면 커뮤니티 탭으로만 간다.
-   제목·작성자는 textContent로만 넣어 글 내용이 화면 구조를 깨지 않게 한다 */
+/* 홈 인기 지표 1개: 사람들이 올린 커뮤니티 지표(userSeries, 일반 글 제외) 중
+   추천×3+조회 점수가 가장 높은 지표를 시안2 모양으로 보여준다.
+   누르면 커뮤니티 지표 페이지에서 그 지표 상세가 열린다(?series=키).
+   지표가 없거나 불러오지 못하면 빈 상태 문구를 보이고, 누르면 지표 목록으로 간다.
+   제목·작성자는 textContent로만 넣어 내용이 화면 구조를 깨지 않게 한다 */
 (function(){
 var btn=document.getElementById("rtCmpopBtn"),tEl=document.getElementById("rtCmpopT"),whoEl=document.getElementById("rtCmpopWho"),likeEl=document.getElementById("rtCmpopLike"),cmtEl=document.getElementById("rtCmpopCmt"),viewEl=document.getElementById("rtCmpopView");
 if(!btn||!tEl||!whoEl||!likeEl||!cmtEl||!viewEl)return;
 var topKey=null;
-function goTab(){try{var tb=document.querySelector('#tabs button[data-t="pk"]');if(tb){tb.click();return}}catch(e){}location.href="/user-series.html"}
 btn.addEventListener("click",function(){
- if(topKey&&typeof window.__rtedeOpenPost==="function"){try{window.__rtedeOpenPost(topKey);return}catch(e){}}
- goTab();
+ location.href=topKey?"/user-series.html?series="+encodeURIComponent(topKey):"/user-series.html";
 });
 function relT(ts){
  if(!ts||typeof ts!=="number")return "";
@@ -4998,25 +4997,27 @@ function relT(ts){
  if(diff<604800000)return Math.floor(diff/86400000)+"일 전";
  var d=new Date(ts);return (d.getMonth()+1)+"월 "+d.getDate()+"일";
 }
-function empty(){topKey=null;tEl.textContent="아직 글이 없어요. 첫 글을 올려보세요.";likeEl.hidden=true;cmtEl.hidden=true;viewEl.hidden=true;whoEl.textContent="커뮤니티로 가기"}
-fetch("https://jabjunet-default-rtdb.firebaseio.com/posts.json").then(function(r){return r.ok?r.json():null}).then(function(d){
+function empty(){topKey=null;tEl.textContent="아직 올라온 지표가 없어요. 첫 지표를 올려보세요.";likeEl.hidden=true;cmtEl.hidden=true;viewEl.hidden=true;whoEl.textContent="지표 보러 가기"}
+var DB="https://jabjunet-default-rtdb.firebaseio.com/";
+function get(path){return fetch(DB+path+".json").then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+Promise.all([get("userSeries"),get("userSeriesLikes"),get("userSeriesComments"),get("userSeriesMeta")]).then(function(res){
+ var series=res[0]||{},likes=res[1]||{},comments=res[2]||{},meta=res[3]||{};
  var items=[];
- if(d&&typeof d==="object"){
-  Object.keys(d).forEach(function(k){
-   var v=d[k]||{};
-   if(v.pin===true)return;
-   items.push({key:k,title:String(v.title||"(제목 없음)"),name:String(v.name||"익명"),
-    likes:(typeof v.likes==="number"&&v.likes>0)?v.likes:0,
-    views:(typeof v.views==="number"&&v.views>0)?v.views:0,
-    comments:(v.comments&&typeof v.comments==="object")?Object.keys(v.comments).length:0,
-    ts:(typeof v.ts==="number")?v.ts:0});
-  });
- }
+ Object.keys(series).forEach(function(k){
+  var v=series[k]||{};
+  if(v.kind==="post")return;
+  var lc=likes[k]?Object.keys(likes[k]).length:0;
+  var cc=comments[k]?Object.keys(comments[k]).length:0;
+  var views=(meta[k]&&typeof meta[k].views==="number"&&meta[k].views>0)?meta[k].views:0;
+  items.push({key:k,title:String(v.name||"이름 없는 지표"),name:String(v.nick||"익명"),
+   likes:lc,views:views,comments:cc,score:lc*3+views,
+   ts:(typeof v.ts==="number")?v.ts:0});
+ });
  if(!items.length){empty();return}
- items.sort(function(a,b){return (b.likes-a.likes)||(b.views-a.views)||(b.ts-a.ts)});
+ items.sort(function(a,b){return (b.score-a.score)||(b.comments-a.comments)||(b.ts-a.ts)});
  var top=items[0];topKey=top.key;
  tEl.textContent=top.title;
- likeEl.textContent="좋아요 "+top.likes;likeEl.hidden=false;
+ likeEl.textContent="추천 "+top.likes;likeEl.hidden=false;
  cmtEl.textContent="댓글 "+top.comments;cmtEl.hidden=false;
  viewEl.textContent="조회 "+top.views;viewEl.hidden=false;
  var rt=relT(top.ts);whoEl.textContent=top.name+(rt?" · "+rt:"");

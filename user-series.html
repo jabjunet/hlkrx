@@ -2405,6 +2405,14 @@ function init(){
    });
    arr.sort(function(a,b){return b.ts-a.ts});
    userItems=arr;userLoadErr=false;
+   /* 홈 인기 지표 칸에서 ?series=키로 오면 그 지표 상세를 바로 연다 (한 번만) */
+   if(!window.__rtOpenSeriesDone){
+    window.__rtOpenSeriesDone=true;
+    try{
+     var qk=new URLSearchParams(location.search).get('series');
+     if(qk&&arr.some(function(u){return u.key===qk})){openDetail(qk);ecRefreshFormulaItems(arr,function(){render()});return}
+    }catch(e){}
+   }
    render();
    ecRefreshFormulaItems(arr,function(){render()});
   },function(){
